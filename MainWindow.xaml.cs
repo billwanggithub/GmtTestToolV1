@@ -13,6 +13,13 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         // 設定 DataContext 為 MainViewModel
-        DataContext = new MainViewModel();
+        var viewModel = new MainViewModel();
+        DataContext = viewModel;
+
+        // 視窗載入完成後，提示使用者選擇 XML 檔案
+        Loaded += (sender, e) =>
+        {
+            viewModel.SelectXmlFileCommand.Execute(null);
+        };
     }
 }

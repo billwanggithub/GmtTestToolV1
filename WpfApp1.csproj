@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9488.5</AssemblyVersion>
-    <FileVersion>1.0.9488.5</FileVersion>
+    <AssemblyVersion>1.0.9488.6</AssemblyVersion>
+    <FileVersion>1.0.9488.6</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,7 +19,10 @@
 
   <ItemGroup>
     <!-- 確保暫存器定義檔案被複製到輸出目錄 -->
-    <None Update="M8322.xml">
+    <None Update="MXXXX.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="GXXXX.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

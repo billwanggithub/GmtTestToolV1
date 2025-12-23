@@ -10,7 +10,8 @@
       "Bash(nul)",
       "Bash(dir:*)",
       "Bash(del \"ViewModels\\RelayCommand.cs\")",
-      "Bash(timeout:*)"
+      "Bash(timeout:*)",
+      "Bash(taskkill:*)"
     ],
     "deny": [],
     "ask": []

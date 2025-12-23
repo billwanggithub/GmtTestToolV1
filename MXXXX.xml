@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <devices>
 	<protocol>uart</protocol>
-	<address>0x87</address>
 	<device>
 		<name>M8322</name>
 		<chip>
+			<address>0x87</address>
 			<name>M8322AB</name>
 			<hardwareversion>AB</hardwareversion>
 			<registerversion>0</registerversion>
@@ -16,8 +16,8 @@
 					<groupName>General</groupName>
 					<registers>
 						<register>
-							<name>CSR</name>
-							<displayName>CSR</displayName>
+							<name>BSR</name>
+							<displayName>BSR</displayName>
 							<description>ADC Common status register</description>
 							<addressOffset>0x0</addressOffset>
 							<size>0x20</size>
@@ -171,8 +171,8 @@
 							</fields>
 						</register>
 						<register>
-							<name>CCR</name>
-							<displayName>CCR</displayName>
+							<name>BCR</name>
+							<displayName>BCR</displayName>
 							<description>ADC common control register</description>
 							<addressOffset>0x4</addressOffset>
 							<size>0x20</size>
@@ -422,6 +422,7 @@
 			</peripherals>
 		</chip>
 		<chip>
+			<address>0x87</address>
 			<name>M8322CA</name>
 			<hardwareversion>CA</hardwareversion>
 			<registerversion>0</registerversion>

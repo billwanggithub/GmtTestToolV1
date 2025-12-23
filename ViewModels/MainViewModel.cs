@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using WpfApp1.Models;
 using WpfApp1.Services;
 
@@ -13,6 +14,7 @@ namespace WpfApp1.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private IHardwareInterface? _hardwareService;
+    private string _currentXmlPath = string.Empty;
 
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
@@ -39,13 +41,17 @@ public partial class MainViewModel : ObservableObject
     /// <summary>連線狀態文字</summary>
     public string ConnectionStatus => IsConnected ? "已連線" : "未連線";
 
+    /// <summary>目前載入的 XML 檔案名稱</summary>
+    [ObservableProperty]
+    private string _currentXmlFileName = "未載入檔案";
+
     public MainViewModel()
     {
         // 初始化硬體服務（使用模擬服務）
         _hardwareService = new MockHardwareService();
 
-        // 載入可用的 Chip 清單
-        LoadAvailableChips();
+        // 啟動時提示使用者選擇 XML 檔案
+        StatusMessage = "請選擇 XML 檔案以開始";
     }
 
     /// <summary>
@@ -76,22 +82,52 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 選擇 XML 檔案
+    /// </summary>
+    [RelayCommand]
+    private void SelectXmlFile()
+    {
+        var openFileDialog = new OpenFileDialog
+        {
+            Title = "選擇暫存器定義檔案",
+            Filter = "XML 檔案 (*.xml)|*.xml|所有檔案 (*.*)|*.*",
+            FilterIndex = 1
+        };
+
+        // 如果有先前的路徑，設定為預設目錄
+        if (!string.IsNullOrEmpty(_currentXmlPath))
+        {
+            openFileDialog.InitialDirectory = Path.GetDirectoryName(_currentXmlPath);
+            openFileDialog.FileName = Path.GetFileName(_currentXmlPath);
+        }
+        else
+        {
+            openFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
+        }
+
+        if (openFileDialog.ShowDialog() == true)
+        {
+            _currentXmlPath = openFileDialog.FileName;
+            CurrentXmlFileName = Path.GetFileName(_currentXmlPath);
+            LoadAvailableChips();
+        }
+    }
+
+    /// <summary>
     /// 載入可用的 Chip 清單
     /// </summary>
     private void LoadAvailableChips()
     {
         try
         {
-            string svdPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "M8322.xml");
-
-            if (!File.Exists(svdPath))
+            if (string.IsNullOrEmpty(_currentXmlPath) || !File.Exists(_currentXmlPath))
             {
-                StatusMessage = $"錯誤: 找不到檔案: {svdPath}";
+                StatusMessage = "請先選擇 XML 檔案";
                 return;
             }
 
             // 取得所有 Chip
-            var chips = SvdParser.GetAvailableChips(svdPath);
+            var chips = SvdParser.GetAvailableChips(_currentXmlPath);
 
             AvailableChips.Clear();
             foreach (var chip in chips)
@@ -105,7 +141,7 @@ public partial class MainViewModel : ObservableObject
                 SelectedChip = AvailableChips[0];
             }
 
-            StatusMessage = $"找到 {chips.Count} 個 Chip 版本";
+            StatusMessage = $"從 {CurrentXmlFileName} 找到 {chips.Count} 個 Chip 版本";
         }
         catch (Exception ex)
         {
@@ -127,19 +163,16 @@ public partial class MainViewModel : ObservableObject
                 return;
             }
 
-            StatusMessage = $"正在載入 {SelectedChip.Name} 暫存器定義...";
-
-            // 暫存器定義檔案路徑（在專案根目錄）
-            string svdPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "M8322.xml");
-
-            if (!File.Exists(svdPath))
+            if (string.IsNullOrEmpty(_currentXmlPath) || !File.Exists(_currentXmlPath))
             {
-                StatusMessage = $"錯誤: 找不到檔案: {svdPath}";
+                StatusMessage = "請先選擇 XML 檔案";
                 return;
             }
 
+            StatusMessage = $"正在載入 {SelectedChip.Name} 暫存器定義...";
+
             // 解析指定 Chip 的檔案
-            var peripherals = SvdParser.ParseSvdFile(svdPath, SelectedChip.Name);
+            var peripherals = SvdParser.ParseSvdFile(_currentXmlPath, SelectedChip.Name);
 
             // 清空現有項目
             RegisterTree.Clear();
