@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyVersion>1.0.9488.5</AssemblyVersion>
+    <FileVersion>1.0.9488.5</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 串列埠通訊支援 -->
+    <PackageReference Include="System.IO.Ports" Version="9.0.0" />
+    <!-- MVVM Toolkit -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 確保暫存器定義檔案被複製到輸出目錄 -->
+    <None Update="M8322.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
