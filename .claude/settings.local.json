@@ -30,7 +30,14 @@
       "Bash(cmd /c \"del AddTags.ps1 AddTags.csx 2>nul && echo Cleanup complete\")",
       "Bash(cmd /c \"del AddTags.ps1 AddTags.csx AddTagsToG.ps1 2>nul && echo 清理完成\")",
       "Bash(del AddTagsToGXXXX.ps1)",
-      "Bash(cmd /c \"del AddTagsToGXXXX.ps1 2>nul && echo 清理完成\")"
+      "Bash(cmd /c \"del AddTagsToGXXXX.ps1 2>nul && echo 清理完成\")",
+      "Bash(cmd.exe /c \"del D:\\Temp\\register\\WpfApp1\\MXXXX_v1.xml 2>nul\")",
+      "Bash(cmd.exe /c \"findstr /i /c:\"\"<field>\"\" D:\\Temp\\register\\WpfApp1\\MXXXX.xml | findstr /i /c:\"\"access\"\" /c:\"\"<field>\"\"\")",
+      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1 | findstr /i converter\")",
+      "Bash(cmd.exe /c \"timeout /t 5\")",
+      "Bash(dotnet run:*)",
+      "Bash(cmd /c \"del TestProgram.cs TestConversionFixed.cs TestConversionFixed.ps1 2>nul && echo 清理完成\")",
+      "Bash(cmd /c:*)"
     ],
     "deny": [],
     "ask": []

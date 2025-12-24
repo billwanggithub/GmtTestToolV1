@@ -91,6 +91,15 @@
                     Command="{Binding WriteAllCommand}"
                     Content="寫入全部" />
                 <Separator />
+                <Button
+                    Padding="10,5"
+                    Command="{Binding ExportToJsonCommand}"
+                    Content="匯出為 JSON" />
+                <Button
+                    Padding="10,5"
+                    Command="{Binding ImportFromJsonCommand}"
+                    Content="匯入 JSON" />
+                <Separator />
                 <TextBlock
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"
@@ -113,9 +122,7 @@
                     FontSize="12"
                     IsChecked="{Binding AllowEditReadOnly}" />
                 <Separator />
-                <TextBlock
-                    VerticalAlignment="Center"
-                    Text="搜尋:" />
+                <TextBlock VerticalAlignment="Center" Text="搜尋:" />
                 <TextBox
                     Width="200"
                     VerticalAlignment="Center"
@@ -217,7 +224,7 @@
                             </StackPanel>
 
                             <!--  Field 節點  -->
-                            <StackPanel Orientation="Horizontal" Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}">
+                            <StackPanel Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}" Orientation="Horizontal">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />

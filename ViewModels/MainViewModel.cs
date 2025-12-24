@@ -409,4 +409,135 @@ public partial class MainViewModel : ObservableObject
     /// 判斷硬體命令是否可執行
     /// </summary>
     private bool CanExecuteHardwareCommands() => IsConnected;
+
+    /// <summary>
+    /// 匯出為 JSON 格式
+    /// </summary>
+    [RelayCommand]
+    private void ExportToJson()
+    {
+        try
+        {
+            // 先讓使用者選擇要轉換的 XML 檔案
+            var openFileDialog = new OpenFileDialog
+            {
+                Title = "選擇要轉換的 XML 檔案",
+                Filter = "XML 檔案 (*.xml)|*.xml|所有檔案 (*.*)|*.*",
+                FilterIndex = 1
+            };
+
+            // 如果已載入檔案，設定為預設
+            if (!string.IsNullOrEmpty(_currentXmlPath) && File.Exists(_currentXmlPath))
+            {
+                openFileDialog.InitialDirectory = Path.GetDirectoryName(_currentXmlPath);
+                openFileDialog.FileName = Path.GetFileName(_currentXmlPath);
+            }
+
+            if (openFileDialog.ShowDialog() != true)
+                return;
+
+            string xmlPath = openFileDialog.FileName;
+
+            // 選擇輸出的 JSON 檔案
+            var saveFileDialog = new SaveFileDialog
+            {
+                Title = "匯出為 JSON",
+                Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
+                FilterIndex = 1,
+                InitialDirectory = Path.GetDirectoryName(xmlPath),
+                FileName = Path.GetFileNameWithoutExtension(xmlPath) + ".json"
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                StatusMessage = "正在匯出 JSON...";
+
+                // 如果選擇的檔案與當前載入的相同，且有選擇特定晶片，只匯出該晶片
+                string? chipName = null;
+                if (xmlPath == _currentXmlPath && SelectedChip != null)
+                {
+                    chipName = SelectedChip.Name;
+                }
+
+                FormatConverter.ConvertXmlToJson(xmlPath, saveFileDialog.FileName, chipName);
+
+                StatusMessage = $"成功匯出至 {Path.GetFileName(saveFileDialog.FileName)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"匯出 JSON 失敗: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// 匯入 JSON 格式並轉換為 XML
+    /// </summary>
+    [RelayCommand]
+    private void ImportFromJson()
+    {
+        try
+        {
+            // 選擇要轉換的 JSON 檔案
+            var openFileDialog = new OpenFileDialog
+            {
+                Title = "選擇要轉換的 JSON 檔案",
+                Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
+                FilterIndex = 1
+            };
+
+            // 如果有當前目錄，設定為預設
+            if (!string.IsNullOrEmpty(_currentXmlPath))
+            {
+                openFileDialog.InitialDirectory = Path.GetDirectoryName(_currentXmlPath);
+            }
+
+            if (openFileDialog.ShowDialog() != true)
+                return;
+
+            string jsonPath = openFileDialog.FileName;
+
+            // 選擇輸出的 XML 檔案
+            var saveFileDialog = new SaveFileDialog
+            {
+                Title = "儲存為 XML",
+                Filter = "XML 檔案 (*.xml)|*.xml|所有檔案 (*.*)|*.*",
+                FilterIndex = 1,
+                InitialDirectory = Path.GetDirectoryName(jsonPath),
+                FileName = Path.GetFileNameWithoutExtension(jsonPath) + ".xml"
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                StatusMessage = "正在轉換 JSON 至 XML...";
+
+                FormatConverter.ConvertJsonToXml(jsonPath, saveFileDialog.FileName);
+
+                StatusMessage = $"成功轉換並儲存至 {Path.GetFileName(saveFileDialog.FileName)}";
+
+                // 詢問使用者是否要載入新建立的 XML 檔案
+                var result = System.Windows.MessageBox.Show(
+                    "轉換完成！是否要載入新建立的 XML 檔案？",
+                    "載入 XML",
+                    System.Windows.MessageBoxButton.YesNo,
+                    System.Windows.MessageBoxImage.Question);
+
+                if (result == System.Windows.MessageBoxResult.Yes)
+                {
+                    _currentXmlPath = saveFileDialog.FileName;
+                    CurrentXmlFileName = Path.GetFileName(_currentXmlPath);
+                    LoadAvailableChips();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"匯入 JSON 失敗: {ex.Message}";
+            System.Windows.MessageBox.Show(
+                $"轉換失敗：{ex.Message}",
+                "錯誤",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Error);
+        }
+    }
 }

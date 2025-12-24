@@ -12,11 +12,20 @@ public class ChipInfo
     /// <summary>硬體版本（例如：AB、CA）</summary>
     public string HardwareVersion { get; set; } = string.Empty;
 
+    /// <summary>暫存器版本</summary>
+    public string RegisterVersion { get; set; } = string.Empty;
+
     /// <summary>描述</summary>
     public string Description { get; set; } = string.Empty;
 
     /// <summary>所屬裝置名稱（例如：M8322）</summary>
     public string DeviceName { get; set; } = string.Empty;
+
+    /// <summary>通訊協定（例如：uart、spi、i2c）</summary>
+    public string Protocol { get; set; } = string.Empty;
+
+    /// <summary>硬體位址（例如：0x87）</summary>
+    public string Address { get; set; } = string.Empty;
 
     /// <summary>顯示文字（用於 ComboBox）</summary>
     public string DisplayText => $"{Name} ({Description})";

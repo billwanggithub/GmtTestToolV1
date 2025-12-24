@@ -63,7 +63,7 @@ public partial class RegisterItemViewModel : ObservableObject
             return Type switch
             {
                 ItemType.Register => Register?.IsReadOnly ?? true,
-                ItemType.Field => Field?.IsReadOnly ?? true,
+                ItemType.Field => Register?.IsReadOnly ?? true,  // Field 從所屬 Register 繼承唯讀屬性
                 _ => true
             };
         }

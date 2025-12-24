@@ -39,8 +39,11 @@ public class SvdParser
                     {
                         Name = chipElement.Element("name")?.Value ?? "",
                         HardwareVersion = chipElement.Element("hardwareversion")?.Value ?? "",
+                        RegisterVersion = chipElement.Element("registerversion")?.Value ?? "",
                         Description = chipElement.Element("description")?.Value ?? "",
-                        DeviceName = deviceName
+                        DeviceName = deviceName,
+                        Protocol = chipElement.Element("protocol")?.Value ?? "",
+                        Address = chipElement.Element("address")?.Value ?? ""
                     };
 
                     if (!string.IsNullOrEmpty(chip.Name))
@@ -141,6 +144,7 @@ public class SvdParser
             var peripheral = new PeripheralModel
             {
                 Name = pElement.Element("name")?.Value ?? "",
+                Tag = pElement.Element("tag")?.Value ?? "",
                 Description = pElement.Element("description")?.Value?.Trim() ?? "",
                 GroupName = pElement.Element("groupName")?.Value ?? "",
                 DerivedFrom = pElement.Attribute("derivedFrom")?.Value,
@@ -185,6 +189,7 @@ public class SvdParser
             var register = new RegisterModel
             {
                 Name = name,
+                Tag = rElement.Element("tag")?.Value ?? "",
                 // 當 displayName 與 name 相同或為空時，使用 name
                 DisplayName = string.IsNullOrEmpty(displayName) || displayName == name ? name : displayName,
                 Description = rElement.Element("description")?.Value?.Trim() ?? "",
@@ -242,8 +247,8 @@ public class SvdParser
             var field = new FieldModel
             {
                 Name = fElement.Element("name")?.Value ?? "",
-                Description = fElement.Element("description")?.Value?.Trim() ?? "",
-                Access = fElement.Element("access")?.Value ?? "read-write"
+                Tag = fElement.Element("tag")?.Value ?? "",
+                Description = fElement.Element("description")?.Value?.Trim() ?? ""
             };
 
             // 解析位元位移
@@ -316,6 +321,7 @@ public class SvdParser
         var clone = new RegisterModel
         {
             Name = source.Name,
+            Tag = source.Tag,
             DisplayName = source.DisplayName,
             Description = source.Description,
             AddressOffset = source.AddressOffset,
@@ -330,10 +336,10 @@ public class SvdParser
             clone.Fields.Add(new FieldModel
             {
                 Name = field.Name,
+                Tag = field.Tag,
                 Description = field.Description,
                 BitOffset = field.BitOffset,
                 BitWidth = field.BitWidth,
-                Access = field.Access,
                 Value = field.Value,
                 NumericValue = field.NumericValue
             });

@@ -28,6 +28,9 @@ public partial class FieldModel : ObservableObject
     /// <summary>欄位名稱</summary>
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>標籤（用於識別和分類）</summary>
+    public string Tag { get; set; } = string.Empty;
+
     /// <summary>欄位描述</summary>
     public string Description { get; set; } = string.Empty;
 
@@ -89,12 +92,6 @@ public partial class FieldModel : ObservableObject
         }
     }
 
-    /// <summary>存取權限</summary>
-    public string Access { get; set; } = "read-write";
-
-    /// <summary>是否為唯讀</summary>
-    public bool IsReadOnly => Access == "read-only";
-
     /// <summary>當格式改變時，更新顯示</summary>
     partial void OnFormatChanged(NumericFormat value)
     {
@@ -117,6 +114,9 @@ public partial class RegisterModel : ObservableObject
 
     /// <summary>暫存器名稱</summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>標籤（用於識別和分類）</summary>
+    public string Tag { get; set; } = string.Empty;
 
     /// <summary>顯示名稱</summary>
     public string DisplayName { get; set; } = string.Empty;
@@ -246,6 +246,9 @@ public partial class PeripheralModel : ObservableObject
 {
     /// <summary>周邊名稱</summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>標籤（用於識別和分類）</summary>
+    public string Tag { get; set; } = string.Empty;
 
     /// <summary>周邊描述</summary>
     public string Description { get; set; } = string.Empty;
