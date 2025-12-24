@@ -1,8 +1,8 @@
 using System;
 using System.Windows;
-using WpfApp1.ViewModels;
+using GmtTestTool.ViewModels;
 
-namespace WpfApp1.Views;
+namespace GmtTestTool.Views;
 
 /// <summary>
 /// ConsoleWindow.xaml 的互動邏輯

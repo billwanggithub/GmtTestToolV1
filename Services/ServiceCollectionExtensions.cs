@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
-using WpfApp1.ViewModels;
-using WpfApp1.Views;
+using GmtTestTool.ViewModels;
+using GmtTestTool.Views;
 
-namespace WpfApp1.Services;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// DI 容器註冊擴展方法

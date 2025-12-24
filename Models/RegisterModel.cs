@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace WpfApp1.Models;
+namespace GmtTestTool.Models;
 
 /// <summary>
 /// 數值顯示格式

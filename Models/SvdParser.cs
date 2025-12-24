@@ -1,9 +1,9 @@
 using System.IO;
 using System.Xml.Linq;
 using Newtonsoft.Json;
-using WpfApp1.Services;
+using GmtTestTool.Services;
 
-namespace WpfApp1.Models;
+namespace GmtTestTool.Models;
 
 /// <summary>
 /// SVD (System View Description) 檔案解析器

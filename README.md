@@ -41,7 +41,7 @@
 ## 專案結構
 
 ```
-WpfApp1/
+GmtTestTool/
 ├── Models/                      # 資料模型
 │   ├── RegisterModel.cs         # Peripheral、Register、Field 模型
 │   └── SvdParser.cs             # SVD 檔案解析器

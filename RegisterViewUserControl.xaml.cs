@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
-using WpfApp1.Models;
-using WpfApp1.ViewModels;
+using GmtTestTool.Models;
+using GmtTestTool.ViewModels;
 
-namespace WpfApp1;
+namespace GmtTestTool;
 
 /// <summary>
 /// RegisterViewUserControl.xaml 的互動邏輯

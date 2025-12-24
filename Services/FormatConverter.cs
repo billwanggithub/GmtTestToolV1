@@ -1,9 +1,9 @@
 using System.IO;
 using Newtonsoft.Json;
 using System.Xml.Linq;
-using WpfApp1.Models;
+using GmtTestTool.Models;
 
-namespace WpfApp1.Services;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// 格式轉換服務：支援 XML 和 JSON 格式之間的相互轉換

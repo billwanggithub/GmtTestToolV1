@@ -20,7 +20,7 @@ dotnet run
 **IMPORTANT**: Always run the cleanup script at the end of each conversation to remove Windows reserved files (NUL, CON, PRN, etc.):
 
 ```bash
-powershell -ExecutionPolicy Bypass -File "D:\Temp\register\WpfApp1\DeleteReservedFiles.ps1"
+powershell -ExecutionPolicy Bypass -File "D:\Temp\register\GmtTestTool\DeleteReservedFiles.ps1"
 ```
 
 This script scans and removes reserved filenames that may have been accidentally created during development.

@@ -42,7 +42,7 @@
 ### 方式二：程式碼呼叫
 
 ```csharp
-using WpfApp1.Services;
+using GmtTestTool.Services;
 
 // XML 轉 JSON（所有晶片）
 FormatConverter.ConvertXmlToJson("MXXXX.xml", "MXXXX.json");
@@ -57,7 +57,7 @@ FormatConverter.ConvertJsonToXml("MXXXX.json", "MXXXX_new.xml");
 ### 方式三：使用測試工具
 
 ```csharp
-using WpfApp1;
+using GmtTestTool;
 
 // 執行轉換測試
 TestConversion.RunTest("MXXXX.xml");

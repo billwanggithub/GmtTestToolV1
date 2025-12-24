@@ -1,9 +1,9 @@
 ﻿using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
-using WpfApp1.Services;
-using WpfApp1.Views;
+using GmtTestTool.Services;
+using GmtTestTool.Views;
 
-namespace WpfApp1
+namespace GmtTestTool
 {
     /// <summary>
     /// Interaction logic for App.xaml

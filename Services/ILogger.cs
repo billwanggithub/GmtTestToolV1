@@ -1,6 +1,6 @@
-using WpfApp1.ViewModels;
+using GmtTestTool.ViewModels;
 
-namespace WpfApp1.Services;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// 日誌服務接口

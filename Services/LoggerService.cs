@@ -1,8 +1,8 @@
 using Serilog;
-using WpfApp1.Models;
-using WpfApp1.ViewModels;
+using GmtTestTool.Models;
+using GmtTestTool.ViewModels;
 
-namespace WpfApp1.Services;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// 日誌服務實現

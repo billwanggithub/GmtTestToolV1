@@ -143,7 +143,7 @@ partial void OnIsConnectedChanged(bool value)
 | `ViewModels/RegisterItemViewModel.cs` | 使用 `ObservableObject` 和 `[ObservableProperty]` |
 | `ViewModels/MainViewModel.cs` | 使用 `[RelayCommand]` 和 `[ObservableProperty]` |
 | ❌ `ViewModels/RelayCommand.cs` | **已刪除**（使用 Toolkit 內建版本） |
-| `WpfApp1.csproj` | 加入 `CommunityToolkit.Mvvm` 套件 |
+| `GmtTestTool.csproj` | 加入 `CommunityToolkit.Mvvm` 套件 |
 
 ### 📦 新增的 NuGet 套件
 

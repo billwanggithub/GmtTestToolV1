@@ -4,11 +4,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
-using WpfApp1.Models;
-using WpfApp1.Services;
-using WpfApp1.Views;
+using GmtTestTool.Models;
+using GmtTestTool.Services;
+using GmtTestTool.Views;
 
-namespace WpfApp1.ViewModels;
+namespace GmtTestTool.ViewModels;
 
 /// <summary>
 /// 主視窗的 ViewModel

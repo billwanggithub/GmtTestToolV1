@@ -1,4 +1,4 @@
-namespace WpfApp1.Services;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// 硬體通訊介面

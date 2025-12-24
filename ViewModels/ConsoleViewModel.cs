@@ -5,9 +5,9 @@ using System.Text;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using WpfApp1.Models;
+using GmtTestTool.Models;
 
-namespace WpfApp1.ViewModels;
+namespace GmtTestTool.ViewModels;
 
 /// <summary>
 /// 控制台 ViewModel

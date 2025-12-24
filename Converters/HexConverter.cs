@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace WpfApp1.Converters;
+namespace GmtTestTool.Converters;
 
 /// <summary>
 /// 十六進位值轉換器

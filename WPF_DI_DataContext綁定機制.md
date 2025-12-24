@@ -2,7 +2,7 @@
 
 **作者**: Bill Wang
 **日期**: 2025-12-24
-**專案**: WpfApp1 - STM32 暫存器檢視器
+**專案**: GmtTestTool - STM32 暫存器檢視器
 
 ---
 
@@ -48,10 +48,10 @@ public MainWindow(MainViewModel viewModel)
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
-using WpfApp1.ViewModels;
-using WpfApp1.Views;
+using GmtTestTool.ViewModels;
+using GmtTestTool.Views;
 
-namespace WpfApp1.Services;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// DI 容器註冊擴展方法
@@ -92,10 +92,10 @@ public static class ServiceCollectionExtensions
 ```csharp
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
-using WpfApp1.Services;
-using WpfApp1.Views;
+using GmtTestTool.Services;
+using GmtTestTool.Views;
 
-namespace WpfApp1
+namespace GmtTestTool
 {
     public partial class App : Application
     {
@@ -188,9 +188,9 @@ public partial class MainViewModel : ObservableObject
 
 ```csharp
 using System.Windows;
-using WpfApp1.ViewModels;
+using GmtTestTool.ViewModels;
 
-namespace WpfApp1;
+namespace GmtTestTool;
 
 /// <summary>
 /// MainWindow.xaml 的互動邏輯

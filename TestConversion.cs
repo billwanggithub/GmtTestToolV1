@@ -1,8 +1,8 @@
 using System;
 using System.IO;
-using WpfApp1.Services;
+using GmtTestTool.Services;
 
-namespace WpfApp1;
+namespace GmtTestTool;
 
 /// <summary>
 /// 測試 XML 和 JSON 轉換功能的工具類別

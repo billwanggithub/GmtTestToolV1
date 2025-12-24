@@ -1,6 +1,6 @@
 using System.IO.Ports;
 
-namespace WpfApp1.Services;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// 串列埠硬體通訊服務

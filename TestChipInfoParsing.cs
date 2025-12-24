@@ -1,6 +1,6 @@
-using WpfApp1.Models;
+using GmtTestTool.Models;
 
-namespace WpfApp1;
+namespace GmtTestTool;
 
 /// <summary>
 /// 測試 ChipInfo 解析功能
@@ -9,7 +9,7 @@ public class TestChipInfoParsing
 {
     public static void TestParsing()
     {
-        string xmlPath = @"D:\Temp\register\WpfApp1\MXXXX.xml";
+        string xmlPath = @"D:\Temp\register\GmtTestTool\MXXXX.xml";
 
         try
         {

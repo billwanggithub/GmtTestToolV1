@@ -2,7 +2,7 @@ using System;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace WpfApp1.Models;
+namespace GmtTestTool.Models;
 
 /// <summary>
 /// 控制台訊息級別

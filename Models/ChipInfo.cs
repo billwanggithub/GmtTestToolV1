@@ -1,4 +1,4 @@
-namespace WpfApp1.Models;
+namespace GmtTestTool.Models;
 
 /// <summary>
 /// Chip 資訊類別

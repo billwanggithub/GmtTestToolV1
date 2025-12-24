@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using WpfApp1.Models;
-using WpfApp1.Services;
+using GmtTestTool.Models;
+using GmtTestTool.Services;
 
-namespace WpfApp1.ViewModels;
+namespace GmtTestTool.ViewModels;
 
 /// <summary>
 /// TreeView 項目的 ViewModel
