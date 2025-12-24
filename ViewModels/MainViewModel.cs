@@ -748,6 +748,10 @@ public partial class MainViewModel : ObservableObject
         if (_consoleWindow == null || !_consoleWindow.IsLoaded)
         {
             _consoleWindow = new ConsoleWindow();
+
+            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉控制台窗口
+            _consoleWindow.Owner = System.Windows.Application.Current.MainWindow;
+
             _consoleWindow.Closed += (s, e) =>
             {
                 Logger.UnregisterConsole();

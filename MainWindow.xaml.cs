@@ -15,6 +15,9 @@ public partial class MainWindow : Window
 
         // 視窗載入後自動打開控制台
         Loaded += MainWindow_Loaded;
+
+        // 視窗關閉時自動關閉控制台
+        Closing += MainWindow_Closing;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -27,6 +30,19 @@ public partial class MainWindow : Window
             {
                 viewModel.OpenConsoleCommand.Execute(null);
             }, System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+    }
+
+    private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        // 取得 MainViewModel 並關閉控制台窗口
+        if (DataContext is MainViewModel viewModel)
+        {
+            var consoleWindow = viewModel.GetConsoleWindow();
+            if (consoleWindow != null && consoleWindow.IsLoaded)
+            {
+                consoleWindow.Close();
+            }
         }
     }
 }
