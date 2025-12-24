@@ -62,6 +62,9 @@ public partial class MainViewModel : ObservableObject
 
         // 設定初始狀態訊息
         StatusMessage = "就緒";
+
+        Logger.Information("應用程式已啟動");
+        Logger.Debug($"使用硬體服務: {_hardwareService.GetType().Name}");
     }
 
     /// <summary>
@@ -178,8 +181,11 @@ public partial class MainViewModel : ObservableObject
             if (string.IsNullOrEmpty(_currentFilePath) || !File.Exists(_currentFilePath))
             {
                 StatusMessage = "請先選擇檔案";
+                Logger.Warning("未選擇檔案或檔案不存在");
                 return;
             }
+
+            Logger.Information($"正在載入檔案: {_currentFilePath}");
 
             // 取得所有 Chip
             var chips = SvdParser.GetAvailableChips(_currentFilePath);
@@ -188,6 +194,7 @@ public partial class MainViewModel : ObservableObject
             foreach (var chip in chips)
             {
                 AvailableChips.Add(chip);
+                Logger.Debug($"找到晶片: {chip.Name} ({chip.HardwareVersion})");
             }
 
             // 預設選擇第一個 Chip
@@ -197,10 +204,12 @@ public partial class MainViewModel : ObservableObject
             }
 
             StatusMessage = $"從 {CurrentFileName} 找到 {chips.Count} 個 Chip 版本";
+            Logger.Notice($"成功載入 {chips.Count} 個晶片版本");
         }
         catch (Exception ex)
         {
             StatusMessage = $"載入 Chip 清單失敗: {ex.Message}";
+            Logger.Exception("載入晶片清單失敗", ex);
         }
     }
 
@@ -215,19 +224,24 @@ public partial class MainViewModel : ObservableObject
             if (SelectedChip == null)
             {
                 StatusMessage = "請先選擇 Chip 版本";
+                Logger.Warning("未選擇晶片版本");
                 return;
             }
 
             if (string.IsNullOrEmpty(_currentFilePath) || !File.Exists(_currentFilePath))
             {
                 StatusMessage = "請先選擇檔案";
+                Logger.Warning("未選擇檔案或檔案不存在");
                 return;
             }
 
             StatusMessage = $"正在載入 {SelectedChip.Name} 暫存器定義...";
+            Logger.Information($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
 
             // 解析指定 Chip 的檔案
             var peripherals = SvdParser.ParseSvdFile(_currentFilePath, SelectedChip.Name);
+
+            Logger.Debug($"解析完成，找到 {peripherals.Count} 個周邊模組");
 
             // 清空現有項目
             RegisterTree.Clear();
@@ -236,16 +250,20 @@ public partial class MainViewModel : ObservableObject
             foreach (var peripheral in peripherals)
             {
                 RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral));
+                Logger.Debug($"載入周邊: {peripheral.Name} ({peripheral.Registers.Count} 個暫存器)");
             }
 
             // 套用全域格式到所有欄位
             UpdateAllFieldsFormat(GlobalFormat);
 
-            StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {peripherals.Sum(p => p.Registers.Count)} 個暫存器";
+            var totalRegisters = peripherals.Sum(p => p.Registers.Count);
+            StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {totalRegisters} 個暫存器";
+            Logger.Notice($"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊，共 {totalRegisters} 個暫存器");
         }
         catch (Exception ex)
         {
             StatusMessage = $"載入失敗: {ex.Message}";
+            Logger.Exception("載入暫存器定義失敗", ex);
         }
     }
 
@@ -323,6 +341,7 @@ public partial class MainViewModel : ObservableObject
         try
         {
             StatusMessage = "正在重新整理...";
+            Logger.Information("開始讀取所有暫存器值");
 
             int count = 0;
             foreach (var peripheralItem in RegisterTree)
@@ -338,15 +357,18 @@ public partial class MainViewModel : ObservableObject
                     uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
                     uint value = _hardwareService.ReadRegister(address);
                     registerItem.Register.Value = value;
+                    Logger.Debug($"讀取 0x{address:X8} = 0x{value:X8}");
                     count++;
                 }
             }
 
             StatusMessage = $"已重新整理 {count} 個暫存器";
+            Logger.Notice($"成功讀取 {count} 個暫存器");
         }
         catch (Exception ex)
         {
             StatusMessage = $"重新整理失敗: {ex.Message}";
+            Logger.Exception("讀取暫存器失敗", ex);
         }
     }
 
@@ -358,6 +380,15 @@ public partial class MainViewModel : ObservableObject
     {
         IsConnected = !IsConnected;
         StatusMessage = IsConnected ? "已連線到硬體（模擬）" : "已斷線";
+
+        if (IsConnected)
+        {
+            Logger.Notice("已連線到硬體（模擬模式）");
+        }
+        else
+        {
+            Logger.Information("已斷開硬體連線");
+        }
     }
 
     /// <summary>
@@ -381,6 +412,7 @@ public partial class MainViewModel : ObservableObject
         try
         {
             StatusMessage = "正在寫入暫存器...";
+            Logger.Information("開始寫入所有暫存器值");
 
             int count = 0;
             foreach (var peripheralItem in RegisterTree)
@@ -395,15 +427,18 @@ public partial class MainViewModel : ObservableObject
 
                     uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
                     _hardwareService.WriteRegister(address, registerItem.Register.Value);
+                    Logger.Debug($"寫入 0x{address:X8} = 0x{registerItem.Register.Value:X8}");
                     count++;
                 }
             }
 
             StatusMessage = $"已寫入 {count} 個暫存器";
+            Logger.Notice($"成功寫入 {count} 個暫存器");
         }
         catch (Exception ex)
         {
             StatusMessage = $"寫入失敗: {ex.Message}";
+            Logger.Exception("寫入暫存器失敗", ex);
         }
     }
 
@@ -713,15 +748,20 @@ public partial class MainViewModel : ObservableObject
         if (_consoleWindow == null || !_consoleWindow.IsLoaded)
         {
             _consoleWindow = new ConsoleWindow();
-            _consoleWindow.Closed += (s, e) => _consoleWindow = null;
+            _consoleWindow.Closed += (s, e) =>
+            {
+                Logger.UnregisterConsole();
+                Logger.Information("控制台窗口已關閉");
+                _consoleWindow = null;
+            };
             _consoleWindow.Show();
 
+            // 註冊日誌服務
+            Logger.RegisterConsole(_consoleWindow.ViewModel);
+
             // 測試訊息
-            _consoleWindow.WriteInformation("控制台已啟動");
-            _consoleWindow.WriteNotice("這是一條通知訊息");
-            _consoleWindow.WriteWarning("這是一條警告訊息");
-            _consoleWindow.WriteError("這是一條錯誤訊息");
-            _consoleWindow.WriteLine("支援不同的日誌級別和顏色顯示");
+            Logger.Notice("控制台已啟動");
+            Logger.Information("日誌系統已就緒，所有除錯訊息將顯示在此");
         }
         else
         {
