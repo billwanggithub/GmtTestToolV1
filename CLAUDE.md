@@ -15,9 +15,28 @@ dotnet build
 dotnet run
 ```
 
+## Cleanup After Conversation
+
+**IMPORTANT**: Always run the cleanup script at the end of each conversation to remove Windows reserved files (NUL, CON, PRN, etc.):
+
+```bash
+powershell -ExecutionPolicy Bypass -File "D:\Temp\register\WpfApp1\DeleteReservedFiles.ps1"
+```
+
+This script scans and removes reserved filenames that may have been accidentally created during development.
+
+## Dependencies
+
+- **.NET 9.0 Windows** - Target framework
+- **CommunityToolkit.Mvvm 8.3.2** - MVVM source generators (`[ObservableProperty]`, `[RelayCommand]`)
+- **Newtonsoft.Json 13.0.3** - JSON serialization for XML/JSON conversion
+- **System.IO.Ports 9.0.0** - Serial port communication with hardware
+
 ## Architecture Overview
 
 This is a WPF application for visualizing and editing microcontroller registers using MVVM architecture with CommunityToolkit.Mvvm.
+
+**Supported Devices**: Originally designed for STM32F411, now supports multiple MCU families (M8322, M8421, etc.) with multi-chip XML format and bidirectional XML/JSON conversion.
 
 ### Core Architecture Patterns
 
@@ -41,6 +60,18 @@ M8322.xml + chipName → SvdParser.ParseSvdFile() → PeripheralModel[]
                                           RegisterItemViewModel (TreeView)
 ```
 
+**File Format Support**
+- **XML Format** (Primary): CMSIS-SVD 1.1 compatible with custom `<tag>` element for metadata
+- **JSON Format** (Export/Import): Bidirectional conversion via `FormatConverter` service
+  - Complete device: `{ protocol, devices[] }` structure with all chips
+  - Single chip: `{ name, hardwareVersion, peripherals[] }` for focused export
+  - See `FORMAT_CONVERSION_README.md` for conversion workflows
+
+**Global Numeric Format**
+- `NumericFormat` enum: Hex, Decimal, Binary, Octal
+- `GlobalFormat` property in MainViewModel controls all register value displays
+- `UpdateAllFieldsFormat()` recursively updates entire tree when format changes
+
 ### Key Components
 
 **Models/** - Pure data models with CommunityToolkit.Mvvm
@@ -62,10 +93,15 @@ M8322.xml + chipName → SvdParser.ParseSvdFile() → PeripheralModel[]
   - Three types: `Peripheral`, `Register`, `Field`
   - `FromPeripheral()`, `FromRegister()`, `FromField()` factory methods
 
-**Services/** - Hardware communication abstraction
+**Services/** - Hardware communication and utilities
 - `IHardwareInterface`: Common interface for all hardware services
 - `MockHardwareService`: In-memory simulation with random values
 - `SerialPortService`: UART protocol (R:address\n, W:address:value\n)
+- `FormatConverter`: XML ↔ JSON bidirectional conversion
+  - `ConvertXmlToJson(xmlPath, jsonPath, chipName?)`: Export to JSON (all chips or single chip)
+  - `ConvertJsonToXml(jsonPath, xmlPath)`: Import from JSON
+  - Data structures: `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
+  - Uses Newtonsoft.Json with camelCase property names and indented formatting
 
 **Converters/** - WPF value converters
 - `HexConverter`: Bidirectional uint ↔ "0x{0:X8}" conversion
@@ -108,3 +144,18 @@ When a field CheckBox changes:
 - Default `size` is 0x20 (32 bits) if not specified
 - All descriptions are trimmed with `.Trim()`
 - Supports `derivedFrom` attribute for peripheral inheritance
+- Custom `<tag>` element preserved during XML/JSON conversion
+
+## Testing and Utilities
+
+**TestConversion.cs** - Format conversion testing utility
+- `RunTest(xmlPath)`: Test XML → JSON → XML round-trip conversion
+- Validates data integrity and format preservation after conversion
+
+## Additional Documentation
+
+- `README.md`: Complete user guide with feature descriptions and usage instructions
+- `FORMAT_CONVERSION_README.md`: Detailed XML/JSON conversion technical documentation
+- `CONVERSION_GUIDE.md`: Quick visual guide for conversion workflows
+- `專案摘要.md`: Project summary in Traditional Chinese
+- `CommunityToolkit_重構說明.md`: CommunityToolkit.Mvvm refactoring notes
