@@ -27,9 +27,17 @@ This script scans and removes reserved filenames that may have been accidentally
 
 ## Dependencies
 
+**Target Framework**
 - **.NET 9.0 Windows** - Target framework
+
+**NuGet Packages**
 - **CommunityToolkit.Mvvm 8.3.2** - MVVM source generators (`[ObservableProperty]`, `[RelayCommand]`)
+- **Microsoft.Extensions.DependencyInjection 10.0.1** - Dependency injection container
+- **Microsoft.Extensions.DependencyInjection.Abstractions 10.0.1** - DI abstractions
 - **Newtonsoft.Json 13.0.3** - JSON serialization for XML/JSON conversion
+- **Serilog 4.3.0** - Structured logging framework
+- **Serilog.Sinks.Debug 3.0.0** - Debug output sink for Serilog
+- **Serilog.Sinks.File 7.0.0** - File output sink for Serilog
 - **System.IO.Ports 9.0.0** - Serial port communication with hardware
 
 ## Architecture Overview
@@ -37,6 +45,44 @@ This script scans and removes reserved filenames that may have been accidentally
 This is a WPF application for visualizing and editing microcontroller registers using MVVM architecture with CommunityToolkit.Mvvm.
 
 **Supported Devices**: Originally designed for STM32F411, now supports multiple MCU families (M8322, M8421, etc.) with multi-chip XML format and bidirectional XML/JSON conversion.
+
+### Dependency Injection & Application Startup
+
+**DI Container Configuration**
+- Uses `Microsoft.Extensions.DependencyInjection` for service management
+- Configuration in `App.xaml.cs::OnStartup()` method
+- Service registration via `ServiceCollectionExtensions.AddApplicationServices()`
+
+**Application Startup Flow**
+```
+App.OnStartup()
+  ↓
+ServiceCollection created
+  ↓
+AddApplicationServices() registers:
+  ├─ ILogger → LoggerService (Singleton)
+  ├─ MainViewModel (Singleton)
+  ├─ ConsoleViewModel (Singleton)
+  ├─ MainWindow (Transient)
+  └─ ConsoleWindow (Transient)
+  ↓
+ServiceProvider.GetRequiredService<MainWindow>()
+  ↓
+MainWindow constructor receives MainViewModel via DI
+  ↓
+DataContext = viewModel (set in constructor)
+  ↓
+MainWindow.Show()
+```
+
+**Service Lifetimes**
+- **Singleton**: `ILogger`, `MainViewModel`, `ConsoleViewModel` - Single instance shared across app
+- **Transient**: `MainWindow`, `ConsoleWindow` - New instance each time requested
+
+**Key Implementation**
+- `ServiceCollectionExtensions.AddApplicationServices()` centralizes all DI registrations
+- ViewModels are injected into Window constructors, eliminating manual instantiation
+- See `WPF_DI_DataContext綁定機制.md` for detailed DI architecture documentation
 
 ### Core Architecture Patterns
 
@@ -72,6 +118,36 @@ M8322.xml + chipName → SvdParser.ParseSvdFile() → PeripheralModel[]
 - `GlobalFormat` property in MainViewModel controls all register value displays
 - `UpdateAllFieldsFormat()` recursively updates entire tree when format changes
 
+### Logging System
+
+**Serilog Integration**
+- Uses Serilog 4.3.0 for structured logging
+- Configured in `App.xaml.cs::OnStartup()` with two sinks:
+  - `Debug` sink: Outputs to debug console
+  - `File` sink: Writes to `logs/app.log` with daily rolling files
+
+**Logger Services**
+- `ILogger` interface: Abstract logging contract
+- `LoggerService` class: Implements `ILogger`, wraps Serilog's global `Log` class
+- `Logger` static class: Global access point (legacy, prefer DI)
+
+**Console Window Integration**
+- `ConsoleViewModel` manages log message display
+- `ConsoleWindow` provides real-time log viewing
+- `ConsoleMessage` model: Timestamp, log level, and message content
+- MainViewModel can show/hide console via `ShowConsoleCommand`
+
+**Usage Pattern**
+```csharp
+// Via DI (preferred)
+private readonly ILogger _logger;
+public MyClass(ILogger logger) => _logger = logger;
+
+// Log messages
+_logger.Information("Operation completed");
+_logger.Error("Error occurred: {ErrorMessage}", ex.Message);
+```
+
 ### Key Components
 
 **Models/** - Pure data models with CommunityToolkit.Mvvm
@@ -80,6 +156,9 @@ M8322.xml + chipName → SvdParser.ParseSvdFile() → PeripheralModel[]
   - Use `[ObservableProperty]` for all UI-bound properties
   - Bit manipulation in `UpdateValueFromField()` and `UpdateFieldsFromValue()`
 - `ChipInfo.cs`: Chip metadata for ComboBox selection
+- `ConsoleMessage.cs`: Log message model for console window
+  - Properties: `Timestamp`, `Level`, `Message`
+  - Used by `ConsoleViewModel` to display logs
 - `SvdParser.cs`: XML parser with two main methods:
   - `GetAvailableChips(path)`: Returns all chips from all devices
   - `ParseSvdFile(path, chipName)`: Parses specific chip's registers
@@ -89,23 +168,48 @@ M8322.xml + chipName → SvdParser.ParseSvdFile() → PeripheralModel[]
   - `AvailableChips`: ObservableCollection for ComboBox
   - `SelectedChip`: Triggers reload via `OnSelectedChipChanged()`
   - Hardware commands use `CanExecute = nameof(CanExecuteHardwareCommands)`
+  - `ShowConsoleCommand`: Opens console window for log viewing
 - `RegisterItemViewModel.cs`: TreeView node representation
   - Three types: `Peripheral`, `Register`, `Field`
   - `FromPeripheral()`, `FromRegister()`, `FromField()` factory methods
+- `ConsoleViewModel.cs`: Console window logic
+  - `Messages`: ObservableCollection of `ConsoleMessage` for log display
+  - `ClearCommand`: Clears all console messages
+  - Receives log messages from `LoggerService`
 
-**Services/** - Hardware communication and utilities
-- `IHardwareInterface`: Common interface for all hardware services
-- `MockHardwareService`: In-memory simulation with random values
-- `SerialPortService`: UART protocol (R:address\n, W:address:value\n)
-- `FormatConverter`: XML ↔ JSON bidirectional conversion
-  - `ConvertXmlToJson(xmlPath, jsonPath, chipName?)`: Export to JSON (all chips or single chip)
-  - `ConvertJsonToXml(jsonPath, xmlPath)`: Import from JSON
-  - Data structures: `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
-  - Uses Newtonsoft.Json with camelCase property names and indented formatting
+**Services/** - Hardware communication, logging, and utilities
+- **Hardware Communication**:
+  - `IHardwareInterface`: Common interface for all hardware services
+  - `MockHardwareService`: In-memory simulation with random values
+  - `SerialPortService`: UART protocol (R:address\n, W:address:value\n)
+- **Logging**:
+  - `ILogger`: Logging interface with methods (Information, Warning, Error, etc.)
+  - `LoggerService`: Implements `ILogger`, wraps Serilog's global `Log` class
+  - `Logger`: Static global logger (legacy approach, prefer DI via `ILogger`)
+- **Dependency Injection**:
+  - `ServiceCollectionExtensions`: Centralizes DI registration via `AddApplicationServices()`
+- **Format Conversion**:
+  - `FormatConverter`: XML ↔ JSON bidirectional conversion
+    - `ConvertXmlToJson(xmlPath, jsonPath, chipName?)`: Export to JSON (all chips or single chip)
+    - `ConvertJsonToXml(jsonPath, xmlPath)`: Import from JSON
+    - Data structures: `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
+    - Uses Newtonsoft.Json with camelCase property names and indented formatting
 
 **Converters/** - WPF value converters
 - `HexConverter`: Bidirectional uint ↔ "0x{0:X8}" conversion
 - `BoolToVisibilityConverter`, `ItemTypeToVisibilityConverter`
+
+**Views/** - WPF windows and user controls
+- **Windows**:
+  - `MainWindow.xaml/cs`: Main application window
+    - Uses `MainViewModel` via DI injection in constructor
+    - Displays register tree, chip selection, and hardware controls
+  - `ConsoleWindow.xaml/cs`: Console/log viewer window
+    - Uses `ConsoleViewModel` via DI injection in constructor
+    - Shows real-time log messages in scrollable list
+- **User Controls**:
+  - `ConsoleUserControl.xaml/cs`: Reusable console display control
+  - `RegisterViewUserControl.xaml`: TreeView for register visualization (if exists)
 
 ### Critical Design Decisions
 
@@ -154,8 +258,19 @@ When a field CheckBox changes:
 
 ## Additional Documentation
 
-- `README.md`: Complete user guide with feature descriptions and usage instructions
+**User Guides**
+- `README.md`: Complete user guide with feature descriptions, hardware protocol, and usage instructions
+- `CONVERSION_GUIDE.md`: Quick visual guide for XML/JSON conversion workflows
+
+**Technical Documentation**
 - `FORMAT_CONVERSION_README.md`: Detailed XML/JSON conversion technical documentation
-- `CONVERSION_GUIDE.md`: Quick visual guide for conversion workflows
-- `專案摘要.md`: Project summary in Traditional Chinese
-- `CommunityToolkit_重構說明.md`: CommunityToolkit.Mvvm refactoring notes
+- `WPF_DI_DataContext綁定機制.md`: In-depth DI architecture, service registration, and DataContext binding
+- `CommunityToolkit_重構說明.md`: CommunityToolkit.Mvvm refactoring notes and Source Generator usage
+- `專案摘要.md`: Project summary with complete feature checklist (Traditional Chinese)
+
+**When to Consult Each Document**
+- For **DI and startup flow details**: See `WPF_DI_DataContext綁定機制.md`
+- For **MVVM patterns and Source Generators**: See `CommunityToolkit_重構說明.md`
+- For **XML/JSON format conversion**: See `FORMAT_CONVERSION_README.md` or `CONVERSION_GUIDE.md`
+- For **hardware communication protocol**: See `README.md`
+- For **feature checklist and statistics**: See `專案摘要.md`
