@@ -19,7 +19,12 @@
       "Bash(cmd.exe /c \"cd /d D:\\Temp\\register\\WpfApp1 && for /r %i in (nul) do @del \"\"\\?\\%i\"\" 2>nul && echo All nul files deleted\")",
       "Bash(cmd.exe /c \"D:\\Temp\\register\\WpfApp1\\delete_nul.bat\")",
       "Bash(del \"D:\\Temp\\register\\WpfApp1\\delete_nul.ps1\" \"D:\\Temp\\register\\WpfApp1\\delete_nul.bat\" 2)",
-      "Bash(cmd.exe /c \"del D:\\Temp\\register\\WpfApp1\\delete_nul.ps1 D:\\Temp\\register\\WpfApp1\\delete_nul.bat 2>nul && echo Cleanup complete\")"
+      "Bash(cmd.exe /c \"del D:\\Temp\\register\\WpfApp1\\delete_nul.ps1 D:\\Temp\\register\\WpfApp1\\delete_nul.bat 2>nul && echo Cleanup complete\")",
+      "Bash(findstr:*)",
+      "Bash(cmd.exe /c \"dir /s /b D:\\Temp\\register\\WpfApp1 | findstr /i converter\")",
+      "Bash(del \"D:\\Temp\\register\\WpfApp1\\Converters\\ItemTypeToVisibilityConverter.cs\")",
+      "Bash(cmd.exe /c \"del D:\\Temp\\register\\WpfApp1\\Converters\\ItemTypeToVisibilityConverter.cs\")",
+      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Converters\")"
     ],
     "deny": [],
     "ask": []

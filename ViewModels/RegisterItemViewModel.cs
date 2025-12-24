@@ -136,7 +136,7 @@ public partial class RegisterItemViewModel : ObservableObject
             Type = ItemType.Field,
             DisplayName = field.Name,
             Description = field.Description,
-            AddressInfo = $"[{field.BitOffset}:{field.BitOffset + field.BitWidth - 1}]",
+            AddressInfo = $"[{field.BitOffset:D2}:{field.BitOffset + field.BitWidth - 1:D2}]",
             Field = field,
             Register = parentRegister
         };

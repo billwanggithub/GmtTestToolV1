@@ -70,18 +70,30 @@ public class BoolToVisibilityConverter : IValueConverter
 /// <summary>
 /// 項目類型轉可見性轉換器
 /// 根據 RegisterItemViewModel 的 Type 屬性控制可見性
+/// 也可用於比較數值(例如 BitWidth)
 /// </summary>
 public class ItemTypeToVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
+        if (value == null || parameter == null)
+            return System.Windows.Visibility.Collapsed;
+
+        // 情況1: 比較 ItemType 枚舉
         if (value is ViewModels.RegisterItemViewModel.ItemType itemType &&
             parameter is string targetTypeStr)
         {
             bool isMatch = itemType.ToString().Equals(targetTypeStr, StringComparison.OrdinalIgnoreCase);
             return isMatch ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         }
-        return System.Windows.Visibility.Collapsed;
+
+        // 情況2: 比較數值(例如 BitWidth)
+        // 將 value 和 parameter 都轉換為字串進行比較
+        string valueStr = value.ToString();
+        string paramStr = parameter.ToString();
+        bool match = valueStr == paramStr;
+
+        return match ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
