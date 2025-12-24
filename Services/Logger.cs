@@ -4,43 +4,33 @@ using WpfApp1.ViewModels;
 namespace WpfApp1.Services;
 
 /// <summary>
-/// 全域日誌服務
-/// 提供統一的日誌輸出介面，可輸出到控制台視窗
+/// 全域日誌服務 (靜態橋接器)
+/// 提供靜態存取點給無法使用 DI 的類別 (如 Model)
+/// 橋接到 DI 容器中的 ILogger 服務
 /// </summary>
 public static class Logger
 {
-    private static ConsoleViewModel? _consoleViewModel;
+    private static ILogger? _loggerService;
 
     /// <summary>
-    /// 註冊控制台 ViewModel
+    /// 設定日誌服務實例（由 App 啟動時呼叫）
     /// </summary>
-    public static void RegisterConsole(ConsoleViewModel console)
+    public static void SetLoggerService(ILogger loggerService)
     {
-        _consoleViewModel = console;
-        Information("日誌服務已啟動");
+        _loggerService = loggerService;
     }
 
     /// <summary>
-    /// 取消註冊控制台
+    /// 檢查日誌服務是否已設定
     /// </summary>
-    public static void UnregisterConsole()
-    {
-        _consoleViewModel = null;
-    }
-
-    /// <summary>
-    /// 檢查是否已註冊控制台
-    /// </summary>
-    public static bool IsConsoleRegistered => _consoleViewModel != null;
+    public static bool IsConsoleRegistered => _loggerService?.IsConsoleRegistered ?? false;
 
     /// <summary>
     /// 寫入資訊訊息（藍色）
     /// </summary>
     public static void Information(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Information);
-        // 同時輸出到 Debug
-        System.Diagnostics.Debug.WriteLine($"[INFO] {message}");
+        _loggerService?.Information(message);
     }
 
     /// <summary>
@@ -48,8 +38,7 @@ public static class Logger
     /// </summary>
     public static void Notice(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Notice);
-        System.Diagnostics.Debug.WriteLine($"[NOTICE] {message}");
+        _loggerService?.Notice(message);
     }
 
     /// <summary>
@@ -57,8 +46,7 @@ public static class Logger
     /// </summary>
     public static void Warning(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Warning);
-        System.Diagnostics.Debug.WriteLine($"[WARNING] {message}");
+        _loggerService?.Warning(message);
     }
 
     /// <summary>
@@ -66,8 +54,7 @@ public static class Logger
     /// </summary>
     public static void Error(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Error);
-        System.Diagnostics.Debug.WriteLine($"[ERROR] {message}");
+        _loggerService?.Error(message);
     }
 
     /// <summary>
@@ -75,10 +62,7 @@ public static class Logger
     /// </summary>
     public static void Exception(string message, System.Exception ex)
     {
-        var fullMessage = $"{message}: {ex.Message}";
-        _consoleViewModel?.WriteLine(fullMessage, LogLevel.Error);
-        System.Diagnostics.Debug.WriteLine($"[EXCEPTION] {fullMessage}");
-        System.Diagnostics.Debug.WriteLine($"堆疊追蹤: {ex.StackTrace}");
+        _loggerService?.Exception(message, ex);
     }
 
     /// <summary>
@@ -86,9 +70,6 @@ public static class Logger
     /// </summary>
     public static void Debug(string message)
     {
-#if DEBUG
-        _consoleViewModel?.WriteLine($"[DEBUG] {message}", LogLevel.Information);
-        System.Diagnostics.Debug.WriteLine($"[DEBUG] {message}");
-#endif
+        _loggerService?.Debug(message);
     }
 }

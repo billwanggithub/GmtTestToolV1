@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using WpfApp1.Services;
 
 namespace WpfApp1.Models;
 
@@ -47,9 +48,16 @@ public partial class FieldModel : ObservableObject
         get => _numericValue;
         set
         {
+            uint oldValue = _numericValue;
             if (SetProperty(ref _numericValue, value))
             {
                 OnPropertyChanged(nameof(FormattedValue));
+
+                // 記錄欄位數值變更
+                if (oldValue != value)
+                {
+                    Logger.Information($"欄位 [{Name}] 數值變更: {FormattedValue} (位元範圍: [{BitOffset}:{BitOffset + BitWidth - 1}])");
+                }
             }
         }
     }
@@ -96,6 +104,12 @@ public partial class FieldModel : ObservableObject
     partial void OnFormatChanged(NumericFormat value)
     {
         OnPropertyChanged(nameof(FormattedValue));
+    }
+
+    /// <summary>當布林值改變時觸發（單一位元欄位）</summary>
+    partial void OnValueChanged(bool value)
+    {
+        Logger.Information($"欄位 [{Name}] 值變更: {(value ? "1" : "0")} ({(value ? "啟用" : "停用")})");
     }
 }
 
@@ -190,6 +204,17 @@ public partial class RegisterModel : ObservableObject
     /// <summary>是否為唯讀</summary>
     public bool IsReadOnly => Access == "read-only";
 
+    // 用於追蹤暫存器值的舊值
+    private uint _previousValue;
+
+    /// <summary>
+    /// 當 Value 即將改變時觸發（用於記錄舊值）
+    /// </summary>
+    partial void OnValueChanging(uint value)
+    {
+        _previousValue = Value;
+    }
+
     /// <summary>
     /// 當 Value 改變時觸發
     /// </summary>
@@ -198,6 +223,12 @@ public partial class RegisterModel : ObservableObject
         OnPropertyChanged(nameof(ValueHex));
         OnPropertyChanged(nameof(FormattedValue));
         UpdateFieldsFromValue();
+
+        // 記錄暫存器值變更
+        if (_previousValue != value)
+        {
+            Logger.Information($"暫存器 [{Name}] 值變更: 0x{_previousValue:X8} → 0x{value:X8} (位址: 0x{AddressOffset:X8})");
+        }
     }
 
     /// <summary>

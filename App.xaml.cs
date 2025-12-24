@@ -31,6 +31,10 @@ namespace WpfApp1
             // 建立服務提供者
             ServiceProvider = services.BuildServiceProvider();
 
+            // 設定靜態 Logger 橋接器（讓 Model 可以存取日誌服務）
+            var loggerService = ServiceProvider.GetRequiredService<ILogger>();
+            Logger.SetLoggerService(loggerService);
+
             // 從 DI 容器解析並顯示主窗口
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
