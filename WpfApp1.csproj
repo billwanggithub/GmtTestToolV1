@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9489.44</AssemblyVersion>
-    <FileVersion>1.0.9489.44</FileVersion>
+    <AssemblyVersion>1.0.9489.54</AssemblyVersion>
+    <FileVersion>1.0.9489.54</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,6 +16,11 @@
 
   <ItemGroup>
     <!-- 串列埠通訊支援 -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.1" />
+    <PackageReference Include="Serilog" Version="4.3.0" />
+    <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="System.IO.Ports" Version="9.0.0" />
     <!-- MVVM Toolkit -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />

@@ -9,9 +9,18 @@ namespace WpfApp1;
 /// </summary>
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    /// <summary>
+    /// 建構函式：使用 DI 注入 MainViewModel
+    /// </summary>
+    public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
+
+        // 設置 DataContext
+        DataContext = viewModel;
+
+        // 將 ViewModel 傳遞給 RegisterViewUserControl
+        RegisterView.ViewModel = viewModel;
 
         // 視窗載入後自動打開控制台
         Loaded += MainWindow_Loaded;

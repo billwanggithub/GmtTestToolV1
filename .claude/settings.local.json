@@ -44,7 +44,8 @@
       "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Services /b\")",
       "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Views /b 2>nul || echo No Views directory\")",
       "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Views /b\")",
-      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\ViewModels /b\")"
+      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\ViewModels /b\")",
+      "Bash(dotnet add:*)"
     ],
     "deny": [],
     "ask": []

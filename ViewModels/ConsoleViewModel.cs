@@ -48,6 +48,10 @@ public partial class ConsoleViewModel : ObservableObject
     /// </summary>
     public void WriteLine(string text, LogLevel level = LogLevel.Information)
     {
+        // 如果自動刷新被關閉，則不添加新訊息
+        if (!AutoRefresh)
+            return;
+
         var message = new ConsoleMessage(text, level, ShowTimestamp, DefaultFontSize, DefaultFontFamily);
 
         Application.Current.Dispatcher.Invoke(() =>
@@ -72,6 +76,10 @@ public partial class ConsoleViewModel : ObservableObject
     /// </summary>
     public void Write(string text, LogLevel level = LogLevel.Information)
     {
+        // 如果自動刷新被關閉，則不添加新訊息
+        if (!AutoRefresh)
+            return;
+
         Application.Current.Dispatcher.Invoke(() =>
         {
             if (Messages.Count > 0)

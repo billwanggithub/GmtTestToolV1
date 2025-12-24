@@ -17,13 +17,6 @@ public partial class RegisterViewUserControl : UserControl
     {
         InitializeComponent();
 
-        // 設定 DataContext 為 MainViewModel
-        _viewModel = new MainViewModel();
-        DataContext = _viewModel;
-
-        // 監聽 AllowEditReadOnly 屬性變更
-        _viewModel.PropertyChanged += ViewModel_PropertyChanged;
-
         // UserControl 載入完成後的初始化
         Loaded += (sender, e) =>
         {

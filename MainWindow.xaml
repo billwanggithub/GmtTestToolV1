@@ -12,5 +12,5 @@
     mc:Ignorable="d">
 
     <!--  使用 RegisterViewUserControl 作為主要內容  -->
-    <local:RegisterViewUserControl />
+    <local:RegisterViewUserControl x:Name="RegisterView" />
 </Window>

@@ -9,11 +9,19 @@ namespace WpfApp1.Views;
 /// </summary>
 public partial class ConsoleWindow : Window
 {
-    public ConsoleViewModel ViewModel => ConsoleControl.ViewModel;
+    public ConsoleViewModel ViewModel { get; }
 
-    public ConsoleWindow()
+    /// <summary>
+    /// 建構函式：使用 DI 注入 ConsoleViewModel
+    /// </summary>
+    public ConsoleWindow(ConsoleViewModel viewModel)
     {
         InitializeComponent();
+        ViewModel = viewModel;
+
+        // 將 ViewModel 傳遞給 UserControl
+        ConsoleControl.ViewModel = viewModel;
+
         Loaded += OnLoaded;
     }
 

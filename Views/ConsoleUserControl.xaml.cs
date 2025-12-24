@@ -9,16 +9,36 @@ namespace WpfApp1.Views;
 /// </summary>
 public partial class ConsoleUserControl : UserControl
 {
-    public ConsoleViewModel ViewModel { get; }
+    private ConsoleViewModel? _viewModel;
+
+    /// <summary>
+    /// ViewModel 屬性（供外部設置）
+    /// </summary>
+    public ConsoleViewModel? ViewModel
+    {
+        get => _viewModel;
+        set
+        {
+            if (_viewModel != null)
+            {
+                // 取消訂閱舊的 ViewModel
+                _viewModel.ScrollToEndRequested -= OnScrollToEndRequested;
+            }
+
+            _viewModel = value;
+            DataContext = _viewModel;
+
+            if (_viewModel != null)
+            {
+                // 訂閱新的 ViewModel
+                _viewModel.ScrollToEndRequested += OnScrollToEndRequested;
+            }
+        }
+    }
 
     public ConsoleUserControl()
     {
         InitializeComponent();
-        ViewModel = new ConsoleViewModel();
-        DataContext = ViewModel;
-
-        // 訂閱滾動到底部事件
-        ViewModel.ScrollToEndRequested += OnScrollToEndRequested;
 
         // 設定字體和字體大小的初始值
         Loaded += (s, e) =>
@@ -30,8 +50,15 @@ public partial class ConsoleUserControl : UserControl
 
     private void OnScrollToEndRequested(object? sender, EventArgs e)
     {
-        // 滾動到底部
-        MessageScrollViewer.ScrollToEnd();
+        // 使用 Dispatcher 延遲執行，確保 UI 已經更新
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            // 在執行滾動前再次檢查 AutoScroll 設定，避免用戶取消勾選後仍執行排隊中的滾動操作
+            if (ViewModel?.AutoScroll == true)
+            {
+                MessageScrollViewer.ScrollToEnd();
+            }
+        }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     /// <summary>
@@ -39,7 +66,7 @@ public partial class ConsoleUserControl : UserControl
     /// </summary>
     private void FontFamilyComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem item)
+        if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem item && ViewModel != null)
         {
             ViewModel.DefaultFontFamily = item.Content.ToString() ?? "Consolas";
         }
@@ -50,7 +77,7 @@ public partial class ConsoleUserControl : UserControl
     /// </summary>
     private void FontSizeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem item)
+        if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem item && ViewModel != null)
         {
             if (double.TryParse(item.Content.ToString(), out double fontSize))
             {
@@ -64,6 +91,8 @@ public partial class ConsoleUserControl : UserControl
     /// </summary>
     private void SetFontFamilySelection()
     {
+        if (ViewModel == null) return;
+
         foreach (ComboBoxItem item in FontFamilyComboBox.Items)
         {
             if (item.Content.ToString() == ViewModel.DefaultFontFamily)
@@ -84,6 +113,8 @@ public partial class ConsoleUserControl : UserControl
     /// </summary>
     private void SetFontSizeSelection()
     {
+        if (ViewModel == null) return;
+
         foreach (ComboBoxItem item in FontSizeComboBox.Items)
         {
             if (double.TryParse(item.Content.ToString(), out double size) &&
