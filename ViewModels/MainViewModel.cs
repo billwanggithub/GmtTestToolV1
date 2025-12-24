@@ -45,6 +45,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _currentXmlFileName = "未載入檔案";
 
+    /// <summary>全域數值顯示格式</summary>
+    [ObservableProperty]
+    private NumericFormat _globalFormat = NumericFormat.Hex;
+
+    /// <summary>允許編輯唯讀暫存器（測試模式）</summary>
+    [ObservableProperty]
+    private bool _allowEditReadOnly = false;
+
     public MainViewModel()
     {
         // 初始化硬體服務（使用模擬服務）
@@ -52,6 +60,51 @@ public partial class MainViewModel : ObservableObject
 
         // 啟動時提示使用者選擇 XML 檔案
         StatusMessage = "請選擇 XML 檔案以開始";
+    }
+
+    /// <summary>
+    /// 當全域格式改變時，更新所有欄位的格式
+    /// </summary>
+    partial void OnGlobalFormatChanged(NumericFormat value)
+    {
+        UpdateAllFieldsFormat(value);
+    }
+
+    /// <summary>
+    /// 遞迴更新所有欄位的格式
+    /// </summary>
+    private void UpdateAllFieldsFormat(NumericFormat format)
+    {
+        foreach (var peripheral in RegisterTree)
+        {
+            UpdateItemFormat(peripheral, format);
+        }
+    }
+
+    /// <summary>
+    /// 遞迴更新單一項目及其子項目的格式
+    /// </summary>
+    private void UpdateItemFormat(RegisterItemViewModel item, NumericFormat format)
+    {
+        // 如果是 Register，更新格式
+        if (item.Type == RegisterItemViewModel.ItemType.Register && item.Register != null)
+        {
+            item.Register.Format = format;
+        }
+
+        // 如果是 Field 且 BitWidth > 1，更新格式
+        if (item.Type == RegisterItemViewModel.ItemType.Field &&
+            item.Field != null &&
+            item.Field.BitWidth > 1)
+        {
+            item.Field.Format = format;
+        }
+
+        // 遞迴處理子項目
+        foreach (var child in item.Children)
+        {
+            UpdateItemFormat(child, format);
+        }
     }
 
     /// <summary>
@@ -182,6 +235,9 @@ public partial class MainViewModel : ObservableObject
             {
                 RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral));
             }
+
+            // 套用全域格式到所有欄位
+            UpdateAllFieldsFormat(GlobalFormat);
 
             StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {peripherals.Sum(p => p.Registers.Count)} 個暫存器";
         }

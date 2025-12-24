@@ -3,6 +3,16 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace WpfApp1.Models;
 
 /// <summary>
+/// 數值顯示格式
+/// </summary>
+public enum NumericFormat
+{
+    Binary,
+    Hex,
+    Decimal
+}
+
+/// <summary>
 /// 位元欄位資料模型
 /// </summary>
 public partial class FieldModel : ObservableObject
@@ -10,6 +20,10 @@ public partial class FieldModel : ObservableObject
     /// <summary>布林值（用於單一位元）</summary>
     [ObservableProperty]
     private bool _value;
+
+    /// <summary>數值格式選擇</summary>
+    [ObservableProperty]
+    private NumericFormat _format = NumericFormat.Hex;
 
     /// <summary>欄位名稱</summary>
     public string Name { get; set; } = string.Empty;
@@ -23,14 +37,69 @@ public partial class FieldModel : ObservableObject
     /// <summary>位元寬度</summary>
     public int BitWidth { get; set; }
 
+    private uint _numericValue;
     /// <summary>欄位數值（用於多位元欄位）</summary>
-    public uint NumericValue { get; set; }
+    public uint NumericValue
+    {
+        get => _numericValue;
+        set
+        {
+            if (SetProperty(ref _numericValue, value))
+            {
+                OnPropertyChanged(nameof(FormattedValue));
+            }
+        }
+    }
+
+    /// <summary>格式化後的數值字串</summary>
+    public string FormattedValue
+    {
+        get
+        {
+            uint maxValue = (1u << BitWidth) - 1;
+            uint maskedValue = NumericValue & maxValue;
+
+            return Format switch
+            {
+                NumericFormat.Binary => Convert.ToString(maskedValue, 2).PadLeft(BitWidth, '0'),
+                NumericFormat.Hex => $"0x{maskedValue:X}",
+                NumericFormat.Decimal => maskedValue.ToString(),
+                _ => maskedValue.ToString()
+            };
+        }
+        set
+        {
+            try
+            {
+                uint parsedValue = Format switch
+                {
+                    NumericFormat.Binary => Convert.ToUInt32(value.Replace("0b", ""), 2),
+                    NumericFormat.Hex => Convert.ToUInt32(value.Replace("0x", "").Replace("0X", ""), 16),
+                    NumericFormat.Decimal => uint.Parse(value),
+                    _ => 0
+                };
+
+                uint maxValue = (1u << BitWidth) - 1;
+                NumericValue = parsedValue & maxValue; // 限制在位元寬度範圍內
+            }
+            catch
+            {
+                // 解析失敗時不更新
+            }
+        }
+    }
 
     /// <summary>存取權限</summary>
     public string Access { get; set; } = "read-write";
 
     /// <summary>是否為唯讀</summary>
     public bool IsReadOnly => Access == "read-only";
+
+    /// <summary>當格式改變時，更新顯示</summary>
+    partial void OnFormatChanged(NumericFormat value)
+    {
+        OnPropertyChanged(nameof(FormattedValue));
+    }
 }
 
 /// <summary>
@@ -41,6 +110,10 @@ public partial class RegisterModel : ObservableObject
     /// <summary>暫存器當前值</summary>
     [ObservableProperty]
     private uint _value;
+
+    /// <summary>數值格式選擇</summary>
+    [ObservableProperty]
+    private NumericFormat _format = NumericFormat.Hex;
 
     /// <summary>暫存器名稱</summary>
     public string Name { get; set; } = string.Empty;
@@ -63,7 +136,41 @@ public partial class RegisterModel : ObservableObject
     /// <summary>重置值</summary>
     public uint ResetValue { get; set; }
 
-    /// <summary>十六進位格式的值</summary>
+    /// <summary>格式化後的數值字串</summary>
+    public string FormattedValue
+    {
+        get
+        {
+            return Format switch
+            {
+                NumericFormat.Binary => Convert.ToString(Value, 2).PadLeft(32, '0'),
+                NumericFormat.Hex => $"0x{Value:X8}",
+                NumericFormat.Decimal => Value.ToString(),
+                _ => $"0x{Value:X8}"
+            };
+        }
+        set
+        {
+            try
+            {
+                uint parsedValue = Format switch
+                {
+                    NumericFormat.Binary => Convert.ToUInt32(value.Replace("0b", ""), 2),
+                    NumericFormat.Hex => Convert.ToUInt32(value.Replace("0x", "").Replace("0X", ""), 16),
+                    NumericFormat.Decimal => uint.Parse(value),
+                    _ => 0
+                };
+
+                Value = parsedValue;
+            }
+            catch
+            {
+                // 解析失敗時不更新
+            }
+        }
+    }
+
+    /// <summary>十六進位格式的值（保留向後相容）</summary>
     public string ValueHex
     {
         get => $"0x{Value:X8}";
@@ -89,7 +196,16 @@ public partial class RegisterModel : ObservableObject
     partial void OnValueChanged(uint value)
     {
         OnPropertyChanged(nameof(ValueHex));
+        OnPropertyChanged(nameof(FormattedValue));
         UpdateFieldsFromValue();
+    }
+
+    /// <summary>
+    /// 當格式改變時，更新顯示
+    /// </summary>
+    partial void OnFormatChanged(NumericFormat value)
+    {
+        OnPropertyChanged(nameof(FormattedValue));
     }
 
     /// <summary>

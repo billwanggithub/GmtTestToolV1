@@ -144,9 +144,10 @@ public partial class RegisterItemViewModel : ObservableObject
         // 訂閱 Field 的值變更事件
         field.PropertyChanged += (s, e) =>
         {
-            if (e.PropertyName == nameof(FieldModel.Value))
+            // 當 Field 值改變時（無論是 Value 還是 NumericValue），通知 Register 更新
+            if (e.PropertyName == nameof(FieldModel.Value) ||
+                e.PropertyName == nameof(FieldModel.NumericValue))
             {
-                // 當 Field 值改變時，通知 Register 更新
                 parentRegister.UpdateValueFromField(field);
             }
         };

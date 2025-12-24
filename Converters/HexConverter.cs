@@ -101,3 +101,58 @@ public class ItemTypeToVisibilityConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+/// <summary>
+/// BitWidth 轉顏色轉換器
+/// BitWidth = 1 時使用一種顏色，BitWidth > 1 時使用另一種顏色
+/// </summary>
+[ValueConversion(typeof(int), typeof(System.Windows.Media.Brush))]
+public class BitWidthToColorConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is int bitWidth)
+        {
+            if (bitWidth == 1)
+            {
+                // BitWidth = 1: 淺藍色背景
+                return new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(173, 216, 230)); // LightBlue
+            }
+            else if (bitWidth > 1)
+            {
+                // BitWidth > 1: 淺綠色背景
+                return new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(144, 238, 144)); // LightGreen
+            }
+        }
+        // 預設: 透明
+        return System.Windows.Media.Brushes.Transparent;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+/// <summary>
+/// BitWidth 大於 1 時顯示轉換器
+/// </summary>
+[ValueConversion(typeof(int), typeof(System.Windows.Visibility))]
+public class BitWidthGreaterThanOneConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is int bitWidth)
+        {
+            return bitWidth > 1 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        }
+        return System.Windows.Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}

@@ -8,8 +8,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:WpfApp1.ViewModels"
     Title="STM32 暫存器檢視器"
-    Width="1200"
-    Height="700"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
 
@@ -18,6 +16,8 @@
         <conv:HexConverter x:Key="HexConverter" />
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
         <conv:ItemTypeToVisibilityConverter x:Key="ItemTypeToVisibilityConverter" />
+        <conv:BitWidthToColorConverter x:Key="BitWidthToColorConverter" />
+        <conv:BitWidthGreaterThanOneConverter x:Key="BitWidthGreaterThanOneConverter" />
 
         <!--  TreeView 項目樣式  -->
         <Style x:Key="TreeViewItemStyle" TargetType="TreeViewItem">
@@ -95,6 +95,27 @@
                 <Separator />
                 <TextBlock
                     Margin="10,0,5,0"
+                    VerticalAlignment="Center"
+                    Text="數值格式:" />
+                <ComboBox
+                    Width="80"
+                    VerticalAlignment="Center"
+                    SelectedIndex="1"
+                    SelectionChanged="GlobalFormatComboBox_SelectionChanged">
+                    <ComboBoxItem Content="Binary" Tag="0" />
+                    <ComboBoxItem Content="Hex" Tag="1" />
+                    <ComboBoxItem Content="Decimal" Tag="2" />
+                </ComboBox>
+                <Separator />
+                <CheckBox
+                    Margin="10,0"
+                    Padding="5,0,0,0"
+                    VerticalAlignment="Center"
+                    Content="允許編輯唯讀暫存器"
+                    FontSize="12"
+                    IsChecked="{Binding AllowEditReadOnly}" />
+                <Separator />
+                <TextBlock
                     VerticalAlignment="Center"
                     Text="搜尋:" />
                 <TextBox
@@ -182,11 +203,13 @@
                                     Foreground="Gray"
                                     Text="{Binding AddressInfo}" />
                                 <TextBox
+                                    x:Name="RegisterTextBox"
                                     Width="100"
                                     Background="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=ReadOnly}"
                                     FontFamily="Consolas"
-                                    IsReadOnly="{Binding IsReadOnly}"
-                                    Text="{Binding Register.ValueHex, UpdateSourceTrigger=PropertyChanged}" />
+                                    KeyDown="TextBox_KeyDown"
+                                    Loaded="RegisterTextBox_Loaded"
+                                    Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock
                                     Margin="10,0,0,0"
                                     FontSize="11"
@@ -196,7 +219,7 @@
                             </StackPanel>
 
                             <!--  Field 節點  -->
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -217,16 +240,23 @@
                                     FontSize="10"
                                     Foreground="Gray"
                                     Text="{Binding AddressInfo}" />
+
+                                <!--  BitWidth = 1: 顯示 CheckBox  -->
                                 <CheckBox
                                     IsChecked="{Binding Field.Value}"
                                     IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
                                     Style="{StaticResource FieldCheckBoxStyle}"
                                     Visibility="{Binding Field.BitWidth, Converter={StaticResource ItemTypeToVisibilityConverter}, ConverterParameter=1}" />
-                                <TextBlock
-                                    FontSize="11"
-                                    FontStyle="Italic"
-                                    Foreground="DarkGray"
-                                    Text="{Binding Description}" />
+
+                                <!--  BitWidth > 1: 顯示 TextBox  -->
+                                <TextBox
+                                    Width="120"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Consolas"
+                                    IsReadOnly="{Binding IsReadOnly}"
+                                    KeyDown="TextBox_KeyDown"
+                                    Text="{Binding Field.FormattedValue, UpdateSourceTrigger=LostFocus}"
+                                    Visibility="{Binding Field.BitWidth, Converter={StaticResource BitWidthGreaterThanOneConverter}}" />
                             </StackPanel>
                         </StackPanel>
                     </HierarchicalDataTemplate>
