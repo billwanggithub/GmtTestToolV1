@@ -67,7 +67,7 @@ public partial class MainViewModel : ObservableObject
         _serviceProvider = serviceProvider;
 
         // 初始化硬體服務（使用模擬服務）
-        _hardwareService = new MockHardwareService();
+        _hardwareService = new MockHardwareService(_logger);
 
         // 設定初始狀態訊息
         StatusMessage = "就緒";
@@ -258,7 +258,7 @@ public partial class MainViewModel : ObservableObject
             // 建立 TreeView 項目
             foreach (var peripheral in peripherals)
             {
-                RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral));
+                RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, _logger));
                 _logger.Debug($"載入周邊: {peripheral.Name} ({peripheral.Registers.Count} 個暫存器)");
             }
 

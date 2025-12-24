@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WpfApp1.Models;
+using WpfApp1.Services;
 
 namespace WpfApp1.ViewModels;
 
@@ -72,7 +73,7 @@ public partial class RegisterItemViewModel  : ObservableObject
     /// <summary>
     /// 從 Peripheral 建立 ViewModel
     /// </summary>
-    public static RegisterItemViewModel FromPeripheral(PeripheralModel peripheral)
+    public static RegisterItemViewModel FromPeripheral(PeripheralModel peripheral, ILogger logger)
     {
         var viewModel = new RegisterItemViewModel
         {
@@ -86,7 +87,7 @@ public partial class RegisterItemViewModel  : ObservableObject
         // 建立 Register 子項目
         foreach (var register in peripheral.Registers)
         {
-            viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress));
+            viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress, logger));
         }
 
         return viewModel;
@@ -95,7 +96,7 @@ public partial class RegisterItemViewModel  : ObservableObject
     /// <summary>
     /// 從 Register 建立 ViewModel
     /// </summary>
-    public static RegisterItemViewModel FromRegister(RegisterModel register, uint baseAddress)
+    public static RegisterItemViewModel FromRegister(RegisterModel register, uint baseAddress, ILogger logger)
     {
         var viewModel = new RegisterItemViewModel
         {
@@ -107,9 +108,22 @@ public partial class RegisterItemViewModel  : ObservableObject
             Register = register
         };
 
+        // 追蹤暫存器的舊值
+        uint previousValue = register.Value;
+
         // 訂閱 Register 的值變更事件
         register.PropertyChanged += (s, e) =>
         {
+            if (e.PropertyName == nameof(RegisterModel.Value))
+            {
+                // 記錄暫存器值變更
+                if (previousValue != register.Value)
+                {
+                    logger.Information($"暫存器 [{register.Name}] 值變更: 0x{previousValue:X8} → 0x{register.Value:X8} (位址: 0x{baseAddress + register.AddressOffset:X8})");
+                    previousValue = register.Value;
+                }
+            }
+
             if (e.PropertyName == nameof(RegisterModel.ValueHex))
             {
                 viewModel.ValueHex = register.ValueHex;
@@ -120,7 +134,7 @@ public partial class RegisterItemViewModel  : ObservableObject
         // 建立 Field 子項目
         foreach (var field in register.Fields)
         {
-            viewModel.Children.Add(FromField(field, register));
+            viewModel.Children.Add(FromField(field, register, logger));
         }
 
         return viewModel;
@@ -129,7 +143,7 @@ public partial class RegisterItemViewModel  : ObservableObject
     /// <summary>
     /// 從 Field 建立 ViewModel
     /// </summary>
-    public static RegisterItemViewModel FromField(FieldModel field, RegisterModel parentRegister)
+    public static RegisterItemViewModel FromField(FieldModel field, RegisterModel parentRegister, ILogger logger)
     {
         var viewModel = new RegisterItemViewModel
         {
@@ -144,6 +158,16 @@ public partial class RegisterItemViewModel  : ObservableObject
         // 訂閱 Field 的值變更事件
         field.PropertyChanged += (s, e) =>
         {
+            // 記錄欄位值變更
+            if (e.PropertyName == nameof(FieldModel.Value))
+            {
+                logger.Information($"欄位 [{field.Name}] 值變更: {(field.Value ? "1" : "0")} ({(field.Value ? "啟用" : "停用")})");
+            }
+            else if (e.PropertyName == nameof(FieldModel.NumericValue))
+            {
+                logger.Information($"欄位 [{field.Name}] 數值變更: {field.FormattedValue} (位元範圍: [{field.BitOffset}:{field.BitOffset + field.BitWidth - 1}])");
+            }
+
             // 當 Field 值改變時（無論是 Value 還是 NumericValue），通知 Register 更新
             if (e.PropertyName == nameof(FieldModel.Value) ||
                 e.PropertyName == nameof(FieldModel.NumericValue))

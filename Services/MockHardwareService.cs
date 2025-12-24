@@ -6,11 +6,20 @@ namespace WpfApp1.Services;
 /// </summary>
 public class MockHardwareService : IHardwareInterface
 {
+    private readonly ILogger _logger;
     private readonly Dictionary<uint, uint> _registerValues = new();
     private readonly Random _random = new();
     private bool _isConnected;
 
     public bool IsConnected => _isConnected;
+
+    /// <summary>
+    /// 建構函式（透過 DI 注入 Logger）
+    /// </summary>
+    public MockHardwareService(ILogger logger)
+    {
+        _logger = logger;
+    }
 
     /// <summary>
     /// 讀取暫存器（模擬）
@@ -19,21 +28,21 @@ public class MockHardwareService : IHardwareInterface
     {
         if (!_isConnected)
         {
-            Logger.Error("嘗試讀取暫存器但尚未連線到硬體");
+            _logger.Error("嘗試讀取暫存器但尚未連線到硬體");
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
         // 如果暫存器已有值，返回該值
         if (_registerValues.TryGetValue(address, out uint value))
         {
-            Logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{value:X8} (快取值)");
+            _logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{value:X8} (快取值)");
             return value;
         }
 
         // 否則返回隨機值（模擬硬體讀取）
         uint randomValue = (uint)_random.Next(0, int.MaxValue);
         _registerValues[address] = randomValue;
-        Logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{randomValue:X8} (新隨機值)");
+        _logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{randomValue:X8} (新隨機值)");
         return randomValue;
     }
 
@@ -44,13 +53,13 @@ public class MockHardwareService : IHardwareInterface
     {
         if (!_isConnected)
         {
-            Logger.Error("嘗試寫入暫存器但尚未連線到硬體");
+            _logger.Error("嘗試寫入暫存器但尚未連線到硬體");
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
         // 儲存寫入的值
         _registerValues[address] = value;
-        Logger.Debug($"[Mock] 寫入暫存器 0x{address:X8} = 0x{value:X8}");
+        _logger.Debug($"[Mock] 寫入暫存器 0x{address:X8} = 0x{value:X8}");
     }
 
     /// <summary>
@@ -59,7 +68,7 @@ public class MockHardwareService : IHardwareInterface
     public bool Connect()
     {
         _isConnected = true;
-        Logger.Notice("[Mock] 模擬硬體已連線");
+        _logger.Notice("[Mock] 模擬硬體已連線");
         return true;
     }
 
@@ -71,6 +80,6 @@ public class MockHardwareService : IHardwareInterface
         _isConnected = false;
         int count = _registerValues.Count;
         _registerValues.Clear();
-        Logger.Information($"[Mock] 模擬硬體已斷線，清除 {count} 個快取暫存器值");
+        _logger.Information($"[Mock] 模擬硬體已斷線，清除 {count} 個快取暫存器值");
     }
 }
