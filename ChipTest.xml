@@ -1,0 +1,2827 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<devices>
+  <device>
+    <name>M8322</name>
+    <chip>
+      <protocol>uart</protocol>
+      <address>0x87</address>
+      <name>M8322AB</name>
+      <hardwareversion>AB</hardwareversion>
+      <registerversion>0</registerversion>
+      <description>M8322AB</description>
+      <peripherals>
+        <peripheral>
+          <name>General</name>
+          <tag>General</tag>
+          <description>common registers</description>
+          <groupName>General</groupName>
+          <registers>
+            <register>
+              <name>BSR</name>
+              <tag>BSR</tag>
+              <displayName>BSR</displayName>
+              <description>ADC Common status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR3</name>
+                  <tag>OVR3</tag>
+                  <description>Overrun flag of ADC3</description>
+                  <bitOffset>21</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT3</name>
+                  <tag>STRT3</tag>
+                  <description>Regular channel Start flag of ADC
+										3</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT3</name>
+                  <tag>JSTRT3</tag>
+                  <description>Injected channel Start flag of ADC
+										3</description>
+                  <bitOffset>19</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC3</name>
+                  <tag>JEOC3</tag>
+                  <description>Injected channel end of conversion of
+										ADC 3</description>
+                  <bitOffset>18</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC3</name>
+                  <tag>EOC3</tag>
+                  <description>End of conversion of ADC 3</description>
+                  <bitOffset>17</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD3</name>
+                  <tag>AWD3</tag>
+                  <description>Analog watchdog flag of ADC
+										3</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR2</name>
+                  <tag>OVR2</tag>
+                  <description>Overrun flag of ADC 2</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT2</name>
+                  <tag>STRT2</tag>
+                  <description>Regular channel Start flag of ADC
+										2</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT2</name>
+                  <tag>JSTRT2</tag>
+                  <description>Injected channel Start flag of ADC
+										2</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC2</name>
+                  <tag>JEOC2</tag>
+                  <description>Injected channel end of conversion of
+										ADC 2</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC2</name>
+                  <tag>EOC2</tag>
+                  <description>End of conversion of ADC 2</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD2</name>
+                  <tag>AWD2</tag>
+                  <description>Analog watchdog flag of ADC
+										2</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR1</name>
+                  <tag>OVR1</tag>
+                  <description>Overrun flag of ADC 1</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT1</name>
+                  <tag>STRT1</tag>
+                  <description>Regular channel Start flag of ADC
+										1</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT1</name>
+                  <tag>JSTRT1</tag>
+                  <description>Injected channel Start flag of ADC
+										1</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC1</name>
+                  <tag>JEOC1</tag>
+                  <description>Injected channel end of conversion of
+										ADC 1</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC1</name>
+                  <tag>EOC1</tag>
+                  <description>End of conversion of ADC 1</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD1</name>
+                  <tag>AWD1</tag>
+                  <description>Analog watchdog flag of ADC
+										1</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>BCR</name>
+              <tag>BCR</tag>
+              <displayName>BCR</displayName>
+              <description>ADC common control register</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>TSVREFE</name>
+                  <tag>TSVREFE</tag>
+                  <description>Temperature sensor and VREFINT
+										enable</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>VBATE</name>
+                  <tag>VBATE</tag>
+                  <description>VBAT enable</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>ADCPRE</name>
+                  <tag>ADCPRE</tag>
+                  <description>ADC prescaler</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DMA</name>
+                  <tag>DMA</tag>
+                  <description>Direct memory access mode for multi ADC
+										mode</description>
+                  <bitOffset>14</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DDS</name>
+                  <tag>DDS</tag>
+                  <description>DMA disable selection for multi-ADC
+										mode</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DELAY</name>
+                  <tag>DELAY</tag>
+                  <description>Delay between 2 sampling
+										phases</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+        <peripheral>
+          <name>BackDoor</name>
+          <tag>BackDoor</tag>
+          <description>backdoor registers</description>
+          <groupName>BackDoor</groupName>
+          <registers>
+            <register>
+              <name>SR</name>
+              <tag>SR</tag>
+              <displayName>SR</displayName>
+              <description>status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR</name>
+                  <tag>OVR</tag>
+                  <description>Overrun</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT</name>
+                  <tag>STRT</tag>
+                  <description>Regular channel start flag</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT</name>
+                  <tag>JSTRT</tag>
+                  <description>Injected channel start
+										flag</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC</name>
+                  <tag>JEOC</tag>
+                  <description>Injected channel end of
+										conversion</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC</name>
+                  <tag>EOC</tag>
+                  <description>Regular channel end of
+										conversion</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD</name>
+                  <tag>AWD</tag>
+                  <description>Analog watchdog flag</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CR1</name>
+              <tag>CR1</tag>
+              <displayName>CR1</displayName>
+              <description>control register 1</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVRIE</name>
+                  <tag>OVRIE</tag>
+                  <description>Overrun interrupt enable</description>
+                  <bitOffset>26</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>RES</name>
+                  <tag>RES</tag>
+                  <description>Resolution</description>
+                  <bitOffset>24</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>AWDEN</name>
+                  <tag>AWDEN</tag>
+                  <description>Analog watchdog enable on regular
+										channels</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAWDEN</name>
+                  <tag>JAWDEN</tag>
+                  <description>Analog watchdog enable on injected
+										channels</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCNUM</name>
+                  <tag>DISCNUM</tag>
+                  <description>Discontinuous mode channel
+										count</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>3</bitWidth>
+                </field>
+                <field>
+                  <name>JDISCEN</name>
+                  <tag>JDISCEN</tag>
+                  <description>Discontinuous mode on injected
+										channels</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCEN</name>
+                  <tag>DISCEN</tag>
+                  <description>Discontinuous mode on regular
+										channels</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAUTO</name>
+                  <tag>JAUTO</tag>
+                  <description>Automatic injected group
+										conversion</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDSGL</name>
+                  <tag>AWDSGL</tag>
+                  <description>Enable the watchdog on a single channel
+										in scan mode</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>SCAN</name>
+                  <tag>SCAN</tag>
+                  <description>Scan mode</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOCIE</name>
+                  <tag>JEOCIE</tag>
+                  <description>Interrupt enable for injected
+										channels</description>
+                  <bitOffset>7</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDIE</name>
+                  <tag>AWDIE</tag>
+                  <description>Analog watchdog interrupt
+										enable</description>
+                  <bitOffset>6</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOCIE</name>
+                  <tag>EOCIE</tag>
+                  <description>Interrupt enable for EOC</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDCH</name>
+                  <tag>AWDCH</tag>
+                  <description>Analog watchdog channel select
+										bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+      </peripherals>
+    </chip>
+    <chip>
+      <protocol>uart</protocol>
+      <address>0x87</address>
+      <name>M8322CA</name>
+      <hardwareversion>CA</hardwareversion>
+      <registerversion>0</registerversion>
+      <description>M8322CA</description>
+      <peripherals>
+        <peripheral>
+          <name>General</name>
+          <tag>General</tag>
+          <description>common registers</description>
+          <groupName>General</groupName>
+          <registers>
+            <register>
+              <name>CSR</name>
+              <tag>CSR</tag>
+              <displayName>CSR</displayName>
+              <description>ADC Common status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR3</name>
+                  <tag>OVR3</tag>
+                  <description>Overrun flag of ADC3</description>
+                  <bitOffset>21</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT3</name>
+                  <tag>STRT3</tag>
+                  <description>Regular channel Start flag of ADC
+										3</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT3</name>
+                  <tag>JSTRT3</tag>
+                  <description>Injected channel Start flag of ADC
+										3</description>
+                  <bitOffset>19</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC3</name>
+                  <tag>JEOC3</tag>
+                  <description>Injected channel end of conversion of
+										ADC 3</description>
+                  <bitOffset>18</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC3</name>
+                  <tag>EOC3</tag>
+                  <description>End of conversion of ADC 3</description>
+                  <bitOffset>17</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD3</name>
+                  <tag>AWD3</tag>
+                  <description>Analog watchdog flag of ADC
+										3</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR2</name>
+                  <tag>OVR2</tag>
+                  <description>Overrun flag of ADC 2</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT2</name>
+                  <tag>STRT2</tag>
+                  <description>Regular channel Start flag of ADC
+										2</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT2</name>
+                  <tag>JSTRT2</tag>
+                  <description>Injected channel Start flag of ADC
+										2</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC2</name>
+                  <tag>JEOC2</tag>
+                  <description>Injected channel end of conversion of
+										ADC 2</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC2</name>
+                  <tag>EOC2</tag>
+                  <description>End of conversion of ADC 2</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD2</name>
+                  <tag>AWD2</tag>
+                  <description>Analog watchdog flag of ADC
+										2</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR1</name>
+                  <tag>OVR1</tag>
+                  <description>Overrun flag of ADC 1</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT1</name>
+                  <tag>STRT1</tag>
+                  <description>Regular channel Start flag of ADC
+										1</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT1</name>
+                  <tag>JSTRT1</tag>
+                  <description>Injected channel Start flag of ADC
+										1</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC1</name>
+                  <tag>JEOC1</tag>
+                  <description>Injected channel end of conversion of
+										ADC 1</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC1</name>
+                  <tag>EOC1</tag>
+                  <description>End of conversion of ADC 1</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD1</name>
+                  <tag>AWD1</tag>
+                  <description>Analog watchdog flag of ADC
+										1</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CCR</name>
+              <tag>CCR</tag>
+              <displayName>CCR</displayName>
+              <description>ADC common control register</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>TSVREFE</name>
+                  <tag>TSVREFE</tag>
+                  <description>Temperature sensor and VREFINT
+										enable</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>VBATE</name>
+                  <tag>VBATE</tag>
+                  <description>VBAT enable</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>ADCPRE</name>
+                  <tag>ADCPRE</tag>
+                  <description>ADC prescaler</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DMA</name>
+                  <tag>DMA</tag>
+                  <description>Direct memory access mode for multi ADC
+										mode</description>
+                  <bitOffset>14</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DDS</name>
+                  <tag>DDS</tag>
+                  <description>DMA disable selection for multi-ADC
+										mode</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DELAY</name>
+                  <tag>DELAY</tag>
+                  <description>Delay between 2 sampling
+										phases</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+        <peripheral>
+          <name>BackDoor</name>
+          <tag>BackDoor</tag>
+          <description>backdoor registers</description>
+          <groupName>BackDoor</groupName>
+          <registers>
+            <register>
+              <name>SR</name>
+              <tag>SR</tag>
+              <displayName>SR</displayName>
+              <description>status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR</name>
+                  <tag>OVR</tag>
+                  <description>Overrun</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT</name>
+                  <tag>STRT</tag>
+                  <description>Regular channel start flag</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT</name>
+                  <tag>JSTRT</tag>
+                  <description>Injected channel start
+										flag</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC</name>
+                  <tag>JEOC</tag>
+                  <description>Injected channel end of
+										conversion</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC</name>
+                  <tag>EOC</tag>
+                  <description>Regular channel end of
+										conversion</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD</name>
+                  <tag>AWD</tag>
+                  <description>Analog watchdog flag</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CR1</name>
+              <tag>CR1</tag>
+              <displayName>CR1</displayName>
+              <description>control register 1</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVRIE</name>
+                  <tag>OVRIE</tag>
+                  <description>Overrun interrupt enable</description>
+                  <bitOffset>26</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>RES</name>
+                  <tag>RES</tag>
+                  <description>Resolution</description>
+                  <bitOffset>24</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>AWDEN</name>
+                  <tag>AWDEN</tag>
+                  <description>Analog watchdog enable on regular
+										channels</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAWDEN</name>
+                  <tag>JAWDEN</tag>
+                  <description>Analog watchdog enable on injected
+										channels</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCNUM</name>
+                  <tag>DISCNUM</tag>
+                  <description>Discontinuous mode channel
+										count</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>3</bitWidth>
+                </field>
+                <field>
+                  <name>JDISCEN</name>
+                  <tag>JDISCEN</tag>
+                  <description>Discontinuous mode on injected
+										channels</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCEN</name>
+                  <tag>DISCEN</tag>
+                  <description>Discontinuous mode on regular
+										channels</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAUTO</name>
+                  <tag>JAUTO</tag>
+                  <description>Automatic injected group
+										conversion</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDSGL</name>
+                  <tag>AWDSGL</tag>
+                  <description>Enable the watchdog on a single channel
+										in scan mode</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>SCAN</name>
+                  <tag>SCAN</tag>
+                  <description>Scan mode</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOCIE</name>
+                  <tag>JEOCIE</tag>
+                  <description>Interrupt enable for injected
+										channels</description>
+                  <bitOffset>7</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDIE</name>
+                  <tag>AWDIE</tag>
+                  <description>Analog watchdog interrupt
+										enable</description>
+                  <bitOffset>6</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOCIE</name>
+                  <tag>EOCIE</tag>
+                  <description>Interrupt enable for EOC</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDCH</name>
+                  <tag>AWDCH</tag>
+                  <description>Analog watchdog channel select
+										bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CR2</name>
+              <tag>CR2</tag>
+              <displayName>CR2</displayName>
+              <description>control register 2</description>
+              <addressOffset>0x8</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SWSTART</name>
+                  <tag>SWSTART</tag>
+                  <description>Start conversion of regular
+										channels</description>
+                  <bitOffset>30</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EXTEN</name>
+                  <tag>EXTEN</tag>
+                  <description>External trigger enable for regular
+										channels</description>
+                  <bitOffset>28</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>EXTSEL</name>
+                  <tag>EXTSEL</tag>
+                  <description>External event select for regular
+										group</description>
+                  <bitOffset>24</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+                <field>
+                  <name>JSWSTART</name>
+                  <tag>JSWSTART</tag>
+                  <description>Start conversion of injected
+										channels</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEXTEN</name>
+                  <tag>JEXTEN</tag>
+                  <description>External trigger enable for injected
+										channels</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>JEXTSEL</name>
+                  <tag>JEXTSEL</tag>
+                  <description>External event select for injected
+										group</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+                <field>
+                  <name>ALIGN</name>
+                  <tag>ALIGN</tag>
+                  <description>Data alignment</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOCS</name>
+                  <tag>EOCS</tag>
+                  <description>End of conversion
+										selection</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DDS</name>
+                  <tag>DDS</tag>
+                  <description>DMA disable selection (for single ADC
+										mode)</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DMA</name>
+                  <tag>DMA</tag>
+                  <description>Direct memory access mode (for single
+										ADC mode)</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>CONT</name>
+                  <tag>CONT</tag>
+                  <description>Continuous conversion</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>ADON</name>
+                  <tag>ADON</tag>
+                  <description>A/D Converter ON / OFF</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SMPR1</name>
+              <tag>SMPR1</tag>
+              <displayName>SMPR1</displayName>
+              <description>sample time register 1</description>
+              <addressOffset>0xC</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SMPx_x</name>
+                  <tag>SMPx_x</tag>
+                  <description>Sample time bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>32</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SMPR2</name>
+              <tag>SMPR2</tag>
+              <displayName>SMPR2</displayName>
+              <description>sample time register 2</description>
+              <addressOffset>0x10</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SMPx_x</name>
+                  <tag>SMPx_x</tag>
+                  <description>Sample time bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>32</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR1</name>
+              <tag>JOFR1</tag>
+              <displayName>JOFR1</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x14</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET1</name>
+                  <tag>JOFFSET1</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR2</name>
+              <tag>JOFR2</tag>
+              <displayName>JOFR2</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x18</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET2</name>
+                  <tag>JOFFSET2</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR3</name>
+              <tag>JOFR3</tag>
+              <displayName>JOFR3</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x1C</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET3</name>
+                  <tag>JOFFSET3</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR4</name>
+              <tag>JOFR4</tag>
+              <displayName>JOFR4</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x20</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET4</name>
+                  <tag>JOFFSET4</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>HTR</name>
+              <tag>HTR</tag>
+              <displayName>HTR</displayName>
+              <description>watchdog higher threshold
+								register</description>
+              <addressOffset>0x24</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000FFF</resetValue>
+              <fields>
+                <field>
+                  <name>HT</name>
+                  <tag>HT</tag>
+                  <description>Analog watchdog higher
+										threshold</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>LTR</name>
+              <tag>LTR</tag>
+              <displayName>LTR</displayName>
+              <description>watchdog lower threshold
+								register</description>
+              <addressOffset>0x28</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>LT</name>
+                  <tag>LT</tag>
+                  <description>Analog watchdog lower
+										threshold</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SQR1</name>
+              <tag>SQR1</tag>
+              <displayName>SQR1</displayName>
+              <description>regular sequence register 1</description>
+              <addressOffset>0x2C</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>L</name>
+                  <tag>L</tag>
+                  <description>Regular channel sequence
+										length</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+                <field>
+                  <name>SQ16</name>
+                  <tag>SQ16</tag>
+                  <description>16th conversion in regular
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ15</name>
+                  <tag>SQ15</tag>
+                  <description>15th conversion in regular
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ14</name>
+                  <tag>SQ14</tag>
+                  <description>14th conversion in regular
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ13</name>
+                  <tag>SQ13</tag>
+                  <description>13th conversion in regular
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SQR2</name>
+              <tag>SQR2</tag>
+              <displayName>SQR2</displayName>
+              <description>regular sequence register 2</description>
+              <addressOffset>0x30</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SQ12</name>
+                  <tag>SQ12</tag>
+                  <description>12th conversion in regular
+										sequence</description>
+                  <bitOffset>25</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ11</name>
+                  <tag>SQ11</tag>
+                  <description>11th conversion in regular
+										sequence</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ10</name>
+                  <tag>SQ10</tag>
+                  <description>10th conversion in regular
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ9</name>
+                  <tag>SQ9</tag>
+                  <description>9th conversion in regular
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ8</name>
+                  <tag>SQ8</tag>
+                  <description>8th conversion in regular
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ7</name>
+                  <tag>SQ7</tag>
+                  <description>7th conversion in regular
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SQR3</name>
+              <tag>SQR3</tag>
+              <displayName>SQR3</displayName>
+              <description>regular sequence register 3</description>
+              <addressOffset>0x34</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SQ6</name>
+                  <tag>SQ6</tag>
+                  <description>6th conversion in regular
+										sequence</description>
+                  <bitOffset>25</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ5</name>
+                  <tag>SQ5</tag>
+                  <description>5th conversion in regular
+										sequence</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ4</name>
+                  <tag>SQ4</tag>
+                  <description>4th conversion in regular
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ3</name>
+                  <tag>SQ3</tag>
+                  <description>3rd conversion in regular
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ2</name>
+                  <tag>SQ2</tag>
+                  <description>2nd conversion in regular
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ1</name>
+                  <tag>SQ1</tag>
+                  <description>1st conversion in regular
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JSQR</name>
+              <tag>JSQR</tag>
+              <displayName>JSQR</displayName>
+              <description>injected sequence register</description>
+              <addressOffset>0x38</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JL</name>
+                  <tag>JL</tag>
+                  <description>Injected sequence length</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ4</name>
+                  <tag>JSQ4</tag>
+                  <description>4th conversion in injected
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ3</name>
+                  <tag>JSQ3</tag>
+                  <description>3rd conversion in injected
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ2</name>
+                  <tag>JSQ2</tag>
+                  <description>2nd conversion in injected
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ1</name>
+                  <tag>JSQ1</tag>
+                  <description>1st conversion in injected
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR1</name>
+              <tag>JDR1</tag>
+              <displayName>JDR1</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x3C</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR2</name>
+              <tag>JDR2</tag>
+              <displayName>JDR2</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x40</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR3</name>
+              <tag>JDR3</tag>
+              <displayName>JDR3</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x44</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR4</name>
+              <tag>JDR4</tag>
+              <displayName>JDR4</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x48</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>DR</name>
+              <tag>DR</tag>
+              <displayName>DR</displayName>
+              <description>regular data register</description>
+              <addressOffset>0x4C</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>DATA</name>
+                  <tag>DATA</tag>
+                  <description>Regular data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+      </peripherals>
+    </chip>
+  </device>
+  <device>
+    <name>M8421</name>
+    <chip>
+      <protocol>uart</protocol>
+      <address>0x87</address>
+      <name>M8421AB</name>
+      <hardwareversion>AB</hardwareversion>
+      <registerversion>0</registerversion>
+      <description>M8421AB</description>
+      <peripherals>
+        <peripheral>
+          <name>General</name>
+          <tag>General</tag>
+          <description>common registers</description>
+          <groupName>General</groupName>
+          <registers>
+            <register>
+              <name>BSR</name>
+              <tag>BSR</tag>
+              <displayName>BSR</displayName>
+              <description>ADC Common status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR3</name>
+                  <tag>OVR3</tag>
+                  <description>Overrun flag of ADC3</description>
+                  <bitOffset>21</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT3</name>
+                  <tag>STRT3</tag>
+                  <description>Regular channel Start flag of ADC
+										3</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT3</name>
+                  <tag>JSTRT3</tag>
+                  <description>Injected channel Start flag of ADC
+										3</description>
+                  <bitOffset>19</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC3</name>
+                  <tag>JEOC3</tag>
+                  <description>Injected channel end of conversion of
+										ADC 3</description>
+                  <bitOffset>18</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC3</name>
+                  <tag>EOC3</tag>
+                  <description>End of conversion of ADC 3</description>
+                  <bitOffset>17</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD3</name>
+                  <tag>AWD3</tag>
+                  <description>Analog watchdog flag of ADC
+										3</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR2</name>
+                  <tag>OVR2</tag>
+                  <description>Overrun flag of ADC 2</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT2</name>
+                  <tag>STRT2</tag>
+                  <description>Regular channel Start flag of ADC
+										2</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT2</name>
+                  <tag>JSTRT2</tag>
+                  <description>Injected channel Start flag of ADC
+										2</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC2</name>
+                  <tag>JEOC2</tag>
+                  <description>Injected channel end of conversion of
+										ADC 2</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC2</name>
+                  <tag>EOC2</tag>
+                  <description>End of conversion of ADC 2</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD2</name>
+                  <tag>AWD2</tag>
+                  <description>Analog watchdog flag of ADC
+										2</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR1</name>
+                  <tag>OVR1</tag>
+                  <description>Overrun flag of ADC 1</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT1</name>
+                  <tag>STRT1</tag>
+                  <description>Regular channel Start flag of ADC
+										1</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT1</name>
+                  <tag>JSTRT1</tag>
+                  <description>Injected channel Start flag of ADC
+										1</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC1</name>
+                  <tag>JEOC1</tag>
+                  <description>Injected channel end of conversion of
+										ADC 1</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC1</name>
+                  <tag>EOC1</tag>
+                  <description>End of conversion of ADC 1</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD1</name>
+                  <tag>AWD1</tag>
+                  <description>Analog watchdog flag of ADC
+										1</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>BCR</name>
+              <tag>BCR</tag>
+              <displayName>BCR</displayName>
+              <description>ADC common control register</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>TSVREFE</name>
+                  <tag>TSVREFE</tag>
+                  <description>Temperature sensor and VREFINT
+										enable</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>VBATE</name>
+                  <tag>VBATE</tag>
+                  <description>VBAT enable</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>ADCPRE</name>
+                  <tag>ADCPRE</tag>
+                  <description>ADC prescaler</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DMA</name>
+                  <tag>DMA</tag>
+                  <description>Direct memory access mode for multi ADC
+										mode</description>
+                  <bitOffset>14</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DDS</name>
+                  <tag>DDS</tag>
+                  <description>DMA disable selection for multi-ADC
+										mode</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DELAY</name>
+                  <tag>DELAY</tag>
+                  <description>Delay between 2 sampling
+										phases</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+        <peripheral>
+          <name>BackDoor</name>
+          <tag>BackDoor</tag>
+          <description>backdoor registers</description>
+          <groupName>BackDoor</groupName>
+          <registers>
+            <register>
+              <name>SR</name>
+              <tag>SR</tag>
+              <displayName>SR</displayName>
+              <description>status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR</name>
+                  <tag>OVR</tag>
+                  <description>Overrun</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT</name>
+                  <tag>STRT</tag>
+                  <description>Regular channel start flag</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT</name>
+                  <tag>JSTRT</tag>
+                  <description>Injected channel start
+										flag</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC</name>
+                  <tag>JEOC</tag>
+                  <description>Injected channel end of
+										conversion</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC</name>
+                  <tag>EOC</tag>
+                  <description>Regular channel end of
+										conversion</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD</name>
+                  <tag>AWD</tag>
+                  <description>Analog watchdog flag</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CR1</name>
+              <tag>CR1</tag>
+              <displayName>CR1</displayName>
+              <description>control register 1</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVRIE</name>
+                  <tag>OVRIE</tag>
+                  <description>Overrun interrupt enable</description>
+                  <bitOffset>26</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>RES</name>
+                  <tag>RES</tag>
+                  <description>Resolution</description>
+                  <bitOffset>24</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>AWDEN</name>
+                  <tag>AWDEN</tag>
+                  <description>Analog watchdog enable on regular
+										channels</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAWDEN</name>
+                  <tag>JAWDEN</tag>
+                  <description>Analog watchdog enable on injected
+										channels</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCNUM</name>
+                  <tag>DISCNUM</tag>
+                  <description>Discontinuous mode channel
+										count</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>3</bitWidth>
+                </field>
+                <field>
+                  <name>JDISCEN</name>
+                  <tag>JDISCEN</tag>
+                  <description>Discontinuous mode on injected
+										channels</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCEN</name>
+                  <tag>DISCEN</tag>
+                  <description>Discontinuous mode on regular
+										channels</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAUTO</name>
+                  <tag>JAUTO</tag>
+                  <description>Automatic injected group
+										conversion</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDSGL</name>
+                  <tag>AWDSGL</tag>
+                  <description>Enable the watchdog on a single channel
+										in scan mode</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>SCAN</name>
+                  <tag>SCAN</tag>
+                  <description>Scan mode</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOCIE</name>
+                  <tag>JEOCIE</tag>
+                  <description>Interrupt enable for injected
+										channels</description>
+                  <bitOffset>7</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDIE</name>
+                  <tag>AWDIE</tag>
+                  <description>Analog watchdog interrupt
+										enable</description>
+                  <bitOffset>6</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOCIE</name>
+                  <tag>EOCIE</tag>
+                  <description>Interrupt enable for EOC</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDCH</name>
+                  <tag>AWDCH</tag>
+                  <description>Analog watchdog channel select
+										bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+      </peripherals>
+    </chip>
+    <chip>
+      <protocol>uart</protocol>
+      <address>0x87</address>
+      <name>M8421BB</name>
+      <hardwareversion>BB</hardwareversion>
+      <registerversion>0</registerversion>
+      <description>M8421BB</description>
+      <peripherals>
+        <peripheral>
+          <name>General</name>
+          <tag>General</tag>
+          <description>common registers</description>
+          <groupName>General</groupName>
+          <registers>
+            <register>
+              <name>CSR</name>
+              <tag>CSR</tag>
+              <displayName>CSR</displayName>
+              <description>ADC Common status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR3</name>
+                  <tag>OVR3</tag>
+                  <description>Overrun flag of ADC3</description>
+                  <bitOffset>21</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT3</name>
+                  <tag>STRT3</tag>
+                  <description>Regular channel Start flag of ADC
+										3</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT3</name>
+                  <tag>JSTRT3</tag>
+                  <description>Injected channel Start flag of ADC
+										3</description>
+                  <bitOffset>19</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC3</name>
+                  <tag>JEOC3</tag>
+                  <description>Injected channel end of conversion of
+										ADC 3</description>
+                  <bitOffset>18</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC3</name>
+                  <tag>EOC3</tag>
+                  <description>End of conversion of ADC 3</description>
+                  <bitOffset>17</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD3</name>
+                  <tag>AWD3</tag>
+                  <description>Analog watchdog flag of ADC
+										3</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR2</name>
+                  <tag>OVR2</tag>
+                  <description>Overrun flag of ADC 2</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT2</name>
+                  <tag>STRT2</tag>
+                  <description>Regular channel Start flag of ADC
+										2</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT2</name>
+                  <tag>JSTRT2</tag>
+                  <description>Injected channel Start flag of ADC
+										2</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC2</name>
+                  <tag>JEOC2</tag>
+                  <description>Injected channel end of conversion of
+										ADC 2</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC2</name>
+                  <tag>EOC2</tag>
+                  <description>End of conversion of ADC 2</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD2</name>
+                  <tag>AWD2</tag>
+                  <description>Analog watchdog flag of ADC
+										2</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>OVR1</name>
+                  <tag>OVR1</tag>
+                  <description>Overrun flag of ADC 1</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT1</name>
+                  <tag>STRT1</tag>
+                  <description>Regular channel Start flag of ADC
+										1</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT1</name>
+                  <tag>JSTRT1</tag>
+                  <description>Injected channel Start flag of ADC
+										1</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC1</name>
+                  <tag>JEOC1</tag>
+                  <description>Injected channel end of conversion of
+										ADC 1</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC1</name>
+                  <tag>EOC1</tag>
+                  <description>End of conversion of ADC 1</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD1</name>
+                  <tag>AWD1</tag>
+                  <description>Analog watchdog flag of ADC
+										1</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CCR</name>
+              <tag>CCR</tag>
+              <displayName>CCR</displayName>
+              <description>ADC common control register</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>TSVREFE</name>
+                  <tag>TSVREFE</tag>
+                  <description>Temperature sensor and VREFINT
+										enable</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>VBATE</name>
+                  <tag>VBATE</tag>
+                  <description>VBAT enable</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>ADCPRE</name>
+                  <tag>ADCPRE</tag>
+                  <description>ADC prescaler</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DMA</name>
+                  <tag>DMA</tag>
+                  <description>Direct memory access mode for multi ADC
+										mode</description>
+                  <bitOffset>14</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>DDS</name>
+                  <tag>DDS</tag>
+                  <description>DMA disable selection for multi-ADC
+										mode</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DELAY</name>
+                  <tag>DELAY</tag>
+                  <description>Delay between 2 sampling
+										phases</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+        <peripheral>
+          <name>BackDoor</name>
+          <tag>BackDoor</tag>
+          <description>backdoor registers</description>
+          <groupName>BackDoor</groupName>
+          <registers>
+            <register>
+              <name>SR</name>
+              <tag>SR</tag>
+              <displayName>SR</displayName>
+              <description>status register</description>
+              <addressOffset>0x0</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVR</name>
+                  <tag>OVR</tag>
+                  <description>Overrun</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>STRT</name>
+                  <tag>STRT</tag>
+                  <description>Regular channel start flag</description>
+                  <bitOffset>4</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JSTRT</name>
+                  <tag>JSTRT</tag>
+                  <description>Injected channel start
+										flag</description>
+                  <bitOffset>3</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOC</name>
+                  <tag>JEOC</tag>
+                  <description>Injected channel end of
+										conversion</description>
+                  <bitOffset>2</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOC</name>
+                  <tag>EOC</tag>
+                  <description>Regular channel end of
+										conversion</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWD</name>
+                  <tag>AWD</tag>
+                  <description>Analog watchdog flag</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CR1</name>
+              <tag>CR1</tag>
+              <displayName>CR1</displayName>
+              <description>control register 1</description>
+              <addressOffset>0x4</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>OVRIE</name>
+                  <tag>OVRIE</tag>
+                  <description>Overrun interrupt enable</description>
+                  <bitOffset>26</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>RES</name>
+                  <tag>RES</tag>
+                  <description>Resolution</description>
+                  <bitOffset>24</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>AWDEN</name>
+                  <tag>AWDEN</tag>
+                  <description>Analog watchdog enable on regular
+										channels</description>
+                  <bitOffset>23</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAWDEN</name>
+                  <tag>JAWDEN</tag>
+                  <description>Analog watchdog enable on injected
+										channels</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCNUM</name>
+                  <tag>DISCNUM</tag>
+                  <description>Discontinuous mode channel
+										count</description>
+                  <bitOffset>13</bitOffset>
+                  <bitWidth>3</bitWidth>
+                </field>
+                <field>
+                  <name>JDISCEN</name>
+                  <tag>JDISCEN</tag>
+                  <description>Discontinuous mode on injected
+										channels</description>
+                  <bitOffset>12</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DISCEN</name>
+                  <tag>DISCEN</tag>
+                  <description>Discontinuous mode on regular
+										channels</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JAUTO</name>
+                  <tag>JAUTO</tag>
+                  <description>Automatic injected group
+										conversion</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDSGL</name>
+                  <tag>AWDSGL</tag>
+                  <description>Enable the watchdog on a single channel
+										in scan mode</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>SCAN</name>
+                  <tag>SCAN</tag>
+                  <description>Scan mode</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEOCIE</name>
+                  <tag>JEOCIE</tag>
+                  <description>Interrupt enable for injected
+										channels</description>
+                  <bitOffset>7</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDIE</name>
+                  <tag>AWDIE</tag>
+                  <description>Analog watchdog interrupt
+										enable</description>
+                  <bitOffset>6</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOCIE</name>
+                  <tag>EOCIE</tag>
+                  <description>Interrupt enable for EOC</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>AWDCH</name>
+                  <tag>AWDCH</tag>
+                  <description>Analog watchdog channel select
+										bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>CR2</name>
+              <tag>CR2</tag>
+              <displayName>CR2</displayName>
+              <description>control register 2</description>
+              <addressOffset>0x8</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SWSTART</name>
+                  <tag>SWSTART</tag>
+                  <description>Start conversion of regular
+										channels</description>
+                  <bitOffset>30</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EXTEN</name>
+                  <tag>EXTEN</tag>
+                  <description>External trigger enable for regular
+										channels</description>
+                  <bitOffset>28</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>EXTSEL</name>
+                  <tag>EXTSEL</tag>
+                  <description>External event select for regular
+										group</description>
+                  <bitOffset>24</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+                <field>
+                  <name>JSWSTART</name>
+                  <tag>JSWSTART</tag>
+                  <description>Start conversion of injected
+										channels</description>
+                  <bitOffset>22</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>JEXTEN</name>
+                  <tag>JEXTEN</tag>
+                  <description>External trigger enable for injected
+										channels</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>JEXTSEL</name>
+                  <tag>JEXTSEL</tag>
+                  <description>External event select for injected
+										group</description>
+                  <bitOffset>16</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+                <field>
+                  <name>ALIGN</name>
+                  <tag>ALIGN</tag>
+                  <description>Data alignment</description>
+                  <bitOffset>11</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>EOCS</name>
+                  <tag>EOCS</tag>
+                  <description>End of conversion
+										selection</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DDS</name>
+                  <tag>DDS</tag>
+                  <description>DMA disable selection (for single ADC
+										mode)</description>
+                  <bitOffset>9</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>DMA</name>
+                  <tag>DMA</tag>
+                  <description>Direct memory access mode (for single
+										ADC mode)</description>
+                  <bitOffset>8</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>CONT</name>
+                  <tag>CONT</tag>
+                  <description>Continuous conversion</description>
+                  <bitOffset>1</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+                <field>
+                  <name>ADON</name>
+                  <tag>ADON</tag>
+                  <description>A/D Converter ON / OFF</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>1</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SMPR1</name>
+              <tag>SMPR1</tag>
+              <displayName>SMPR1</displayName>
+              <description>sample time register 1</description>
+              <addressOffset>0xC</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SMPx_x</name>
+                  <tag>SMPx_x</tag>
+                  <description>Sample time bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>32</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SMPR2</name>
+              <tag>SMPR2</tag>
+              <displayName>SMPR2</displayName>
+              <description>sample time register 2</description>
+              <addressOffset>0x10</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SMPx_x</name>
+                  <tag>SMPx_x</tag>
+                  <description>Sample time bits</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>32</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR1</name>
+              <tag>JOFR1</tag>
+              <displayName>JOFR1</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x14</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET1</name>
+                  <tag>JOFFSET1</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR2</name>
+              <tag>JOFR2</tag>
+              <displayName>JOFR2</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x18</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET2</name>
+                  <tag>JOFFSET2</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR3</name>
+              <tag>JOFR3</tag>
+              <displayName>JOFR3</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x1C</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET3</name>
+                  <tag>JOFFSET3</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JOFR4</name>
+              <tag>JOFR4</tag>
+              <displayName>JOFR4</displayName>
+              <description>injected channel data offset register
+								x</description>
+              <addressOffset>0x20</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JOFFSET4</name>
+                  <tag>JOFFSET4</tag>
+                  <description>Data offset for injected channel
+										x</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>HTR</name>
+              <tag>HTR</tag>
+              <displayName>HTR</displayName>
+              <description>watchdog higher threshold
+								register</description>
+              <addressOffset>0x24</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000FFF</resetValue>
+              <fields>
+                <field>
+                  <name>HT</name>
+                  <tag>HT</tag>
+                  <description>Analog watchdog higher
+										threshold</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>LTR</name>
+              <tag>LTR</tag>
+              <displayName>LTR</displayName>
+              <description>watchdog lower threshold
+								register</description>
+              <addressOffset>0x28</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>LT</name>
+                  <tag>LT</tag>
+                  <description>Analog watchdog lower
+										threshold</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>12</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SQR1</name>
+              <tag>SQR1</tag>
+              <displayName>SQR1</displayName>
+              <description>regular sequence register 1</description>
+              <addressOffset>0x2C</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>L</name>
+                  <tag>L</tag>
+                  <description>Regular channel sequence
+										length</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>4</bitWidth>
+                </field>
+                <field>
+                  <name>SQ16</name>
+                  <tag>SQ16</tag>
+                  <description>16th conversion in regular
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ15</name>
+                  <tag>SQ15</tag>
+                  <description>15th conversion in regular
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ14</name>
+                  <tag>SQ14</tag>
+                  <description>14th conversion in regular
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ13</name>
+                  <tag>SQ13</tag>
+                  <description>13th conversion in regular
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SQR2</name>
+              <tag>SQR2</tag>
+              <displayName>SQR2</displayName>
+              <description>regular sequence register 2</description>
+              <addressOffset>0x30</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SQ12</name>
+                  <tag>SQ12</tag>
+                  <description>12th conversion in regular
+										sequence</description>
+                  <bitOffset>25</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ11</name>
+                  <tag>SQ11</tag>
+                  <description>11th conversion in regular
+										sequence</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ10</name>
+                  <tag>SQ10</tag>
+                  <description>10th conversion in regular
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ9</name>
+                  <tag>SQ9</tag>
+                  <description>9th conversion in regular
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ8</name>
+                  <tag>SQ8</tag>
+                  <description>8th conversion in regular
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ7</name>
+                  <tag>SQ7</tag>
+                  <description>7th conversion in regular
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>SQR3</name>
+              <tag>SQR3</tag>
+              <displayName>SQR3</displayName>
+              <description>regular sequence register 3</description>
+              <addressOffset>0x34</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>SQ6</name>
+                  <tag>SQ6</tag>
+                  <description>6th conversion in regular
+										sequence</description>
+                  <bitOffset>25</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ5</name>
+                  <tag>SQ5</tag>
+                  <description>5th conversion in regular
+										sequence</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ4</name>
+                  <tag>SQ4</tag>
+                  <description>4th conversion in regular
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ3</name>
+                  <tag>SQ3</tag>
+                  <description>3rd conversion in regular
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ2</name>
+                  <tag>SQ2</tag>
+                  <description>2nd conversion in regular
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>SQ1</name>
+                  <tag>SQ1</tag>
+                  <description>1st conversion in regular
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JSQR</name>
+              <tag>JSQR</tag>
+              <displayName>JSQR</displayName>
+              <description>injected sequence register</description>
+              <addressOffset>0x38</addressOffset>
+              <size>0x20</size>
+              <access>read-write</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JL</name>
+                  <tag>JL</tag>
+                  <description>Injected sequence length</description>
+                  <bitOffset>20</bitOffset>
+                  <bitWidth>2</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ4</name>
+                  <tag>JSQ4</tag>
+                  <description>4th conversion in injected
+										sequence</description>
+                  <bitOffset>15</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ3</name>
+                  <tag>JSQ3</tag>
+                  <description>3rd conversion in injected
+										sequence</description>
+                  <bitOffset>10</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ2</name>
+                  <tag>JSQ2</tag>
+                  <description>2nd conversion in injected
+										sequence</description>
+                  <bitOffset>5</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+                <field>
+                  <name>JSQ1</name>
+                  <tag>JSQ1</tag>
+                  <description>1st conversion in injected
+										sequence</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>5</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR1</name>
+              <tag>JDR1</tag>
+              <displayName>JDR1</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x3C</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR2</name>
+              <tag>JDR2</tag>
+              <displayName>JDR2</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x40</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR3</name>
+              <tag>JDR3</tag>
+              <displayName>JDR3</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x44</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>JDR4</name>
+              <tag>JDR4</tag>
+              <displayName>JDR4</displayName>
+              <description>injected data register x</description>
+              <addressOffset>0x48</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>JDATA</name>
+                  <tag>JDATA</tag>
+                  <description>Injected data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+            <register>
+              <name>DR</name>
+              <tag>DR</tag>
+              <displayName>DR</displayName>
+              <description>regular data register</description>
+              <addressOffset>0x4C</addressOffset>
+              <size>0x20</size>
+              <access>read-only</access>
+              <resetValue>0x00000000</resetValue>
+              <fields>
+                <field>
+                  <name>DATA</name>
+                  <tag>DATA</tag>
+                  <description>Regular data</description>
+                  <bitOffset>0</bitOffset>
+                  <bitWidth>16</bitWidth>
+                </field>
+              </fields>
+            </register>
+          </registers>
+        </peripheral>
+      </peripherals>
+    </chip>
+  </device>
+</devices>
