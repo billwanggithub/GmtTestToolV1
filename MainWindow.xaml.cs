@@ -1,124 +1,15 @@
 using System.Windows;
-using System.Windows.Controls;
-using WpfApp1.Models;
-using WpfApp1.ViewModels;
 
 namespace WpfApp1;
 
 /// <summary>
-/// Interaction logic for MainWindow.xaml
+/// MainWindow.xaml 的互動邏輯
+/// 主視窗僅作為承載 RegisterViewUserControl 的容器
 /// </summary>
 public partial class MainWindow : Window
 {
-    private MainViewModel? _viewModel;
-
     public MainWindow()
     {
         InitializeComponent();
-
-        // 設定 DataContext 為 MainViewModel
-        _viewModel = new MainViewModel();
-        DataContext = _viewModel;
-
-        // 監聽 AllowEditReadOnly 屬性變更
-        _viewModel.PropertyChanged += ViewModel_PropertyChanged;
-
-        // 視窗載入完成後，提示使用者選擇 XML 檔案
-        Loaded += (sender, e) =>
-        {
-            _viewModel.SelectXmlFileCommand.Execute(null);
-        };
-    }
-
-    /// <summary>
-    /// ViewModel 屬性變更事件
-    /// </summary>
-    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(MainViewModel.AllowEditReadOnly))
-        {
-            // 強制更新所有 Register TextBox 的 IsReadOnly 狀態
-            UpdateAllRegisterTextBoxes();
-        }
-    }
-
-    /// <summary>
-    /// Register TextBox 載入事件 - 設定初始的 IsReadOnly 狀態
-    /// </summary>
-    private void RegisterTextBox_Loaded(object sender, RoutedEventArgs e)
-    {
-        UpdateRegisterTextBoxReadOnly(sender as TextBox);
-    }
-
-    /// <summary>
-    /// 更新單一 Register TextBox 的 IsReadOnly 狀態
-    /// </summary>
-    private void UpdateRegisterTextBoxReadOnly(TextBox? textBox)
-    {
-        if (textBox?.DataContext is RegisterItemViewModel viewModel && _viewModel != null)
-        {
-            // 如果允許編輯唯讀暫存器，則強制設為可編輯
-            textBox.IsReadOnly = _viewModel.AllowEditReadOnly ? false : viewModel.IsReadOnly;
-        }
-    }
-
-    /// <summary>
-    /// 更新所有 Register TextBox（當 AllowEditReadOnly 切換時）
-    /// </summary>
-    private void UpdateAllRegisterTextBoxes()
-    {
-        // 這個方法會在切換選項時被呼叫
-        // 由於 UI 元素會自動在下次 Loaded 時更新，這裡留空即可
-    }
-
-    /// <summary>
-    /// 全域格式選擇 ComboBox 改變事件
-    /// </summary>
-    private void GlobalFormatComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
-        {
-            // 取得 MainViewModel
-            if (DataContext is MainViewModel viewModel)
-            {
-                // 根據 Tag 設定全域格式
-                if (selectedItem.Tag is string tag && int.TryParse(tag, out int formatIndex))
-                {
-                    viewModel.GlobalFormat = (NumericFormat)formatIndex;
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// TextBox 鍵盤事件處理器
-    /// 當按下 Enter 或 Tab 鍵時，強制更新綁定
-    /// </summary>
-    private void TextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (sender is TextBox textBox)
-        {
-            // 檢查是否按下 Enter 鍵
-            if (e.Key == System.Windows.Input.Key.Enter)
-            {
-                // 強制更新綁定
-                var bindingExpression = textBox.GetBindingExpression(TextBox.TextProperty);
-                bindingExpression?.UpdateSource();
-
-                // 全選文字，方便繼續編輯
-                textBox.SelectAll();
-
-                e.Handled = true; // 防止發出 beep 聲
-            }
-            // Tab 鍵：更新綁定並讓 WPF 自動處理焦點移動
-            else if (e.Key == System.Windows.Input.Key.Tab)
-            {
-                // 強制更新綁定
-                var bindingExpression = textBox.GetBindingExpression(TextBox.TextProperty);
-                bindingExpression?.UpdateSource();
-
-                // Tab 鍵讓 WPF 自動處理焦點移動（不設定 e.Handled）
-            }
-        }
     }
 }
