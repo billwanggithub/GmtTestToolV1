@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using WpfApp1.Models;
 using WpfApp1.Services;
+using WpfApp1.Views;
 
 namespace WpfApp1.ViewModels;
 
@@ -15,6 +16,7 @@ public partial class MainViewModel : ObservableObject
 {
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
+    private ConsoleWindow? _consoleWindow;
 
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
@@ -58,8 +60,8 @@ public partial class MainViewModel : ObservableObject
         // 初始化硬體服務（使用模擬服務）
         _hardwareService = new MockHardwareService();
 
-        // 啟動時提示使用者選擇檔案
-        StatusMessage = "請選擇 JSON 或 XML 檔案以開始";
+        // 設定初始狀態訊息
+        StatusMessage = "就緒";
     }
 
     /// <summary>
@@ -701,4 +703,34 @@ public partial class MainViewModel : ObservableObject
 
         return result;
     }
+
+    /// <summary>
+    /// 打開控制台窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenConsole()
+    {
+        if (_consoleWindow == null || !_consoleWindow.IsLoaded)
+        {
+            _consoleWindow = new ConsoleWindow();
+            _consoleWindow.Closed += (s, e) => _consoleWindow = null;
+            _consoleWindow.Show();
+
+            // 測試訊息
+            _consoleWindow.WriteInformation("控制台已啟動");
+            _consoleWindow.WriteNotice("這是一條通知訊息");
+            _consoleWindow.WriteWarning("這是一條警告訊息");
+            _consoleWindow.WriteError("這是一條錯誤訊息");
+            _consoleWindow.WriteLine("支援不同的日誌級別和顏色顯示");
+        }
+        else
+        {
+            _consoleWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 取得控制台窗口（供其他地方使用）
+    /// </summary>
+    public ConsoleWindow? GetConsoleWindow() => _consoleWindow;
 }

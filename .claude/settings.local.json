@@ -42,7 +42,8 @@
       "Bash(cmd.exe /c \"cd /d D:\\Temp\\register\\WpfApp1 &amp;&amp; dir /s /b nul 2&gt;nul\")",
       "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1 /b\")",
       "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Services /b\")",
-      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Views /b 2>nul || echo No Views directory\")"
+      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Views /b 2>nul || echo No Views directory\")",
+      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Views /b\")"
     ],
     "deny": [],
     "ask": []

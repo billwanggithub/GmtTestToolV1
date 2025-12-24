@@ -126,6 +126,11 @@
                     FontSize="12"
                     IsChecked="{Binding AllowEditReadOnly}" />
                 <Separator />
+                <Button
+                    Padding="10,5"
+                    Command="{Binding OpenConsoleCommand}"
+                    Content="打開控制台" />
+                <Separator />
                 <TextBlock VerticalAlignment="Center" Text="搜尋:" />
                 <TextBox
                     Width="200"
