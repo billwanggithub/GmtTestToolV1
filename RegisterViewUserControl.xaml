@@ -149,10 +149,10 @@
             <!--  TreeView 暫存器列表  -->
             <TreeView
                 Grid.Column="0"
-                BorderBrush="#CCCCCC"
-                BorderThickness="1"
-                ItemContainerStyle="{StaticResource TreeViewItemStyle}"
-                ItemsSource="{Binding RegisterTree}">
+                    BorderBrush="#CCCCCC"
+                    BorderThickness="1"
+                    ItemContainerStyle="{StaticResource TreeViewItemStyle}"
+                    ItemsSource="{Binding RegisterTree}">
                 <TreeView.Resources>
                     <!--  Peripheral 層級範本  -->
                     <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
@@ -176,6 +176,11 @@
                                     RenderOptions.BitmapScalingMode="HighQuality"
                                     Source="pack://application:,,,/Resources/peripheral.png"
                                     Visibility="Collapsed" />
+                                <CheckBox
+                                    Margin="0,0,5,0"
+                                    VerticalAlignment="Center"
+                                    IsChecked="{Binding IsFieldsExpanded, Mode=TwoWay}"
+                                    ToolTip="勾選以展開所有 Field，取消勾選以折疊所有 Field" />
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontWeight="Bold"

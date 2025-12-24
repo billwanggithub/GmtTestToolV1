@@ -13,6 +13,21 @@ public enum NumericFormat
 }
 
 /// <summary>
+/// TreeView 展開層級
+/// </summary>
+public enum ExpandLevel
+{
+    /// <summary>全部折疊</summary>
+    Collapsed = 0,
+    /// <summary>只展開到 Peripheral 層級</summary>
+    Peripheral = 1,
+    /// <summary>展開到 Register 層級</summary>
+    Register = 2,
+    /// <summary>展開到 Field 層級（全部展開）</summary>
+    Field = 3
+}
+
+/// <summary>
 /// 位元欄位資料模型
 /// </summary>
 public partial class FieldModel : ObservableObject
@@ -141,12 +156,20 @@ public partial class RegisterModel : ObservableObject
     {
         get
         {
+            // 根據 Size 計算顯示位數
+            int hexDigits = (int)(Size / 4); // 十六進位每位代表 4 bits
+            int binaryDigits = (int)Size;     // 二進位直接使用 Size
+
+            // 建立遮罩，確保值不超出 Size 範圍
+            uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
+            uint maskedValue = Value & mask;
+
             return Format switch
             {
-                NumericFormat.Binary => Convert.ToString(Value, 2).PadLeft(32, '0'),
-                NumericFormat.Hex => $"0x{Value:X8}",
-                NumericFormat.Decimal => Value.ToString(),
-                _ => $"0x{Value:X8}"
+                NumericFormat.Binary => Convert.ToString(maskedValue, 2).PadLeft(binaryDigits, '0'),
+                NumericFormat.Hex => $"0x{maskedValue.ToString($"X{hexDigits}")}",
+                NumericFormat.Decimal => maskedValue.ToString(),
+                _ => $"0x{maskedValue.ToString($"X{hexDigits}")}"
             };
         }
         set
@@ -161,7 +184,9 @@ public partial class RegisterModel : ObservableObject
                     _ => 0
                 };
 
-                Value = parsedValue;
+                // 套用遮罩，確保值不超出 Size 範圍
+                uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
+                Value = parsedValue & mask;
             }
             catch
             {
@@ -173,13 +198,25 @@ public partial class RegisterModel : ObservableObject
     /// <summary>十六進位格式的值（保留向後相容）</summary>
     public string ValueHex
     {
-        get => $"0x{Value:X8}";
+        get
+        {
+            // 根據 Size 計算十六進位顯示位數
+            int hexDigits = (int)(Size / 4);
+
+            // 建立遮罩，確保值不超出 Size 範圍
+            uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
+            uint maskedValue = Value & mask;
+
+            return $"0x{maskedValue.ToString($"X{hexDigits}")}";
+        }
         set
         {
             if (uint.TryParse(value.Replace("0x", "").Replace("0X", ""),
                 System.Globalization.NumberStyles.HexNumber, null, out uint result))
             {
-                Value = result;
+                // 套用遮罩，確保值不超出 Size 範圍
+                uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
+                Value = result & mask;
             }
         }
     }

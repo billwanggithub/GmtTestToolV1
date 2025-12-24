@@ -19,6 +19,10 @@ public partial class RegisterItemViewModel  : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 
+    /// <summary>是否展開該 Peripheral 下的所有 Field（僅對 Peripheral 類型有效）</summary>
+    [ObservableProperty]
+    private bool _isFieldsExpanded = false;
+
     /// <summary>
     /// 項目類型（Peripheral、Register 或 Field）
     /// </summary>
@@ -177,5 +181,28 @@ public partial class RegisterItemViewModel  : ObservableObject
         };
 
         return viewModel;
+    }
+
+    /// <summary>
+    /// 當 IsFieldsExpanded 改變時，展開或折疊該 Peripheral 下的所有 Field
+    /// </summary>
+    partial void OnIsFieldsExpandedChanged(bool value)
+    {
+        if (Type == ItemType.Peripheral)
+        {
+            ToggleFieldsExpansion(value);
+        }
+    }
+
+    /// <summary>
+    /// 展開或折疊該 Peripheral 下所有 Register 的 Field
+    /// </summary>
+    private void ToggleFieldsExpansion(bool isExpanded)
+    {
+        foreach (var register in Children) // Register 層
+        {
+            // 控制 Register 的展開狀態來顯示/隱藏 Field
+            register.IsExpanded = isExpanded;
+        }
     }
 }

@@ -48,7 +48,9 @@
       "Bash(dotnet add:*)",
       "Bash(tree:*)",
       "Bash(cmd.exe /c \"del D:\\Temp\\register\\WpfApp1\\Services\\Logger.cs\")",
-      "Bash(del \"D:\\Temp\\register\\WpfApp1\\Services\\Logger.cs\")"
+      "Bash(del \"D:\\Temp\\register\\WpfApp1\\Services\\Logger.cs\")",
+      "Bash(cmd.exe /c \"findstr /i /c:\"\"&lt;size&gt;\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.xml\")",
+      "Bash(cmd.exe /c \"dir D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Test*.cs /b 2>nul\")"
     ],
     "deny": [],
     "ask": []

@@ -122,6 +122,90 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 設定默認展開狀態：Peripheral 展開，Register 折疊（不顯示 Field）
+    /// </summary>
+    private void SetDefaultExpandState()
+    {
+        foreach (var peripheral in RegisterTree)
+        {
+            peripheral.IsExpanded = true; // Peripheral 展開
+            peripheral.IsFieldsExpanded = false; // Peripheral 的折疊控制默認未勾選
+
+            foreach (var register in peripheral.Children)
+            {
+                register.IsExpanded = false; // Register 折疊，不顯示 Field
+            }
+        }
+    }
+
+    /// <summary>
+    /// 展開到指定層級
+    /// </summary>
+    private void ExpandToLevel(ExpandLevel level)
+    {
+        foreach (var peripheral in RegisterTree)
+        {
+            ExpandItemToLevel(peripheral, level, 1);
+        }
+    }
+
+    /// <summary>
+    /// 遞迴展開項目到指定層級
+    /// </summary>
+    /// <param name="item">當前項目</param>
+    /// <param name="targetLevel">目標層級</param>
+    /// <param name="currentLevel">當前層級（1=Peripheral, 2=Register, 3=Field）</param>
+    private void ExpandItemToLevel(RegisterItemViewModel item, ExpandLevel targetLevel, int currentLevel)
+    {
+        // 根據當前層級和目標層級決定是否展開
+        if (currentLevel <= (int)targetLevel)
+        {
+            item.IsExpanded = true;
+
+            // 遞迴處理子項目
+            foreach (var child in item.Children)
+            {
+                ExpandItemToLevel(child, targetLevel, currentLevel + 1);
+            }
+        }
+        else
+        {
+            item.IsExpanded = false;
+
+            // 折疊所有子項目
+            foreach (var child in item.Children)
+            {
+                SetItemExpanded(child, false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 設定所有節點的展開狀態
+    /// </summary>
+    private void SetAllExpanded(bool isExpanded)
+    {
+        foreach (var peripheral in RegisterTree)
+        {
+            SetItemExpanded(peripheral, isExpanded);
+        }
+    }
+
+    /// <summary>
+    /// 遞迴設定單一項目及其子項目的展開狀態
+    /// </summary>
+    private void SetItemExpanded(RegisterItemViewModel item, bool isExpanded)
+    {
+        item.IsExpanded = isExpanded;
+
+        // 遞迴處理所有子項目
+        foreach (var child in item.Children)
+        {
+            SetItemExpanded(child, isExpanded);
+        }
+    }
+
+    /// <summary>
     /// 當 IsConnected 改變時觸發
     /// </summary>
     partial void OnIsConnectedChanged(bool value)
@@ -264,6 +348,9 @@ public partial class MainViewModel : ObservableObject
 
             // 套用全域格式到所有欄位
             UpdateAllFieldsFormat(GlobalFormat);
+
+            // 設定默認展開狀態：展開 Peripheral 和 Register，但折疊 Field
+            SetDefaultExpandState();
 
             var totalRegisters = peripherals.Sum(p => p.Registers.Count);
             StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {totalRegisters} 個暫存器";
