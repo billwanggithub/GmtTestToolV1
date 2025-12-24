@@ -24,7 +24,13 @@
       "Bash(cmd.exe /c \"dir /s /b D:\\Temp\\register\\WpfApp1 | findstr /i converter\")",
       "Bash(del \"D:\\Temp\\register\\WpfApp1\\Converters\\ItemTypeToVisibilityConverter.cs\")",
       "Bash(cmd.exe /c \"del D:\\Temp\\register\\WpfApp1\\Converters\\ItemTypeToVisibilityConverter.cs\")",
-      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Converters\")"
+      "Bash(cmd.exe /c \"dir D:\\Temp\\register\\WpfApp1\\Converters\")",
+      "Bash(dotnet script:*)",
+      "Bash(del AddTags.ps1 AddTags.csx)",
+      "Bash(cmd /c \"del AddTags.ps1 AddTags.csx 2>nul && echo Cleanup complete\")",
+      "Bash(cmd /c \"del AddTags.ps1 AddTags.csx AddTagsToG.ps1 2>nul && echo 清理完成\")",
+      "Bash(del AddTagsToGXXXX.ps1)",
+      "Bash(cmd /c \"del AddTagsToGXXXX.ps1 2>nul && echo 清理完成\")"
     ],
     "deny": [],
     "ask": []
