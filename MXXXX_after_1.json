@@ -1,0 +1,384 @@
+{
+  "name": "M8322AB",
+  "protocol": "uart",
+  "address": "0x87",
+  "hardwareVersion": "AB",
+  "registerVersion": "0",
+  "description": "M8322AB",
+  "peripherals": [
+    {
+      "name": "General",
+      "tag": "General",
+      "description": "common registers",
+      "groupName": "General",
+      "baseAddress": 0,
+      "registers": [
+        {
+          "name": "BSR",
+          "tag": "BSR",
+          "displayName": "BSR",
+          "description": "ADC Common status register",
+          "addressOffset": 0,
+          "size": 32,
+          "access": "read-only",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "OVR3",
+              "tag": "OVR3",
+              "description": "Overrun flag of ADC3",
+              "bitOffset": 21,
+              "bitWidth": 1
+            },
+            {
+              "name": "STRT3",
+              "tag": "STRT3",
+              "description": "Regular channel Start flag of ADC\n\t\t\t\t\t\t\t\t\t\t3",
+              "bitOffset": 20,
+              "bitWidth": 1
+            },
+            {
+              "name": "JSTRT3",
+              "tag": "JSTRT3",
+              "description": "Injected channel Start flag of ADC\n\t\t\t\t\t\t\t\t\t\t3",
+              "bitOffset": 19,
+              "bitWidth": 1
+            },
+            {
+              "name": "JEOC3",
+              "tag": "JEOC3",
+              "description": "Injected channel end of conversion of\n\t\t\t\t\t\t\t\t\t\tADC 3",
+              "bitOffset": 18,
+              "bitWidth": 1
+            },
+            {
+              "name": "EOC3",
+              "tag": "EOC3",
+              "description": "End of conversion of ADC 3",
+              "bitOffset": 17,
+              "bitWidth": 1
+            },
+            {
+              "name": "AWD3",
+              "tag": "AWD3",
+              "description": "Analog watchdog flag of ADC\n\t\t\t\t\t\t\t\t\t\t3",
+              "bitOffset": 16,
+              "bitWidth": 1
+            },
+            {
+              "name": "OVR2",
+              "tag": "OVR2",
+              "description": "Overrun flag of ADC 2",
+              "bitOffset": 13,
+              "bitWidth": 1
+            },
+            {
+              "name": "STRT2",
+              "tag": "STRT2",
+              "description": "Regular channel Start flag of ADC\n\t\t\t\t\t\t\t\t\t\t2",
+              "bitOffset": 12,
+              "bitWidth": 1
+            },
+            {
+              "name": "JSTRT2",
+              "tag": "JSTRT2",
+              "description": "Injected channel Start flag of ADC\n\t\t\t\t\t\t\t\t\t\t2",
+              "bitOffset": 11,
+              "bitWidth": 1
+            },
+            {
+              "name": "JEOC2",
+              "tag": "JEOC2",
+              "description": "Injected channel end of conversion of\n\t\t\t\t\t\t\t\t\t\tADC 2",
+              "bitOffset": 10,
+              "bitWidth": 1
+            },
+            {
+              "name": "EOC2",
+              "tag": "EOC2",
+              "description": "End of conversion of ADC 2",
+              "bitOffset": 9,
+              "bitWidth": 1
+            },
+            {
+              "name": "AWD2",
+              "tag": "AWD2",
+              "description": "Analog watchdog flag of ADC\n\t\t\t\t\t\t\t\t\t\t2",
+              "bitOffset": 8,
+              "bitWidth": 1
+            },
+            {
+              "name": "OVR1",
+              "tag": "OVR1",
+              "description": "Overrun flag of ADC 1",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "STRT1",
+              "tag": "STRT1",
+              "description": "Regular channel Start flag of ADC\n\t\t\t\t\t\t\t\t\t\t1",
+              "bitOffset": 4,
+              "bitWidth": 1
+            },
+            {
+              "name": "JSTRT1",
+              "tag": "JSTRT1",
+              "description": "Injected channel Start flag of ADC\n\t\t\t\t\t\t\t\t\t\t1",
+              "bitOffset": 3,
+              "bitWidth": 1
+            },
+            {
+              "name": "JEOC1",
+              "tag": "JEOC1",
+              "description": "Injected channel end of conversion of\n\t\t\t\t\t\t\t\t\t\tADC 1",
+              "bitOffset": 2,
+              "bitWidth": 1
+            },
+            {
+              "name": "EOC1",
+              "tag": "EOC1",
+              "description": "End of conversion of ADC 1",
+              "bitOffset": 1,
+              "bitWidth": 1
+            },
+            {
+              "name": "AWD1",
+              "tag": "AWD1",
+              "description": "Analog watchdog flag of ADC\n\t\t\t\t\t\t\t\t\t\t1",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "BCR",
+          "tag": "BCR",
+          "displayName": "BCR",
+          "description": "ADC common control register",
+          "addressOffset": 4,
+          "size": 32,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "TSVREFE",
+              "tag": "TSVREFE",
+              "description": "Temperature sensor and VREFINT\n\t\t\t\t\t\t\t\t\t\tenable",
+              "bitOffset": 23,
+              "bitWidth": 1
+            },
+            {
+              "name": "VBATE",
+              "tag": "VBATE",
+              "description": "VBAT enable",
+              "bitOffset": 22,
+              "bitWidth": 1
+            },
+            {
+              "name": "ADCPRE",
+              "tag": "ADCPRE",
+              "description": "ADC prescaler",
+              "bitOffset": 16,
+              "bitWidth": 2
+            },
+            {
+              "name": "DMA",
+              "tag": "DMA",
+              "description": "Direct memory access mode for multi ADC\n\t\t\t\t\t\t\t\t\t\tmode",
+              "bitOffset": 14,
+              "bitWidth": 2
+            },
+            {
+              "name": "DDS",
+              "tag": "DDS",
+              "description": "DMA disable selection for multi-ADC\n\t\t\t\t\t\t\t\t\t\tmode",
+              "bitOffset": 13,
+              "bitWidth": 1
+            },
+            {
+              "name": "DELAY",
+              "tag": "DELAY",
+              "description": "Delay between 2 sampling\n\t\t\t\t\t\t\t\t\t\tphases",
+              "bitOffset": 8,
+              "bitWidth": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BackDoor",
+      "tag": "BackDoor",
+      "description": "backdoor registers",
+      "groupName": "BackDoor",
+      "baseAddress": 0,
+      "registers": [
+        {
+          "name": "SR",
+          "tag": "SR",
+          "displayName": "SR",
+          "description": "status register",
+          "addressOffset": 0,
+          "size": 32,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "OVR",
+              "tag": "OVR",
+              "description": "Overrun",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "STRT",
+              "tag": "STRT",
+              "description": "Regular channel start flag",
+              "bitOffset": 4,
+              "bitWidth": 1
+            },
+            {
+              "name": "JSTRT",
+              "tag": "JSTRT",
+              "description": "Injected channel start\n\t\t\t\t\t\t\t\t\t\tflag",
+              "bitOffset": 3,
+              "bitWidth": 1
+            },
+            {
+              "name": "JEOC",
+              "tag": "JEOC",
+              "description": "Injected channel end of\n\t\t\t\t\t\t\t\t\t\tconversion",
+              "bitOffset": 2,
+              "bitWidth": 1
+            },
+            {
+              "name": "EOC",
+              "tag": "EOC",
+              "description": "Regular channel end of\n\t\t\t\t\t\t\t\t\t\tconversion",
+              "bitOffset": 1,
+              "bitWidth": 1
+            },
+            {
+              "name": "AWD",
+              "tag": "AWD",
+              "description": "Analog watchdog flag",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "CR1",
+          "tag": "CR1",
+          "displayName": "CR1",
+          "description": "control register 1",
+          "addressOffset": 4,
+          "size": 32,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "OVRIE",
+              "tag": "OVRIE",
+              "description": "Overrun interrupt enable",
+              "bitOffset": 26,
+              "bitWidth": 1
+            },
+            {
+              "name": "RES",
+              "tag": "RES",
+              "description": "Resolution",
+              "bitOffset": 24,
+              "bitWidth": 2
+            },
+            {
+              "name": "AWDEN",
+              "tag": "AWDEN",
+              "description": "Analog watchdog enable on regular\n\t\t\t\t\t\t\t\t\t\tchannels",
+              "bitOffset": 23,
+              "bitWidth": 1
+            },
+            {
+              "name": "JAWDEN",
+              "tag": "JAWDEN",
+              "description": "Analog watchdog enable on injected\n\t\t\t\t\t\t\t\t\t\tchannels",
+              "bitOffset": 22,
+              "bitWidth": 1
+            },
+            {
+              "name": "DISCNUM",
+              "tag": "DISCNUM",
+              "description": "Discontinuous mode channel\n\t\t\t\t\t\t\t\t\t\tcount",
+              "bitOffset": 13,
+              "bitWidth": 3
+            },
+            {
+              "name": "JDISCEN",
+              "tag": "JDISCEN",
+              "description": "Discontinuous mode on injected\n\t\t\t\t\t\t\t\t\t\tchannels",
+              "bitOffset": 12,
+              "bitWidth": 1
+            },
+            {
+              "name": "DISCEN",
+              "tag": "DISCEN",
+              "description": "Discontinuous mode on regular\n\t\t\t\t\t\t\t\t\t\tchannels",
+              "bitOffset": 11,
+              "bitWidth": 1
+            },
+            {
+              "name": "JAUTO",
+              "tag": "JAUTO",
+              "description": "Automatic injected group\n\t\t\t\t\t\t\t\t\t\tconversion",
+              "bitOffset": 10,
+              "bitWidth": 1
+            },
+            {
+              "name": "AWDSGL",
+              "tag": "AWDSGL",
+              "description": "Enable the watchdog on a single channel\n\t\t\t\t\t\t\t\t\t\tin scan mode",
+              "bitOffset": 9,
+              "bitWidth": 1
+            },
+            {
+              "name": "SCAN",
+              "tag": "SCAN",
+              "description": "Scan mode",
+              "bitOffset": 8,
+              "bitWidth": 1
+            },
+            {
+              "name": "JEOCIE",
+              "tag": "JEOCIE",
+              "description": "Interrupt enable for injected\n\t\t\t\t\t\t\t\t\t\tchannels",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "AWDIE",
+              "tag": "AWDIE",
+              "description": "Analog watchdog interrupt\n\t\t\t\t\t\t\t\t\t\tenable",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "EOCIE",
+              "tag": "EOCIE",
+              "description": "Interrupt enable for EOC",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "AWDCH",
+              "tag": "AWDCH",
+              "description": "Analog watchdog channel select\n\t\t\t\t\t\t\t\t\t\tbits",
+              "bitOffset": 0,
+              "bitWidth": 5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -43,8 +43,12 @@
             <ToolBar>
                 <Button
                     Padding="10,5"
-                    Command="{Binding SelectXmlFileCommand}"
-                    Content="選擇 XML 檔案" />
+                    Command="{Binding LoadFileCommand}"
+                    Content="載入檔案" />
+                <Button
+                    Padding="10,5"
+                    Command="{Binding SaveToJsonCommand}"
+                    Content="儲存" />
                 <TextBlock
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"
@@ -54,7 +58,7 @@
                     VerticalAlignment="Center"
                     FontWeight="SemiBold"
                     Foreground="Blue"
-                    Text="{Binding CurrentXmlFileName}" />
+                    Text="{Binding CurrentFileName}" />
                 <Separator />
                 <TextBlock
                     Margin="5,0,5,0"

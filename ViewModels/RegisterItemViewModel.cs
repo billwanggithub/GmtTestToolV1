@@ -8,7 +8,7 @@ namespace WpfApp1.ViewModels;
 /// TreeView 項目的 ViewModel
 /// 支援三層結構：Peripheral → Register → Field
 /// </summary>
-public partial class RegisterItemViewModel : ObservableObject
+public partial class RegisterItemViewModel  : ObservableObject
 {
     /// <summary>是否展開</summary>
     [ObservableProperty]

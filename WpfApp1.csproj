@@ -6,25 +6,21 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9488.6</AssemblyVersion>
-    <FileVersion>1.0.9488.6</FileVersion>
+    <AssemblyVersion>1.0.9489.39</AssemblyVersion>
+    <FileVersion>1.0.9489.39</FileVersion>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="nul" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- 串列埠通訊支援 -->
     <PackageReference Include="System.IO.Ports" Version="9.0.0" />
     <!-- MVVM Toolkit -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- 確保暫存器定義檔案被複製到輸出目錄 -->
-    <None Update="MXXXX.xml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-    <None Update="GXXXX.xml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
+    <!-- JSON.NET -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 
 </Project>

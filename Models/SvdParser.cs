@@ -1,4 +1,7 @@
+using System.IO;
 using System.Xml.Linq;
+using Newtonsoft.Json;
+using WpfApp1.Services;
 
 namespace WpfApp1.Models;
 
@@ -11,51 +14,160 @@ public class SvdParser
     /// <summary>
     /// 取得檔案中所有可用的 Chip 清單
     /// </summary>
-    /// <param name="svdFilePath">SVD/XML 檔案路徑</param>
+    /// <param name="filePath">XML 或 JSON 檔案路徑</param>
     /// <returns>Chip 資訊清單</returns>
-    public static List<ChipInfo> GetAvailableChips(string svdFilePath)
+    public static List<ChipInfo> GetAvailableChips(string filePath)
     {
         var chips = new List<ChipInfo>();
 
         try
         {
-            XDocument doc = XDocument.Load(svdFilePath);
-            XElement? root = doc.Root;
+            // 根據副檔名判斷格式
+            string extension = Path.GetExtension(filePath).ToLower();
 
-            if (root == null)
-                return chips;
-
-            // 尋找所有 device 和 chip 元素
-            var devices = root.Elements("device");
-
-            foreach (var device in devices)
+            if (extension == ".json")
             {
-                string deviceName = device.Element("name")?.Value ?? "Unknown";
-                var chipElements = device.Elements("chip");
-
-                foreach (var chipElement in chipElements)
-                {
-                    var chip = new ChipInfo
-                    {
-                        Name = chipElement.Element("name")?.Value ?? "",
-                        HardwareVersion = chipElement.Element("hardwareversion")?.Value ?? "",
-                        RegisterVersion = chipElement.Element("registerversion")?.Value ?? "",
-                        Description = chipElement.Element("description")?.Value ?? "",
-                        DeviceName = deviceName,
-                        Protocol = chipElement.Element("protocol")?.Value ?? "",
-                        Address = chipElement.Element("address")?.Value ?? ""
-                    };
-
-                    if (!string.IsNullOrEmpty(chip.Name))
-                    {
-                        chips.Add(chip);
-                    }
-                }
+                return GetAvailableChipsFromJson(filePath);
+            }
+            else if (extension == ".xml")
+            {
+                return GetAvailableChipsFromXml(filePath);
+            }
+            else
+            {
+                throw new Exception($"不支援的檔案格式: {extension}");
             }
         }
         catch (Exception ex)
         {
             throw new Exception($"取得 Chip 清單失敗: {ex.Message}", ex);
+        }
+    }
+
+    /// <summary>
+    /// 從 XML 檔案取得所有可用的 Chip 清單
+    /// </summary>
+    private static List<ChipInfo> GetAvailableChipsFromXml(string xmlFilePath)
+    {
+        var chips = new List<ChipInfo>();
+
+        XDocument doc = XDocument.Load(xmlFilePath);
+        XElement? root = doc.Root;
+
+        if (root == null)
+            return chips;
+
+        // 尋找所有 device 和 chip 元素
+        var devices = root.Elements("device");
+
+        foreach (var device in devices)
+        {
+            string deviceName = device.Element("name")?.Value ?? "Unknown";
+            var chipElements = device.Elements("chip");
+
+            foreach (var chipElement in chipElements)
+            {
+                var chip = new ChipInfo
+                {
+                    Name = chipElement.Element("name")?.Value ?? "",
+                    HardwareVersion = chipElement.Element("hardwareversion")?.Value ?? "",
+                    RegisterVersion = chipElement.Element("registerversion")?.Value ?? "",
+                    Description = chipElement.Element("description")?.Value ?? "",
+                    DeviceName = deviceName,
+                    Protocol = chipElement.Element("protocol")?.Value ?? "",
+                    Address = chipElement.Element("address")?.Value ?? ""
+                };
+
+                if (!string.IsNullOrEmpty(chip.Name))
+                {
+                    chips.Add(chip);
+                }
+            }
+        }
+
+        return chips;
+    }
+
+    /// <summary>
+    /// 從 JSON 檔案取得所有可用的 Chip 清單
+    /// </summary>
+    private static List<ChipInfo> GetAvailableChipsFromJson(string jsonFilePath)
+    {
+        var chips = new List<ChipInfo>();
+
+        string json = File.ReadAllText(jsonFilePath);
+
+        // 嘗試解析為完整設備資料
+        DeviceData? deviceData = null;
+        ChipData? singleChip = null;
+
+        try
+        {
+            deviceData = JsonConvert.DeserializeObject<DeviceData>(json);
+            if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
+            {
+                deviceData = null;
+            }
+        }
+        catch
+        {
+            deviceData = null;
+        }
+
+        // 如果不是完整設備格式，嘗試解析為單一晶片
+        if (deviceData == null)
+        {
+            try
+            {
+                singleChip = JsonConvert.DeserializeObject<ChipData>(json);
+                if (singleChip == null || string.IsNullOrEmpty(singleChip.Name))
+                {
+                    singleChip = null;
+                }
+            }
+            catch
+            {
+                singleChip = null;
+            }
+        }
+
+        if (deviceData != null)
+        {
+            // 完整設備資料
+            foreach (var device in deviceData.Devices)
+            {
+                foreach (var chip in device.Chips)
+                {
+                    chips.Add(new ChipInfo
+                    {
+                        Name = chip.Name,
+                        HardwareVersion = chip.HardwareVersion,
+                        RegisterVersion = chip.RegisterVersion,
+                        Description = chip.Description,
+                        DeviceName = device.Name,
+                        Protocol = chip.Protocol,
+                        Address = chip.Address
+                    });
+                }
+            }
+        }
+        else if (singleChip != null)
+        {
+            // 單一晶片資料
+            chips.Add(new ChipInfo
+            {
+                Name = singleChip.Name,
+                HardwareVersion = singleChip.HardwareVersion,
+                RegisterVersion = singleChip.RegisterVersion,
+                Description = singleChip.Description,
+                DeviceName = "Unknown",
+                Protocol = singleChip.Protocol,
+                Address = singleChip.Address
+            });
+        }
+        else
+        {
+            throw new Exception("無法解析 JSON 檔案格式");
         }
 
         return chips;
@@ -64,71 +176,213 @@ public class SvdParser
     /// <summary>
     /// 解析指定 Chip 的周邊模組列表
     /// </summary>
-    /// <param name="svdFilePath">SVD/XML 檔案路徑</param>
+    /// <param name="filePath">XML 或 JSON 檔案路徑</param>
     /// <param name="chipName">Chip 名稱（例如：M8322AB）</param>
     /// <returns>周邊模組列表</returns>
-    public static List<PeripheralModel> ParseSvdFile(string svdFilePath, string? chipName = null)
+    public static List<PeripheralModel> ParseSvdFile(string filePath, string? chipName = null)
     {
-        var peripherals = new List<PeripheralModel>();
-
         try
         {
-            XDocument doc = XDocument.Load(svdFilePath);
-            XElement? root = doc.Root;
+            // 根據副檔名判斷格式
+            string extension = Path.GetExtension(filePath).ToLower();
 
-            if (root == null)
-                return peripherals;
-
-            XElement? targetChip = null;
-
-            // 尋找指定的 chip
-            var devices = root.Elements("device");
-            foreach (var device in devices)
+            if (extension == ".json")
             {
-                var chipElements = device.Elements("chip");
-
-                if (string.IsNullOrEmpty(chipName))
-                {
-                    // 如果沒有指定 chip，使用第一個
-                    targetChip = chipElements.FirstOrDefault();
-                    break;
-                }
-                else
-                {
-                    // 尋找符合名稱的 chip
-                    targetChip = chipElements.FirstOrDefault(c =>
-                        c.Element("name")?.Value == chipName);
-
-                    if (targetChip != null)
-                        break;
-                }
+                return ParseJsonFile(filePath, chipName);
             }
-
-            if (targetChip == null)
+            else if (extension == ".xml")
             {
-                throw new Exception($"找不到指定的 Chip: {chipName}");
+                return ParseXmlFile(filePath, chipName);
             }
-
-            Console.WriteLine($"載入 Chip: {targetChip.Element("name")?.Value ?? "unknown"}");
-
-            // 獲取所有 peripheral 元素
-            var peripheralElements = targetChip.Descendants("peripheral");
-
-            foreach (var pElement in peripheralElements)
+            else
             {
-                var peripheral = ParsePeripheral(pElement);
-                if (peripheral != null)
-                {
-                    peripherals.Add(peripheral);
-                }
+                throw new Exception($"不支援的檔案格式: {extension}");
             }
-
-            // 處理 derivedFrom 繼承
-            ResolveDerivedPeripherals(peripherals);
         }
         catch (Exception ex)
         {
-            throw new Exception($"解析 SVD 檔案失敗: {ex.Message}", ex);
+            throw new Exception($"解析檔案失敗: {ex.Message}", ex);
+        }
+    }
+
+    /// <summary>
+    /// 解析 XML 檔案中指定 Chip 的周邊模組列表
+    /// </summary>
+    private static List<PeripheralModel> ParseXmlFile(string xmlFilePath, string? chipName = null)
+    {
+        var peripherals = new List<PeripheralModel>();
+
+        XDocument doc = XDocument.Load(xmlFilePath);
+        XElement? root = doc.Root;
+
+        if (root == null)
+            return peripherals;
+
+        XElement? targetChip = null;
+
+        // 尋找指定的 chip
+        var devices = root.Elements("device");
+        foreach (var device in devices)
+        {
+            var chipElements = device.Elements("chip");
+
+            if (string.IsNullOrEmpty(chipName))
+            {
+                // 如果沒有指定 chip，使用第一個
+                targetChip = chipElements.FirstOrDefault();
+                break;
+            }
+            else
+            {
+                // 尋找符合名稱的 chip
+                targetChip = chipElements.FirstOrDefault(c =>
+                    c.Element("name")?.Value == chipName);
+
+                if (targetChip != null)
+                    break;
+            }
+        }
+
+        if (targetChip == null)
+        {
+            throw new Exception($"找不到指定的 Chip: {chipName}");
+        }
+
+        Console.WriteLine($"載入 Chip: {targetChip.Element("name")?.Value ?? "unknown"}");
+
+        // 獲取所有 peripheral 元素
+        var peripheralElements = targetChip.Descendants("peripheral");
+
+        foreach (var pElement in peripheralElements)
+        {
+            var peripheral = ParsePeripheral(pElement);
+            if (peripheral != null)
+            {
+                peripherals.Add(peripheral);
+            }
+        }
+
+        // 處理 derivedFrom 繼承
+        ResolveDerivedPeripherals(peripherals);
+
+        return peripherals;
+    }
+
+    /// <summary>
+    /// 解析 JSON 檔案中指定 Chip 的周邊模組列表
+    /// </summary>
+    private static List<PeripheralModel> ParseJsonFile(string jsonFilePath, string? chipName = null)
+    {
+        var peripherals = new List<PeripheralModel>();
+
+        string json = File.ReadAllText(jsonFilePath);
+
+        // 嘗試解析為完整設備資料
+        DeviceData? deviceData = null;
+        ChipData? targetChipData = null;
+
+        try
+        {
+            deviceData = JsonConvert.DeserializeObject<DeviceData>(json);
+            if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
+            {
+                deviceData = null;
+            }
+        }
+        catch
+        {
+            deviceData = null;
+        }
+
+        // 如果不是完整設備格式，嘗試解析為單一晶片
+        if (deviceData == null)
+        {
+            try
+            {
+                targetChipData = JsonConvert.DeserializeObject<ChipData>(json);
+                if (targetChipData == null || string.IsNullOrEmpty(targetChipData.Name))
+                {
+                    targetChipData = null;
+                }
+            }
+            catch
+            {
+                targetChipData = null;
+            }
+        }
+
+        if (deviceData != null)
+        {
+            // 完整設備資料，尋找指定的晶片
+            foreach (var device in deviceData.Devices)
+            {
+                foreach (var chip in device.Chips)
+                {
+                    if (string.IsNullOrEmpty(chipName) || chip.Name == chipName)
+                    {
+                        targetChipData = chip;
+                        break;
+                    }
+                }
+                if (targetChipData != null)
+                    break;
+            }
+
+            if (targetChipData == null)
+            {
+                throw new Exception($"找不到指定的 Chip: {chipName}");
+            }
+        }
+        else if (targetChipData == null)
+        {
+            throw new Exception("無法解析 JSON 檔案格式");
+        }
+
+        Console.WriteLine($"載入 Chip: {targetChipData.Name}");
+
+        // 轉換 PeripheralData 為 PeripheralModel
+        foreach (var pData in targetChipData.Peripherals)
+        {
+            var peripheral = new PeripheralModel
+            {
+                Name = pData.Name,
+                Tag = pData.Tag,
+                Description = pData.Description,
+                GroupName = pData.GroupName,
+                BaseAddress = pData.BaseAddress
+            };
+
+            foreach (var rData in pData.Registers)
+            {
+                var register = new RegisterModel
+                {
+                    Name = rData.Name,
+                    Tag = rData.Tag,
+                    DisplayName = rData.DisplayName,
+                    Description = rData.Description,
+                    AddressOffset = rData.AddressOffset,
+                    Size = rData.Size,
+                    Access = rData.Access,
+                    ResetValue = rData.ResetValue,
+                    Value = rData.ResetValue
+                };
+
+                foreach (var fData in rData.Fields)
+                {
+                    register.Fields.Add(new FieldModel
+                    {
+                        Name = fData.Name,
+                        Tag = fData.Tag,
+                        Description = fData.Description,
+                        BitOffset = fData.BitOffset,
+                        BitWidth = fData.BitWidth
+                    });
+                }
+
+                peripheral.Registers.Add(register);
+            }
+
+            peripherals.Add(peripheral);
         }
 
         return peripherals;

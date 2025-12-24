@@ -165,15 +165,15 @@ TestConversion.RunTest("MXXXX.xml");
 ## 技術細節
 
 ### 使用的技術
-- **System.Text.Json**: JSON 序列化/反序列化
+- **Newtonsoft.Json (JSON.NET)**: JSON 序列化/反序列化
 - **System.Xml.Linq**: XML 解析/生成
 - **CommunityToolkit.Mvvm**: MVVM 架構
 
 ### JSON 序列化設定
 ```csharp
-WriteIndented = true              // 含縮排，易讀
-PropertyNamingPolicy = camelCase  // 屬性名稱使用 camelCase
-Encoder = UnsafeRelaxedJsonEscaping  // 支援 Unicode 字元
+Formatting = Indented              // 含縮排，易讀
+ContractResolver = CamelCasePropertyNamesContractResolver  // 屬性名稱使用 camelCase
+NullValueHandling = Ignore  // 忽略 null 值
 ```
 
 ### 檔案位置

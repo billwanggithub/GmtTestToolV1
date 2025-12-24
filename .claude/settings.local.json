@@ -37,7 +37,8 @@
       "Bash(cmd.exe /c \"timeout /t 5\")",
       "Bash(dotnet run:*)",
       "Bash(cmd /c \"del TestProgram.cs TestConversionFixed.cs TestConversionFixed.ps1 2>nul && echo 清理完成\")",
-      "Bash(cmd /c:*)"
+      "Bash(cmd /c:*)",
+      "Bash(cmd.exe /c \"dir /s /b D:\\Temp\\register\\WpfApp1 | findstr /i .json$\")"
     ],
     "deny": [],
     "ask": []

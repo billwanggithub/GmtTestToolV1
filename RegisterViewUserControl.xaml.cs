@@ -27,10 +27,10 @@ public partial class RegisterViewUserControl : UserControl
         // UserControl 載入完成後的初始化
         Loaded += (sender, e) =>
         {
-            // 如果外部沒有設定 DataContext，則自動提示選擇 XML 檔案
+            // 如果外部沒有設定 DataContext，則自動提示選擇檔案
             if (DataContext == _viewModel)
             {
-                _viewModel.SelectXmlFileCommand.Execute(null);
+                _viewModel.LoadFileCommand.Execute(null);
             }
         };
     }

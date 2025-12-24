@@ -1,6 +1,5 @@
 using System.IO;
-using System.Text.Json;
-using System.Text.Json.Serialization;
+using Newtonsoft.Json;
 using System.Xml.Linq;
 using WpfApp1.Models;
 
@@ -11,11 +10,11 @@ namespace WpfApp1.Services;
 /// </summary>
 public class FormatConverter
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerSettings JsonSettings = new()
     {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        Formatting = Formatting.Indented,
+        ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver(),
+        NullValueHandling = NullValueHandling.Ignore
     };
 
     /// <summary>
@@ -28,10 +27,15 @@ public class FormatConverter
     {
         try
         {
+            // 除錯訊息
+            string mode = string.IsNullOrEmpty(chipName) ? "所有晶片" : $"單一晶片: {chipName}";
+            System.Diagnostics.Debug.WriteLine($"[ConvertXmlToJson] 轉換模式: {mode}");
+
             if (string.IsNullOrEmpty(chipName))
             {
                 // 轉換所有晶片
                 var allChips = SvdParser.GetAvailableChips(xmlFilePath);
+                System.Diagnostics.Debug.WriteLine($"[ConvertXmlToJson] 找到 {allChips.Count} 個晶片");
                 var deviceData = new DeviceData
                 {
                     Devices = new List<DeviceInfo>()
@@ -60,7 +64,7 @@ public class FormatConverter
                     deviceData.Devices.Add(device);
                 }
 
-                string json = JsonSerializer.Serialize(deviceData, JsonOptions);
+                string json = JsonConvert.SerializeObject(deviceData, JsonSettings);
                 File.WriteAllText(jsonFilePath, json);
             }
             else
@@ -71,7 +75,7 @@ public class FormatConverter
                 chipData.Peripherals = ConvertPeripheralsToData(peripherals);
                 LoadPeripheralTagsFromXml(xmlFilePath, chipName, chipData.Peripherals);
 
-                string json = JsonSerializer.Serialize(chipData, JsonOptions);
+                string json = JsonConvert.SerializeObject(chipData, JsonSettings);
                 File.WriteAllText(jsonFilePath, json);
             }
         }
@@ -98,7 +102,7 @@ public class FormatConverter
 
             try
             {
-                deviceData = JsonSerializer.Deserialize<DeviceData>(json, JsonOptions);
+                deviceData = JsonConvert.DeserializeObject<DeviceData>(json);
                 // 檢查是否真的是完整設備格式
                 if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
                 {
@@ -115,7 +119,7 @@ public class FormatConverter
             {
                 try
                 {
-                    singleChip = JsonSerializer.Deserialize<ChipData>(json, JsonOptions);
+                    singleChip = JsonConvert.DeserializeObject<ChipData>(json);
                     // 檢查是否有必要的資料
                     if (singleChip == null || string.IsNullOrEmpty(singleChip.Name))
                     {
