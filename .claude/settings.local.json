@@ -55,7 +55,17 @@
       "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Services\\FormatConverter.cs\")",
       "Bash(cmd.exe /c \"findstr /i /c:\"namespace\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\ViewModels\\MainViewModel.cs | findstr /i /c:\"namespace\"\")",
       "Bash(cmd.exe /c \"timeout /t 3\")",
-      "Bash(cmd.exe /c \"dir D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Views /b\")"
+      "Bash(cmd.exe /c \"dir D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Views /b\")",
+      "Bash(python update_json_options.py:*)",
+      "Bash(copy /Y MXXXX.json.backup MXXXX.json)",
+      "Bash(python test_parser.py:*)",
+      "Bash(python debug_extractor.py:*)",
+      "Bash(python test_parse_itemlist.py:*)",
+      "Bash(git restore:*)",
+      "Bash(python:*)",
+      "Bash(cat:*)",
+      "Bash(cmd.exe /c \"findstr /i /c:\"\"optionsFormula\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.json\")",
+      "Bash(cmd.exe /c \"findstr /i /c:\"\"optionsFormula\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\migration_analysis_report_zh-TW.md\")"
     ],
     "deny": [],
     "ask": []

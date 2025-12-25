@@ -156,3 +156,106 @@ public class BitWidthGreaterThanOneConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+/// <summary>
+/// 檢查集合是否有元素的轉換器
+/// 用於判斷 ItemList 或 ComboBoxList 是否有項目
+/// </summary>
+public class HasItemsConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is System.Collections.IEnumerable enumerable)
+        {
+            return enumerable.Cast<object>().Any()
+                ? System.Windows.Visibility.Visible
+                : System.Windows.Visibility.Collapsed;
+        }
+        return System.Windows.Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+/// <summary>
+/// ComboBox (ItemList) 顯示邏輯轉換器
+/// 條件：ComboBoxList 為空 且 ItemList 有值
+/// </summary>
+public class ComboBoxItemListVisibilityConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length != 2) return System.Windows.Visibility.Collapsed;
+
+        bool hasComboBoxList = values[0] is System.Collections.IEnumerable comboBoxList
+            && comboBoxList.Cast<object>().Any();
+        bool hasItemList = values[1] is System.Collections.IEnumerable itemList
+            && itemList.Cast<object>().Any();
+
+        return !hasComboBoxList && hasItemList
+            ? System.Windows.Visibility.Visible
+            : System.Windows.Visibility.Collapsed;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+/// <summary>
+/// CheckBox 顯示邏輯轉換器
+/// 條件：無 ComboBoxList、無 ItemList、BitWidth = 1
+/// </summary>
+public class CheckBoxVisibilityConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length != 3) return System.Windows.Visibility.Collapsed;
+
+        bool hasComboBoxList = values[0] is System.Collections.IEnumerable comboBoxList
+            && comboBoxList.Cast<object>().Any();
+        bool hasItemList = values[1] is System.Collections.IEnumerable itemList
+            && itemList.Cast<object>().Any();
+        bool isSingleBit = values[2] is int bitWidth && bitWidth == 1;
+
+        return !hasComboBoxList && !hasItemList && isSingleBit
+            ? System.Windows.Visibility.Visible
+            : System.Windows.Visibility.Collapsed;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+/// <summary>
+/// TextBox 顯示邏輯轉換器
+/// 條件：無 ComboBoxList、無 ItemList、BitWidth > 1
+/// </summary>
+public class TextBoxVisibilityConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length != 3) return System.Windows.Visibility.Collapsed;
+
+        bool hasComboBoxList = values[0] is System.Collections.IEnumerable comboBoxList
+            && comboBoxList.Cast<object>().Any();
+        bool hasItemList = values[1] is System.Collections.IEnumerable itemList
+            && itemList.Cast<object>().Any();
+        bool isMultiBit = values[2] is int bitWidth && bitWidth > 1;
+
+        return !hasComboBoxList && !hasItemList && isMultiBit
+            ? System.Windows.Visibility.Visible
+            : System.Windows.Visibility.Collapsed;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}

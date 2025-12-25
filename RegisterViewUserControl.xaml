@@ -17,6 +17,12 @@
         <conv:BitWidthToColorConverter x:Key="BitWidthToColorConverter" />
         <conv:BitWidthGreaterThanOneConverter x:Key="BitWidthGreaterThanOneConverter" />
 
+        <!--  選項列表顯示相關轉換器  -->
+        <conv:HasItemsConverter x:Key="HasItemsConverter" />
+        <conv:ComboBoxItemListVisibilityConverter x:Key="ComboBoxItemListVisibilityConverter" />
+        <conv:CheckBoxVisibilityConverter x:Key="CheckBoxVisibilityConverter" />
+        <conv:TextBoxVisibilityConverter x:Key="TextBoxVisibilityConverter" />
+
         <!--  TreeView 項目樣式  -->
         <Style x:Key="TreeViewItemStyle" TargetType="TreeViewItem">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
@@ -259,22 +265,76 @@
                                     Foreground="Gray"
                                     Text="{Binding AddressInfo}" />
 
-                                <!--  BitWidth = 1: 顯示 CheckBox  -->
+                                <!--  優先級 1: ComboBox for ComboBoxList (非順序映射)  -->
+                                <ComboBox
+                                    Width="180"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    DisplayMemberPath="Value"
+                                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                                    ItemsSource="{Binding Field.ComboBoxList}"
+                                    SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
+                                    SelectedValuePath="Index"
+                                    ToolTip="從選項中選擇值（非順序映射）"
+                                    Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}" />
+
+                                <!--  優先級 2: ComboBox for ItemList (順序列表)  -->
+                                <ComboBox
+                                    Width="180"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                                    ItemsSource="{Binding Field.ItemList}"
+                                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}"
+                                    ToolTip="從選項中選擇值（順序列表）">
+                                    <ComboBox.Visibility>
+                                        <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
+                                            <Binding Path="Field.ComboBoxList" />
+                                            <Binding Path="Field.ItemList" />
+                                        </MultiBinding>
+                                    </ComboBox.Visibility>
+                                </ComboBox>
+
+                                <!--  優先級 3: CheckBox (BitWidth = 1 且無 List)  -->
                                 <CheckBox
-                                    IsChecked="{Binding Field.Value}"
+                                    IsChecked="{Binding Field.Value, Mode=TwoWay}"
                                     IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
                                     Style="{StaticResource FieldCheckBoxStyle}"
-                                    Visibility="{Binding Field.BitWidth, Converter={StaticResource ItemTypeToVisibilityConverter}, ConverterParameter=1}" />
+                                    ToolTip="切換位元值">
+                                    <CheckBox.Visibility>
+                                        <MultiBinding Converter="{StaticResource CheckBoxVisibilityConverter}">
+                                            <Binding Path="Field.ComboBoxList" />
+                                            <Binding Path="Field.ItemList" />
+                                            <Binding Path="Field.BitWidth" />
+                                        </MultiBinding>
+                                    </CheckBox.Visibility>
+                                </CheckBox>
 
-                                <!--  BitWidth > 1: 顯示 TextBox  -->
+                                <!--  優先級 4: TextBox (BitWidth > 1 且無 List)  -->
                                 <TextBox
                                     Width="120"
                                     VerticalAlignment="Center"
                                     FontFamily="Consolas"
                                     IsReadOnly="{Binding IsReadOnly}"
                                     KeyDown="TextBox_KeyDown"
-                                    Text="{Binding Field.FormattedValue, UpdateSourceTrigger=LostFocus}"
-                                    Visibility="{Binding Field.BitWidth, Converter={StaticResource BitWidthGreaterThanOneConverter}}" />
+                                    Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                    ToolTip="輸入數值">
+                                    <TextBox.Visibility>
+                                        <MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}">
+                                            <Binding Path="Field.ComboBoxList" />
+                                            <Binding Path="Field.ItemList" />
+                                            <Binding Path="Field.BitWidth" />
+                                        </MultiBinding>
+                                    </TextBox.Visibility>
+                                </TextBox>
+
+                                <!--  Description  -->
+                                <TextBlock
+                                    Margin="10,0,0,0"
+                                    FontSize="11"
+                                    FontStyle="Italic"
+                                    Foreground="DarkGray"
+                                    Text="{Binding Description}" />
                             </StackPanel>
                         </StackPanel>
                     </HierarchicalDataTemplate>
