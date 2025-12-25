@@ -1,0 +1,94 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using GmtTestTool.Models;
+
+namespace GmtTestTool.ViewModels;
+
+/// <summary>
+/// Chip 編輯對話框的 ViewModel
+/// </summary>
+public partial class ChipEditDialogViewModel : ObservableObject
+{
+    /// <summary>
+    /// 晶片名稱
+    /// </summary>
+    [ObservableProperty]
+    private string _name = string.Empty;
+
+    /// <summary>
+    /// 通訊協定
+    /// </summary>
+    [ObservableProperty]
+    private string _protocol = "uart";
+
+    /// <summary>
+    /// 裝置位址
+    /// </summary>
+    [ObservableProperty]
+    private string _address = "0x00";
+
+    /// <summary>
+    /// 硬體版本
+    /// </summary>
+    [ObservableProperty]
+    private string _hardwareVersion = string.Empty;
+
+    /// <summary>
+    /// 暫存器版本
+    /// </summary>
+    [ObservableProperty]
+    private string _registerVersion = string.Empty;
+
+    /// <summary>
+    /// 描述
+    /// </summary>
+    [ObservableProperty]
+    private string _description = string.Empty;
+
+    /// <summary>
+    /// 是否為編輯模式（false 表示新增模式）
+    /// </summary>
+    public bool IsEditMode { get; private set; }
+
+    /// <summary>
+    /// 驗證輸入是否有效
+    /// </summary>
+    public bool IsValid => !string.IsNullOrWhiteSpace(Name);
+
+    /// <summary>
+    /// 建構子（新增模式）
+    /// </summary>
+    public ChipEditDialogViewModel()
+    {
+        IsEditMode = false;
+        Name = "NewChip";
+    }
+
+    /// <summary>
+    /// 建構子（編輯模式）
+    /// </summary>
+    /// <param name="chip">要編輯的 Chip</param>
+    public ChipEditDialogViewModel(ChipModel chip)
+    {
+        IsEditMode = true;
+        Name = chip.Name;
+        Protocol = chip.Protocol;
+        Address = chip.Address;
+        HardwareVersion = chip.HardwareVersion;
+        RegisterVersion = chip.RegisterVersion;
+        Description = chip.Description;
+    }
+
+    /// <summary>
+    /// 將資料應用到 ChipModel
+    /// </summary>
+    /// <param name="chip">目標 ChipModel</param>
+    public void ApplyTo(ChipModel chip)
+    {
+        chip.Name = Name;
+        chip.Protocol = Protocol;
+        chip.Address = Address;
+        chip.HardwareVersion = HardwareVersion;
+        chip.RegisterVersion = RegisterVersion;
+        chip.Description = Description;
+    }
+}

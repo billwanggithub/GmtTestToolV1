@@ -19,43 +19,10 @@
               "baseAddress": 0,
               "registers": [
                 {
-                  "name": "Test0",
-                  "tag": "REG00",
-                  "displayName": "REG00",
-                  "description": "REG00",
-                  "addressOffset": 0,
-                  "size": 8,
-                  "access": "read-write",
-                  "resetValue": 128,
-                  "fields": [
-                    {
-                      "name": "test1",
-                      "tag": "Bank select",
-                      "description": "",
-                      "bitOffset": 7,
-                      "bitWidth": 1
-                    },
-                    {
-                      "name": "OLT Mode",
-                      "tag": "OLT Mode",
-                      "description": "",
-                      "bitOffset": 6,
-                      "bitWidth": 1
-                    },
-                    {
-                      "name": "Clock trim",
-                      "tag": "Clock trim",
-                      "description": "",
-                      "bitOffset": 0,
-                      "bitWidth": 6
-                    }
-                  ]
-                },
-                {
-                  "name": "REG01",
-                  "tag": "REG01",
-                  "displayName": "REG01",
-                  "description": "REG01",
+                  "name": "REG02",
+                  "tag": "REG02",
+                  "displayName": "REG02",
+                  "description": "REG02",
                   "addressOffset": 1,
                   "size": 8,
                   "access": "read-write",

@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ConsoleWindow? _consoleWindow;
+    private ChipsEditorWindow? _chipsEditorWindow;
 
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
@@ -820,4 +821,33 @@ public partial class MainViewModel : ObservableObject
     /// 取得控制台窗口（供其他地方使用）
     /// </summary>
     public ConsoleWindow? GetConsoleWindow() => _consoleWindow;
+
+    /// <summary>
+    /// 打開晶片編輯器窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenChipsEditor()
+    {
+        if (_chipsEditorWindow == null || !_chipsEditorWindow.IsLoaded)
+        {
+            // 從 DI 容器獲取 ChipsEditorWindow
+            _chipsEditorWindow = _serviceProvider.GetRequiredService<ChipsEditorWindow>();
+
+            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉編輯器窗口
+            _chipsEditorWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+            _chipsEditorWindow.Closed += (s, e) =>
+            {
+                _logger.Information("晶片編輯器窗口已關閉");
+                _chipsEditorWindow = null;
+            };
+            _chipsEditorWindow.Show();
+
+            _logger.Information("晶片編輯器已開啟");
+        }
+        else
+        {
+            _chipsEditorWindow.Activate();
+        }
+    }
 }

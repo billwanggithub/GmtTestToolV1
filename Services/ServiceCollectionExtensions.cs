@@ -20,10 +20,12 @@ public static class ServiceCollectionExtensions
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<ConsoleViewModel>();
         services.AddSingleton<MainViewModel>();
+        services.AddSingleton<ChipsEditorViewModel>();
 
         // 註冊 Windows（Transient - 按需創建）
         services.AddTransient<MainWindow>();
         services.AddTransient<ConsoleWindow>();
+        services.AddTransient<ChipsEditorWindow>();
 
         return services;
     }

@@ -1,0 +1,74 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using GmtTestTool.ViewModels;
+
+namespace GmtTestTool.Views.Dialogs;
+
+/// <summary>
+/// Chip 編輯對話框
+/// </summary>
+public partial class ChipEditDialog : Window
+{
+    public ChipEditDialogViewModel ViewModel { get; }
+
+    /// <summary>
+    /// 建構子
+    /// </summary>
+    /// <param name="viewModel">ViewModel</param>
+    public ChipEditDialog(ChipEditDialogViewModel viewModel)
+    {
+        InitializeComponent();
+
+        ViewModel = viewModel;
+        DataContext = ViewModel;
+
+        // 設定標題
+        TitleText.Text = viewModel.IsEditMode ? "編輯 Chip" : "新增 Chip";
+
+        // 綁定屬性
+        NameTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Name)));
+        ProtocolTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Protocol)));
+        AddressTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Address)));
+        HardwareVersionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.HardwareVersion)));
+        RegisterVersionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.RegisterVersion)));
+        DescriptionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Description)));
+    }
+
+    /// <summary>
+    /// 建立綁定
+    /// </summary>
+    private Binding CreateBinding(string propertyName)
+    {
+        return new Binding(propertyName)
+        {
+            Source = ViewModel,
+            Mode = BindingMode.TwoWay,
+            UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+        };
+    }
+
+    /// <summary>
+    /// 儲存按鈕點擊事件
+    /// </summary>
+    private void SaveButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.IsValid)
+        {
+            MessageBox.Show("請填寫所有必填欄位！", "驗證錯誤", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        DialogResult = true;
+        Close();
+    }
+
+    /// <summary>
+    /// 取消按鈕點擊事件
+    /// </summary>
+    private void CancelButton_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+        Close();
+    }
+}
