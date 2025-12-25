@@ -95,15 +95,6 @@
                     Command="{Binding WriteAllCommand}"
                     Content="寫入全部" />
                 <Separator />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding ExportToJsonCommand}"
-                    Content="匯出為 JSON" />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding ImportFromJsonCommand}"
-                    Content="匯入 JSON" />
-                <Separator />
                 <TextBlock
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"

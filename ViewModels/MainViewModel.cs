@@ -233,7 +233,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 載入檔案（支援 JSON 和 XML）
+    /// 載入 JSON 格式檔案
     /// </summary>
     [RelayCommand]
     private void LoadFile()
@@ -241,7 +241,7 @@ public partial class MainViewModel : ObservableObject
         var openFileDialog = new OpenFileDialog
         {
             Title = "選擇暫存器定義檔案",
-            Filter = "所有支援格式|*.json;*.xml|JSON 檔案 (*.json)|*.json|XML 檔案 (*.xml)|*.xml|所有檔案 (*.*)|*.*",
+            Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
             FilterIndex = 1
         };
 
@@ -281,7 +281,7 @@ public partial class MainViewModel : ObservableObject
             _logger.Information($"正在載入檔案: {_currentFilePath}");
 
             // 取得所有 Chip
-            var chips = SvdParser.GetAvailableChips(_currentFilePath);
+            var chips = JsonParser.GetAvailableChips(_currentFilePath);
 
             AvailableChips.Clear();
             foreach (var chip in chips)
@@ -332,7 +332,7 @@ public partial class MainViewModel : ObservableObject
             _logger.Information($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
 
             // 解析指定 Chip 的檔案
-            var peripherals = SvdParser.ParseSvdFile(_currentFilePath, SelectedChip.Name);
+            var peripherals = JsonParser.ParseJsonFile(_currentFilePath, SelectedChip.Name);
 
             _logger.Debug($"解析完成，找到 {peripherals.Count} 個周邊模組");
 
@@ -544,143 +544,16 @@ public partial class MainViewModel : ObservableObject
     private bool CanExecuteHardwareCommands() => IsConnected;
 
     /// <summary>
-    /// 匯出為 JSON 格式
-    /// </summary>
-    [RelayCommand]
-    private void ExportToJson()
-    {
-        try
-        {
-            // 先讓使用者選擇要轉換的 XML 檔案
-            var openFileDialog = new OpenFileDialog
-            {
-                Title = "選擇要轉換的 XML 檔案",
-                Filter = "XML 檔案 (*.xml)|*.xml|所有檔案 (*.*)|*.*",
-                FilterIndex = 1
-            };
-
-            // 如果已載入檔案，設定為預設
-            if (!string.IsNullOrEmpty(_currentFilePath) && File.Exists(_currentFilePath))
-            {
-                openFileDialog.InitialDirectory = Path.GetDirectoryName(_currentFilePath);
-                openFileDialog.FileName = Path.GetFileName(_currentFilePath);
-            }
-
-            if (openFileDialog.ShowDialog() != true)
-                return;
-
-            string xmlPath = openFileDialog.FileName;
-
-            // 選擇輸出的 JSON 檔案
-            var saveFileDialog = new SaveFileDialog
-            {
-                Title = "匯出為 JSON",
-                Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
-                FilterIndex = 1,
-                InitialDirectory = Path.GetDirectoryName(xmlPath),
-                FileName = Path.GetFileNameWithoutExtension(xmlPath) + ".json"
-            };
-
-            if (saveFileDialog.ShowDialog() == true)
-            {
-                StatusMessage = "正在匯出 JSON...";
-
-                // ExportToJson 直接匯出所有晶片，不詢問
-                System.Diagnostics.Debug.WriteLine($"[ExportToJson] 匯出所有晶片");
-
-                FormatConverter.ConvertXmlToJson(xmlPath, saveFileDialog.FileName, null);
-
-                StatusMessage = $"成功匯出所有晶片至 {Path.GetFileName(saveFileDialog.FileName)}";
-            }
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"匯出 JSON 失敗: {ex.Message}";
-        }
-    }
-
-    /// <summary>
-    /// 匯入 JSON 格式並轉換為 XML
-    /// </summary>
-    [RelayCommand]
-    private void ImportFromJson()
-    {
-        try
-        {
-            // 選擇要轉換的 JSON 檔案
-            var openFileDialog = new OpenFileDialog
-            {
-                Title = "選擇要轉換的 JSON 檔案",
-                Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
-                FilterIndex = 1
-            };
-
-            // 如果有當前目錄，設定為預設
-            if (!string.IsNullOrEmpty(_currentFilePath))
-            {
-                openFileDialog.InitialDirectory = Path.GetDirectoryName(_currentFilePath);
-            }
-
-            if (openFileDialog.ShowDialog() != true)
-                return;
-
-            string jsonPath = openFileDialog.FileName;
-
-            // 選擇輸出的 XML 檔案
-            var saveFileDialog = new SaveFileDialog
-            {
-                Title = "儲存為 XML",
-                Filter = "XML 檔案 (*.xml)|*.xml|所有檔案 (*.*)|*.*",
-                FilterIndex = 1,
-                InitialDirectory = Path.GetDirectoryName(jsonPath),
-                FileName = Path.GetFileNameWithoutExtension(jsonPath) + ".xml"
-            };
-
-            if (saveFileDialog.ShowDialog() == true)
-            {
-                StatusMessage = "正在轉換 JSON 至 XML...";
-
-                FormatConverter.ConvertJsonToXml(jsonPath, saveFileDialog.FileName);
-
-                StatusMessage = $"成功轉換並儲存至 {Path.GetFileName(saveFileDialog.FileName)}";
-
-                // 詢問使用者是否要載入新建立的 XML 檔案
-                var result = System.Windows.MessageBox.Show(
-                    "轉換完成！是否要載入新建立的 XML 檔案？",
-                    "載入 XML",
-                    System.Windows.MessageBoxButton.YesNo,
-                    System.Windows.MessageBoxImage.Question);
-
-                if (result == System.Windows.MessageBoxResult.Yes)
-                {
-                    _currentFilePath = saveFileDialog.FileName;
-                    CurrentFileName = Path.GetFileName(_currentFilePath);
-                    LoadAvailableChips();
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"匯入 JSON 失敗: {ex.Message}";
-            System.Windows.MessageBox.Show(
-                $"轉換失敗：{ex.Message}",
-                "錯誤",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error);
-        }
-    }
-
-    /// <summary>
-    /// 儲存目前的 devices 為 JSON 檔案
+    /// 儲存目前晶片的暫存器定義為 JSON 檔案
     /// </summary>
     [RelayCommand]
     private void SaveToJson()
     {
         try
         {
-            if (string.IsNullOrEmpty(_currentFilePath))
+            if (SelectedChip == null)
             {
-                StatusMessage = "請先載入檔案";
+                StatusMessage = "請先選擇晶片版本";
                 return;
             }
 
@@ -693,85 +566,62 @@ public partial class MainViewModel : ObservableObject
             // 選擇輸出的 JSON 檔案
             var saveFileDialog = new SaveFileDialog
             {
-                Title = "儲存為 JSON",
+                Title = "儲存晶片暫存器定義為 JSON",
                 Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
                 FilterIndex = 1,
-                InitialDirectory = Path.GetDirectoryName(_currentFilePath),
-                FileName = Path.GetFileNameWithoutExtension(_currentFilePath) + ".json"
+                InitialDirectory = !string.IsNullOrEmpty(_currentFilePath)
+                    ? Path.GetDirectoryName(_currentFilePath)
+                    : AppDomain.CurrentDomain.BaseDirectory,
+                FileName = SelectedChip.Name + ".json"
             };
 
             if (saveFileDialog.ShowDialog() == true)
             {
-                // 詢問要儲存所有晶片還是只儲存當前晶片
-                bool saveAllChips = false;
-                if (SelectedChip != null)
+                StatusMessage = $"正在儲存晶片 {SelectedChip.Name}...";
+                _logger.Information($"儲存晶片 {SelectedChip.Name} 至 {saveFileDialog.FileName}");
+
+                // 收集目前的 peripherals 資料
+                var peripherals = new List<PeripheralModel>();
+                foreach (var item in RegisterTree)
                 {
-                    var saveChoice = System.Windows.MessageBox.Show(
-                        $"要儲存所有晶片還是只儲存當前選中的晶片 '{SelectedChip.Name}'？\n\n" +
-                        "點擊「是」儲存所有晶片\n" +
-                        "點擊「否」只儲存當前晶片",
-                        "選擇儲存範圍",
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Question);
-
-                    saveAllChips = (saveChoice == System.Windows.MessageBoxResult.Yes);
-                }
-
-                StatusMessage = "正在儲存 JSON...";
-
-                if (saveAllChips)
-                {
-                    // 儲存所有晶片（使用轉換器）
-                    System.Diagnostics.Debug.WriteLine($"[SaveToJson] 儲存所有晶片");
-                    FormatConverter.ConvertXmlToJson(_currentFilePath, saveFileDialog.FileName, null);
-                    StatusMessage = $"成功儲存所有晶片至 {Path.GetFileName(saveFileDialog.FileName)}";
-                }
-                else
-                {
-                    // 只儲存當前晶片
-                    System.Diagnostics.Debug.WriteLine($"[SaveToJson] 只儲存晶片: {SelectedChip?.Name}");
-
-                    // 收集目前的 peripherals 資料
-                    var peripherals = new List<PeripheralModel>();
-                    foreach (var item in RegisterTree)
+                    if (item.Peripheral != null)
                     {
-                        if (item.Peripheral != null)
-                        {
-                            peripherals.Add(item.Peripheral);
-                        }
+                        peripherals.Add(item.Peripheral);
                     }
-
-                    // 建立 ChipData
-                    var chipData = new ChipData
-                    {
-                        Name = SelectedChip?.Name ?? "Unknown",
-                        Protocol = SelectedChip?.Protocol ?? "",
-                        Address = SelectedChip?.Address ?? "",
-                        HardwareVersion = SelectedChip?.HardwareVersion ?? "",
-                        RegisterVersion = SelectedChip?.RegisterVersion ?? "0",
-                        Description = SelectedChip?.Description ?? ""
-                    };
-
-                    // 轉換 peripherals 為 PeripheralData
-                    chipData.Peripherals = ConvertPeripheralsToData(peripherals);
-
-                    // 序列化為 JSON
-                    var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-                    {
-                        Formatting = Newtonsoft.Json.Formatting.Indented,
-                        ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
-                    };
-                    string json = Newtonsoft.Json.JsonConvert.SerializeObject(chipData, jsonSettings);
-
-                    File.WriteAllText(saveFileDialog.FileName, json);
-
-                    StatusMessage = $"成功儲存晶片 {SelectedChip?.Name} 至 {Path.GetFileName(saveFileDialog.FileName)}";
                 }
+
+                // 建立 ChipData
+                var chipData = new ChipData
+                {
+                    Name = SelectedChip.Name,
+                    Protocol = SelectedChip.Protocol,
+                    Address = SelectedChip.Address,
+                    HardwareVersion = SelectedChip.HardwareVersion,
+                    RegisterVersion = SelectedChip.RegisterVersion,
+                    Description = SelectedChip.Description
+                };
+
+                // 轉換 peripherals 為 PeripheralData
+                chipData.Peripherals = ConvertPeripheralsToData(peripherals);
+
+                // 序列化為 JSON
+                var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
+                {
+                    Formatting = Newtonsoft.Json.Formatting.Indented,
+                    ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
+                };
+                string json = Newtonsoft.Json.JsonConvert.SerializeObject(chipData, jsonSettings);
+
+                File.WriteAllText(saveFileDialog.FileName, json);
+
+                StatusMessage = $"成功儲存晶片 {SelectedChip.Name} 至 {Path.GetFileName(saveFileDialog.FileName)}";
+                _logger.Notice($"晶片定義已儲存至 {saveFileDialog.FileName}");
             }
         }
         catch (Exception ex)
         {
             StatusMessage = $"儲存 JSON 失敗: {ex.Message}";
+            _logger.Exception("儲存 JSON 失敗", ex);
             System.Windows.MessageBox.Show(
                 $"儲存失敗：{ex.Message}",
                 "錯誤",

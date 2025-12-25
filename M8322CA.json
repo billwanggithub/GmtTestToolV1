@@ -1,0 +1,948 @@
+{
+  "name": "M8322CA",
+  "protocol": "uart",
+  "address": "0x87",
+  "hardwareVersion": "CA",
+  "registerVersion": "0",
+  "description": "M8322CA",
+  "peripherals": [
+    {
+      "name": "General",
+      "tag": "General",
+      "description": "common registers",
+      "groupName": "General",
+      "baseAddress": 0,
+      "registers": [
+        {
+          "name": "REG00",
+          "tag": "REG00",
+          "displayName": "REG00",
+          "description": "REG00",
+          "addressOffset": 0,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 128,
+          "fields": [
+            {
+              "name": "Bank select",
+              "tag": "Bank select",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "OLT Mode",
+              "tag": "OLT Mode",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "Clock trim",
+              "tag": "Clock trim",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "REG01",
+          "tag": "REG01",
+          "displayName": "REG01",
+          "description": "REG01",
+          "addressOffset": 1,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 64,
+          "fields": [
+            {
+              "name": "Switching Frequency 32K/64K",
+              "tag": "Switching Frequency 32K/64K",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "Enable OUT_OV when VIN_OV",
+              "tag": "Enable OUT_OV when VIN_OV",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "RPM limit latch",
+              "tag": "RPM limit latch",
+              "description": "",
+              "bitOffset": 4,
+              "bitWidth": 2
+            },
+            {
+              "name": "U phase Current Limit Trim",
+              "tag": "U phase Current Limit Trim",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 4
+            }
+          ]
+        },
+        {
+          "name": "REG02",
+          "tag": "REG02",
+          "displayName": "REG02",
+          "description": "REG02",
+          "addressOffset": 2,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 16,
+          "fields": [
+            {
+              "name": "减速幅度过大时非互补",
+              "tag": "Option_channel_off",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "Option_ss_double",
+              "tag": "Option_ss_double",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "Floating option [1]",
+              "tag": "Floating option [1]",
+              "description": "",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "LA_sel",
+              "tag": "LA_sel",
+              "description": "",
+              "bitOffset": 3,
+              "bitWidth": 2
+            },
+            {
+              "name": "六开窗下进相角设定",
+              "tag": "LA fix before automode",
+              "description": "",
+              "bitOffset": 2,
+              "bitWidth": 1
+            },
+            {
+              "name": "运转开窗模式",
+              "tag": "option_6_floating",
+              "description": "",
+              "bitOffset": 1,
+              "bitWidth": 1
+            },
+            {
+              "name": "外部AD pin 功能",
+              "tag": "AD function Enable",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "REG03",
+          "tag": "REG03",
+          "displayName": "REG03",
+          "description": "REG03",
+          "addressOffset": 3,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 32,
+          "fields": [
+            {
+              "name": "弦波启动电流(mA)",
+              "tag": "Align Current(mA)",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 2
+            },
+            {
+              "name": "弦波启动截止转速",
+              "tag": "Align Speed(RPM)",
+              "description": "",
+              "bitOffset": 3,
+              "bitWidth": 3
+            },
+            {
+              "name": "占空比改变斜率 0%~100% 时间(s)",
+              "tag": "SS Time(sec)",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 3
+            }
+          ]
+        },
+        {
+          "name": "REG04",
+          "tag": "REG04",
+          "displayName": "REG04",
+          "description": "REG04",
+          "addressOffset": 4,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "Option update time",
+              "tag": "Option update time",
+              "description": "Descrease duty cpeed change when stead zone",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "Switching Frequency always 64K",
+              "tag": "Switching Frequency always 64K",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "转向设置",
+              "tag": "FR Rotation",
+              "description": "",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "CMD Type",
+              "tag": "CMD Type",
+              "description": "",
+              "bitOffset": 4,
+              "bitWidth": 1
+            },
+            {
+              "name": "续流模式",
+              "tag": "PWM Complementary",
+              "description": "",
+              "bitOffset": 3,
+              "bitWidth": 1
+            },
+            {
+              "name": "SO Type",
+              "tag": "SO Type",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 3
+            }
+          ]
+        },
+        {
+          "name": "REG05",
+          "tag": "REG05",
+          "displayName": "REG05",
+          "description": "REG05",
+          "addressOffset": 5,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 22,
+          "fields": [
+            {
+              "name": "Floating time 22.5 deg before final mode",
+              "tag": "Floating time 22.5 deg before final mode",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "XP1(%)",
+              "tag": "XP1(%)",
+              "description": "1.564% /step",
+              "bitOffset": 2,
+              "bitWidth": 5
+            },
+            {
+              "name": "Speed Curve",
+              "tag": "Speed Curve",
+              "description": "Input duty 0%~xp1/xp1~xp2/xp2~100%\nO=open loop, C= close loop, P=Protect RPM limit\nRP2=limit speed",
+              "bitOffset": 0,
+              "bitWidth": 2
+            }
+          ]
+        },
+        {
+          "name": "REG06",
+          "tag": "REG06",
+          "displayName": "REG06",
+          "description": "REG06",
+          "addressOffset": 6,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 15,
+          "fields": [
+            {
+              "name": "option_start_duty",
+              "tag": "option_start_duty",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "Align SS slope 1/8 or 1/4 ss time",
+              "tag": "Align SS slope",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "Ki Gain",
+              "tag": "Ki Gain",
+              "description": "",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "XP1 Shutdown/Min",
+              "tag": "XP1 Shutdown/Min",
+              "description": "",
+              "bitOffset": 4,
+              "bitWidth": 1
+            },
+            {
+              "name": "XP2(%)",
+              "tag": "XP2(%)",
+              "description": "3.128% / step",
+              "bitOffset": 0,
+              "bitWidth": 4
+            }
+          ]
+        },
+        {
+          "name": "REG07",
+          "tag": "REG07",
+          "displayName": "REG07",
+          "description": "REG07",
+          "addressOffset": 7,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 138,
+          "fields": [
+            {
+              "name": "Lock Off Time(sec)",
+              "tag": "Lock Off Time(sec)",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 2
+            },
+            {
+              "name": "YP1(%)",
+              "tag": "YP1(%)",
+              "description": "0.782% / step",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "REG08",
+          "tag": "REG08",
+          "displayName": "REG08",
+          "description": "REG08",
+          "addressOffset": 8,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 63,
+          "fields": [
+            {
+              "name": "XP1 Shutdown mode(%)",
+              "tag": "XP1 Shutdown mode(%)",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 2
+            },
+            {
+              "name": "YP2(%)",
+              "tag": "YP2(%)",
+              "description": "0.782% / step",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "REG09",
+          "tag": "REG09",
+          "displayName": "REG09",
+          "description": "REG09",
+          "addressOffset": 9,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "SO Isolation",
+              "tag": "SO Isolation",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "PWM Isolation",
+              "tag": "PWM Isolation",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "RP1(%)",
+              "tag": "RP1(%)",
+              "description": "per step: 0.782%",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "REG0A",
+          "tag": "REG0A",
+          "displayName": "REG0A",
+          "description": "REG0A",
+          "addressOffset": 10,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 64,
+          "fields": [
+            {
+              "name": "Stead zone option(%)",
+              "tag": "Stead zone option(%)",
+              "description": "Stead zone range(%)",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "PWM pullup current(uA)",
+              "tag": "PWM pullup current(uA)",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "RPM Limit Level(%)",
+              "tag": "RPM Limit Level(%)",
+              "description": "50% ~ 99.22% * RPM Setting, 0.782% /step",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "REG0B",
+          "tag": "REG0B",
+          "displayName": "REG0B",
+          "description": "REG0B",
+          "addressOffset": 11,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "FG Ratio",
+              "tag": "FG Ratio",
+              "description": "若選擇過大會造成低轉顯示錯誤",
+              "bitOffset": 2,
+              "bitWidth": 6
+            },
+            {
+              "name": "Floating option [0]",
+              "tag": "Floating option [0]",
+              "description": "",
+              "bitOffset": 1,
+              "bitWidth": 1
+            },
+            {
+              "name": "RPM Limit",
+              "tag": "RPM Limit",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "REG0C",
+          "tag": "REG0C",
+          "displayName": "REG0C",
+          "description": "REG0C",
+          "addressOffset": 12,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "Decrease start-up time",
+              "tag": "Decrease start-up time",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "One Cycle Start-up",
+              "tag": "One Cycle Start-up",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "惯性运转下启动侦测转速",
+              "tag": "IPD enable speed ",
+              "description": "1/4 / 1/8 / 1/16 / 1/32 啟動截止轉速",
+              "bitOffset": 4,
+              "bitWidth": 2
+            },
+            {
+              "name": "IPD Startup Degree(°)",
+              "tag": "IPD Startup Degree(°)",
+              "description": "",
+              "bitOffset": 3,
+              "bitWidth": 1
+            },
+            {
+              "name": "初始位置侦测频率与最大脉冲",
+              "tag": "IPD Pulse Frequency",
+              "description": "",
+              "bitOffset": 1,
+              "bitWidth": 2
+            },
+            {
+              "name": "IPD option[0]",
+              "tag": "IPD option[0]",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "REG0D",
+          "tag": "REG0D",
+          "displayName": "REG0D",
+          "description": "REG0D",
+          "addressOffset": 13,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 1,
+          "fields": [
+            {
+              "name": "Fullduty start-up",
+              "tag": "Fullduty start-up",
+              "description": "",
+              "bitOffset": 7,
+              "bitWidth": 1
+            },
+            {
+              "name": "驱动模式",
+              "tag": "PWM Modulation",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "IPD Sensitivity",
+              "tag": "IPD Sensitivity",
+              "description": "",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "option_IPD_fast_decay",
+              "tag": "option_IPD_fast_decay",
+              "description": "",
+              "bitOffset": 4,
+              "bitWidth": 1
+            },
+            {
+              "name": "IPD option [1]",
+              "tag": "IPD option [1]",
+              "description": "",
+              "bitOffset": 3,
+              "bitWidth": 1
+            },
+            {
+              "name": "Closed loop steady zone(%)",
+              "tag": "Closed loop steady zone(%)",
+              "description": "",
+              "bitOffset": 1,
+              "bitWidth": 2
+            },
+            {
+              "name": "Set default",
+              "tag": "Set default",
+              "description": "Set high if programmed",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "REG0E",
+          "tag": "REG0E",
+          "displayName": "REG0E",
+          "description": "REG0E",
+          "addressOffset": 14,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "W phase Current Limit Trim",
+              "tag": "W phase Current Limit Trim",
+              "description": "+28%~-32% ; step=4%",
+              "bitOffset": 4,
+              "bitWidth": 4
+            },
+            {
+              "name": "V phase Current Limit Trim",
+              "tag": "V phase Current Limit Trim",
+              "description": "+28%~-32% ; step=4%",
+              "bitOffset": 0,
+              "bitWidth": 4
+            }
+          ]
+        },
+        {
+          "name": "REG0F",
+          "tag": "REG0F",
+          "displayName": "REG0F",
+          "description": "REG0F",
+          "addressOffset": 15,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "弦波启动周期次数",
+              "tag": "Align cycle",
+              "description": "",
+              "bitOffset": 5,
+              "bitWidth": 3
+            },
+            {
+              "name": "FG follow sine pattern",
+              "tag": "FG follow sine pattern",
+              "description": "",
+              "bitOffset": 4,
+              "bitWidth": 1
+            },
+            {
+              "name": "Floating phase min duty 25% before final mode",
+              "tag": "Floating phase min duty 25% before final mode",
+              "description": "",
+              "bitOffset": 3,
+              "bitWidth": 1
+            },
+            {
+              "name": "AD pin 功能指派",
+              "tag": "LS mode with AD pin",
+              "description": "",
+              "bitOffset": 2,
+              "bitWidth": 1
+            },
+            {
+              "name": "Sleeping Mode",
+              "tag": "Sleeping Mode",
+              "description": "",
+              "bitOffset": 1,
+              "bitWidth": 1
+            },
+            {
+              "name": "FG slow off",
+              "tag": "FG slow off",
+              "description": "Enable to follow FG to low speed",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BackDoor",
+      "tag": "BackDoor",
+      "description": "backdoor registers",
+      "groupName": "BackDoor",
+      "baseAddress": 0,
+      "registers": [
+        {
+          "name": "CHIP ID",
+          "tag": "CHIP ID",
+          "displayName": "CHIP ID",
+          "description": "CHIP ID",
+          "addressOffset": 128,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": []
+        },
+        {
+          "name": "Version",
+          "tag": "Version",
+          "displayName": "Version",
+          "description": "Version",
+          "addressOffset": 129,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": []
+        },
+        {
+          "name": "TM[7:0]",
+          "tag": "TM[7:0]",
+          "displayName": "TM[7:0]",
+          "description": "TM[7:0]",
+          "addressOffset": 130,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "IPD Test Mode",
+              "tag": "IPD Test Mode",
+              "description": "",
+              "bitOffset": 4,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "ATPG_MODE[0]",
+          "tag": "ATPG_MODE[0]",
+          "displayName": "ATPG_MODE[0]",
+          "description": "ATPG_MODE[0]",
+          "addressOffset": 131,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": []
+        },
+        {
+          "name": "PGM_Timeout",
+          "tag": "PGM_Timeout",
+          "displayName": "PGM_Timeout",
+          "description": "PGM_Timeout",
+          "addressOffset": 132,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 80,
+          "fields": [
+            {
+              "name": "WatchDog Timer",
+              "tag": "WatchDog Timer",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 8
+            }
+          ]
+        },
+        {
+          "name": "Write_enable",
+          "tag": "Write_enable",
+          "displayName": "Write_enable",
+          "description": "Write_enable",
+          "addressOffset": 133,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "Write Enable",
+              "tag": "Write Enable",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "On line mode",
+          "tag": "On line mode",
+          "displayName": "On line mode",
+          "description": "On line mode",
+          "addressOffset": 134,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "On line mode",
+              "tag": "On line mode",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "duty",
+          "tag": "duty",
+          "displayName": "duty",
+          "description": "duty",
+          "addressOffset": 135,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": []
+        },
+        {
+          "name": "RPM1[7:0]",
+          "tag": "RPM1[7:0]",
+          "displayName": "RPM1[7:0]",
+          "description": "RPM1[7:0]",
+          "addressOffset": 136,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": []
+        },
+        {
+          "name": "IPD POS/RPM1[9:8]",
+          "tag": "IPD POS/RPM1[9:8]",
+          "displayName": "IPD POS/RPM1[9:8]",
+          "description": "IPD POS/RPM1[9:8]",
+          "addressOffset": 137,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "CLose Loop",
+              "tag": "CLose Loop",
+              "description": "",
+              "bitOffset": 6,
+              "bitWidth": 1
+            },
+            {
+              "name": "Detect OK",
+              "tag": "Detect OK",
+              "description": "",
+              "bitOffset": 5,
+              "bitWidth": 1
+            },
+            {
+              "name": "IPD POS",
+              "tag": "IPD POS",
+              "description": "",
+              "bitOffset": 2,
+              "bitWidth": 3
+            },
+            {
+              "name": "RPM1[9:8]",
+              "tag": "RPM1[9:8]",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 2
+            }
+          ]
+        },
+        {
+          "name": "/Auto Reload",
+          "tag": "/Auto Reload",
+          "displayName": "/Auto Reload",
+          "description": "/Auto Reload",
+          "addressOffset": 138,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "/Auto Reload",
+              "tag": "/Auto Reload",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 1
+            }
+          ]
+        },
+        {
+          "name": "Adc Duty",
+          "tag": "Adc Duty",
+          "displayName": "Adc Duty",
+          "description": "Adc Duty",
+          "addressOffset": 139,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "ADC Duty[5:0]",
+              "tag": "ADC Duty[5:0]",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "Thermal",
+          "tag": "Thermal",
+          "displayName": "Thermal",
+          "description": "Thermal",
+          "addressOffset": 140,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "Thermal Voltage[5:0]",
+              "tag": "Thermal Voltage[5:0]",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "DAC",
+          "tag": "DAC",
+          "displayName": "DAC",
+          "description": "DAC",
+          "addressOffset": 141,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "DAC[5:0]",
+              "tag": "DAC[5:0]",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 6
+            }
+          ]
+        },
+        {
+          "name": "Bank",
+          "tag": "Bank",
+          "displayName": "Bank",
+          "description": "Bank",
+          "addressOffset": 142,
+          "size": 8,
+          "access": "read-write",
+          "resetValue": 0,
+          "fields": [
+            {
+              "name": "Bank Select",
+              "tag": "Bank Select",
+              "description": "",
+              "bitOffset": 4,
+              "bitWidth": 2
+            },
+            {
+              "name": "Bank Reg",
+              "tag": "Bank Reg",
+              "description": "",
+              "bitOffset": 0,
+              "bitWidth": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

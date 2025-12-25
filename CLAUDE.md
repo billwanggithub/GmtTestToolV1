@@ -34,7 +34,7 @@ This script scans and removes reserved filenames that may have been accidentally
 - **CommunityToolkit.Mvvm 8.3.2** - MVVM source generators (`[ObservableProperty]`, `[RelayCommand]`)
 - **Microsoft.Extensions.DependencyInjection 10.0.1** - Dependency injection container
 - **Microsoft.Extensions.DependencyInjection.Abstractions 10.0.1** - DI abstractions
-- **Newtonsoft.Json 13.0.3** - JSON serialization for XML/JSON conversion
+- **Newtonsoft.Json 13.0.3** - JSON serialization for register data parsing
 - **Serilog 4.3.0** - Structured logging framework
 - **Serilog.Sinks.Debug 3.0.0** - Debug output sink for Serilog
 - **Serilog.Sinks.File 7.0.0** - File output sink for Serilog
@@ -44,7 +44,7 @@ This script scans and removes reserved filenames that may have been accidentally
 
 This is a WPF application for visualizing and editing microcontroller registers using MVVM architecture with CommunityToolkit.Mvvm.
 
-**Supported Devices**: Originally designed for STM32F411, now supports multiple MCU families (M8322, M8421, etc.) with multi-chip XML format and bidirectional XML/JSON conversion.
+**Supported Devices**: Originally designed for STM32F411, now supports multiple MCU families (M8322, M8421, etc.) using JSON format for register definitions.
 
 ### Dependency Injection & Application Startup
 
@@ -91,27 +91,26 @@ MainWindow.Show()
 - Commands use `[RelayCommand]` attribute which auto-generates `{MethodName}Command` properties
 - Example: `[RelayCommand] private void LoadSvdFile()` generates `LoadSvdFileCommand`
 
-**Multi-Chip XML Format Support**
-- XML structure: `<devices>` → `<device>` → `<chip>` → `<peripherals>` → `<peripheral>` → `<registers>`
+**Multi-Chip JSON Format Support**
+- JSON structure: `{ devices: [ { name, chips: [ { name, peripherals: [...] } ] } ] }`
 - Parser supports multiple chips per device (e.g., M8322AB, M8322CA, M8421AB, M8421CA)
 - No `baseAddress` is used - `addressOffset` is treated as absolute address
 - `PeripheralModel.BaseAddress` is always set to 0
 
 **Data Flow**
 ```
-M8322.xml → SvdParser.GetAvailableChips() → ChipInfo[]
-                                          ↓
-M8322.xml + chipName → SvdParser.ParseSvdFile() → PeripheralModel[]
-                                                 ↓
-                                          RegisterItemViewModel (TreeView)
+MXXXX.json → JsonParser.GetAvailableChips() → ChipInfo[]
+                                            ↓
+MXXXX.json + chipName → JsonParser.ParseJsonFile() → PeripheralModel[]
+                                                    ↓
+                                             RegisterItemViewModel (TreeView)
 ```
 
-**File Format Support**
-- **XML Format** (Primary): CMSIS-SVD 1.1 compatible with custom `<tag>` element for metadata
-- **JSON Format** (Export/Import): Bidirectional conversion via `FormatConverter` service
-  - Complete device: `{ protocol, devices[] }` structure with all chips
-  - Single chip: `{ name, hardwareVersion, peripherals[] }` for focused export
-  - See `FORMAT_CONVERSION_README.md` for conversion workflows
+**File Format**
+- **JSON Format** (Primary): Complete device structure `{ devices[] }` or single chip format
+  - Complete device: `{ devices: [ { name, chips: [...] } ] }` - supports multiple devices and chips
+  - Single chip: `{ name, hardwareVersion, peripherals: [...] }` - focused single chip export
+  - Uses Newtonsoft.Json with camelCase property names and indented formatting
 
 **Global Numeric Format**
 - `NumericFormat` enum: Hex, Decimal, Binary, Octal
@@ -159,9 +158,11 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 - `ConsoleMessage.cs`: Log message model for console window
   - Properties: `Timestamp`, `Level`, `Message`
   - Used by `ConsoleViewModel` to display logs
-- `SvdParser.cs`: XML parser with two main methods:
-  - `GetAvailableChips(path)`: Returns all chips from all devices
-  - `ParseSvdFile(path, chipName)`: Parses specific chip's registers
+- `JsonParser.cs`: JSON parser with two main methods:
+  - `GetAvailableChips(jsonPath)`: Returns all chips from all devices
+  - `ParseJsonFile(jsonPath, chipName)`: Parses specific chip's registers
+- `JsonModels.cs`: Data transfer objects for JSON serialization
+  - `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
 
 **ViewModels/** - MVVM view models
 - `MainViewModel.cs`: Main window logic
@@ -188,12 +189,6 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `Logger`: Static global logger (legacy approach, prefer DI via `ILogger`)
 - **Dependency Injection**:
   - `ServiceCollectionExtensions`: Centralizes DI registration via `AddApplicationServices()`
-- **Format Conversion**:
-  - `FormatConverter`: XML ↔ JSON bidirectional conversion
-    - `ConvertXmlToJson(xmlPath, jsonPath, chipName?)`: Export to JSON (all chips or single chip)
-    - `ConvertJsonToXml(jsonPath, xmlPath)`: Import from JSON
-    - Data structures: `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
-    - Uses Newtonsoft.Json with camelCase property names and indented formatting
 
 **Converters/** - WPF value converters
 - `HexConverter`: Bidirectional uint ↔ "0x{0:X8}" conversion
@@ -243,27 +238,19 @@ When a field CheckBox changes:
 - Commands with hardware dependency: `[RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]`
 - Address calculation: `address = peripheral.BaseAddress + register.AddressOffset` (but BaseAddress is 0)
 
-**XML Parsing Specifics**
+**JSON Parsing Specifics**
+- Supports both complete device format `{ devices: [...] }` and single chip format
 - `displayName` is ignored when identical to `name`
 - Default `size` is 0x20 (32 bits) if not specified
 - All descriptions are trimmed with `.Trim()`
-- Supports `derivedFrom` attribute for peripheral inheritance
-- Custom `<tag>` element preserved during XML/JSON conversion
-
-## Testing and Utilities
-
-**TestConversion.cs** - Format conversion testing utility
-- `RunTest(xmlPath)`: Test XML → JSON → XML round-trip conversion
-- Validates data integrity and format preservation after conversion
+- Uses Newtonsoft.Json with camelCase naming convention
 
 ## Additional Documentation
 
 **User Guides**
 - `README.md`: Complete user guide with feature descriptions, hardware protocol, and usage instructions
-- `CONVERSION_GUIDE.md`: Quick visual guide for XML/JSON conversion workflows
 
 **Technical Documentation**
-- `FORMAT_CONVERSION_README.md`: Detailed XML/JSON conversion technical documentation
 - `WPF_DI_DataContext綁定機制.md`: In-depth DI architecture, service registration, and DataContext binding
 - `CommunityToolkit_重構說明.md`: CommunityToolkit.Mvvm refactoring notes and Source Generator usage
 - `專案摘要.md`: Project summary with complete feature checklist (Traditional Chinese)
@@ -271,6 +258,6 @@ When a field CheckBox changes:
 **When to Consult Each Document**
 - For **DI and startup flow details**: See `WPF_DI_DataContext綁定機制.md`
 - For **MVVM patterns and Source Generators**: See `CommunityToolkit_重構說明.md`
-- For **XML/JSON format conversion**: See `FORMAT_CONVERSION_README.md` or `CONVERSION_GUIDE.md`
+- For **JSON file format**: See this document's "File Format" section above
 - For **hardware communication protocol**: See `README.md`
 - For **feature checklist and statistics**: See `專案摘要.md`
