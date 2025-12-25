@@ -98,6 +98,40 @@
                         <TextBlock Text="刪除"/>
                     </StackPanel>
                 </Button>
+
+                <Separator/>
+
+                <!-- 移動操作 -->
+                <Button Command="{Binding MoveUpCommand}" ToolTip="上移選中項目">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⬆️" FontSize="16" Margin="0,0,5,0"/>
+                        <TextBlock Text="上移"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Command="{Binding MoveDownCommand}" ToolTip="下移選中項目">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⬇️" FontSize="16" Margin="0,0,5,0"/>
+                        <TextBlock Text="下移"/>
+                    </StackPanel>
+                </Button>
+
+                <Separator/>
+
+                <!-- 排序操作 -->
+                <Button Command="{Binding SortByNameCommand}" ToolTip="按名稱排序">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="🔤" FontSize="16" Margin="0,0,5,0"/>
+                        <TextBlock Text="按名稱"/>
+                    </StackPanel>
+                </Button>
+
+                <Button Command="{Binding SortByAddressCommand}" ToolTip="按位址排序">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="📍" FontSize="16" Margin="0,0,5,0"/>
+                        <TextBlock Text="按位址"/>
+                    </StackPanel>
+                </Button>
             </ToolBar>
         </ToolBarTray>
 
@@ -129,7 +163,7 @@
                                                         <Setter Property="Text" Value="📦"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Type}" Value="Chip">
-                                                        <Setter Property="Text" Value="🔲"/>
+                                                        <Setter Property="Text" Value="💎"/>
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Type}" Value="Peripheral">
                                                         <Setter Property="Text" Value="📌"/>

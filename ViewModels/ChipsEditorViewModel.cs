@@ -32,6 +32,15 @@ public partial class ChipsEditorViewModel : ObservableObject
     /// 當前選中的項目
     /// </summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(EditSelectedItemCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteSelectedItemCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddPeripheralCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddRegisterCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddFieldCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MoveUpCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MoveDownCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SortByNameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SortByAddressCommand))]
     private ChipTreeItemViewModel? _selectedItem;
 
     /// <summary>
@@ -569,6 +578,265 @@ public partial class ChipsEditorViewModel : ObservableObject
         StatusMessage = $"已刪除: {itemName}";
         _logger.Information($"刪除項目: {itemName}");
         SelectedItem = null;
+    }
+
+    // ===== 移動與排序命令 =====
+
+    /// <summary>
+    /// 上移選中項目
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanMoveUp))]
+    private void MoveUp()
+    {
+        if (SelectedItem == null) return;
+
+        switch (SelectedItem.Type)
+        {
+            case ChipTreeItemViewModel.ItemType.Register:
+                MoveRegisterUp();
+                break;
+            case ChipTreeItemViewModel.ItemType.Field:
+                MoveFieldUp();
+                break;
+        }
+    }
+
+    private bool CanMoveUp()
+    {
+        if (SelectedItem == null) return false;
+
+        switch (SelectedItem.Type)
+        {
+            case ChipTreeItemViewModel.ItemType.Register:
+                var peripheral = FindParentPeripheral(SelectedItem);
+                if (peripheral == null || SelectedItem.Register == null) return false;
+                int regIndex = peripheral.Registers.IndexOf(SelectedItem.Register);
+                return regIndex > 0;
+
+            case ChipTreeItemViewModel.ItemType.Field:
+                if (SelectedItem.Register == null || SelectedItem.Field == null) return false;
+                int fieldIndex = SelectedItem.Register.Fields.IndexOf(SelectedItem.Field);
+                return fieldIndex > 0;
+
+            default:
+                return false;
+        }
+    }
+
+    private void MoveRegisterUp()
+    {
+        var peripheral = FindParentPeripheral(SelectedItem!);
+        if (peripheral == null || SelectedItem!.Register == null) return;
+
+        int index = peripheral.Registers.IndexOf(SelectedItem.Register);
+        if (index > 0)
+        {
+            var registerName = SelectedItem.Register.Name; // 保存名稱
+            peripheral.Registers.RemoveAt(index);
+            peripheral.Registers.Insert(index - 1, SelectedItem.Register);
+            RebuildTree();
+            StatusMessage = $"已上移 Register: {registerName}";
+            _logger.Information($"上移 Register: {registerName}");
+        }
+    }
+
+    private void MoveFieldUp()
+    {
+        if (SelectedItem?.Register == null || SelectedItem.Field == null) return;
+
+        int index = SelectedItem.Register.Fields.IndexOf(SelectedItem.Field);
+        if (index > 0)
+        {
+            var fieldName = SelectedItem.Field.Name; // 保存名稱
+            SelectedItem.Register.Fields.RemoveAt(index);
+            SelectedItem.Register.Fields.Insert(index - 1, SelectedItem.Field);
+            RebuildTree();
+            StatusMessage = $"已上移 Field: {fieldName}";
+            _logger.Information($"上移 Field: {fieldName}");
+        }
+    }
+
+    /// <summary>
+    /// 下移選中項目
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanMoveDown))]
+    private void MoveDown()
+    {
+        if (SelectedItem == null) return;
+
+        switch (SelectedItem.Type)
+        {
+            case ChipTreeItemViewModel.ItemType.Register:
+                MoveRegisterDown();
+                break;
+            case ChipTreeItemViewModel.ItemType.Field:
+                MoveFieldDown();
+                break;
+        }
+    }
+
+    private bool CanMoveDown()
+    {
+        if (SelectedItem == null) return false;
+
+        switch (SelectedItem.Type)
+        {
+            case ChipTreeItemViewModel.ItemType.Register:
+                var peripheral = FindParentPeripheral(SelectedItem);
+                if (peripheral == null || SelectedItem.Register == null) return false;
+                int regIndex = peripheral.Registers.IndexOf(SelectedItem.Register);
+                return regIndex < peripheral.Registers.Count - 1;
+
+            case ChipTreeItemViewModel.ItemType.Field:
+                if (SelectedItem.Register == null || SelectedItem.Field == null) return false;
+                int fieldIndex = SelectedItem.Register.Fields.IndexOf(SelectedItem.Field);
+                return fieldIndex < SelectedItem.Register.Fields.Count - 1;
+
+            default:
+                return false;
+        }
+    }
+
+    private void MoveRegisterDown()
+    {
+        var peripheral = FindParentPeripheral(SelectedItem!);
+        if (peripheral == null || SelectedItem!.Register == null) return;
+
+        int index = peripheral.Registers.IndexOf(SelectedItem.Register);
+        if (index < peripheral.Registers.Count - 1)
+        {
+            var registerName = SelectedItem.Register.Name; // 保存名稱
+            peripheral.Registers.RemoveAt(index);
+            peripheral.Registers.Insert(index + 1, SelectedItem.Register);
+            RebuildTree();
+            StatusMessage = $"已下移 Register: {registerName}";
+            _logger.Information($"下移 Register: {registerName}");
+        }
+    }
+
+    private void MoveFieldDown()
+    {
+        if (SelectedItem?.Register == null || SelectedItem.Field == null) return;
+
+        int index = SelectedItem.Register.Fields.IndexOf(SelectedItem.Field);
+        if (index < SelectedItem.Register.Fields.Count - 1)
+        {
+            var fieldName = SelectedItem.Field.Name; // 保存名稱
+            SelectedItem.Register.Fields.RemoveAt(index);
+            SelectedItem.Register.Fields.Insert(index + 1, SelectedItem.Field);
+            RebuildTree();
+            StatusMessage = $"已下移 Field: {fieldName}";
+            _logger.Information($"下移 Field: {fieldName}");
+        }
+    }
+
+    /// <summary>
+    /// 按名稱排序
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSort))]
+    private void SortByName()
+    {
+        if (SelectedItem == null) return;
+
+        switch (SelectedItem.Type)
+        {
+            case ChipTreeItemViewModel.ItemType.Peripheral:
+                SortRegistersByName();
+                break;
+            case ChipTreeItemViewModel.ItemType.Register:
+                SortFieldsByName();
+                break;
+        }
+    }
+
+    private bool CanSort()
+    {
+        if (SelectedItem == null) return false;
+        return SelectedItem.Type == ChipTreeItemViewModel.ItemType.Peripheral ||
+               SelectedItem.Type == ChipTreeItemViewModel.ItemType.Register;
+    }
+
+    private void SortRegistersByName()
+    {
+        var peripheral = SelectedItem?.Peripheral;
+        if (peripheral == null) return;
+
+        var sortedRegisters = peripheral.Registers.OrderBy(r => r.Name).ToList();
+        peripheral.Registers.Clear();
+        foreach (var register in sortedRegisters)
+        {
+            peripheral.Registers.Add(register);
+        }
+        RebuildTree();
+        StatusMessage = $"已按名稱排序 Peripheral '{peripheral.Name}' 的 Registers";
+        _logger.Information($"按名稱排序 Peripheral: {peripheral.Name}");
+    }
+
+    private void SortFieldsByName()
+    {
+        var register = SelectedItem?.Register;
+        if (register == null) return;
+
+        var sortedFields = register.Fields.OrderBy(f => f.Name).ToList();
+        register.Fields.Clear();
+        foreach (var field in sortedFields)
+        {
+            register.Fields.Add(field);
+        }
+        RebuildTree();
+        StatusMessage = $"已按名稱排序 Register '{register.Name}' 的 Fields";
+        _logger.Information($"按名稱排序 Register: {register.Name}");
+    }
+
+    /// <summary>
+    /// 按位址排序
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSort))]
+    private void SortByAddress()
+    {
+        if (SelectedItem == null) return;
+
+        switch (SelectedItem.Type)
+        {
+            case ChipTreeItemViewModel.ItemType.Peripheral:
+                SortRegistersByAddress();
+                break;
+            case ChipTreeItemViewModel.ItemType.Register:
+                SortFieldsByBitOffset();
+                break;
+        }
+    }
+
+    private void SortRegistersByAddress()
+    {
+        var peripheral = SelectedItem?.Peripheral;
+        if (peripheral == null) return;
+
+        var sortedRegisters = peripheral.Registers.OrderBy(r => r.AddressOffset).ToList();
+        peripheral.Registers.Clear();
+        foreach (var register in sortedRegisters)
+        {
+            peripheral.Registers.Add(register);
+        }
+        RebuildTree();
+        StatusMessage = $"已按位址排序 Peripheral '{peripheral.Name}' 的 Registers";
+        _logger.Information($"按位址排序 Peripheral: {peripheral.Name}");
+    }
+
+    private void SortFieldsByBitOffset()
+    {
+        var register = SelectedItem?.Register;
+        if (register == null) return;
+
+        var sortedFields = register.Fields.OrderBy(f => f.BitOffset).ToList();
+        register.Fields.Clear();
+        foreach (var field in sortedFields)
+        {
+            register.Fields.Add(field);
+        }
+        RebuildTree();
+        StatusMessage = $"已按位元偏移排序 Register '{register.Name}' 的 Fields";
+        _logger.Information($"按位元偏移排序 Register: {register.Name}");
     }
 
     // ===== 輔助方法 =====

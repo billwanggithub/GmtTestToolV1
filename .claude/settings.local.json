@@ -54,7 +54,8 @@
       "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Models\\SvdParser.cs\")",
       "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Services\\FormatConverter.cs\")",
       "Bash(cmd.exe /c \"findstr /i /c:\"namespace\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\ViewModels\\MainViewModel.cs | findstr /i /c:\"namespace\"\")",
-      "Bash(cmd.exe /c \"timeout /t 3\")"
+      "Bash(cmd.exe /c \"timeout /t 3\")",
+      "Bash(cmd.exe /c \"dir D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Views /b\")"
     ],
     "deny": [],
     "ask": []
