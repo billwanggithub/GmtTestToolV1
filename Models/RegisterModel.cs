@@ -41,7 +41,8 @@ public partial class FieldModel : ObservableObject
     private NumericFormat _format = NumericFormat.Hex;
 
     /// <summary>欄位名稱</summary>
-    public string Name { get; set; } = string.Empty;
+    [ObservableProperty]
+    private string _name = string.Empty;
 
     /// <summary>標籤（用於識別和分類）</summary>
     public string Tag { get; set; } = string.Empty;
@@ -128,7 +129,8 @@ public partial class RegisterModel : ObservableObject
     private NumericFormat _format = NumericFormat.Hex;
 
     /// <summary>暫存器名稱</summary>
-    public string Name { get; set; } = string.Empty;
+    [ObservableProperty]
+    private string _name = string.Empty;
 
     /// <summary>標籤（用於識別和分類）</summary>
     public string Tag { get; set; } = string.Empty;

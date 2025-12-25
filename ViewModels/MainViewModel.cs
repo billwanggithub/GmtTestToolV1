@@ -544,7 +544,7 @@ public partial class MainViewModel : ObservableObject
     private bool CanExecuteHardwareCommands() => IsConnected;
 
     /// <summary>
-    /// 儲存目前晶片的暫存器定義為 JSON 檔案
+    /// 儲存暫存器定義為 JSON 檔案（可選擇儲存所有 devices 或只儲存當前 chip）
     /// </summary>
     [RelayCommand]
     private void SaveToJson()
@@ -563,59 +563,45 @@ public partial class MainViewModel : ObservableObject
                 return;
             }
 
+            // 詢問使用者要儲存的範圍
+            var saveChoice = System.Windows.MessageBox.Show(
+                $"請選擇儲存範圍：\n\n" +
+                $"• 點擊「是」：儲存所有 devices 和 chips（完整格式）\n" +
+                $"• 點擊「否」：只儲存當前晶片 '{SelectedChip.Name}'（單一晶片格式）\n\n" +
+                $"建議：如果您要保留多個晶片的定義，請選擇「是」",
+                "選擇儲存範圍",
+                System.Windows.MessageBoxButton.YesNoCancel,
+                System.Windows.MessageBoxImage.Question);
+
+            if (saveChoice == System.Windows.MessageBoxResult.Cancel)
+                return;
+
+            bool saveAllDevices = (saveChoice == System.Windows.MessageBoxResult.Yes);
+
             // 選擇輸出的 JSON 檔案
             var saveFileDialog = new SaveFileDialog
             {
-                Title = "儲存晶片暫存器定義為 JSON",
+                Title = saveAllDevices ? "儲存所有 Devices 為 JSON" : "儲存晶片暫存器定義為 JSON",
                 Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
                 FilterIndex = 1,
                 InitialDirectory = !string.IsNullOrEmpty(_currentFilePath)
                     ? Path.GetDirectoryName(_currentFilePath)
                     : AppDomain.CurrentDomain.BaseDirectory,
-                FileName = SelectedChip.Name + ".json"
+                FileName = saveAllDevices
+                    ? Path.GetFileNameWithoutExtension(_currentFilePath) + "_saved.json"
+                    : SelectedChip.Name + ".json"
             };
 
             if (saveFileDialog.ShowDialog() == true)
             {
-                StatusMessage = $"正在儲存晶片 {SelectedChip.Name}...";
-                _logger.Information($"儲存晶片 {SelectedChip.Name} 至 {saveFileDialog.FileName}");
-
-                // 收集目前的 peripherals 資料
-                var peripherals = new List<PeripheralModel>();
-                foreach (var item in RegisterTree)
+                if (saveAllDevices)
                 {
-                    if (item.Peripheral != null)
-                    {
-                        peripherals.Add(item.Peripheral);
-                    }
+                    SaveAllDevicesToJson(saveFileDialog.FileName);
                 }
-
-                // 建立 ChipData
-                var chipData = new ChipData
+                else
                 {
-                    Name = SelectedChip.Name,
-                    Protocol = SelectedChip.Protocol,
-                    Address = SelectedChip.Address,
-                    HardwareVersion = SelectedChip.HardwareVersion,
-                    RegisterVersion = SelectedChip.RegisterVersion,
-                    Description = SelectedChip.Description
-                };
-
-                // 轉換 peripherals 為 PeripheralData
-                chipData.Peripherals = ConvertPeripheralsToData(peripherals);
-
-                // 序列化為 JSON
-                var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-                {
-                    Formatting = Newtonsoft.Json.Formatting.Indented,
-                    ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
-                };
-                string json = Newtonsoft.Json.JsonConvert.SerializeObject(chipData, jsonSettings);
-
-                File.WriteAllText(saveFileDialog.FileName, json);
-
-                StatusMessage = $"成功儲存晶片 {SelectedChip.Name} 至 {Path.GetFileName(saveFileDialog.FileName)}";
-                _logger.Notice($"晶片定義已儲存至 {saveFileDialog.FileName}");
+                    SaveCurrentChipToJson(saveFileDialog.FileName);
+                }
             }
         }
         catch (Exception ex)
@@ -628,6 +614,116 @@ public partial class MainViewModel : ObservableObject
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Error);
         }
+    }
+
+    /// <summary>
+    /// 儲存所有 devices 到 JSON 檔案
+    /// </summary>
+    private void SaveAllDevicesToJson(string filePath)
+    {
+        StatusMessage = "正在儲存所有 devices...";
+        _logger.Information($"儲存所有 devices 至 {filePath}");
+
+        // 讀取原始 JSON 檔案
+        if (string.IsNullOrEmpty(_currentFilePath) || !File.Exists(_currentFilePath))
+        {
+            throw new Exception("找不到原始檔案，無法儲存所有 devices");
+        }
+
+        string originalJson = File.ReadAllText(_currentFilePath);
+        var deviceData = Newtonsoft.Json.JsonConvert.DeserializeObject<DeviceData>(originalJson);
+
+        if (deviceData == null || deviceData.Devices == null)
+        {
+            throw new Exception("原始檔案格式不正確，無法解析為完整 device 格式");
+        }
+
+        // 更新當前選中的 chip 的資料
+        bool chipUpdated = false;
+        foreach (var device in deviceData.Devices)
+        {
+            foreach (var chip in device.Chips)
+            {
+                if (chip.Name == SelectedChip?.Name)
+                {
+                    // 收集目前的 peripherals 資料
+                    var peripherals = new List<PeripheralModel>();
+                    foreach (var item in RegisterTree)
+                    {
+                        if (item.Peripheral != null)
+                        {
+                            peripherals.Add(item.Peripheral);
+                        }
+                    }
+
+                    // 更新這個 chip 的資料
+                    chip.Peripherals = ConvertPeripheralsToData(peripherals);
+                    chipUpdated = true;
+                    break;
+                }
+            }
+            if (chipUpdated) break;
+        }
+
+        // 序列化為 JSON
+        var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
+        {
+            Formatting = Newtonsoft.Json.Formatting.Indented,
+            ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
+        };
+        string json = Newtonsoft.Json.JsonConvert.SerializeObject(deviceData, jsonSettings);
+
+        File.WriteAllText(filePath, json);
+
+        int totalChips = deviceData.Devices.Sum(d => d.Chips.Count);
+        StatusMessage = $"成功儲存所有 devices（共 {deviceData.Devices.Count} 個 devices，{totalChips} 個 chips）至 {Path.GetFileName(filePath)}";
+        _logger.Notice($"所有 devices 已儲存至 {filePath}");
+    }
+
+    /// <summary>
+    /// 只儲存當前 chip 到 JSON 檔案
+    /// </summary>
+    private void SaveCurrentChipToJson(string filePath)
+    {
+        StatusMessage = $"正在儲存晶片 {SelectedChip?.Name}...";
+        _logger.Information($"儲存晶片 {SelectedChip?.Name} 至 {filePath}");
+
+        // 收集目前的 peripherals 資料
+        var peripherals = new List<PeripheralModel>();
+        foreach (var item in RegisterTree)
+        {
+            if (item.Peripheral != null)
+            {
+                peripherals.Add(item.Peripheral);
+            }
+        }
+
+        // 建立 ChipData
+        var chipData = new ChipData
+        {
+            Name = SelectedChip?.Name ?? "Unknown",
+            Protocol = SelectedChip?.Protocol ?? "",
+            Address = SelectedChip?.Address ?? "",
+            HardwareVersion = SelectedChip?.HardwareVersion ?? "",
+            RegisterVersion = SelectedChip?.RegisterVersion ?? "0",
+            Description = SelectedChip?.Description ?? ""
+        };
+
+        // 轉換 peripherals 為 PeripheralData
+        chipData.Peripherals = ConvertPeripheralsToData(peripherals);
+
+        // 序列化為 JSON
+        var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
+        {
+            Formatting = Newtonsoft.Json.Formatting.Indented,
+            ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
+        };
+        string json = Newtonsoft.Json.JsonConvert.SerializeObject(chipData, jsonSettings);
+
+        File.WriteAllText(filePath, json);
+
+        StatusMessage = $"成功儲存晶片 {SelectedChip?.Name} 至 {Path.GetFileName(filePath)}";
+        _logger.Notice($"晶片定義已儲存至 {filePath}");
     }
 
     /// <summary>
