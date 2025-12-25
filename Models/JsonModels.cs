@@ -70,4 +70,67 @@ public class FieldData
     public string Description { get; set; } = string.Empty;
     public int BitOffset { get; set; }
     public int BitWidth { get; set; }
+
+    /// <summary>
+    /// 順序選項列表（對應 ItemList）
+    /// 支援混合型別：string、int、decimal
+    /// </summary>
+    public object[]? Options { get; set; }
+
+    /// <summary>
+    /// 非順序索引映射（對應 ComboBoxList）
+    /// </summary>
+    public OptionMapItem[]? OptionsMap { get; set; }
+
+    /// <summary>
+    /// 動態計算公式（對應 Enumerable.Range）
+    /// </summary>
+    public OptionsFormulaData? OptionsFormula { get; set; }
+}
+
+/// <summary>
+/// 選項映射項目 (用於非順序的 Index-Value 對應)
+/// </summary>
+public class OptionMapItem
+{
+    /// <summary>
+    /// 暫存器實際值（對應 Field.Value）
+    /// </summary>
+    public uint Index { get; set; }
+
+    /// <summary>
+    /// UI 顯示值（可為 string、int、decimal）
+    /// </summary>
+    public object? Value { get; set; }
+}
+
+/// <summary>
+/// 選項公式資料（用於動態生成大量選項）
+/// </summary>
+public class OptionsFormulaData
+{
+    /// <summary>
+    /// 起始索引（通常為 0）
+    /// </summary>
+    public int Start { get; set; } = 0;
+
+    /// <summary>
+    /// 選項數量
+    /// </summary>
+    public int Count { get; set; }
+
+    /// <summary>
+    /// 每步增量
+    /// </summary>
+    public decimal Step { get; set; }
+
+    /// <summary>
+    /// 基準偏移值（可選，預設 0）
+    /// </summary>
+    public decimal Offset { get; set; } = 0;
+
+    /// <summary>
+    /// C# 格式字串（如 "F3" 表示保留 3 位小數）
+    /// </summary>
+    public string Format { get; set; } = "F3";
 }

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Newtonsoft.Json;
 
 namespace GmtTestTool.Models;
 
@@ -113,6 +114,20 @@ public partial class FieldModel : ObservableObject
     {
         OnPropertyChanged(nameof(FormattedValue));
     }
+
+    /// <summary>
+    /// 順序選項列表（用於 ComboBox）
+    /// </summary>
+    [JsonIgnore]
+    [ObservableProperty]
+    private List<object?>? _itemList = null;
+
+    /// <summary>
+    /// 非順序索引映射列表（用於 ComboBox，優先級高於 ItemList）
+    /// </summary>
+    [JsonIgnore]
+    [ObservableProperty]
+    private List<ComboBoxDataModel>? _comboBoxList = null;
 }
 
 /// <summary>
@@ -303,4 +318,32 @@ public partial class PeripheralModel : ObservableObject
 
     /// <summary>衍生自（用於繼承）</summary>
     public string? DerivedFrom { get; set; }
+}
+
+/// <summary>
+/// ComboBox 資料模型（用於非順序索引映射）
+/// </summary>
+public partial class ComboBoxDataModel : ObservableObject
+{
+    /// <summary>
+    /// 暫存器實際值（對應 Field.NumericValue）
+    /// </summary>
+    [ObservableProperty]
+    private uint _index = 0;
+
+    /// <summary>
+    /// UI 顯示值（可為 string、int、decimal 等）
+    /// </summary>
+    [ObservableProperty]
+    private object? _value = null;
+
+    public ComboBoxDataModel(uint index, object? value = null)
+    {
+        Index = index;
+        Value = value;
+    }
+
+    public ComboBoxDataModel()
+    {
+    }
 }

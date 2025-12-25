@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 
 namespace GmtTestTool.Models;
@@ -227,14 +228,35 @@ public class JsonParser
 
                     foreach (var fData in rData.Fields)
                     {
-                        register.Fields.Add(new FieldModel
+                        var field = new FieldModel
                         {
                             Name = fData.Name,
                             Tag = fData.Tag,
                             Description = fData.Description,
                             BitOffset = fData.BitOffset,
                             BitWidth = fData.BitWidth
-                        });
+                        };
+
+                        // 處理選項列表（優先級：OptionsMap > OptionsFormula > Options）
+                        if (fData.OptionsMap != null && fData.OptionsMap.Length > 0)
+                        {
+                            // 使用非順序映射
+                            field.ComboBoxList = fData.OptionsMap
+                                .Select(item => new ComboBoxDataModel(item.Index, item.Value))
+                                .ToList();
+                        }
+                        else if (fData.OptionsFormula != null)
+                        {
+                            // 使用公式生成選項
+                            field.ItemList = GenerateOptionsFromFormula(fData.OptionsFormula);
+                        }
+                        else if (fData.Options != null && fData.Options.Length > 0)
+                        {
+                            // 使用順序選項列表
+                            field.ItemList = fData.Options.Cast<object?>().ToList();
+                        }
+
+                        register.Fields.Add(field);
                     }
 
                     peripheral.Registers.Add(register);
@@ -249,5 +271,28 @@ public class JsonParser
         {
             throw new Exception($"解析 JSON 檔案失敗: {ex.Message}", ex);
         }
+    }
+
+    /// <summary>
+    /// 根據公式生成選項列表
+    /// </summary>
+    /// <param name="formula">公式資料</param>
+    /// <returns>生成的選項列表</returns>
+    private static List<object?> GenerateOptionsFromFormula(OptionsFormulaData formula)
+    {
+        var options = new List<object?>();
+
+        for (int i = formula.Start; i < formula.Start + formula.Count; i++)
+        {
+            // 計算當前值：index * step + offset
+            decimal value = i * formula.Step + formula.Offset;
+
+            // 根據格式字串進行格式化
+            string formattedValue = value.ToString(formula.Format);
+
+            options.Add(formattedValue);
+        }
+
+        return options;
     }
 }
