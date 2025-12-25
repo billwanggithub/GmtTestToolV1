@@ -27,6 +27,9 @@ public class ChipInfo
     /// <summary>硬體位址（例如：0x87）</summary>
     public string Address { get; set; } = string.Empty;
 
+    /// <summary>Chain ID（預設為 0）</summary>
+    public int ChainId { get; set; } = 0;
+
     /// <summary>顯示文字（用於 ComboBox）</summary>
     public string DisplayText => $"{Name} ({Description})";
 

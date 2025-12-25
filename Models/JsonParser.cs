@@ -90,7 +90,8 @@ public class JsonParser
                         Description = chip.Description,
                         DeviceName = device.Name,
                         Protocol = chip.Protocol,
-                        Address = chip.Address
+                        Address = chip.Address,
+                        ChainId = chip.ChainId
                     });
                 }
             }
@@ -106,7 +107,8 @@ public class JsonParser
                 Description = singleChip.Description,
                 DeviceName = "Unknown",
                 Protocol = singleChip.Protocol,
-                Address = singleChip.Address
+                Address = singleChip.Address,
+                ChainId = singleChip.ChainId
             });
         }
         else

@@ -28,6 +28,7 @@ public class ChipData
     public string HardwareVersion { get; set; } = string.Empty;
     public string RegisterVersion { get; set; } = "0";
     public string Description { get; set; } = string.Empty;
+    public int ChainId { get; set; } = 0;
     public List<PeripheralData> Peripherals { get; set; } = new();
 }
 
