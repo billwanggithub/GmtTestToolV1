@@ -40,7 +40,11 @@
                       "tag": "OLT Mode",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
                     },
                     {
                       "name": "Clock trim",
@@ -66,21 +70,35 @@
                       "tag": "Switching Frequency 32K/64K",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "32K",
+                        "64K"
+                      ]
                     },
                     {
                       "name": "Enable OUT_OV when VIN_OV",
                       "tag": "Enable OUT_OV when VIN_OV",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "VIN_0V"
+                      ]
                     },
                     {
                       "name": "RPM limit latch",
                       "tag": "RPM limit latch",
                       "description": "",
                       "bitOffset": 4,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "0",
+                        "1",
+                        "3",
+                        "5"
+                      ]
                     },
                     {
                       "name": "U phase Current Limit Trim",
@@ -106,49 +124,79 @@
                       "tag": "Option_channel_off",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "停止",
+                        "启用"
+                      ]
                     },
                     {
                       "name": "Option_ss_double",
                       "tag": "Option_ss_double",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
                     },
                     {
                       "name": "Floating option [1]",
                       "tag": "Floating option [1]",
                       "description": "",
                       "bitOffset": 5,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "0",
+                        "1"
+                      ]
                     },
                     {
                       "name": "LA_sel",
                       "tag": "LA_sel",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "9.5 Degree",
+                        "16 Degree",
+                        "22.5 Degree",
+                        "29 Degree"
+                      ]
                     },
                     {
                       "name": "六开窗下进相角设定",
                       "tag": "LA fix before automode",
                       "description": "",
                       "bitOffset": 2,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "停止",
+                        "启用"
+                      ]
                     },
                     {
                       "name": "运转开窗模式",
                       "tag": "option_6_floating",
                       "description": "",
                       "bitOffset": 1,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "1 floating",
+                        "6 floating"
+                      ]
                     },
                     {
                       "name": "外部AD pin 功能",
                       "tag": "AD function Enable",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "启用",
+                        "停止"
+                      ]
                     }
                   ]
                 },
@@ -167,7 +215,25 @@
                       "tag": "Align Current(mA)",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "optionsMap": [
+                        {
+                          "index": 3,
+                          "value": 250
+                        },
+                        {
+                          "index": 0,
+                          "value": 400
+                        },
+                        {
+                          "index": 1,
+                          "value": 700
+                        },
+                        {
+                          "index": 2,
+                          "value": 1000
+                        }
+                      ]
                     },
                     {
                       "name": "弦波启动截止转速",
@@ -181,7 +247,17 @@
                       "tag": "SS Time(sec)",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 3
+                      "bitWidth": 3,
+                      "options": [
+                        "0.5",
+                        "1",
+                        "2",
+                        "3",
+                        "4",
+                        "6",
+                        "8",
+                        "10"
+                      ]
                     }
                   ]
                 },
@@ -200,42 +276,72 @@
                       "tag": "Option update time",
                       "description": "Descrease duty cpeed change when stead zone",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
                     },
                     {
                       "name": "Switching Frequency always 64K",
                       "tag": "Switching Frequency always 64K",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
                     },
                     {
                       "name": "转向设置",
                       "tag": "FR Rotation",
                       "description": "",
                       "bitOffset": 5,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "VUW",
+                        "UVW"
+                      ]
                     },
                     {
                       "name": "CMD Type",
                       "tag": "CMD Type",
                       "description": "",
                       "bitOffset": 4,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Digital",
+                        "Analog"
+                      ]
                     },
                     {
                       "name": "续流模式",
                       "tag": "PWM Complementary",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "通道 ",
+                        "寄生二极管"
+                      ]
                     },
                     {
                       "name": "SO Type",
                       "tag": "SO Type",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 3
+                      "bitWidth": 3,
+                      "options": [
+                        "FG",
+                        "4/6 FG",
+                        "4/8 FG",
+                        "4/10 FG",
+                        "4/12 FG",
+                        "4/14 FG",
+                        "4/16 FG",
+                        "RD"
+                      ]
                     }
                   ]
                 },
@@ -254,7 +360,11 @@
                       "tag": "Floating time 22.5 deg before final mode",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
                     },
                     {
                       "name": "XP1(%)",
@@ -268,7 +378,13 @@
                       "tag": "Speed Curve",
                       "description": "Input duty 0%~xp1/xp1~xp2/xp2~100%\nO=open loop, C= close loop, P=Protect RPM limit\nRP2=limit speed",
                       "bitOffset": 0,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "COO",
+                        "CCO",
+                        "OOO",
+                        "COP"
+                      ]
                     }
                   ]
                 },
@@ -287,35 +403,60 @@
                       "tag": "option_start_duty",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "\"[close loop]:Y axis when closed loop start-up",
+                        "[open loop]:default\"",
+                        "\"[close loop]:15%",
+                        "[open loop]: 15% duty\""
+                      ]
                     },
                     {
                       "name": "Align SS slope 1/8 or 1/4 ss time",
                       "tag": "Align SS slope",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Slow",
+                        "Fast"
+                      ]
                     },
                     {
                       "name": "Ki Gain",
                       "tag": "Ki Gain",
                       "description": "",
                       "bitOffset": 5,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Fast",
+                        "Slow"
+                      ]
                     },
                     {
                       "name": "XP1 Shutdown/Min",
                       "tag": "XP1 Shutdown/Min",
                       "description": "",
                       "bitOffset": 4,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "ShutDown",
+                        "Minmum"
+                      ]
                     },
                     {
                       "name": "XP2(%)",
                       "tag": "XP2(%)",
                       "description": "3.128% / step",
                       "bitOffset": 0,
-                      "bitWidth": 4
+                      "bitWidth": 4,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 16,
+                        "step": 3.128,
+                        "offset": 53.08,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -334,7 +475,13 @@
                       "tag": "Lock Off Time(sec)",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "disable",
+                        "3",
+                        "5",
+                        "7.75"
+                      ]
                     },
                     {
                       "name": "YP1(%)",
@@ -360,14 +507,27 @@
                       "tag": "XP1 Shutdown mode(%)",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "0",
+                        "3.125",
+                        "6.25",
+                        "9.375"
+                      ]
                     },
                     {
                       "name": "YP2(%)",
                       "tag": "YP2(%)",
                       "description": "0.782% / step",
                       "bitOffset": 0,
-                      "bitWidth": 6
+                      "bitWidth": 6,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 64,
+                        "step": 0.782,
+                        "offset": 50.734,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -386,14 +546,22 @@
                       "tag": "SO Isolation",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "INVERT"
+                      ]
                     },
                     {
                       "name": "PWM Isolation",
                       "tag": "PWM Isolation",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "INVERT"
+                      ]
                     },
                     {
                       "name": "RP1(%)",
@@ -1005,21 +1173,43 @@
                       "tag": "fan_curve",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "COO",
+                        "CCO",
+                        "OOO",
+                        "COP"
+                      ]
                     },
                     {
                       "name": "rpm_ratio",
                       "tag": "rpm_ratio",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 3
+                      "bitWidth": 3,
+                      "options": [
+                        5,
+                        10,
+                        15,
+                        20,
+                        25,
+                        30,
+                        35,
+                        40
+                      ]
                     },
                     {
                       "name": "rp2_offset",
                       "tag": "rp2_offset",
                       "description": "",
                       "bitOffset": 1,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        150,
+                        350,
+                        550,
+                        750
+                      ]
                     },
                     {
                       "name": "duty_deb_sw",
@@ -1045,14 +1235,24 @@
                       "tag": "min_sd",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "xp1 standby",
+                        "minimum"
+                      ]
                     },
                     {
                       "name": "xp1+(%)",
                       "tag": "xp1+(%)",
                       "description": "",
                       "bitOffset": 5,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        0,
+                        3.125,
+                        6.25,
+                        9.375
+                      ]
                     },
                     {
                       "name": "xp1(%)",
@@ -1078,14 +1278,26 @@
                       "tag": "ssw",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "方波",
+                        "22.5",
+                        "45",
+                        "sine"
+                      ]
                     },
                     {
                       "name": "dead_time",
                       "tag": "dead_time",
                       "description": "",
                       "bitOffset": 4,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "1us",
+                        "2us",
+                        "3us",
+                        "4us"
+                      ]
                     },
                     {
                       "name": "xp2(%)",
@@ -1111,14 +1323,22 @@
                       "tag": "shutdown_sw",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "disable",
+                        "enable"
+                      ]
                     },
                     {
                       "name": "zero_sw",
                       "tag": "zero_sw",
                       "description": "cmd at 0% let output 100%",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "OFF",
+                        "ON"
+                      ]
                     },
                     {
                       "name": "yp1(%)",
@@ -1144,7 +1364,13 @@
                       "tag": "vcs(mV)",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        140,
+                        160,
+                        180,
+                        200
+                      ]
                     },
                     {
                       "name": "yp2(%)",
@@ -1170,7 +1396,11 @@
                       "tag": "icmd_sw",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "20uA",
+                        "200uA"
+                      ]
                     },
                     {
                       "name": "rp1",
@@ -1196,7 +1426,13 @@
                       "tag": "so_type",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        "6 poles",
+                        "8 poles",
+                        "RD",
+                        "4 poles"
+                      ]
                     },
                     {
                       "name": "rp2",
@@ -1222,21 +1458,47 @@
                       "tag": "ss_time(sec)",
                       "description": "",
                       "bitOffset": 5,
-                      "bitWidth": 3
+                      "bitWidth": 3,
+                      "options": [
+                        0.5,
+                        1.0,
+                        2.0,
+                        4.0,
+                        6.0,
+                        8.0,
+                        10.0,
+                        12.0
+                      ]
                     },
                     {
                       "name": "cl_ss_time(sec)",
                       "tag": "cl_ss_time(sec)",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "options": [
+                        2.0,
+                        4.0,
+                        6.0,
+                        8.0
+                      ]
                     },
                     {
                       "name": "off_time(sec)",
                       "tag": "off_time(sec)",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 3
+                      "bitWidth": 3,
+                      "options": [
+                        "off",
+                        "2",
+                        "3",
+                        "4",
+                        "5",
+                        "6",
+                        "7",
+                        "8"
+                      ]
                     }
                   ]
                 },
@@ -1255,28 +1517,47 @@
                       "tag": "hall_inv",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Invert"
+                      ]
                     },
                     {
                       "name": "cmd_inv",
                       "tag": "cmd_inv",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Invert"
+                      ]
                     },
                     {
                       "name": "so_inv",
                       "tag": "so_inv",
                       "description": "",
                       "bitOffset": 5,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Invert"
+                      ]
                     },
                     {
                       "name": "Leading Angle(°)",
                       "tag": "Leading Angle(°)",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 1,
+                        "offset": 0,
+                        "format": "F0"
+                      }
                     }
                   ]
                 },
@@ -1457,7 +1738,14 @@
                       "tag": "clock_trim",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 6
+                      "bitWidth": 6,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 64,
+                        "step": 1,
+                        "offset": 0,
+                        "format": "F0"
+                      }
                     }
                   ]
                 },

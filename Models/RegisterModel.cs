@@ -33,9 +33,30 @@ public enum ExpandLevel
 /// </summary>
 public partial class FieldModel : ObservableObject
 {
-    /// <summary>布林值（用於單一位元）</summary>
-    [ObservableProperty]
     private bool _value;
+    /// <summary>布林值（用於單一位元）</summary>
+    public bool Value
+    {
+        get => _value;
+        set
+        {
+            if (SetProperty(ref _value, value))
+            {
+                // 同步更新 NumericValue - 針對 BitWidth=1 的欄位
+                if (BitWidth == 1)
+                {
+                    uint newNumericValue = value ? 1u : 0u;
+                    // 只在值真的不同時才更新，避免觸發不必要的事件
+                    if (_numericValue != newNumericValue)
+                    {
+                        _numericValue = newNumericValue;
+                        OnPropertyChanged(nameof(NumericValue));
+                        OnPropertyChanged(nameof(FormattedValue));
+                    }
+                }
+            }
+        }
+    }
 
     /// <summary>數值格式選擇</summary>
     [ObservableProperty]
@@ -67,6 +88,18 @@ public partial class FieldModel : ObservableObject
             if (SetProperty(ref _numericValue, value))
             {
                 OnPropertyChanged(nameof(FormattedValue));
+
+                // 同步更新 Value (bool) - 針對 BitWidth=1 的欄位
+                if (BitWidth == 1)
+                {
+                    bool newValue = value != 0;
+                    // 只在值真的不同時才更新，避免觸發不必要的事件
+                    if (_value != newValue)
+                    {
+                        _value = newValue;
+                        OnPropertyChanged(nameof(Value));
+                    }
+                }
             }
         }
     }
@@ -286,7 +319,8 @@ public partial class RegisterModel : ObservableObject
     public void UpdateValueFromField(FieldModel field)
     {
         uint mask = ((1u << field.BitWidth) - 1) << field.BitOffset;
-        uint fieldValue = field.BitWidth == 1 ? (field.Value ? 1u : 0u) : field.NumericValue;
+        // 統一使用 NumericValue（Value 和 NumericValue 已自動同步）
+        uint fieldValue = field.NumericValue;
 
         // 清除舊值並設定新值
         Value = (Value & ~mask) | ((fieldValue << field.BitOffset) & mask);
