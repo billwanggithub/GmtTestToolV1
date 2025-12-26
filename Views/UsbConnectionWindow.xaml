@@ -11,8 +11,6 @@
         Foreground="White">
 
     <Window.Resources>
-        <!-- 轉換器 -->
-        <local:InverseBooleanConverter x:Key="InverseBoolConverter"/>
         <!-- 按鈕樣式 -->
         <Style TargetType="Button">
             <Setter Property="Background" Value="#2D2D30"/>

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace GmtTestTool.Views;
+namespace GmtTestTool.Converters;
 
 /// <summary>
 /// 布林值反轉轉換器
