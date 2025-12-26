@@ -908,6 +908,8 @@ public partial class ChipsEditorViewModel : ObservableObject
                 HardwareVersion = chipData.HardwareVersion ?? string.Empty,
                 RegisterVersion = chipData.RegisterVersion ?? string.Empty,
                 Description = chipData.Description ?? string.Empty,
+                AddressSize = chipData.AddressSize,
+                ValueSize = chipData.ValueSize,
                 ParentDevice = device
             };
 
@@ -1007,6 +1009,8 @@ public partial class ChipsEditorViewModel : ObservableObject
                     HardwareVersion = chip.HardwareVersion,
                     RegisterVersion = chip.RegisterVersion,
                     Description = chip.Description,
+                    AddressSize = chip.AddressSize,
+                    ValueSize = chip.ValueSize,
                     Peripherals = chip.Peripherals.Select(ConvertToJsonPeripheral).ToList()
                 };
 

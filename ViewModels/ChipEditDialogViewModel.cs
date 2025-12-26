@@ -45,6 +45,18 @@ public partial class ChipEditDialogViewModel : ObservableObject
     private string _description = string.Empty;
 
     /// <summary>
+    /// 位址寬度（位元數），預設 8 位元
+    /// </summary>
+    [ObservableProperty]
+    private uint _addressSize = 8;
+
+    /// <summary>
+    /// 數值寬度（位元數），預設 8 位元
+    /// </summary>
+    [ObservableProperty]
+    private uint _valueSize = 8;
+
+    /// <summary>
     /// 是否為編輯模式（false 表示新增模式）
     /// </summary>
     public bool IsEditMode { get; private set; }
@@ -76,6 +88,8 @@ public partial class ChipEditDialogViewModel : ObservableObject
         HardwareVersion = chip.HardwareVersion;
         RegisterVersion = chip.RegisterVersion;
         Description = chip.Description;
+        AddressSize = chip.AddressSize;
+        ValueSize = chip.ValueSize;
     }
 
     /// <summary>
@@ -90,5 +104,7 @@ public partial class ChipEditDialogViewModel : ObservableObject
         chip.HardwareVersion = HardwareVersion;
         chip.RegisterVersion = RegisterVersion;
         chip.Description = Description;
+        chip.AddressSize = AddressSize;
+        chip.ValueSize = ValueSize;
     }
 }

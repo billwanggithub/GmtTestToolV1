@@ -32,6 +32,8 @@ public partial class ChipEditDialog : Window
         AddressTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Address)));
         HardwareVersionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.HardwareVersion)));
         RegisterVersionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.RegisterVersion)));
+        AddressSizeTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.AddressSize)));
+        ValueSizeTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.ValueSize)));
         DescriptionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Description)));
     }
 
