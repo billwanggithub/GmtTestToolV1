@@ -1,0 +1,58 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace GmtTestTool.Services
+{
+    /// <summary>
+    /// 傳輸層介面
+    /// 抽象底層通訊方式（USB/HID、USB/CDC 等）
+    /// </summary>
+    public interface ITransportLayer : IDisposable
+    {
+        /// <summary>
+        /// 是否已連接
+        /// </summary>
+        bool IsConnected { get; }
+
+        /// <summary>
+        /// 連接到硬體
+        /// </summary>
+        /// <returns>是否成功連接</returns>
+        bool Connect();
+
+        /// <summary>
+        /// 斷開連接
+        /// </summary>
+        void Disconnect();
+
+        /// <summary>
+        /// 發送資料
+        /// </summary>
+        /// <param name="data">要發送的資料</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>發送操作的非同步任務</returns>
+        Task SendDataAsync(byte[] data, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 接收資料
+        /// </summary>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>接收到的資料</returns>
+        Task<byte[]> ReceiveDataAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 發送命令字串（便捷方法）
+        /// </summary>
+        /// <param name="command">命令字串</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        Task SendCommandAsync(string command, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 接收回應字串（便捷方法）
+        /// </summary>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>回應字串</returns>
+        Task<string> ReceiveResponseAsync(CancellationToken cancellationToken = default);
+    }
+}

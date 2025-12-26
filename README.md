@@ -23,10 +23,15 @@
    - 自動同步暫存器值與位元欄位
    - 唯讀暫存器不可編輯
 
-4. **硬體通訊介面**
-   - 模擬硬體服務（用於測試）
-   - 串列埠通訊服務（UART 協定）
-   - USB HID 通訊服務（支援自動連接和熱插拔）
+4. **分層硬體通訊架構**
+   - **應用層**：統一的 IHardwareInterface 介面（ReadRegister/WriteRegister）
+   - **協定層**：UART 協定服務、I2C 協定服務
+   - **傳輸層**：USB/HID 傳輸、USB/CDC 傳輸（虛擬串列埠）
+   - **底層實作**：HidDeviceInstance、SerialPort
+   - **支援組合**：
+     - UART over USB/HID（透過 USB HID 的 UART 協定）
+     - I2C over USB/HID（透過 USB HID 的 I2C 協定）
+     - UART over USB/CDC（透過虛擬串列埠的 UART 協定）
    - **USB 自動連接功能**：
      - 應用程式啟動時自動掃描並連接配置的 USB 裝置
      - 全域插拔監控（500ms 輪詢）
@@ -54,9 +59,17 @@ GmtTestTool/
 │   ├── RegisterItemViewModel.cs # TreeView 項目 ViewModel
 │   └── RelayCommand.cs          # 命令實作
 ├── Services/                    # 服務層
-│   ├── IHardwareInterface.cs    # 硬體通訊介面
+│   ├── IHardwareInterface.cs    # 硬體通訊介面（應用層）
 │   ├── MockHardwareService.cs   # 模擬硬體服務
-│   └── SerialPortService.cs     # 串列埠服務
+│   ├── UsbHidService.cs         # USB HID 服務（向後兼容包裝）
+│   ├── SerialPortService.cs     # 串列埠服務（舊版）
+│   ├── UartProtocolService.cs   # UART 協定服務（協定層）
+│   ├── I2cProtocolService.cs    # I2C 協定服務（協定層）
+│   ├── ITransportLayer.cs       # 傳輸層介面
+│   ├── UsbHidTransport.cs       # USB/HID 傳輸層實作
+│   ├── UsbCdcTransport.cs       # USB/CDC 傳輸層實作
+│   ├── UsbDeviceManager.cs      # USB 裝置管理器
+│   └── HidDeviceInstance.cs     # HID 裝置實例（底層操作）
 ├── Converters/                  # 值轉換器
 │   └── HexConverter.cs          # 十六進位轉換器
 ├── MainWindow.xaml/cs           # 主視窗
@@ -108,44 +121,84 @@ dotnet run
 
 ### 3. 硬體通訊協定
 
-#### 串列埠協定（SerialPortService）
+本專案採用**分層架構**，將協定層與傳輸層分離：
+
+```
+應用層（IHardwareInterface）
+    ↓
+協定層（UART、I2C）
+    ↓
+傳輸層（USB/HID、USB/CDC）
+    ↓
+底層實作（HidDeviceInstance、SerialPort）
+```
+
+#### 協定層
+
+##### UART 協定（UartProtocolService）
 
 使用簡單的文字協定與硬體通訊：
 
 **讀取暫存器**
 ```
-發送: R:40012300\n
-回應: V:00000010\n
+發送: R:ADDR\n        (ADDR = 位址的十六進位表示)
+回應: ADDR:VALUE      (透過 USB/HID)
+或
+回應: V:VALUE         (透過 USB/CDC)
+錯誤: ERROR:message
 ```
 
 **寫入暫存器**
 ```
-發送: W:40012300:00000020\n
-回應: OK\n
-```
-
-#### USB HID 協定（UsbHidService）
-
-**報告格式**: `[Report ID][Header][Length][Data...]`
-
-**讀取暫存器**
-```
-發送命令: R:XX\n      (XX = 位址的十六進位表示)
-回應格式: ADDR:VALUE  (十六進位格式)
-錯誤回應: ERROR:message
-```
-
-**寫入暫存器**
-```
-發送命令: W:XX:YY\n   (XX = 位址, YY = 值)
+發送: W:ADDR:VALUE\n  (ADDR、VALUE = 十六進位)
 無回應（僅寫入）
 ```
 
-**自動連接功能**
+##### I2C 協定（I2cProtocolService）
+
+**讀取暫存器**
+```
+發送: I2C_READ:DEVICE_ADDR:REG_ADDR\n
+回應: VALUE           (十六進位格式)
+錯誤: ERROR:message
+```
+
+**寫入暫存器**
+```
+發送: I2C_WRITE:DEVICE_ADDR:REG_ADDR:VALUE\n
+回應: OK
+```
+
+**配置說明**
+- `DeviceAddress`: I2C 裝置地址（7位元或10位元，預設 0x50）
+- `AddressSize`: 位址寬度（位元數，預設 8）
+- `ValueSize`: 數值寬度（位元數，預設 8）
+
+#### 傳輸層
+
+##### USB/HID 傳輸（UsbHidTransport）
+
+**報告格式**: `[Report ID][Header][Length][Reserved][Data...]`
+
+**特色**：
+- 使用 HidSharp 函式庫進行低階 HID 操作
+- 支援裝置認證（可選）
+- 自動處理 HID 報告封包格式
+
+##### USB/CDC 傳輸（UsbCdcTransport）
+
+**特色**：
+- 使用虛擬 COM 埠（SerialPort）進行通訊
+- 支援標準串列埠參數：PortName、BaudRate、ReadTimeout、WriteTimeout
+- 預設設定：115200 baud, 8N1
+
+#### USB 自動連接功能
+
+**全域監控架構**：
 - 啟動時從 `system.json` 載入 VID/PID 配置
 - 自動掃描並連接配置的 USB 裝置
 - 支援裝置認證（可選）
-- 全域監控持續偵測插拔事件
+- 全域監控持續偵測插拔事件（500ms 輪詢）
 - 裝置重新插入時自動重新連接
 
 **system.json 配置範例**
@@ -158,6 +211,14 @@ dotnet run
   "authResponse": "OK"
 }
 ```
+
+#### 支援的組合
+
+| 協定 | 傳輸 | 使用案例 |
+|------|------|---------|
+| UART | USB/HID | 透過 USB HID 的 UART 協定（當前預設） |
+| I2C  | USB/HID | 透過 USB HID 的 I2C 協定 |
+| UART | USB/CDC | 透過虛擬串列埠的 UART 協定 |
 
 ### 4. 擴展串列埠通訊
 
@@ -174,16 +235,67 @@ _hardwareService = new SerialPortService
 
 ## 技術架構
 
+### 核心框架
+
 - **框架**: .NET 9.0 + WPF
 - **架構模式**: MVVM (Model-View-ViewModel)
-- **MVVM 工具**: CommunityToolkit.Mvvm 8.3.2
+- **MVVM 工具**: CommunityToolkit.Mvvm 8.4.0
   - Source Generator 自動生成屬性和命令
   - `[ObservableProperty]` 特性簡化屬性宣告
   - `[RelayCommand]` 特性自動生成命令
+- **相依性注入**: Microsoft.Extensions.DependencyInjection 10.0.1
 - **資料繫結**: ObservableObject + ObservableCollection
-- **XML 解析**: System.Xml.Linq (LINQ to XML)
-- **串列埠**: System.IO.Ports
+- **JSON 解析**: Newtonsoft.Json 13.0.4
+- **串列埠**: System.IO.Ports 9.0.0
+- **USB HID**: HidSharp 2.1.0
+- **日誌框架**: Serilog 4.3.0
 - **UI 框架**: 標準 WPF 控件
+
+### 分層硬體通訊架構
+
+本專案實作了清晰的分層架構，將協定與傳輸分離：
+
+```
+┌─────────────────────────────────────────┐
+│   應用層 (Application Layer)            │
+│   IHardwareInterface                    │
+│   - ReadRegister(address)               │
+│   - WriteRegister(address, value)       │
+└─────────────────┬───────────────────────┘
+                  ↓
+┌─────────────────────────────────────────┐
+│   協定層 (Protocol Layer)               │
+│   ┌─────────────────┐ ┌───────────────┐│
+│   │UartProtocolSvc  │ │I2cProtocolSvc ││
+│   │R:ADDR\n         │ │I2C_READ:...   ││
+│   │W:ADDR:VALUE\n   │ │I2C_WRITE:...  ││
+│   └─────────────────┘ └───────────────┘│
+└─────────────────┬───────────────────────┘
+                  ↓
+┌─────────────────────────────────────────┐
+│   傳輸層 (Transport Layer)              │
+│   ITransportLayer                       │
+│   ┌─────────────────┐ ┌───────────────┐│
+│   │UsbHidTransport  │ │UsbCdcTransport││
+│   │HID 報告格式     │ │虛擬 COM 埠    ││
+│   └─────────────────┘ └───────────────┘│
+└─────────────────┬───────────────────────┘
+                  ↓
+┌─────────────────────────────────────────┐
+│   底層實作 (Low-level Implementation)   │
+│   ┌─────────────────┐ ┌───────────────┐│
+│   │HidDeviceInstance│ │SerialPort     ││
+│   │UsbDeviceManager │ │               ││
+│   └─────────────────┘ └───────────────┘│
+└─────────────────────────────────────────┘
+```
+
+**設計優勢**：
+- **關注點分離**：協定邏輯與傳輸機制完全解耦
+- **彈性組合**：可自由組合不同協定與傳輸層（UART over USB/HID、I2C over USB/HID、UART over USB/CDC）
+- **易於擴展**：新增協定或傳輸層只需實作對應介面
+- **向後兼容**：UsbHidService 作為包裝層保持現有程式碼相容性
+- **測試友善**：每層可獨立測試和模擬
 
 ## 設計說明
 

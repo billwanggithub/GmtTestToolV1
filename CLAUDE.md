@@ -180,22 +180,70 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - Receives log messages from `LoggerService`
 
 **Services/** - Hardware communication, logging, and utilities
-- **Hardware Communication**:
-  - `IHardwareInterface`: Common interface for all hardware services
+
+- **Layered Hardware Communication Architecture**:
+  ```
+  Application Layer
+      ↓
+  IHardwareInterface (ReadRegister/WriteRegister)
+      ↓
+  Protocol Layer (UART, I2C)
+      ↓
+  ITransportLayer (Send/Receive data and commands)
+      ↓
+  Transport Layer (USB/HID, USB/CDC)
+      ↓
+  Low-level Implementation (HidDeviceInstance, SerialPort)
+  ```
+
+- **Application Layer**:
+  - `IHardwareInterface`: Common interface for all hardware services (ReadRegister/WriteRegister)
   - `MockHardwareService`: In-memory simulation with random values for testing
-  - `SerialPortService`: UART protocol (R:address\n, W:address:value\n)
-  - `UsbHidService`: USB HID device communication (supports VID/PID pairing, authentication, monitoring)
+  - `UsbHidService`: Backward compatibility wrapper using UartProtocolService + UsbHidTransport
+  - `SerialPortService`: Legacy UART service (may be refactored to use UartProtocolService + UsbCdcTransport)
+
+- **Protocol Layer** (implements IHardwareInterface):
+  - `UartProtocolService`: UART protocol implementation (R:ADDR\n, W:ADDR:VALUE\n)
+    - Read response formats: ADDR:VALUE (USB/HID) or V:VALUE (USB/CDC)
+    - Write: No response expected
+    - Uses ITransportLayer for actual communication
+  - `I2cProtocolService`: I2C protocol implementation (I2C_READ/I2C_WRITE commands)
+    - Read: I2C_READ:DEVICE_ADDR:REG_ADDR\n → VALUE
+    - Write: I2C_WRITE:DEVICE_ADDR:REG_ADDR:VALUE\n → OK
+    - Includes DeviceAddress property for I2C device addressing
+
+- **Transport Layer Interface**:
+  - `ITransportLayer`: Abstract transport interface with methods:
+    - `SendDataAsync(byte[])`, `ReceiveDataAsync()`: Raw byte I/O
+    - `SendCommandAsync(string)`, `ReceiveResponseAsync()`: String I/O
+    - `Connect()`, `Disconnect()`, `IsConnected`
+
+- **Transport Layer Implementations**:
+  - `UsbHidTransport`: USB/HID transport wrapping UsbDeviceManager
+    - Delegates to HidDeviceInstance for low-level HID operations
+    - Handles HID report format: [Report ID][Header][Length][Data...]
+  - `UsbCdcTransport`: USB/CDC (virtual COM port) transport wrapping SerialPort
+    - Properties: PortName, BaudRate, ReadTimeout, WriteTimeout
+    - Implements async read line functionality
+
+- **USB Device Management**:
   - `UsbDeviceManager`: Singleton USB device manager with **global monitoring** and **auto-connect** features
     - `StartGlobalMonitoring()`: Monitors USB plug/unplug events continuously (500ms polling)
     - Auto-connects when target device is detected (based on VID/PID from system.json)
     - Works even if device is not initially plugged in
     - Automatically reconnects when device is re-plugged after removal
   - `HidDeviceInstance`: Low-level HID operations using HidSharp (report I/O, state monitoring, reconnection)
-  - HID Protocol Format: [Report ID][Header][Length][Data...], supports device authentication and hot-plug detection
+
+- **Supported Protocol/Transport Combinations**:
+  - UART over USB/HID: `UartProtocolService` + `UsbHidTransport`
+  - I2C over USB/HID: `I2cProtocolService` + `UsbHidTransport`
+  - UART over USB/CDC: `UartProtocolService` + `UsbCdcTransport` (virtual COM port)
+
 - **Logging**:
   - `ILogger`: Logging interface with methods (Information, Warning, Error, etc.)
   - `LoggerService`: Implements `ILogger`, wraps Serilog's global `Log` class
   - `Logger`: Static global logger (legacy approach, prefer DI via `ILogger`)
+
 - **Dependency Injection**:
   - `ServiceCollectionExtensions`: Centralizes DI registration via `AddApplicationServices()`
 

@@ -17,18 +17,22 @@
 
 ## 系統架構
 
-本專案的 USB HID 通訊系統採用分層架構設計：
+本專案的 USB HID 通訊系統採用**多層分離架構**設計，將協定層與傳輸層完全解耦：
 
 ```
-┌─────────────────────────────────────────┐
-│ UI 層：UsbConnectionViewModel          │  ← ViewModel（UI 邏輯）
-├─────────────────────────────────────────┤
-│ 服務層：UsbDeviceManager (Singleton)   │  ← 裝置管理器（單例）
-├─────────────────────────────────────────┤
-│ 硬體介面：UsbHidService                │  ← IHardwareInterface 實作
-├─────────────────────────────────────────┤
-│ 底層操作：HidDeviceInstance            │  ← HID 裝置實例（使用 HidSharp）
-└─────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│ UI 層：UsbConnectionViewModel                          │  ← ViewModel（UI 邏輯）
+├─────────────────────────────────────────────────────────┤
+│ 服務層：UsbDeviceManager (Singleton)                   │  ← 裝置管理器（單例）
+├─────────────────────────────────────────────────────────┤
+│ 應用層：UsbHidService (向後兼容包裝)                     │  ← IHardwareInterface 實作
+│         ↓                                               │
+│ 協定層：UartProtocolService / I2cProtocolService       │  ← 協定實作（UART/I2C）
+│         ↓                                               │
+│ 傳輸層：UsbHidTransport / UsbCdcTransport              │  ← ITransportLayer 實作
+│         ↓                                               │
+│ 底層操作：HidDeviceInstance / SerialPort                │  ← HID/COM 底層操作
+└─────────────────────────────────────────────────────────┘
 ```
 
 ### 各層職責
@@ -37,8 +41,21 @@
 |------|------|------|
 | **UI 層** | `UsbConnectionViewModel` | 管理 UI 狀態、裝置列表、使用者互動 |
 | **服務層** | `UsbDeviceManager` | 管理全域連接、監控插拔、事件分發 |
-| **硬體介面** | `UsbHidService` | 暫存器讀寫協議轉換（R:/W: 命令） |
-| **底層操作** | `HidDeviceInstance` | HID 報告收發、認證、背景讀取 |
+| **應用層** | `UsbHidService` | 向後兼容包裝層，委託給協定層 |
+| **協定層** | `UartProtocolService` | UART 協定實作（R:/W: 命令格式） |
+| | `I2cProtocolService` | I2C 協定實作（I2C_READ/WRITE 命令） |
+| **傳輸層** | `UsbHidTransport` | USB/HID 傳輸實作（封裝 HidDeviceInstance） |
+| | `UsbCdcTransport` | USB/CDC 傳輸實作（封裝 SerialPort） |
+| **底層操作** | `HidDeviceInstance` | HID 報告收發、認證、背景讀取（使用 HidSharp） |
+| | `SerialPort` | 虛擬 COM 埠操作（.NET System.IO.Ports） |
+
+### 架構優勢
+
+- ✅ **關注點分離**：協定邏輯與傳輸機制完全解耦
+- ✅ **彈性組合**：支援 UART over USB/HID、I2C over USB/HID、UART over USB/CDC
+- ✅ **易於擴展**：新增協定或傳輸層只需實作對應介面
+- ✅ **向後兼容**：UsbHidService 保持原有 API，內部使用新架構
+- ✅ **測試友善**：每層可獨立測試和模擬
 
 ---
 
@@ -722,44 +739,67 @@ public void StopMonitoring()
 
 ## 讀寫 HID 裝置
 
-### 1. 暫存器讀取流程
+### 1. 暫存器讀取流程（新架構）
 
 ```mermaid
 sequenceDiagram
     participant App as Application
     participant Svc as UsbHidService
+    participant Proto as UartProtocolService
+    participant Trans as UsbHidTransport
     participant Dev as HidDeviceInstance
     participant HW as HID Device
 
     App->>Svc: ReadRegister(address)
-    Svc->>Svc: 檢查 IsConnected
-    Svc->>Svc: 建立命令 "R:0001\n"
-    Svc->>Dev: SendCommandAsync(command)
+    Svc->>Proto: ReadRegister(address)
+    Proto->>Proto: 檢查 IsConnected
+    Proto->>Proto: 建立命令 "R:ADDR\n"
+    Proto->>Trans: SendCommandAsync(command)
+    Trans->>Dev: SendCommandAsync(command)
     Dev->>Dev: 取得 semaphore 鎖
     Dev->>Dev: 格式化為 HID 報告
     Dev->>HW: WriteAsync(reportData)
     HW-->>Dev: 寫入成功
     Dev->>Dev: 釋放 semaphore 鎖
-    Svc->>Dev: ReadReportAsync()
+    Proto->>Trans: ReceiveResponseAsync()
+    Trans->>Dev: ReadReportAsync()
     Dev->>Dev: 取得 semaphore 鎖
     Dev->>HW: ReadAsync(timeout=5s)
     HW-->>Dev: 返回報告資料
     Dev->>Dev: 釋放 semaphore 鎖
-    Dev-->>Svc: 返回原始報告
-    Svc->>Svc: 解析報告（提取 ADDR:VALUE）
+    Dev-->>Trans: 返回原始報告
+    Trans->>Trans: 解析報告（提取 ADDR:VALUE）
+    Trans-->>Proto: 返回回應字串
+    Proto->>Proto: 解析回應（ParseReadResponse）
+    Proto-->>Svc: 返回暫存器值
     Svc-->>App: 返回暫存器值
 ```
 
 ### 2. 讀取程式碼實作
 
-#### UsbHidService.ReadRegister()
+#### UsbHidService.ReadRegister()（向後兼容包裝）
+
+```csharp
+public uint ReadRegister(uint address)
+{
+    // 委託給 UART 協定層
+    return _uartProtocol.ReadRegister(address);
+}
+```
+
+**位置**：`Services/UsbHidService.cs:66-69`
+
+**說明**：UsbHidService 現在是一個薄包裝層，所有實際操作都委託給 `UartProtocolService`。
+
+#### UartProtocolService.ReadRegister()（協定層實作）
 
 ```csharp
 public uint ReadRegister(uint address)
 {
     if (!IsConnected)
     {
-        throw new InvalidOperationException("USB 裝置未連接");
+        _logger.Warning("傳輸層未連接，無法讀取暫存器");
+        throw new InvalidOperationException("傳輸層未連接");
     }
 
     _operationLock.Wait();
@@ -773,44 +813,24 @@ public uint ReadRegister(uint address)
         string addressHex = address.ToString($"X{addressHexDigits}");
         string command = $"R:{addressHex}\n";
 
-        _logger.Debug($"發送 USB 讀取命令：{command.TrimEnd()}");
+        _logger.Debug($"發送 UART 讀取命令：{command.TrimEnd()}");
 
-        // 發送命令並讀取回應
-        var device = _deviceManager.CurrentDevice;
-        if (device == null)
-            throw new InvalidOperationException("USB 裝置實例為 null");
-
-        // 使用同步方式等待非同步操作
-        var responseTask = SendCommandAndReadResponseAsync(device, command);
+        // 發送命令並讀取回應（透過傳輸層）
+        var responseTask = SendCommandAndReadResponseAsync(command);
         responseTask.Wait();
         string response = responseTask.Result;
 
-        // 解析回應（格式：ADDR:VALUE 或 ERROR:message）
-        if (response.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
-        {
-            string errorMsg = response.Substring(6).Trim();
-            _logger.Error($"USB 讀取錯誤：{errorMsg}");
-            throw new InvalidOperationException($"USB 讀取錯誤：{errorMsg}");
-        }
-
-        // 解析 ADDR:VALUE 格式
-        var parts = response.Split(':');
-        if (parts.Length < 2)
-        {
-            _logger.Error($"USB 回應格式錯誤：{response}");
-            throw new InvalidOperationException($"USB 回應格式錯誤：{response}");
-        }
-
-        // 解析十六進位值
-        if (!uint.TryParse(parts[1].Trim(), System.Globalization.NumberStyles.HexNumber, null, out uint value))
-        {
-            _logger.Error($"無法解析 USB 回應值：{parts[1]}");
-            throw new InvalidOperationException($"無法解析 USB 回應值：{parts[1]}");
-        }
+        // 解析回應
+        uint value = ParseReadResponse(response, addressHex);
 
         string valueHex = value.ToString($"X{valueHexDigits}");
-        _logger.Debug($"USB 讀取成功：位址=0x{addressHex}, 值=0x{valueHex}");
+        _logger.Debug($"UART 讀取成功：位址=0x{addressHex}, 值=0x{valueHex}");
         return value;
+    }
+    catch (Exception ex)
+    {
+        _logger.Error($"UART 讀取暫存器時發生錯誤：{ex.Message}");
+        throw;
     }
     finally
     {
@@ -819,18 +839,81 @@ public uint ReadRegister(uint address)
 }
 ```
 
-**位置**：`Services/UsbHidService.cs:43-110`
+**位置**：`Services/UartProtocolService.cs:44-86`
+
+**說明**：協定層負責：
+1. 建立 UART 協定格式的命令（R:ADDR\n）
+2. 透過傳輸層發送命令並接收回應
+3. 解析回應格式（支援 ADDR:VALUE 或 V:VALUE）
+4. 處理錯誤回應（ERROR:message）
+
+#### UsbHidTransport.ReceiveResponseAsync()（傳輸層實作）
+
+```csharp
+public async Task<string> ReceiveResponseAsync(CancellationToken cancellationToken = default)
+{
+    ThrowIfNotConnected();
+
+    var device = _deviceManager.CurrentDevice;
+    if (device == null)
+        throw new InvalidOperationException("USB 裝置實例為 null");
+
+    // 讀取原始 HID 報告
+    var reportData = await device.ReadReportAsync(cancellationToken);
+
+    // 解析回應（格式：[Header][Length][Reserved][Data...]）
+    if (reportData.Length < 4)
+        throw new InvalidOperationException("USB 回應太短");
+
+    byte header = reportData[0];
+    byte length = reportData[1];
+
+    if (length == 0 || length > 61)
+        throw new InvalidOperationException($"USB 回應長度無效：{length}");
+
+    // 提取資料部分（跳過 Header、Length、Reserved）
+    byte[] dataBytes = new byte[length];
+    Array.Copy(reportData, 3, dataBytes, 0, length);
+
+    // 轉換為字串
+    string response = Encoding.ASCII.GetString(dataBytes).TrimEnd('\0', '\r', '\n');
+
+    _logger.Debug($"USB HID 已接收回應：{response}");
+    return response;
+}
+```
+
+**位置**：`Services/UsbHidTransport.cs:103-133`
+
+**說明**：傳輸層負責：
+1. 從底層 HidDeviceInstance 讀取原始 HID 報告
+2. 解析 HID 報告格式（提取 Data 部分）
+3. 將位元組轉換為 ASCII 字串
+4. 返回給協定層處理
 
 ### 3. 寫入程式碼實作
 
-#### UsbHidService.WriteRegister()
+#### UsbHidService.WriteRegister()（向後兼容包裝）
+
+```csharp
+public void WriteRegister(uint address, uint value)
+{
+    // 委託給 UART 協定層
+    _uartProtocol.WriteRegister(address, value);
+}
+```
+
+**位置**：`Services/UsbHidService.cs:74-77`
+
+#### UartProtocolService.WriteRegister()（協定層實作）
 
 ```csharp
 public void WriteRegister(uint address, uint value)
 {
     if (!IsConnected)
     {
-        throw new InvalidOperationException("USB 裝置未連接");
+        _logger.Warning("傳輸層未連接，無法寫入暫存器");
+        throw new InvalidOperationException("傳輸層未連接");
     }
 
     _operationLock.Wait();
@@ -845,18 +928,18 @@ public void WriteRegister(uint address, uint value)
         string valueHex = value.ToString($"X{valueHexDigits}");
         string command = $"W:{addressHex}:{valueHex}\n";
 
-        _logger.Debug($"發送 USB 寫入命令：{command.TrimEnd()}");
+        _logger.Debug($"發送 UART 寫入命令：{command.TrimEnd()}");
 
-        // 發送命令（不等待回應）
-        var device = _deviceManager.CurrentDevice;
-        if (device == null)
-            throw new InvalidOperationException("USB 裝置實例為 null");
-
-        // 使用同步方式等待非同步操作
-        var sendTask = device.SendCommandAsync(command);
+        // 發送命令（不等待回應，透過傳輸層）
+        var sendTask = _transport.SendCommandAsync(command);
         sendTask.Wait();
 
-        _logger.Debug($"USB 寫入成功：位址=0x{addressHex}, 值=0x{valueHex}");
+        _logger.Debug($"UART 寫入成功：位址=0x{addressHex}, 值=0x{valueHex}");
+    }
+    catch (Exception ex)
+    {
+        _logger.Error($"UART 寫入暫存器時發生錯誤：{ex.Message}");
+        throw;
     }
     finally
     {
@@ -865,7 +948,7 @@ public void WriteRegister(uint address, uint value)
 }
 ```
 
-**位置**：`Services/UsbHidService.cs:115-157`
+**位置**：`Services/UartProtocolService.cs:93-130`
 
 ### 4. 底層 HID 報告發送
 
@@ -1230,16 +1313,29 @@ catch (OperationCanceledException)
 
 本文件完整說明了 USB HID 裝置的自動偵測、連接、監控與讀寫流程。主要特點包括：
 
+✅ **多層分離架構**：應用層 → 協定層 → 傳輸層 → 底層操作，清晰的責任劃分
 ✅ **雙層監控架構**：全域監控 + 裝置級監控，確保無縫插拔處理
 ✅ **全域自動連接**：無論裝置何時插入都能自動連接（包括應用程式啟動時已插入的情況）
 ✅ **即時響應**：裝置已插入時立即連接，無需等待狀態改變
 ✅ **熱插拔支援**：定時檢查裝置狀態，自動處理插拔事件和重新連接
+✅ **協定與傳輸分離**：支援 UART/I2C 協定透過 USB/HID 或 USB/CDC 傳輸
 ✅ **認證機制**：支援可選的裝置認證，確保連接正確裝置
 ✅ **執行緒安全**：使用 Semaphore 鎖保護並發操作
 ✅ **事件驅動**：完整的事件系統用於狀態通知
 ✅ **錯誤處理**：完善的錯誤處理和超時機制
+✅ **向後兼容**：UsbHidService 保持原有 API，內部使用新架構
 
 ### 版本更新說明
+
+**v3.0 (2025-12-27) - 分層架構重構**
+- 🏗️ 重構為分層架構：應用層 → 協定層 → 傳輸層 → 底層操作
+- ✨ 新增 `ITransportLayer` 介面：統一傳輸層抽象
+- ✨ 新增 `UartProtocolService`：UART 協定實作（R:/W: 命令）
+- ✨ 新增 `I2cProtocolService`：I2C 協定實作（I2C_READ/WRITE 命令）
+- ✨ 新增 `UsbHidTransport`：USB/HID 傳輸層實作
+- ✨ 新增 `UsbCdcTransport`：USB/CDC（虛擬串列埠）傳輸層實作
+- ♻️ 重構 `UsbHidService`：改為向後兼容包裝層，委託給協定層
+- 📝 更新文件，詳細說明新架構和各層職責
 
 **v2.0 (2025-12-27) - 全域監控功能**
 - ✨ 新增 `UsbDeviceManager.StartGlobalMonitoring()` 全域監控方法
@@ -1248,8 +1344,21 @@ catch (OperationCanceledException)
 - 🐛 修復裝置已插入但不自動連接的問題
 - 📝 更新文件，添加全域監控流程說明
 
-如需更多細節，請參考以下原始碼檔案：
-- `Services/HidDeviceInstance.cs` - 底層 HID 操作
-- `Services/UsbDeviceManager.cs` - 裝置管理器
-- `Services/UsbHidService.cs` - 暫存器讀寫介面
+### 相關原始碼檔案
+
+**應用層**
+- `Services/UsbHidService.cs` - 向後兼容包裝層（委託給協定層）
 - `ViewModels/UsbConnectionViewModel.cs` - UI 層邏輯
+
+**協定層**
+- `Services/UartProtocolService.cs` - UART 協定實作
+- `Services/I2cProtocolService.cs` - I2C 協定實作
+
+**傳輸層**
+- `Services/ITransportLayer.cs` - 傳輸層介面
+- `Services/UsbHidTransport.cs` - USB/HID 傳輸實作
+- `Services/UsbCdcTransport.cs` - USB/CDC 傳輸實作
+
+**底層操作與管理**
+- `Services/HidDeviceInstance.cs` - 底層 HID 操作（使用 HidSharp）
+- `Services/UsbDeviceManager.cs` - 裝置管理器（單例、全域監控）
