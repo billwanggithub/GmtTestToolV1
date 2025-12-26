@@ -6,6 +6,7 @@ namespace GmtTestTool.Converters;
 /// <summary>
 /// 布林值反轉轉換器
 /// </summary>
+[ValueConversion(typeof(bool), typeof(bool))]
 public class InverseBooleanConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
