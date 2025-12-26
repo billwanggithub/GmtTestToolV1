@@ -86,7 +86,8 @@
       "Bash(tasklist:*)",
       "Bash(cmd.exe /c \"del D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Converters\\HexConverter.cs D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Converters\\VerificationErrorToBrushConverter.cs D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Converters\\InverseBooleanConverter.cs 2>nul && echo 已刪除 3 個舊檔案\")",
       "Bash(cmd.exe /c \"dir D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Converters /b\")",
-      "Bash(del \"Converters\\HexConverter.cs\" \"Converters\\VerificationErrorToBrushConverter.cs\" \"Converters\\InverseBooleanConverter.cs\")"
+      "Bash(del \"Converters\\HexConverter.cs\" \"Converters\\VerificationErrorToBrushConverter.cs\" \"Converters\\InverseBooleanConverter.cs\")",
+      "Bash(cmd.exe /c:*)"
     ],
     "deny": [],
     "ask": []

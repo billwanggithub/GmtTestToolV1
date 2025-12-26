@@ -20,7 +20,7 @@ dotnet run
 **IMPORTANT**: Always run the cleanup script at the end of each conversation to remove Windows reserved files (NUL, CON, PRN, etc.):
 
 ```bash
-powershell -ExecutionPolicy Bypass -File "D:\Temp\register\GmtTestTool\DeleteReservedFiles.ps1"
+powershell -ExecutionPolicy Bypass -File "D:\github\Motor_Test_APP\GmtTestToolV1\DeleteReservedFiles.ps1"
 ```
 
 This script scans and removes reserved filenames that may have been accidentally created during development.
@@ -31,14 +31,15 @@ This script scans and removes reserved filenames that may have been accidentally
 - **.NET 9.0 Windows** - Target framework
 
 **NuGet Packages**
-- **CommunityToolkit.Mvvm 8.3.2** - MVVM source generators (`[ObservableProperty]`, `[RelayCommand]`)
+- **CommunityToolkit.Mvvm 8.4.0** - MVVM source generators (`[ObservableProperty]`, `[RelayCommand]`)
 - **Microsoft.Extensions.DependencyInjection 10.0.1** - Dependency injection container
 - **Microsoft.Extensions.DependencyInjection.Abstractions 10.0.1** - DI abstractions
-- **Newtonsoft.Json 13.0.3** - JSON serialization for register data parsing
+- **Newtonsoft.Json 13.0.4** - JSON serialization for register data parsing
 - **Serilog 4.3.0** - Structured logging framework
 - **Serilog.Sinks.Debug 3.0.0** - Debug output sink for Serilog
 - **Serilog.Sinks.File 7.0.0** - File output sink for Serilog
 - **System.IO.Ports 9.0.0** - Serial port communication with hardware
+- **HidSharp 2.1.0** - USB HID device communication library
 
 ## Architecture Overview
 
@@ -181,8 +182,12 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 **Services/** - Hardware communication, logging, and utilities
 - **Hardware Communication**:
   - `IHardwareInterface`: Common interface for all hardware services
-  - `MockHardwareService`: In-memory simulation with random values
+  - `MockHardwareService`: In-memory simulation with random values for testing
   - `SerialPortService`: UART protocol (R:address\n, W:address:value\n)
+  - `UsbHidService`: USB HID device communication (supports VID/PID pairing, authentication, monitoring)
+  - `UsbDeviceManager`: Singleton USB device manager (scan, connect, monitor, events)
+  - `HidDeviceInstance`: Low-level HID operations using HidSharp (report I/O, state monitoring, reconnection)
+  - HID Protocol Format: [Report ID][Header][Length][Data...], supports device authentication and hot-plug detection
 - **Logging**:
   - `ILogger`: Logging interface with methods (Information, Warning, Error, etc.)
   - `LoggerService`: Implements `ILogger`, wraps Serilog's global `Log` class
@@ -193,6 +198,12 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 **Converters/** - WPF value converters
 - `HexConverter`: Bidirectional uint ↔ "0x{0:X8}" conversion
 - `BoolToVisibilityConverter`, `ItemTypeToVisibilityConverter`
+
+**Helpers/** - Utility helper classes
+- `CrcHelper.cs`: CRC checksum calculation utilities for data integrity verification
+
+**Resources/** - XAML resources
+- `Converters.xaml`: Centralized resource dictionary for WPF value converters
 
 **Views/** - WPF windows and user controls
 - **Windows**:
