@@ -268,8 +268,8 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <TextBox
-                                    Width="100"
+                                <TextBox                                    
+                                    MinWidth="200"
                                     Margin="5,0,10,0"
                                     VerticalAlignment="Center"
                                     Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
