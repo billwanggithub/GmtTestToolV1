@@ -11,6 +11,9 @@ public class MockHardwareService : IHardwareInterface
     private readonly Random _random = new();
     private bool _isConnected;
 
+    /// <summary>模擬驗證失敗的機率 (0-100)</summary>
+    public int VerificationFailureRate { get; set; } = 30;
+
     public bool IsConnected => _isConnected;
 
     /// <summary>
@@ -32,17 +35,27 @@ public class MockHardwareService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
-        // 如果暫存器已有值，返回該值
-        if (_registerValues.TryGetValue(address, out uint value))
+        // 如果暫存器已有值
+        if (_registerValues.TryGetValue(address, out uint storedValue))
         {
-            _logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{value:X8} (快取值)");
-            return value;
+            // 模擬驗證失敗：有一定機率返回不同的值
+            int randomChance = _random.Next(0, 100);
+            if (randomChance < VerificationFailureRate)
+            {
+                // 返回一個不同的 8-bit 隨機值來模擬驗證失敗
+                uint corruptedValue = (uint)_random.Next(0, 256);
+                _logger.Warning($"[Mock] 模擬驗證失敗: 讀取 0x{address:X8} = 0x{corruptedValue:X2} (應為 0x{storedValue:X2})");
+                return corruptedValue;
+            }
+
+            _logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{storedValue:X2} (快取值)");
+            return storedValue;
         }
 
-        // 否則返回隨機值（模擬硬體讀取）
-        uint randomValue = (uint)_random.Next(0, int.MaxValue);
+        // 否則返回 8-bit 隨機值（模擬硬體讀取）
+        uint randomValue = (uint)_random.Next(0, 256);
         _registerValues[address] = randomValue;
-        _logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{randomValue:X8} (新隨機值)");
+        _logger.Debug($"[Mock] 讀取暫存器 0x{address:X8} = 0x{randomValue:X2} (新隨機值)");
         return randomValue;
     }
 

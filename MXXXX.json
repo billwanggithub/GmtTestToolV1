@@ -1127,7 +1127,7 @@
       "chips": [
         {
           "name": "M8421BA",
-          "protocol": "uart",
+          "protocol": "i2c",
           "chainId": 0,
           "address": "0x87",
           "hardwareVersion": "BA",

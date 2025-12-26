@@ -15,8 +15,10 @@ namespace GmtTestTool.ViewModels;
 public partial class RegisterViewViewModel : ObservableObject
 {
     private readonly ILogger _logger;
+    private readonly HardwareServiceFactory _hardwareFactory;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
+    private ProtocolType _currentProtocol = ProtocolType.Unknown;
 
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
@@ -59,21 +61,38 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private bool _isViewVisible = false;
 
+    /// <summary>自動寫入：當暫存器值變更時自動寫入硬體</summary>
+    [ObservableProperty]
+    private bool _autoWrite = false;
+
+    /// <summary>自動驗證：寫入後自動讀取驗證</summary>
+    [ObservableProperty]
+    private bool _autoVerify = false;
+
+    /// <summary>當前使用的協議（顯示用）</summary>
+    public string CurrentProtocol => _currentProtocol.ToDisplayString();
+
+    /// <summary>使用 Mock 服務（測試模式）</summary>
+    [ObservableProperty]
+    private bool _useMockService = true;
+
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
     public RegisterViewViewModel(ILogger logger)
     {
         _logger = logger;
+        _hardwareFactory = new HardwareServiceFactory(_logger);
 
-        // 初始化硬體服務（使用模擬服務）
-        _hardwareService = new MockHardwareService(_logger);
+        // 初始化硬體服務（使用模擬服務，預設 UART）
+        _currentProtocol = ProtocolType.UART;
+        _hardwareService = _hardwareFactory.CreateService(_currentProtocol, useMock: true);
 
         // 設定初始狀態訊息
         StatusMessage = "就緒";
 
         _logger.Information("RegisterViewViewModel 已初始化");
-        _logger.Debug($"使用硬體服務: {_hardwareService.GetType().Name}");
+        _logger.Debug($"使用硬體服務: {_hardwareService.GetType().Name}, 協議: {CurrentProtocol}");
     }
 
     /// <summary>
@@ -220,7 +239,77 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         if (value != null)
         {
+            // 切換協議
+            SwitchProtocol(value);
+            // 載入晶片
             LoadSelectedChip();
+        }
+    }
+
+    /// <summary>
+    /// 根據選中的 Chip 切換硬體協議
+    /// </summary>
+    private void SwitchProtocol(ChipInfo chipInfo)
+    {
+        try
+        {
+            // 解析協議類型
+            ProtocolType newProtocol = chipInfo.Protocol.ToProtocolType();
+
+            // 如果協議沒變，不需要切換
+            if (newProtocol == _currentProtocol)
+            {
+                _logger.Debug($"協議未變更: {CurrentProtocol}");
+                return;
+            }
+
+            _logger.Information($"切換協議: {_currentProtocol.ToDisplayString()} → {newProtocol.ToDisplayString()}");
+
+            // 如果已連線，先斷線
+            bool wasConnected = IsConnected;
+            if (wasConnected && _hardwareService != null)
+            {
+                _logger.Debug("斷開舊連線");
+                _hardwareService.Disconnect();
+                IsConnected = false;
+            }
+
+            // 更新協議
+            _currentProtocol = newProtocol;
+            OnPropertyChanged(nameof(CurrentProtocol));
+
+            // 創建新的硬體服務
+            _hardwareService = _hardwareFactory.CreateService(
+                _currentProtocol,
+                useMock: UseMockService,
+                deviceAddress: chipInfo.Address);
+
+            _logger.Notice($"已切換至 {CurrentProtocol} 協議，設備地址: {chipInfo.Address}");
+
+            // 如果之前是連線狀態，自動重新連線
+            if (wasConnected && _hardwareService != null)
+            {
+                _logger.Debug("嘗試自動重新連線");
+                bool reconnected = _hardwareService.Connect();
+                IsConnected = reconnected;
+                if (reconnected)
+                {
+                    StatusMessage = $"已切換至 {CurrentProtocol} 並重新連線";
+                }
+                else
+                {
+                    StatusMessage = $"已切換至 {CurrentProtocol}，但重新連線失敗";
+                }
+            }
+            else
+            {
+                StatusMessage = $"已切換至 {CurrentProtocol} 協議";
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Exception("切換協議失敗", ex);
+            StatusMessage = $"切換協議失敗: {ex.Message}";
         }
     }
 
@@ -356,6 +445,9 @@ public partial class RegisterViewViewModel : ObservableObject
                 _logger.Debug($"載入周邊: {peripheral.Name} ({peripheral.Registers.Count} 個暫存器)");
             }
 
+            // 訂閱所有 Register 的值變更事件（用於自動寫入）
+            SubscribeToRegisterChanges();
+
             // 套用全域格式到所有欄位
             UpdateAllFieldsFormat(GlobalFormat);
 
@@ -484,16 +576,37 @@ public partial class RegisterViewViewModel : ObservableObject
     [RelayCommand]
     private void ToggleConnection()
     {
-        IsConnected = !IsConnected;
-        StatusMessage = IsConnected ? "已連線到硬體（模擬）" : "已斷線";
+        if (_hardwareService == null)
+        {
+            StatusMessage = "硬體服務未初始化";
+            _logger.Error("硬體服務未初始化");
+            return;
+        }
 
         if (IsConnected)
         {
-            _logger.Notice("已連線到硬體（模擬模式）");
+            // 斷線
+            _hardwareService.Disconnect();
+            IsConnected = false;
+            StatusMessage = "已斷線";
+            _logger.Information("已斷開硬體連線");
         }
         else
         {
-            _logger.Information("已斷開硬體連線");
+            // 連線
+            bool success = _hardwareService.Connect();
+            IsConnected = success;
+
+            if (success)
+            {
+                StatusMessage = $"已連線到硬體（{CurrentProtocol} 協議）";
+                _logger.Notice($"已連線到硬體（{CurrentProtocol} 協議，Mock 模式）");
+            }
+            else
+            {
+                StatusMessage = "連線失敗";
+                _logger.Error("連線到硬體失敗");
+            }
         }
     }
 
@@ -789,5 +902,146 @@ public partial class RegisterViewViewModel : ObservableObject
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// 訂閱所有 Register 的值變更事件
+    /// </summary>
+    private void SubscribeToRegisterChanges()
+    {
+        foreach (var peripheralItem in RegisterTree)
+        {
+            if (peripheralItem.Peripheral == null)
+                continue;
+
+            foreach (var registerItem in peripheralItem.Children)
+            {
+                if (registerItem.Register == null)
+                    continue;
+
+                // 訂閱 Register 的 PropertyChanged 事件
+                registerItem.Register.PropertyChanged += (sender, e) =>
+                {
+                    if (e.PropertyName == nameof(RegisterModel.Value))
+                    {
+                        OnRegisterValueChanged(peripheralItem.Peripheral, registerItem.Register);
+                    }
+                };
+            }
+        }
+    }
+
+    /// <summary>
+    /// 當 Register 值變更時的處理（自動寫入）
+    /// </summary>
+    private void OnRegisterValueChanged(PeripheralModel peripheral, RegisterModel register)
+    {
+        // 檢查是否啟用自動寫入
+        if (!AutoWrite)
+            return;
+
+        // 檢查是否已連線
+        if (!IsConnected || _hardwareService == null)
+        {
+            _logger.Debug($"自動寫入取消: 未連線硬體");
+            return;
+        }
+
+        // 檢查是否為唯讀暫存器
+        if (register.IsReadOnly && !AllowEditReadOnly)
+        {
+            _logger.Debug($"自動寫入取消: {register.Name} 是唯讀暫存器");
+            return;
+        }
+
+        try
+        {
+            uint address = peripheral.BaseAddress + register.AddressOffset;
+            uint value = register.Value;
+
+            _logger.Debug($"[AutoWrite] 寫入 0x{address:X8} = 0x{value:X8}");
+            _hardwareService.WriteRegister(address, value);
+
+            // 如果啟用自動驗證，寫入後讀取驗證
+            if (AutoVerify)
+            {
+                VerifyRegisterWrite(peripheral, register);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Exception($"自動寫入失敗: {register.Name}", ex);
+            StatusMessage = $"自動寫入失敗: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// 驗證寫入結果
+    /// </summary>
+    private void VerifyRegisterWrite(PeripheralModel peripheral, RegisterModel register)
+    {
+        try
+        {
+            if (_hardwareService == null)
+                return;
+
+            uint address = peripheral.BaseAddress + register.AddressOffset;
+            uint writtenValue = register.Value;
+
+            _logger.Debug($"[AutoVerify] 讀取 0x{address:X8} 以驗證寫入");
+            uint readbackValue = _hardwareService.ReadRegister(address);
+
+            if (readbackValue == writtenValue)
+            {
+                _logger.Debug($"[AutoVerify] 驗證成功: 0x{address:X8} = 0x{readbackValue:X8}");
+
+                // 驗證成功，清除錯誤標記
+                register.HasVerificationError = false;
+            }
+            else
+            {
+                _logger.Warning($"[AutoVerify] 驗證失敗: 寫入=0x{writtenValue:X8}, 讀回=0x{readbackValue:X8}");
+                StatusMessage = $"驗證失敗: {register.Name} 寫入值與讀回值不符";
+
+                // 設置驗證錯誤標記（將值變為紅色）
+                register.HasVerificationError = true;
+
+                // 更新 Register 值為實際讀回的值
+                register.Value = readbackValue;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Exception($"自動驗證失敗: {register.Name}", ex);
+        }
+    }
+
+    /// <summary>
+    /// 重置所有暫存器的驗證錯誤標記
+    /// </summary>
+    [RelayCommand]
+    private void ResetVerificationErrors()
+    {
+        int count = 0;
+        foreach (var peripheralItem in RegisterTree)
+        {
+            if (peripheralItem.Peripheral == null)
+                continue;
+
+            foreach (var registerItem in peripheralItem.Children)
+            {
+                if (registerItem.Register == null)
+                    continue;
+
+                if (registerItem.Register.HasVerificationError)
+                {
+                    registerItem.Register.HasVerificationError = false;
+                    count++;
+                }
+            }
+        }
+
+        StatusMessage = count > 0 ? $"已重置 {count} 個暫存器的驗證錯誤標記" : "沒有需要重置的驗證錯誤";
+        _logger.Information($"重置驗證錯誤: 共 {count} 個暫存器");
     }
 }

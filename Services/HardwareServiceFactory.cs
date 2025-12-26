@@ -1,0 +1,97 @@
+namespace GmtTestTool.Services;
+
+/// <summary>
+/// 硬體服務工廠
+/// 根據協議類型創建對應的硬體通訊服務
+/// </summary>
+public class HardwareServiceFactory
+{
+    private readonly ILogger _logger;
+
+    public HardwareServiceFactory(ILogger logger)
+    {
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// 創建硬體服務實例
+    /// </summary>
+    /// <param name="protocol">協議類型</param>
+    /// <param name="useMock">是否使用 Mock 服務（用於測試）</param>
+    /// <param name="deviceAddress">設備地址（用於 I2C）</param>
+    /// <param name="portName">串列埠名稱</param>
+    /// <param name="baudRate">鮑率</param>
+    /// <returns>硬體服務實例</returns>
+    public IHardwareInterface CreateService(
+        ProtocolType protocol,
+        bool useMock = true,
+        string? deviceAddress = null,
+        string portName = "COM1",
+        int baudRate = 115200)
+    {
+        _logger.Information($"創建硬體服務: 協議={protocol.ToDisplayString()}, Mock={useMock}");
+
+        return protocol switch
+        {
+            ProtocolType.UART => useMock
+                ? CreateMockUartService()
+                : CreateRealUartService(portName, baudRate),
+
+            ProtocolType.I2C => useMock
+                ? CreateMockI2cService(deviceAddress ?? "0x00")
+                : CreateRealI2cService(deviceAddress ?? "0x00", portName, baudRate),
+
+            ProtocolType.Unknown => CreateMockUartService(), // 預設使用 Mock UART
+
+            _ => throw new NotSupportedException($"不支援的協議類型: {protocol}")
+        };
+    }
+
+    /// <summary>
+    /// 創建模擬 UART 服務
+    /// </summary>
+    private IHardwareInterface CreateMockUartService()
+    {
+        _logger.Debug("創建 MockHardwareService (UART)");
+        return new MockHardwareService(_logger);
+    }
+
+    /// <summary>
+    /// 創建真實 UART 服務
+    /// </summary>
+    private IHardwareInterface CreateRealUartService(string portName, int baudRate)
+    {
+        _logger.Debug($"創建 SerialPortService: {portName}, {baudRate} bps");
+        return new SerialPortService(_logger)
+        {
+            PortName = portName,
+            BaudRate = baudRate
+        };
+    }
+
+    /// <summary>
+    /// 創建模擬 I2C 服務
+    /// </summary>
+    private IHardwareInterface CreateMockI2cService(string deviceAddress)
+    {
+        _logger.Debug($"創建 MockI2cService: 設備地址={deviceAddress}");
+        return new MockI2cService(_logger)
+        {
+            DeviceAddress = deviceAddress
+        };
+    }
+
+    /// <summary>
+    /// 創建真實 I2C 服務
+    /// </summary>
+    private IHardwareInterface CreateRealI2cService(string deviceAddress, string portName, int baudRate)
+    {
+        _logger.Debug($"創建 I2cService: 設備地址={deviceAddress}, {portName}, {baudRate} bps");
+        return new I2cService(_logger)
+        {
+            DeviceAddress = deviceAddress,
+            PortName = portName,
+            BaudRate = baudRate
+        };
+    }
+}

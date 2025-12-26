@@ -180,6 +180,10 @@ public partial class RegisterModel : ObservableObject
     [ObservableProperty]
     private string _name = string.Empty;
 
+    /// <summary>驗證錯誤標記（當自動驗證失敗時為 true）</summary>
+    [ObservableProperty]
+    private bool _hasVerificationError = false;
+
     /// <summary>標籤（用於識別和分類）</summary>
     public string Tag { get; set; } = string.Empty;
 

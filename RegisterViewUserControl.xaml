@@ -16,6 +16,7 @@
         <conv:ItemTypeToVisibilityConverter x:Key="ItemTypeToVisibilityConverter" />
         <conv:BitWidthToColorConverter x:Key="BitWidthToColorConverter" />
         <conv:BitWidthGreaterThanOneConverter x:Key="BitWidthGreaterThanOneConverter" />
+        <conv:VerificationErrorToBrushConverter x:Key="VerificationErrorToBrushConverter" />
 
         <!--  選項列表顯示相關轉換器  -->
         <conv:HasItemsConverter x:Key="HasItemsConverter" />
@@ -121,6 +122,29 @@
                     Content="允許編輯唯讀暫存器"
                     FontSize="12"
                     IsChecked="{Binding AllowEditReadOnly}" />
+                <Separator />
+                <CheckBox
+                    Margin="10,0"
+                    Padding="5,0,0,0"
+                    VerticalAlignment="Center"
+                    Content="自動寫入"
+                    FontSize="12"
+                    IsChecked="{Binding AutoWrite}"
+                    ToolTip="啟用後，暫存器值變更時自動寫入硬體" />
+                <CheckBox
+                    Margin="10,0"
+                    Padding="5,0,0,0"
+                    VerticalAlignment="Center"
+                    Content="自動驗證"
+                    FontSize="12"
+                    IsChecked="{Binding AutoVerify}"
+                    IsEnabled="{Binding AutoWrite}"
+                    ToolTip="啟用後，寫入後自動讀取驗證（需先啟用自動寫入）" />
+                <Button
+                    Padding="10,5"
+                    Command="{Binding ResetVerificationErrorsCommand}"
+                    Content="重置驗證錯誤"
+                    ToolTip="清除所有暫存器的驗證錯誤標記（紅色顯示）" />
                 <Separator />
                 <Button
                     x:Name="PeripheralVisibilityButton"
@@ -238,6 +262,7 @@
                                     Width="100"
                                     Background="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=ReadOnly}"
                                     FontFamily="Consolas"
+                                    Foreground="{Binding Register.HasVerificationError, Converter={StaticResource VerificationErrorToBrushConverter}}"
                                     KeyDown="TextBox_KeyDown"
                                     Loaded="RegisterTextBox_Loaded"
                                     Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
@@ -365,6 +390,13 @@
         <StatusBar Grid.Row="2" Height="25">
             <StatusBarItem>
                 <TextBlock Text="{Binding StatusMessage}" />
+            </StatusBarItem>
+            <Separator />
+            <StatusBarItem>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="協議: " />
+                    <TextBlock FontWeight="Bold" Foreground="#0066CC" Text="{Binding CurrentProtocol}" />
+                </StackPanel>
             </StatusBarItem>
             <Separator />
             <StatusBarItem HorizontalAlignment="Right">
