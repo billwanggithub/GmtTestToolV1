@@ -118,6 +118,18 @@ public partial class RegisterItemViewModel  : ObservableObject
         // 初始化 CRC 值
         peripheral.UpdateCrc();
 
+        // 訂閱 CRC 變更事件，記錄 CRC 資訊
+        ushort previousCrc = peripheral.Crc;
+        peripheral.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(PeripheralModel.Crc))
+            {
+                // 記錄 CRC 變更資訊
+                logger.Information($"[{peripheral.Name}] CRC 變更: 0x{previousCrc:X4} → 0x{peripheral.Crc:X4}");
+                previousCrc = peripheral.Crc;
+            }
+        };
+
         return viewModel;
     }
 
