@@ -1,189 +1,246 @@
-<Window x:Class="GmtTestTool.Views.ChipsEditorWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
-        Title="晶片屬性編輯器"
-        Height="700"
-        Width="1000"
-        WindowStartupLocation="CenterScreen">
+<Window
+    x:Class="GmtTestTool.Views.ChipsEditorWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
+    Title="晶片屬性編輯器"
+    Width="1000"
+    Height="700"
+    WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
-        <!-- TreeView Item Style -->
+        <!--  TreeView Item Style  -->
         <Style x:Key="TreeViewItemStyle" TargetType="TreeViewItem">
-            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
-            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
         </Style>
     </Window.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>  <!-- 工具列 -->
-            <RowDefinition Height="*"/>     <!-- 主內容 -->
-            <RowDefinition Height="Auto"/>  <!-- 狀態列 -->
+            <RowDefinition Height="Auto" />  
+            <!--  工具列  -->
+            <RowDefinition Height="*" />     
+            <!--  主內容  -->
+            <RowDefinition Height="Auto" />  
+            <!--  狀態列  -->
         </Grid.RowDefinitions>
 
-        <!-- 工具列 -->
+        <!--  工具列  -->
         <ToolBarTray Grid.Row="0" Background="#F0F0F0">
             <ToolBar>
                 <Button Command="{Binding LoadJsonFileCommand}" ToolTip="載入 JSON 檔案">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="📂" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="載入"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="📂" />
+                        <TextBlock Text="載入" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding SaveJsonFileCommand}" ToolTip="儲存 JSON 檔案">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="💾" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="儲存"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="💾" />
+                        <TextBlock Text="儲存" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding SaveAsJsonFileCommand}" ToolTip="另存為 JSON 檔案">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="📝" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="另存為"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="📝" />
+                        <TextBlock Text="另存為" />
                     </StackPanel>
                 </Button>
 
-                <Separator/>
+                <Separator />
 
                 <Button Command="{Binding AddDeviceCommand}" ToolTip="新增 Device">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="➕" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="新增 Device"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="➕" />
+                        <TextBlock Text="新增 Device" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding AddChipCommand}" ToolTip="新增 Chip">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="➕" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="新增 Chip"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="➕" />
+                        <TextBlock Text="新增 Chip" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding AddPeripheralCommand}" ToolTip="新增 Peripheral">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="➕" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="新增 Peripheral"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="➕" />
+                        <TextBlock Text="新增 Peripheral" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding AddRegisterCommand}" ToolTip="新增 Register">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="➕" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="新增 Register"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="➕" />
+                        <TextBlock Text="新增 Register" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding AddFieldCommand}" ToolTip="新增 Field">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="➕" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="新增 Field"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="➕" />
+                        <TextBlock Text="新增 Field" />
                     </StackPanel>
                 </Button>
 
-                <Separator/>
+                <Separator />
 
                 <Button Command="{Binding EditSelectedItemCommand}" ToolTip="編輯選中項目">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="✏️" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="編輯"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="✏️" />
+                        <TextBlock Text="編輯" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding DeleteSelectedItemCommand}" ToolTip="刪除選中項目">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="🗑️" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="刪除"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="🗑️" />
+                        <TextBlock Text="刪除" />
                     </StackPanel>
                 </Button>
 
-                <Separator/>
+                <Separator />
 
-                <!-- 移動操作 -->
+                <!--  移動操作  -->
                 <Button Command="{Binding MoveUpCommand}" ToolTip="上移選中項目">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="⬆️" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="上移"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="⬆️" />
+                        <TextBlock Text="上移" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding MoveDownCommand}" ToolTip="下移選中項目">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="⬇️" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="下移"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="⬇️" />
+                        <TextBlock Text="下移" />
                     </StackPanel>
                 </Button>
 
-                <Separator/>
+                <Separator />
 
-                <!-- 排序操作 -->
+                <!--  排序操作  -->
                 <Button Command="{Binding SortByNameCommand}" ToolTip="按名稱排序">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="🔤" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="按名稱"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="🔤" />
+                        <TextBlock Text="按名稱" />
                     </StackPanel>
                 </Button>
 
                 <Button Command="{Binding SortByAddressCommand}" ToolTip="按位址排序">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="📍" FontSize="16" Margin="0,0,5,0"/>
-                        <TextBlock Text="按位址"/>
+                        <TextBlock
+                            Margin="0,0,5,0"
+                            FontSize="16"
+                            Text="📍" />
+                        <TextBlock Text="按位址" />
                     </StackPanel>
                 </Button>
             </ToolBar>
         </ToolBarTray>
 
-        <!-- 主內容區 -->
+        <!--  主內容區  -->
         <Grid Grid.Row="1" Margin="10">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*"/>
-                <ColumnDefinition Width="5"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- TreeView 區域 -->
-            <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="1" Background="White">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                    <TreeView ItemsSource="{Binding TreeRoot}"
-                              ItemContainerStyle="{StaticResource TreeViewItemStyle}"
-                              SelectedItemChanged="TreeView_SelectedItemChanged">
+            <!--  TreeView 區域  -->
+            <Border
+                Grid.Column="0"
+                Background="White"
+                BorderBrush="#CCCCCC"
+                BorderThickness="1">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <TreeView
+                        ItemContainerStyle="{StaticResource TreeViewItemStyle}"
+                        ItemsSource="{Binding TreeRoot}"
+                        SelectedItemChanged="TreeView_SelectedItemChanged">
                         <TreeView.Resources>
-                            <!-- HierarchicalDataTemplate for TreeView items -->
-                            <HierarchicalDataTemplate DataType="{x:Type vm:ChipTreeItemViewModel}"
-                                                      ItemsSource="{Binding Children}">
-                                <StackPanel Orientation="Horizontal" Margin="2">
-                                    <!-- Icon based on type -->
+                            <!--  HierarchicalDataTemplate for TreeView items  -->
+                            <HierarchicalDataTemplate DataType="{x:Type vm:ChipTreeItemViewModel}" ItemsSource="{Binding Children}">
+                                <StackPanel Margin="2" Orientation="Horizontal">
+                                    <!--  Icon based on type  -->
                                     <TextBlock Margin="0,0,5,0" VerticalAlignment="Center">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Type}" Value="Device">
-                                                        <Setter Property="Text" Value="📦"/>
+                                                        <Setter Property="Text" Value="📦" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Type}" Value="Chip">
-                                                        <Setter Property="Text" Value="💎"/>
+                                                        <Setter Property="Text" Value="💎" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Type}" Value="Peripheral">
-                                                        <Setter Property="Text" Value="📌"/>
+                                                        <Setter Property="Text" Value="📌" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Type}" Value="Register">
-                                                        <Setter Property="Text" Value="📄"/>
+                                                        <Setter Property="Text" Value="📄" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Type}" Value="Field">
-                                                        <Setter Property="Text" Value="🔹"/>
+                                                        <Setter Property="Text" Value="🔹" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
 
-                                    <!-- Display Name -->
-                                    <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <!--  Display Name  -->
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontWeight="Bold"
+                                        Text="{Binding DisplayName}" />
 
-                                    <!-- Address Info -->
-                                    <TextBlock Text="{Binding AddressInfo}" Foreground="Gray" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                    <!--  Address Info  -->
+                                    <TextBlock
+                                        Margin="5,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Foreground="Gray"
+                                        Text="{Binding AddressInfo}" />
                                 </StackPanel>
                             </HierarchicalDataTemplate>
                         </TreeView.Resources>
@@ -191,55 +248,80 @@
                 </ScrollViewer>
             </Border>
 
-            <!-- GridSplitter -->
-            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#CCCCCC"/>
+            <!--  GridSplitter  -->
+            <GridSplitter
+                Grid.Column="1"
+                Width="5"
+                HorizontalAlignment="Stretch"
+                Background="#CCCCCC" />
 
-            <!-- 屬性面板 -->
-            <Border Grid.Column="2" BorderBrush="#CCCCCC" BorderThickness="1" Background="White" Padding="10">
+            <!--  屬性面板  -->
+            <Border
+                Grid.Column="2"
+                Padding="10"
+                Background="White"
+                BorderBrush="#CCCCCC"
+                BorderThickness="1">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="屬性面板" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
+                        <TextBlock
+                            Margin="0,0,0,10"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Text="屬性面板" />
 
-                        <!-- 未選中時的提示 -->
-                        <TextBlock x:Name="NoSelectionHint" Text="請在左側選擇一個項目" Foreground="Gray" TextAlignment="Center" Margin="0,20"/>
+                        <!--  未選中時的提示  -->
+                        <TextBlock
+                            x:Name="NoSelectionHint"
+                            Margin="0,20"
+                            Foreground="Gray"
+                            Text="請在左側選擇一個項目"
+                            TextAlignment="Center" />
 
-                        <!-- 顯示選中項目的詳細資訊 -->
+                        <!--  顯示選中項目的詳細資訊  -->
                         <StackPanel x:Name="PropertyPanel">
                             <TextBlock Margin="0,5">
-                                <Run Text="類型："/>
-                                <Run Text="{Binding SelectedItem.Type, Mode=OneWay}" FontWeight="Bold"/>
+                                <Run Text="類型：" />
+                                <Run FontWeight="Bold" Text="{Binding SelectedItem.Type, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Margin="0,5">
-                                <Run Text="名稱："/>
-                                <Run Text="{Binding SelectedItem.DisplayName, Mode=OneWay}" FontWeight="Bold"/>
+                                <Run Text="名稱：" />
+                                <Run FontWeight="Bold" Text="{Binding SelectedItem.DisplayName, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Margin="0,5">
-                                <Run Text="位址資訊："/>
-                                <Run Text="{Binding SelectedItem.AddressInfo, Mode=OneWay}"/>
+                                <Run Text="位址資訊：" />
+                                <Run Text="{Binding SelectedItem.AddressInfo, Mode=OneWay}" />
                             </TextBlock>
-                            <TextBlock TextWrapping="Wrap" Margin="0,5">
-                                <Run Text="描述："/>
-                                <Run Text="{Binding SelectedItem.Description, Mode=OneWay}"/>
+                            <TextBlock Margin="0,5" TextWrapping="Wrap">
+                                <Run Text="描述：" />
+                                <Run Text="{Binding SelectedItem.Description, Mode=OneWay}" />
                             </TextBlock>
 
-                            <Separator Margin="0,10"/>
+                            <Separator Margin="0,10" />
 
-                            <Button Content="編輯此項目" Command="{Binding EditSelectedItemCommand}" Margin="0,5"/>
-                            <Button Content="刪除此項目" Command="{Binding DeleteSelectedItemCommand}" Margin="0,5" Background="#FFEBEE"/>
+                            <Button
+                                Margin="0,5"
+                                Command="{Binding EditSelectedItemCommand}"
+                                Content="編輯此項目" />
+                            <Button
+                                Margin="0,5"
+                                Background="#FFEBEE"
+                                Command="{Binding DeleteSelectedItemCommand}"
+                                Content="刪除此項目" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>
         </Grid>
 
-        <!-- 狀態列 -->
+        <!--  狀態列  -->
         <StatusBar Grid.Row="2" Background="#F0F0F0">
             <StatusBarItem>
-                <TextBlock Text="{Binding StatusMessage}"/>
+                <TextBlock Text="{Binding StatusMessage}" />
             </StatusBarItem>
-            <Separator/>
+            <Separator />
             <StatusBarItem>
-                <TextBlock Text="{Binding CurrentFilePath, StringFormat='檔案：{0}'}"/>
+                <TextBlock Text="{Binding CurrentFilePath, StringFormat='檔案：{0}'}" />
             </StatusBarItem>
         </StatusBar>
     </Grid>

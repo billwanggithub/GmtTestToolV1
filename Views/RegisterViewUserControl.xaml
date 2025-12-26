@@ -116,8 +116,7 @@
                     VerticalAlignment="Center"
                     Content="自動寫入"
                     FontSize="12"
-                    IsChecked="{Binding AutoWrite}"
-                    ToolTip="啟用後，暫存器值變更時自動寫入硬體" />
+                    IsChecked="{Binding AutoWrite}" />
                 <CheckBox
                     Margin="10,0"
                     Padding="5,0,0,0"
@@ -125,8 +124,7 @@
                     Content="自動驗證"
                     FontSize="12"
                     IsChecked="{Binding AutoVerify}"
-                    IsEnabled="{Binding AutoWrite}"
-                    ToolTip="啟用後，寫入後自動讀取驗證（需先啟用自動寫入）" />
+                    IsEnabled="{Binding AutoWrite}" />
                 <Button
                     Padding="10,5"
                     Command="{Binding ResetVerificationErrorsCommand}"
@@ -179,7 +177,7 @@
                     <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
                         <StackPanel Margin="2" Orientation="Horizontal">
                             <!--  Peripheral 節點  -->
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -200,8 +198,7 @@
                                 <CheckBox
                                     Margin="0,0,5,0"
                                     VerticalAlignment="Center"
-                                    IsChecked="{Binding IsFieldsExpanded, Mode=TwoWay}"
-                                    ToolTip="勾選以展開所有 Field，取消勾選以折疊所有 Field" />
+                                    IsChecked="{Binding IsFieldsExpanded, Mode=TwoWay}" />
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontWeight="Bold"
@@ -218,15 +215,10 @@
                                     FontWeight="SemiBold"
                                     Foreground="DarkOrange"
                                     Text="{Binding Peripheral.CrcHex}" />
-                                <TextBlock
-                                    FontSize="11"
-                                    FontStyle="Italic"
-                                    Foreground="DarkGray"
-                                    Text="{Binding Description}" />
                             </StackPanel>
 
                             <!--  Register 節點  -->
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -243,7 +235,7 @@
                                     VerticalAlignment="Center"
                                     FontWeight="SemiBold"
                                     Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                    ToolTip="雙擊可編輯暫存器名稱" />
+                                     />
                                 <TextBlock
                                     Width="80"
                                     Margin="0,0,10,0"
@@ -259,16 +251,13 @@
                                     KeyDown="TextBox_KeyDown"
                                     Loaded="RegisterTextBox_Loaded"
                                     Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
-                                <TextBlock
-                                    Margin="10,0,0,0"
-                                    FontSize="11"
-                                    FontStyle="Italic"
-                                    Foreground="DarkGray"
-                                    Text="{Binding Description}" />
                             </StackPanel>
 
                             <!--  Field 節點  -->
-                            <StackPanel Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}" Orientation="Horizontal">
+                            <StackPanel
+                                Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
+                                Orientation="Horizontal"
+                                ToolTip="{Binding Description}">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -284,7 +273,7 @@
                                     Margin="5,0,10,0"
                                     VerticalAlignment="Center"
                                     Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                    ToolTip="雙擊可編輯欄位名稱" />
+                                    />
                                 <TextBlock
                                     Width="40"
                                     Margin="0,0,10,0"
@@ -298,7 +287,6 @@
                                     IsChecked="{Binding Field.Value, Mode=TwoWay}"
                                     IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
                                     Style="{StaticResource FieldCheckBoxStyle}"
-                                    ToolTip="切換位元值"
                                     Visibility="{Binding Field.BitWidth, Converter={StaticResource ItemTypeToVisibilityConverter}, ConverterParameter=1}" />
 
                                 <!--  TextBox: 始終顯示於 BitWidth > 1  -->
@@ -310,7 +298,6 @@
                                     IsReadOnly="{Binding IsReadOnly}"
                                     KeyDown="TextBox_KeyDown"
                                     Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                    ToolTip="輸入數值"
                                     Visibility="{Binding Field.BitWidth, Converter={StaticResource BitWidthGreaterThanOneConverter}}" />
 
                                 <!--  ComboBox for ComboBoxList (非順序映射) - 額外顯示  -->
@@ -323,7 +310,6 @@
                                     ItemsSource="{Binding Field.ComboBoxList}"
                                     SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
                                     SelectedValuePath="Index"
-                                    ToolTip="從選項中選擇值（非順序映射）"
                                     Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}" />
 
                                 <!--  ComboBox for ItemList (順序列表) - 額外顯示  -->
@@ -334,7 +320,7 @@
                                     IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
                                     ItemsSource="{Binding Field.ItemList}"
                                     SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}"
-                                    ToolTip="從選項中選擇值（順序列表）">
+                                    >
                                     <ComboBox.Visibility>
                                         <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
                                             <Binding Path="Field.ComboBoxList" />
@@ -342,14 +328,6 @@
                                         </MultiBinding>
                                     </ComboBox.Visibility>
                                 </ComboBox>
-
-                                <!--  Description  -->
-                                <TextBlock
-                                    Margin="10,0,0,0"
-                                    FontSize="11"
-                                    FontStyle="Italic"
-                                    Foreground="DarkGray"
-                                    Text="{Binding Description}" />
                             </StackPanel>
                         </StackPanel>
                     </HierarchicalDataTemplate>
