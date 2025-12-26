@@ -52,10 +52,9 @@ public partial class ConsoleViewModel : ObservableObject
         if (!AutoRefresh)
             return;
 
-        var message = new ConsoleMessage(text, level, ShowTimestamp, DefaultFontSize, DefaultFontFamily);
-
         Application.Current.Dispatcher.Invoke(() =>
         {
+            var message = new ConsoleMessage(text, level, ShowTimestamp, DefaultFontSize, DefaultFontFamily);
             Messages.Add(message);
 
             // 如果超過最大行數限制，移除最舊的訊息

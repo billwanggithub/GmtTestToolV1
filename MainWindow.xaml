@@ -38,6 +38,11 @@
                     Padding="10,5"
                     Command="{Binding OpenChipsEditorCommand}"
                     Content="晶片編輯器" />
+                <Separator />
+                <Button
+                    Padding="10,5"
+                    Command="{Binding OpenUsbConnectionCommand}"
+                    Content="USB 連接" />
             </ToolBar>
         </ToolBarTray>
 

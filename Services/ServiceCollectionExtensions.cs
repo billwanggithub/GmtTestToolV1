@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.ViewModels;
 using GmtTestTool.Views;
+using GmtTestTool.Models;
 
 namespace GmtTestTool.Services;
 
@@ -17,17 +18,25 @@ public static class ServiceCollectionExtensions
         // 註冊日誌服務（Singleton - 全應用唯一）
         services.AddSingleton<ILogger, LoggerService>();
 
+        // 註冊解析器服務（Singleton - 輕量級無狀態服務）
+        services.AddSingleton<JsonParser>();
+
+        // 註冊 USB 裝置管理器（Singleton - 全應用唯一）
+        services.AddSingleton<UsbDeviceManager>();
+
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<ChipsEditorViewModel>();
+        services.AddSingleton<UsbConnectionViewModel>();  // USB 連接管理 ViewModel
 
         // 註冊 Windows（Transient - 按需創建）
         services.AddTransient<MainWindow>();
         services.AddTransient<ConsoleWindow>();
         services.AddTransient<ChipsEditorWindow>();
         services.AddTransient<RegisterViewWindow>();  // 獨立的暫存器檢視器窗口
+        services.AddTransient<UsbConnectionWindow>();  // USB 連接管理窗口
 
         return services;
     }

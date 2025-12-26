@@ -78,7 +78,11 @@
       "Bash(cmd.exe /c \"del D:\\github\\Motor_Test_APP\\GmtTestToolV1\\TestJsonParse.cs\")",
       "Bash(cmd.exe /c \"timeout /t 10\")",
       "Bash(git clean:*)",
-      "Bash(cmd.exe /c \"findstr /n /i /c:\"\"addressSize\"\" /c:\"\"valueSize\"\" MXXXX.json | findstr /i M8421 -A 5 -B 5\")"
+      "Bash(cmd.exe /c \"findstr /n /i /c:\"\"addressSize\"\" /c:\"\"valueSize\"\" MXXXX.json | findstr /i M8421 -A 5 -B 5\")",
+      "Bash(cmd.exe /c \"del D:\\github\\Motor_Test_APP\\GmtTestToolV1\\TestChipInfoParsing.cs\")",
+      "Bash(cmd.exe /c \"dir D:\\github\\Motor_Test_APP\\GmtTestToolV1\\TestChipInfoParsing.cs\")",
+      "Bash(cmd.exe /c \"dir /b D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Test*.cs 2>nul || echo 沒有找到 Test*.cs 檔案\")",
+      "Bash(cmd.exe /c \"if exist D:\\github\\Motor_Test_APP\\GmtTestToolV1\\TestChipInfoParsing.cs (del D:\\github\\Motor_Test_APP\\GmtTestToolV1\\TestChipInfoParsing.cs && echo 檔案已刪除) else (echo 檔案不存在)\")"
     ],
     "deny": [],
     "ask": []

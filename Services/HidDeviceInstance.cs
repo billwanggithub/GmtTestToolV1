@@ -1,0 +1,819 @@
+using System;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using HidSharp;
+
+namespace GmtTestTool.Services
+{
+    /// <summary>
+    /// HID 輸入接收事件參數
+    /// </summary>
+    public class HidInputReceivedEventArgs : EventArgs
+    {
+        /// <summary>
+        /// 從裝置接收的原始 HID 報告資料
+        /// </summary>
+        public byte[] Data { get; }
+
+        /// <summary>
+        /// 報告中的位元組數
+        /// </summary>
+        public int Length { get; }
+
+        public HidInputReceivedEventArgs(byte[] data, int length)
+        {
+            Data = data;
+            Length = length;
+        }
+    }
+
+    /// <summary>
+    /// HID 裝置實例配置
+    /// </summary>
+    public class HidDeviceConfig
+    {
+        public int VendorId { get; set; }
+        public int ProductId { get; set; }
+        public string? AuthenticationCommand { get; set; }
+        public string? ExpectedAuthResponse { get; set; }
+        public int AuthenticationTimeout { get; set; } = 1000;
+        public int ReadTimeout { get; set; } = 100;
+        public int MonitorInterval { get; set; } = 500;
+        public int ReportSize { get; set; } = 64;
+
+        /// <summary>
+        /// 當裝置成功開啟並認證時觸發的可選非同步回調
+        /// </summary>
+        public Func<Task>? OnDeviceConnected { get; set; }
+
+        /// <summary>
+        /// 當裝置物理移除/斷開時觸發的可選非同步回調
+        /// </summary>
+        public Func<Task>? OnDeviceRemoved { get; set; }
+
+        /// <summary>
+        /// 是否啟用背景 HID 輸入讀取
+        /// 啟用時，裝置會持續讀取 HID 報告並觸發 HidInputReceived 事件
+        /// 預設值：false（停用）
+        /// </summary>
+        public bool EnableBackgroundReading { get; set; } = false;
+    }
+
+    /// <summary>
+    /// HID 裝置連接狀態
+    /// </summary>
+    public enum HidConnectionState
+    {
+        Disconnected,  // 未找到裝置或開啟失敗
+        Detected,      // 裝置成功開啟但認證失敗
+        Connected      // 裝置成功開啟並認證
+    }
+
+    /// <summary>
+    /// HID 裝置資訊（用於裝置列表顯示）
+    /// </summary>
+    public class HidDeviceInfo
+    {
+        public int VendorId { get; set; }
+        public int ProductId { get; set; }
+        public string? Manufacturer { get; set; }
+        public string? ProductName { get; set; }
+        public string? SerialNumber { get; set; }
+        public string DevicePath { get; set; } = string.Empty;
+
+        public string DisplayName => $"{ProductName ?? "Unknown"} (VID:0x{VendorId:X4} PID:0x{ProductId:X4})";
+    }
+
+    /// <summary>
+    /// 可重用的 HID 裝置實例，包含自動檢測、連接管理和認證功能
+    /// </summary>
+    public class HidDeviceInstance : IDisposable
+    {
+        private readonly HidDeviceConfig _config;
+        private readonly SemaphoreSlim _hidLock = new SemaphoreSlim(1, 1);
+        private HidDevice? _device;
+        private HidStream? _stream;
+        private Timer? _monitorTimer;
+        private bool _lastKnownConnectionState = false;
+        private bool _isAuthenticated = false;
+        private bool _disposed = false;
+
+        private bool _isAutoConnectEnabled = true;
+        private bool _enableBackgroundReading = false;
+        private CancellationTokenSource? _backgroundReadCts;
+        private Task? _backgroundReadTask;
+
+        public event EventHandler<HidConnectionState>? ConnectionStateChanged;
+        public event EventHandler<string>? AuthenticationFailed;
+        public event EventHandler<string>? LogMessageReceived;
+
+        /// <summary>
+        /// 從裝置接收到 HID 輸入報告時觸發的事件
+        /// 提供原始報告資料（位元組陣列）和長度
+        /// </summary>
+        public event EventHandler<HidInputReceivedEventArgs>? HidInputReceived;
+
+        /// <summary>
+        /// 當裝置已連接並認證時返回 true（可執行命令）
+        /// 使用此屬性在呼叫 SendCommandAsync() 前檢查裝置是否就緒
+        /// </summary>
+        public bool IsConnected => _stream != null && _isAuthenticated;
+
+        /// <summary>
+        /// 當裝置串流已開啟但認證失敗時返回 true
+        /// 表示裝置存在但不是預期的裝置
+        /// </summary>
+        public bool IsDetected => _stream != null && !_isAuthenticated;
+
+        /// <summary>
+        /// 當裝置物理存在於 USB 上時返回 true（通過輪詢檢測）
+        /// 這不表示裝置是否已開啟或認證
+        /// </summary>
+        public bool IsPhysicallyConnected => _lastKnownConnectionState;
+
+        /// <summary>
+        /// 返回完整的連接狀態列舉
+        /// - Disconnected：未找到裝置或串流未開啟
+        /// - Detected：裝置已開啟但認證失敗
+        /// - Connected：裝置已開啟並成功認證
+        /// </summary>
+        public HidConnectionState ConnectionState
+        {
+            get
+            {
+                if (_stream == null) return HidConnectionState.Disconnected;
+                if (!_isAuthenticated) return HidConnectionState.Detected;
+                return HidConnectionState.Connected;
+            }
+        }
+
+        /// <summary>
+        /// 返回此裝置實例使用的配置
+        /// </summary>
+        public HidDeviceConfig Config => _config;
+
+        /// <summary>
+        /// 獲取或設定是否啟用自動連接
+        /// 停用時，裝置監控不會在插入裝置時自動連接
+        /// </summary>
+        public bool IsAutoConnectEnabled
+        {
+            get => _isAutoConnectEnabled;
+            set => _isAutoConnectEnabled = value;
+        }
+
+        public HidDeviceInstance(HidDeviceConfig config)
+        {
+            _config = config ?? throw new ArgumentNullException(nameof(config));
+        }
+
+        /// <summary>
+        /// 開始監控裝置連接/斷開
+        /// </summary>
+        public void StartMonitoring()
+        {
+            ThrowIfDisposed();
+
+            // 停止現有的計時器
+            _monitorTimer?.Dispose();
+
+            // 檢查初始狀態
+            var deviceList = DeviceList.Local;
+            var device = deviceList.GetHidDevices(_config.VendorId, _config.ProductId).FirstOrDefault();
+            _lastKnownConnectionState = device != null;
+
+            // 建立新計時器以檢查連接狀態
+            _monitorTimer = new Timer(CheckConnectionStatus, null, 0, _config.MonitorInterval);
+
+            LogMessage($"開始監控 VID=0x{_config.VendorId:X4}, PID=0x{_config.ProductId:X4}");
+        }
+
+        /// <summary>
+        /// 停止監控裝置連接/斷開
+        /// </summary>
+        public void StopMonitoring()
+        {
+            _monitorTimer?.Dispose();
+            _monitorTimer = null;
+            LogMessage("停止監控");
+        }
+
+        /// <summary>
+        /// 手動連接到裝置
+        /// </summary>
+        public bool Connect()
+        {
+            ThrowIfDisposed();
+
+            try
+            {
+                var deviceList = DeviceList.Local;
+                _device = deviceList.GetHidDevices(_config.VendorId, _config.ProductId).FirstOrDefault();
+
+                if (_device == null)
+                {
+                    LogMessage("未找到裝置");
+                    return false;
+                }
+
+                _stream = _device.Open();
+                _lastKnownConnectionState = true;
+                _isAuthenticated = false; // 重置認證狀態
+                _isAutoConnectEnabled = true; // 手動連接時啟用自動連接
+
+                LogMessage("裝置已連接，開始認證...");
+
+                // 非同步執行認證
+                Task.Run(async () => await AuthenticateDeviceAsync());
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogMessage($"連接失敗：{ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 手動斷開與裝置的連接
+        /// </summary>
+        public void Disconnect()
+        {
+            _stream?.Close();
+            _stream = null;
+            _device = null;
+            _lastKnownConnectionState = false;
+            _isAuthenticated = false;
+            _isAutoConnectEnabled = false; // 手動斷開時停用自動連接
+            LogMessage("裝置已斷開");
+
+            // 通知監聽器斷開連接
+            ConnectionStateChanged?.Invoke(this, HidConnectionState.Disconnected);
+        }
+
+        /// <summary>
+        /// 檢查裝置是否物理可用（不開啟連接）
+        /// </summary>
+        public bool CheckDeviceAvailable()
+        {
+            ThrowIfDisposed();
+
+            try
+            {
+                var deviceList = DeviceList.Local;
+                var device = deviceList.GetHidDevices(_config.VendorId, _config.ProductId).FirstOrDefault();
+                return device != null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 掃描可用的 HID 裝置
+        /// </summary>
+        public static async Task<List<HidDeviceInfo>> ScanDevicesAsync()
+        {
+            return await Task.Run(() =>
+            {
+                var deviceList = DeviceList.Local;
+                var devices = new List<HidDeviceInfo>();
+
+                foreach (var device in deviceList.GetHidDevices())
+                {
+                    try
+                    {
+                        devices.Add(new HidDeviceInfo
+                        {
+                            VendorId = device.VendorID,
+                            ProductId = device.ProductID,
+                            Manufacturer = device.GetManufacturer(),
+                            ProductName = device.GetProductName(),
+                            SerialNumber = device.GetSerialNumber(),
+                            DevicePath = device.DevicePath
+                        });
+                    }
+                    catch
+                    {
+                        // 某些裝置可能無法存取，跳過
+                        continue;
+                    }
+                }
+
+                return devices;
+            });
+        }
+
+        /// <summary>
+        /// 發送原始 HID 報告到裝置而不讀取回應
+        /// 用於不需要回覆的僅寫入操作
+        /// 通過 semaphore 鎖實現執行緒安全
+        /// </summary>
+        public async Task SendReportAsync(byte[] reportData, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            if (_stream == null)
+                throw new InvalidOperationException("裝置未連接");
+
+            if (!_isAuthenticated)
+                throw new InvalidOperationException("裝置未認證");
+
+            if (reportData == null || reportData.Length != _config.ReportSize)
+                throw new ArgumentException($"報告資料必須正好是 {_config.ReportSize} 位元組", nameof(reportData));
+
+            await _hidLock.WaitAsync(cancellationToken);
+            try
+            {
+                await _stream.WriteAsync(reportData, 0, reportData.Length, cancellationToken);
+            }
+            finally
+            {
+                _hidLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 發送命令字串到裝置而不讀取回應
+        /// 用於不需要回覆的僅寫入命令
+        /// 自動格式化命令為 HID 封包標頭
+        /// 支援超過 61 位元組的命令的多封包傳輸
+        /// 通過 semaphore 鎖實現執行緒安全
+        /// </summary>
+        public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            if (_stream == null)
+                throw new InvalidOperationException("裝置未連接");
+
+            if (!_isAuthenticated)
+                throw new InvalidOperationException("裝置未認證");
+
+            // 準備命令為位元組
+            // 使用 ISO-8859-1 保留所有位元組值（0x00-0xFF）
+            var cmdBytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(command);
+            const int maxDataPerPacket = 61; // 64 位元組 - Header(1) - Length(1) - Reserved(1) = 61 位元組用於資料
+
+            await _hidLock.WaitAsync(cancellationToken);
+            try
+            {
+                int offset = 0;
+                int remaining = cmdBytes.Length;
+
+                while (remaining > 0)
+                {
+                    int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                    var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
+
+                    dataOut[0] = 0x00; // Report ID（由 HID 驅動程式單獨發送）
+                    dataOut[1] = 0xA1; // Header
+                    dataOut[2] = (byte)chunkSize;
+                    dataOut[3] = 0x00; // Reserved
+
+                    Array.Copy(cmdBytes, offset, dataOut, 4, chunkSize);
+
+                    await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+
+                    offset += chunkSize;
+                    remaining -= chunkSize;
+                }
+            }
+            finally
+            {
+                _hidLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 讀取原始 HID 報告而不先發送命令
+        /// 用於低階讀取操作以獲取完整的原始報告資料
+        /// 通過 semaphore 鎖實現執行緒安全
+        /// </summary>
+        public async Task<byte[]> ReadReportAsync(CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            if (_stream == null)
+                throw new InvalidOperationException("裝置未連接");
+
+            if (!_isAuthenticated)
+                throw new InvalidOperationException("裝置未認證");
+
+            await _hidLock.WaitAsync(cancellationToken);
+            try
+            {
+                // 使用超時讀取原始報告
+                var dataIn = new byte[_config.ReportSize];
+                using var timeoutCts = new CancellationTokenSource(_config.ReadTimeout);
+                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+
+                try
+                {
+                    await _stream.ReadAsync(dataIn, 0, dataIn.Length, linkedCts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (timeoutCts.IsCancellationRequested)
+                        throw new TimeoutException("HID 讀取超時");
+                    throw;
+                }
+
+                return dataIn;
+            }
+            finally
+            {
+                _hidLock.Release();
+            }
+        }
+
+        private async Task AuthenticateDeviceAsync()
+        {
+            try
+            {
+                // 如果未配置認證，自動認證
+                if (string.IsNullOrWhiteSpace(_config.AuthenticationCommand) ||
+                    string.IsNullOrWhiteSpace(_config.ExpectedAuthResponse))
+                {
+                    _isAuthenticated = true;
+                    LogMessage("跳過認證（無認證配置）");
+                    ConnectionStateChanged?.Invoke(this, HidConnectionState.Connected);
+
+                    // 如果配置中啟用，自動開始背景讀取
+                    if (_config.EnableBackgroundReading)
+                    {
+                        StartBackgroundReading();
+                    }
+
+                    // 觸發使用者定義的成功連接非同步回調
+                    if (_config.OnDeviceConnected != null)
+                    {
+                        await _config.OnDeviceConnected();
+                    }
+                    return;
+                }
+
+                // 執行認證
+                bool isAuthentic = await PerformAuthenticationAsync();
+                _isAuthenticated = isAuthentic;
+
+                if (!isAuthentic)
+                {
+                    // 連接了錯誤的裝置 - 保持串流開啟但標記為已檢測（未認證）
+                    AuthenticationFailed?.Invoke(this, "裝置認證失敗：回應不正確");
+                    LogMessage("認證失敗 - 裝置已檢測但未認證");
+
+                    // 保持串流開啟，通知為 Detected 狀態
+                    ConnectionStateChanged?.Invoke(this, HidConnectionState.Detected);
+                }
+                else
+                {
+                    LogMessage("認證成功");
+                    // 認證成功 - 觸發連接狀態為 Connected
+                    ConnectionStateChanged?.Invoke(this, HidConnectionState.Connected);
+
+                    // 如果配置中啟用，自動開始背景讀取
+                    if (_config.EnableBackgroundReading)
+                    {
+                        StartBackgroundReading();
+                    }
+
+                    // 觸發使用者定義的成功連接非同步回調
+                    if (_config.OnDeviceConnected != null)
+                    {
+                        await _config.OnDeviceConnected();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _isAuthenticated = false;
+                AuthenticationFailed?.Invoke(this, $"認證錯誤：{ex.Message}");
+                LogMessage($"認證錯誤：{ex.Message}");
+
+                // 保持串流開啟，報告為 Detected 狀態
+                ConnectionStateChanged?.Invoke(this, HidConnectionState.Detected);
+            }
+        }
+
+        private async Task<bool> PerformAuthenticationAsync()
+        {
+            if (_stream == null || string.IsNullOrWhiteSpace(_config.AuthenticationCommand))
+                return false;
+
+            await _hidLock.WaitAsync();
+            try
+            {
+                // 準備認證命令
+                // 使用 ISO-8859-1 保留所有位元組值（0x00-0xFF）
+                var cmdBytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(_config.AuthenticationCommand);
+                const int maxDataPerPacket = 61; // 64 位元組 - Header(1) - Length(1) - Reserved(1) = 61 位元組用於資料
+
+                // 發送命令（多封包支援）
+                int offset = 0;
+                int remaining = cmdBytes.Length;
+
+                while (remaining > 0)
+                {
+                    int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                    var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
+
+                    dataOut[0] = 0x00; // Report ID（由 HID 驅動程式單獨發送）
+                    dataOut[1] = 0xA1; // Header
+                    dataOut[2] = (byte)chunkSize;
+                    dataOut[3] = 0x00; // Reserved
+
+                    Array.Copy(cmdBytes, offset, dataOut, 4, chunkSize);
+
+                    await _stream.WriteAsync(dataOut, 0, dataOut.Length);
+
+                    offset += chunkSize;
+                    remaining -= chunkSize;
+                }
+
+                // 使用超時讀取回應
+                var dataIn = new byte[_config.ReportSize];
+                using var timeoutCts = new CancellationTokenSource(_config.AuthenticationTimeout);
+
+                try
+                {
+                    await _stream.ReadAsync(dataIn, 0, dataIn.Length, timeoutCts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    LogMessage("認證超時");
+                    return false; // 超時
+                }
+
+                // 解碼回應
+                var response = Encoding.ASCII.GetString(dataIn, 1, dataIn.Length - 1).TrimEnd('\0');
+
+                // 檢查回應是否包含預期字串
+                bool isValid = !string.IsNullOrWhiteSpace(_config.ExpectedAuthResponse) &&
+                               response.Contains(_config.ExpectedAuthResponse);
+
+                if (!isValid)
+                {
+                    LogMessage($"認證回應不匹配。預期：'{_config.ExpectedAuthResponse}'，實際：'{response}'");
+                }
+
+                return isValid;
+            }
+            catch (Exception ex)
+            {
+                LogMessage($"認證異常：{ex.Message}");
+                return false;
+            }
+            finally
+            {
+                _hidLock.Release();
+            }
+        }
+
+        private void CheckConnectionStatus(object? state)
+        {
+            // Timer 回調不能是 async，所以使用 Task.Run 處理非同步工作
+            _ = Task.Run(async () => await CheckConnectionStatusAsync());
+        }
+
+        private async Task CheckConnectionStatusAsync()
+        {
+            try
+            {
+                var deviceList = DeviceList.Local;
+                var device = deviceList.GetHidDevices(_config.VendorId, _config.ProductId).FirstOrDefault();
+                bool isCurrentlyConnected = device != null;
+
+                // 檢查狀態是否改變
+                if (isCurrentlyConnected != _lastKnownConnectionState)
+                {
+                    _lastKnownConnectionState = isCurrentlyConnected;
+
+                    // 如果裝置斷開，清理內部狀態
+                    if (!isCurrentlyConnected)
+                    {
+                        // 關閉串流前停止背景讀取
+                        if (_backgroundReadTask != null)
+                        {
+                            await StopBackgroundReadingAsync();
+                        }
+
+                        _stream?.Close();
+                        _stream = null;
+                        _device = null;
+                        _isAuthenticated = false; // 重置認證旗標
+
+                        LogMessage("裝置物理斷開");
+                        // 通知監聽器斷開連接
+                        ConnectionStateChanged?.Invoke(this, HidConnectionState.Disconnected);
+
+                        // 觸發使用者定義的裝置移除非同步回調
+                        if (_config.OnDeviceRemoved != null)
+                        {
+                            await _config.OnDeviceRemoved();
+                        }
+                    }
+                    else
+                    {
+                        LogMessage("裝置物理連接");
+                        // 裝置連接 - 如果啟用自動連接，則自動開啟並認證
+                        if (_isAutoConnectEnabled)
+                        {
+                            try
+                            {
+                                if (Connect())
+                                {
+                                    // Connect() 會自動觸發認證
+                                    // 認證結果將由 AuthenticateDeviceAsync() 處理
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                LogMessage($"自動連接錯誤：{ex.Message}");
+                            }
+                        }
+                        else
+                        {
+                            LogMessage("自動連接已停用，裝置已檢測但不連接");
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                LogMessage($"監控錯誤：{ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 開始背景 HID 報告讀取
+        /// 持續讀取 HID 報告並觸發 HidInputReceived 事件
+        /// </summary>
+        public void StartBackgroundReading()
+        {
+            ThrowIfDisposed();
+
+            if (!IsConnected)
+            {
+                LogMessage("無法開始背景讀取：裝置未連接");
+                return;
+            }
+
+            if (_backgroundReadTask != null)
+            {
+                LogMessage("背景讀取已在執行");
+                return;
+            }
+
+            _enableBackgroundReading = true;
+            _backgroundReadCts = new CancellationTokenSource();
+            _backgroundReadTask = Task.Run(() => BackgroundReadLoopAsync(_backgroundReadCts.Token));
+            LogMessage("背景讀取已開始");
+        }
+
+        /// <summary>
+        /// 停止背景 HID 報告讀取
+        /// </summary>
+        public async Task StopBackgroundReadingAsync()
+        {
+            if (_backgroundReadTask == null)
+                return;
+
+            _enableBackgroundReading = false;
+            _backgroundReadCts?.Cancel();
+
+            try
+            {
+                await _backgroundReadTask;
+            }
+            catch (OperationCanceledException)
+            {
+                // 取消時預期的異常
+            }
+            catch (Exception ex)
+            {
+                LogMessage($"停止背景讀取時發生錯誤：{ex.Message}");
+            }
+            finally
+            {
+                _backgroundReadCts?.Dispose();
+                _backgroundReadCts = null;
+                _backgroundReadTask = null;
+                LogMessage("背景讀取已停止");
+            }
+        }
+
+        private async Task BackgroundReadLoopAsync(CancellationToken cancellationToken)
+        {
+            LogMessage("背景讀取迴圈已開始");
+
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested && IsConnected && _enableBackgroundReading)
+                {
+                    try
+                    {
+                        // 讀取 HID 報告，不使用 semaphore 鎖
+                        // 允許其他操作繼續進行
+                        var dataIn = new byte[_config.ReportSize];
+
+                        // 使用帶超時的阻塞讀取以避免無限期阻塞
+                        using var timeoutCts = new CancellationTokenSource(_config.ReadTimeout);
+                        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+
+                        int bytesRead = 0;
+                        try
+                        {
+                            bytesRead = await _stream!.ReadAsync(dataIn, 0, dataIn.Length, linkedCts.Token);
+                        }
+                        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                        {
+                            // 發生超時（非使用者取消）- 沒有資料可用時這是正常的
+                            // 繼續迴圈而不記錄錯誤
+                            continue;
+                        }
+                        catch (TimeoutException)
+                        {
+                            // 沒有資料可用時超時是正常的 - 繼續
+                            continue;
+                        }
+
+                        if (bytesRead > 0)
+                        {
+                            // 觸發收到資料的事件
+                            HidInputReceived?.Invoke(this, new HidInputReceivedEventArgs(dataIn, bytesRead));
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // 停止背景讀取時預期的異常
+                        break;
+                    }
+                    catch (TimeoutException)
+                    {
+                        // 超時是正常的 - 繼續而不記錄
+                        continue;
+                    }
+                    catch (Exception ex) when (ex.Message.Contains("Operation timed out"))
+                    {
+                        // 某些 HID 函式庫會拋出帶有超時訊息的一般異常
+                        // 這是正常的 - 繼續而不記錄
+                        continue;
+                    }
+                    catch (Exception ex)
+                    {
+                        // 僅記錄非預期的錯誤（非超時相關）
+                        LogMessage($"背景讀取錯誤：{ex.Message}");
+
+                        // 重試前檢查是否仍連接
+                        if (!IsConnected || cancellationToken.IsCancellationRequested)
+                            break;
+
+                        // 簡短延遲後重試以避免持續錯誤時的緊密迴圈
+                        await Task.Delay(100, cancellationToken);
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // 停止時預期的異常
+            }
+            finally
+            {
+                LogMessage("背景讀取迴圈已退出");
+            }
+        }
+
+        private void LogMessage(string message)
+        {
+            LogMessageReceived?.Invoke(this, message);
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(HidDeviceInstance));
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+
+            // 停止背景讀取
+            if (_backgroundReadTask != null)
+            {
+                StopBackgroundReadingAsync().Wait();
+            }
+
+            StopMonitoring();
+            Disconnect();
+            _hidLock?.Dispose();
+            _disposed = true;
+        }
+    }
+}

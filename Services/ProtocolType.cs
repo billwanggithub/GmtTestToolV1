@@ -12,7 +12,10 @@ public enum ProtocolType
     UART,
 
     /// <summary>I2C 通訊協議</summary>
-    I2C
+    I2C,
+
+    /// <summary>USB HID 通訊協議</summary>
+    USB_HID
 }
 
 /// <summary>
@@ -34,6 +37,7 @@ public static class ProtocolTypeExtensions
         {
             "uart" => ProtocolType.UART,
             "i2c" => ProtocolType.I2C,
+            "usb" or "usb_hid" => ProtocolType.USB_HID,
             _ => ProtocolType.Unknown
         };
     }
@@ -47,6 +51,7 @@ public static class ProtocolTypeExtensions
         {
             ProtocolType.UART => "UART",
             ProtocolType.I2C => "I2C",
+            ProtocolType.USB_HID => "USB HID",
             ProtocolType.Unknown => "未知",
             _ => "未知"
         };

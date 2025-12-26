@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
+using GmtTestTool.Services;
 
 namespace GmtTestTool.Models;
 
@@ -11,19 +12,30 @@ namespace GmtTestTool.Models;
 /// </summary>
 public class JsonParser
 {
+    private readonly ILogger _logger;
+
     /// <summary>
     /// JSON 序列化/反序列化設定（使用 camelCase）
     /// </summary>
-    private static readonly JsonSerializerSettings JsonSettings = new()
+    private readonly JsonSerializerSettings _jsonSettings = new()
     {
         ContractResolver = new CamelCasePropertyNamesContractResolver()
     };
+
+    /// <summary>
+    /// 建構函式，注入 ILogger
+    /// </summary>
+    public JsonParser(ILogger logger)
+    {
+        _logger = logger;
+    }
+
     /// <summary>
     /// 取得 JSON 檔案中所有可用的 Chip 清單
     /// </summary>
     /// <param name="jsonFilePath">JSON 檔案路徑</param>
     /// <returns>Chip 資訊清單</returns>
-    public static List<ChipInfo> GetAvailableChips(string jsonFilePath)
+    public List<ChipInfo> GetAvailableChips(string jsonFilePath)
     {
         try
         {
@@ -43,7 +55,7 @@ public class JsonParser
     /// <summary>
     /// 從 JSON 檔案取得所有可用的 Chip 清單
     /// </summary>
-    private static List<ChipInfo> GetAvailableChipsFromJson(string jsonFilePath)
+    private List<ChipInfo> GetAvailableChipsFromJson(string jsonFilePath)
     {
         var chips = new List<ChipInfo>();
 
@@ -55,7 +67,7 @@ public class JsonParser
 
         try
         {
-            deviceData = JsonConvert.DeserializeObject<DeviceData>(json, JsonSettings);
+            deviceData = JsonConvert.DeserializeObject<DeviceData>(json, _jsonSettings);
             if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
             {
                 deviceData = null;
@@ -71,7 +83,7 @@ public class JsonParser
         {
             try
             {
-                singleChip = JsonConvert.DeserializeObject<ChipData>(json, JsonSettings);
+                singleChip = JsonConvert.DeserializeObject<ChipData>(json, _jsonSettings);
                 if (singleChip == null || string.IsNullOrEmpty(singleChip.Name))
                 {
                     singleChip = null;
@@ -101,7 +113,11 @@ public class JsonParser
                         Address = chip.Address,
                         ChainId = chip.ChainId,
                         AddressSize = chip.AddressSize,
-                        ValueSize = chip.ValueSize
+                        ValueSize = chip.ValueSize,
+                        VendorId = chip.VendorId,
+                        ProductId = chip.ProductId,
+                        AuthCommand = chip.AuthCommand,
+                        AuthResponse = chip.AuthResponse
                     });
                 }
             }
@@ -120,7 +136,11 @@ public class JsonParser
                 Address = singleChip.Address,
                 ChainId = singleChip.ChainId,
                 AddressSize = singleChip.AddressSize,
-                ValueSize = singleChip.ValueSize
+                ValueSize = singleChip.ValueSize,
+                VendorId = singleChip.VendorId,
+                ProductId = singleChip.ProductId,
+                AuthCommand = singleChip.AuthCommand,
+                AuthResponse = singleChip.AuthResponse
             });
         }
         else
@@ -137,7 +157,7 @@ public class JsonParser
     /// <param name="jsonFilePath">JSON 檔案路徑</param>
     /// <param name="chipName">Chip 名稱（例如：M8322AB）</param>
     /// <returns>周邊模組列表</returns>
-    public static List<PeripheralModel> ParseJsonFile(string jsonFilePath, string? chipName = null)
+    public List<PeripheralModel> ParseJsonFile(string jsonFilePath, string? chipName = null)
     {
         try
         {
@@ -156,7 +176,7 @@ public class JsonParser
 
             try
             {
-                deviceData = JsonConvert.DeserializeObject<DeviceData>(json, JsonSettings);
+                deviceData = JsonConvert.DeserializeObject<DeviceData>(json, _jsonSettings);
                 if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
                 {
                     deviceData = null;
@@ -172,7 +192,7 @@ public class JsonParser
             {
                 try
                 {
-                    targetChipData = JsonConvert.DeserializeObject<ChipData>(json, JsonSettings);
+                    targetChipData = JsonConvert.DeserializeObject<ChipData>(json, _jsonSettings);
                     if (targetChipData == null || string.IsNullOrEmpty(targetChipData.Name))
                     {
                         targetChipData = null;
@@ -211,7 +231,7 @@ public class JsonParser
                 throw new Exception("無法解析 JSON 檔案格式");
             }
 
-            Console.WriteLine($"載入 Chip: {targetChipData.Name}");
+            _logger.Information($"載入 Chip: {targetChipData.Name}");
 
             // 轉換 PeripheralData 為 PeripheralModel
             foreach (var pData in targetChipData.Peripherals)
@@ -296,7 +316,7 @@ public class JsonParser
     /// </summary>
     /// <param name="formula">公式資料</param>
     /// <returns>生成的選項列表</returns>
-    private static List<object?> GenerateOptionsFromFormula(OptionsFormulaData formula)
+    private List<object?> GenerateOptionsFromFormula(OptionsFormulaData formula)
     {
         var options = new List<object?>();
 

@@ -40,6 +40,26 @@ public class ChipData
     /// </summary>
     public uint ValueSize { get; set; } = 8;
 
+    /// <summary>
+    /// USB Vendor ID（用於 USB HID，例如：0x0483）
+    /// </summary>
+    public string? VendorId { get; set; }
+
+    /// <summary>
+    /// USB Product ID（用於 USB HID，例如：0x5750）
+    /// </summary>
+    public string? ProductId { get; set; }
+
+    /// <summary>
+    /// 認證命令（用於 USB HID，例如：*IDN?\n）
+    /// </summary>
+    public string? AuthCommand { get; set; }
+
+    /// <summary>
+    /// 預期認證回應（用於 USB HID，例如：HID_GMT）
+    /// </summary>
+    public string? AuthResponse { get; set; }
+
     public List<PeripheralData> Peripherals { get; set; } = new();
 }
 

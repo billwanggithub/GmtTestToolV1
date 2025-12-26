@@ -21,13 +21,15 @@ public class HardwareServiceFactory
     /// <param name="deviceAddress">設備地址（用於 I2C）</param>
     /// <param name="portName">串列埠名稱</param>
     /// <param name="baudRate">鮑率</param>
+    /// <param name="usbDeviceManager">USB 裝置管理器（用於 USB_HID）</param>
     /// <returns>硬體服務實例</returns>
     public IHardwareInterface CreateService(
         ProtocolType protocol,
         bool useMock = true,
         string? deviceAddress = null,
         string portName = "COM1",
-        int baudRate = 115200)
+        int baudRate = 115200,
+        UsbDeviceManager? usbDeviceManager = null)
     {
         _logger.Information($"創建硬體服務: 協議={protocol.ToDisplayString()}, Mock={useMock}");
 
@@ -40,6 +42,10 @@ public class HardwareServiceFactory
             ProtocolType.I2C => useMock
                 ? CreateMockI2cService(deviceAddress ?? "0x00")
                 : CreateRealI2cService(deviceAddress ?? "0x00", portName, baudRate),
+
+            ProtocolType.USB_HID => useMock
+                ? CreateMockUsbHidService()
+                : CreateRealUsbHidService(usbDeviceManager),
 
             ProtocolType.Unknown => CreateMockUartService(), // 預設使用 Mock UART
 
@@ -93,5 +99,29 @@ public class HardwareServiceFactory
             PortName = portName,
             BaudRate = baudRate
         };
+    }
+
+    /// <summary>
+    /// 創建模擬 USB HID 服務
+    /// </summary>
+    private IHardwareInterface CreateMockUsbHidService()
+    {
+        _logger.Debug("創建 MockHardwareService (USB HID)");
+        return new MockHardwareService(_logger);
+    }
+
+    /// <summary>
+    /// 創建真實 USB HID 服務
+    /// </summary>
+    private IHardwareInterface CreateRealUsbHidService(UsbDeviceManager? usbDeviceManager)
+    {
+        if (usbDeviceManager == null)
+        {
+            _logger.Error("創建 USB HID 服務失敗：UsbDeviceManager 為 null");
+            throw new ArgumentNullException(nameof(usbDeviceManager), "創建 USB HID 服務需要 UsbDeviceManager");
+        }
+
+        _logger.Debug("創建 UsbHidService");
+        return new UsbHidService(usbDeviceManager, _logger);
     }
 }

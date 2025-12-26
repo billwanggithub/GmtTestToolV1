@@ -17,6 +17,7 @@ public partial class MainViewModel : ObservableObject
     private readonly RegisterViewViewModel _registerViewViewModel;
     private ConsoleWindow? _consoleWindow;
     private ChipsEditorWindow? _chipsEditorWindow;
+    private UsbConnectionWindow? _usbConnectionWindow;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -105,6 +106,35 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _chipsEditorWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開 USB 連接管理窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenUsbConnection()
+    {
+        if (_usbConnectionWindow == null || !_usbConnectionWindow.IsLoaded)
+        {
+            // 從 DI 容器獲取 UsbConnectionWindow
+            _usbConnectionWindow = _serviceProvider.GetRequiredService<UsbConnectionWindow>();
+
+            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉 USB 窗口
+            _usbConnectionWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+            _usbConnectionWindow.Closed += (s, e) =>
+            {
+                _logger.Information("USB 連接管理窗口已關閉");
+                _usbConnectionWindow = null;
+            };
+            _usbConnectionWindow.Show();
+
+            _logger.Information("USB 連接管理窗口已開啟");
+        }
+        else
+        {
+            _usbConnectionWindow.Activate();
         }
     }
 

@@ -15,6 +15,8 @@ namespace GmtTestTool.ViewModels;
 public partial class RegisterViewViewModel : ObservableObject
 {
     private readonly ILogger _logger;
+    private readonly JsonParser _jsonParser;
+    private readonly ConsoleViewModel _consoleViewModel;
     private readonly HardwareServiceFactory _hardwareFactory;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
@@ -79,9 +81,11 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
-    public RegisterViewViewModel(ILogger logger)
+    public RegisterViewViewModel(ILogger logger, JsonParser jsonParser, ConsoleViewModel consoleViewModel)
     {
         _logger = logger;
+        _jsonParser = jsonParser;
+        _consoleViewModel = consoleViewModel;
         _hardwareFactory = new HardwareServiceFactory(_logger);
 
         // 初始化硬體服務（使用模擬服務，預設 UART）
@@ -379,7 +383,7 @@ public partial class RegisterViewViewModel : ObservableObject
             _logger.Information($"正在載入檔案: {_currentFilePath}");
 
             // 取得所有 Chip
-            var chips = JsonParser.GetAvailableChips(_currentFilePath);
+            var chips = _jsonParser.GetAvailableChips(_currentFilePath);
 
             AvailableChips.Clear();
             foreach (var chip in chips)
@@ -439,7 +443,7 @@ public partial class RegisterViewViewModel : ObservableObject
             _logger.Information($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
 
             // 解析指定 Chip 的檔案
-            var peripherals = JsonParser.ParseJsonFile(_currentFilePath, SelectedChip.Name);
+            var peripherals = _jsonParser.ParseJsonFile(_currentFilePath, SelectedChip.Name);
 
             _logger.Debug($"解析完成，找到 {peripherals.Count} 個周邊模組");
 
