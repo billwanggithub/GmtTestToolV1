@@ -9,6 +9,7 @@ namespace GmtTestTool.Services;
 public class SerialPortService : IHardwareInterface
 {
     private readonly ILogger _logger;
+    private readonly SemaphoreSlim _semaphore = new(1, 1); // 互斥鎖，避免並發讀寫競爭
     private SerialPort? _serialPort;
     private bool _isConnected;
 
@@ -90,6 +91,8 @@ public class SerialPortService : IHardwareInterface
             throw new InvalidOperationException("串列埠未連線");
         }
 
+        // 使用信號量保護整個讀取流程，避免與寫入操作競爭
+        _semaphore.Wait();
         try
         {
             // 取得顯示格式
@@ -123,6 +126,10 @@ public class SerialPortService : IHardwareInterface
             _logger.Exception($"[Serial] 讀取暫存器 0x{address.ToString(addressFormat)} 失敗", ex);
             throw new Exception($"讀取暫存器失敗: {ex.Message}", ex);
         }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 
     /// <summary>
@@ -138,6 +145,8 @@ public class SerialPortService : IHardwareInterface
             throw new InvalidOperationException("串列埠未連線");
         }
 
+        // 使用信號量保護整個寫入流程，避免與讀取操作競爭
+        _semaphore.Wait();
         try
         {
             // 取得顯示格式
@@ -167,6 +176,10 @@ public class SerialPortService : IHardwareInterface
             _logger.Exception($"[Serial] 寫入暫存器 0x{address.ToString(addressFormat)} 失敗", ex);
             throw new Exception($"寫入暫存器失敗: {ex.Message}", ex);
         }
+        finally
+        {
+            _semaphore.Release();
+        }
     }
 
     /// <summary>
@@ -184,5 +197,14 @@ public class SerialPortService : IHardwareInterface
     {
         int hexDigits = (int)((sizeInBits + 3) / 4);
         return $"X{hexDigits}";
+    }
+
+    /// <summary>
+    /// 釋放資源（包含 SemaphoreSlim 和串列埠）
+    /// </summary>
+    public void Dispose()
+    {
+        Disconnect();
+        _semaphore?.Dispose();
     }
 }

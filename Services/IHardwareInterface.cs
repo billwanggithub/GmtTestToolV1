@@ -4,7 +4,7 @@ namespace GmtTestTool.Services;
 /// 硬體通訊介面
 /// 定義讀取和寫入暫存器的方法
 /// </summary>
-public interface IHardwareInterface
+public interface IHardwareInterface : IDisposable
 {
     /// <summary>
     /// 位址寬度（位元數）
