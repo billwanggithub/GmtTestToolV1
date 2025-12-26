@@ -183,10 +183,10 @@
             <!--  TreeView 暫存器列表  -->
             <TreeView
                 Grid.Column="0"
-                    BorderBrush="#CCCCCC"
-                    BorderThickness="1"
-                    ItemContainerStyle="{StaticResource TreeViewItemStyle}"
-                    ItemsSource="{Binding RegisterTree}">
+                BorderBrush="#CCCCCC"
+                BorderThickness="1"
+                ItemContainerStyle="{StaticResource TreeViewItemStyle}"
+                ItemsSource="{Binding RegisterTree}">
                 <TreeView.Resources>
                     <!--  Peripheral 層級範本  -->
                     <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
@@ -401,7 +401,10 @@
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="協議: " />
-                    <TextBlock FontWeight="Bold" Foreground="#0066CC" Text="{Binding CurrentProtocol}" />
+                    <TextBlock
+                        FontWeight="Bold"
+                        Foreground="#0066CC"
+                        Text="{Binding CurrentProtocol}" />
                 </StackPanel>
             </StatusBarItem>
             <Separator />

@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="STM32 暫存器檢視器"
+    Title="GMT Test Tool"
     Width="1200"
     Height="800"
     WindowStartupLocation="CenterScreen"
@@ -18,31 +18,29 @@
 
     <DockPanel>
         <!--  MainWindow 工具列 - 停靠在頂部  -->
-        <ToolBarTray DockPanel.Dock="Top">
-            <ToolBar>
-                <Button
-                    Padding="10,5"
-                    Command="{Binding LoadFileCommand}"
-                    Content="載入檔案" />
-                <Separator />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding OpenConsoleCommand}"
-                    Content="打開控制台" />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding OpenChipsEditorCommand}"
-                    Content="晶片編輯器" />
-                <Separator />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding OpenUsbConnectionCommand}"
-                    Content="USB 連接" />
-            </ToolBar>
-        </ToolBarTray>
-
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+            <ToolBarTray VerticalAlignment="Center">
+                <ToolBar>
+                    <Button
+                        Padding="10,5"
+                        Command="{Binding LoadFileCommand}"
+                        Content="載入檔案" />
+                    <Separator />
+                    <Button
+                        Padding="10,5"
+                        Command="{Binding OpenConsoleCommand}"
+                        Content="打開控制台" />
+                </ToolBar>
+            </ToolBarTray>
+            <Menu VerticalAlignment="Center">
+                <MenuItem Header="ToolBox">
+                    <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
+                    <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
+                </MenuItem>
+            </Menu>
+        </StackPanel>
         <!--  狀態列 - 停靠在底部  -->
-        <StatusBar DockPanel.Dock="Bottom" Background="#F0F0F0">
+        <StatusBar Background="#F0F0F0" DockPanel.Dock="Bottom">
             <!--  USB 連接狀態  -->
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal" ToolTip="{Binding UsbConnectionDetails}">
@@ -65,7 +63,7 @@
                     </TextBlock>
 
                     <!--  連接狀態文字  -->
-                    <TextBlock Text="{Binding UsbConnectionStatusText}" d:Text="USB">
+                    <TextBlock d:Text="USB" Text="{Binding UsbConnectionStatusText}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="Red" />
@@ -84,8 +82,6 @@
         </StatusBar>
 
         <!--  使用 RegisterViewUserControl 作為主要內容 - 填充剩餘空間  -->
-        <local:RegisterViewUserControl
-            x:Name="RegisterView"
-            Visibility="{Binding RegisterViewViewModel.IsViewVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
+        <local:RegisterViewUserControl x:Name="RegisterView" Visibility="{Binding RegisterViewViewModel.IsViewVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
     </DockPanel>
 </Window>
