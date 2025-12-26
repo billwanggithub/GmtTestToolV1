@@ -13,6 +13,13 @@ namespace GmtTestTool.Services
         private HidDeviceInstance? _currentDevice;
         private readonly ILogger _logger;
         private bool _disposed;
+        private System.Threading.Timer? _globalMonitorTimer;
+        private int _monitorVid = 0;
+        private int _monitorPid = 0;
+        private string? _monitorAuthCommand = null;
+        private string? _monitorAuthResponse = null;
+        private bool _isGlobalMonitoring = false;
+        private bool _lastDeviceAvailable = false;
 
         /// <summary>
         /// 是否已連接到 USB 裝置（已認證）
@@ -256,6 +263,124 @@ namespace GmtTestTool.Services
             _logger.Debug($"[USB] {message}");
         }
 
+        /// <summary>
+        /// 啟動全域 USB 監控（無論是否已連接）
+        /// </summary>
+        /// <param name="vid">要監控的 Vendor ID</param>
+        /// <param name="pid">要監控的 Product ID</param>
+        /// <param name="authCommand">認證命令（可選）</param>
+        /// <param name="authResponse">預期認證回應（可選）</param>
+        /// <param name="autoConnect">檢測到裝置時是否自動連接</param>
+        public void StartGlobalMonitoring(int vid, int pid, string? authCommand = null, string? authResponse = null, bool autoConnect = true)
+        {
+            ThrowIfDisposed();
+
+            _monitorVid = vid;
+            _monitorPid = pid;
+            _monitorAuthCommand = authCommand;
+            _monitorAuthResponse = authResponse;
+            _isGlobalMonitoring = autoConnect;
+
+            // 檢查初始狀態
+            bool isDeviceAvailable = CheckDeviceAvailable(vid, pid);
+            _lastDeviceAvailable = isDeviceAvailable;
+
+            // 停止現有的全域監控定時器
+            _globalMonitorTimer?.Dispose();
+
+            // 建立新的全域監控定時器（每 500ms 檢查一次）
+            _globalMonitorTimer = new System.Threading.Timer(GlobalMonitorCallback, null, 0, 500);
+
+            _logger.Information($"全域 USB 監控已啟動：VID=0x{vid:X4}, PID=0x{pid:X4}, AutoConnect={autoConnect}");
+
+            // 如果裝置已經可用且啟用自動連接，立即嘗試連接（不等待狀態改變）
+            if (isDeviceAvailable && autoConnect && !IsConnected)
+            {
+                _logger.Information($"裝置已存在，立即嘗試自動連接：VID=0x{vid:X4}, PID=0x{pid:X4}");
+
+                // 在背景執行緒上執行連接
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    bool success = Connect(vid, pid, authCommand, authResponse);
+                    if (success)
+                    {
+                        _logger.Notice($"初始自動連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");
+
+                        // 開始裝置級別的監控（偵測拔除）
+                        StartMonitoring();
+                    }
+                    else
+                    {
+                        _logger.Warning("初始自動連接失敗");
+                    }
+                });
+            }
+        }
+
+        /// <summary>
+        /// 停止全域 USB 監控
+        /// </summary>
+        public void StopGlobalMonitoring()
+        {
+            _globalMonitorTimer?.Dispose();
+            _globalMonitorTimer = null;
+            _isGlobalMonitoring = false;
+            _logger.Information("全域 USB 監控已停止");
+        }
+
+        /// <summary>
+        /// 全域監控回調函數
+        /// </summary>
+        private void GlobalMonitorCallback(object? state)
+        {
+            try
+            {
+                bool isCurrentlyAvailable = CheckDeviceAvailable(_monitorVid, _monitorPid);
+
+                // 檢查裝置狀態是否改變
+                if (isCurrentlyAvailable != _lastDeviceAvailable)
+                {
+                    _lastDeviceAvailable = isCurrentlyAvailable;
+
+                    if (isCurrentlyAvailable)
+                    {
+                        _logger.Information($"檢測到 USB 裝置插入：VID=0x{_monitorVid:X4}, PID=0x{_monitorPid:X4}");
+
+                        // 如果啟用自動連接且目前未連接，嘗試連接
+                        if (_isGlobalMonitoring && !IsConnected)
+                        {
+                            _logger.Information("嘗試自動連接到新插入的裝置...");
+
+                            // 在非 UI 執行緒上執行連接
+                            System.Threading.Tasks.Task.Run(() =>
+                            {
+                                bool success = Connect(_monitorVid, _monitorPid, _monitorAuthCommand, _monitorAuthResponse);
+                                if (success)
+                                {
+                                    _logger.Notice($"自動連接成功：VID=0x{_monitorVid:X4}, PID=0x{_monitorPid:X4}");
+
+                                    // 開始裝置級別的監控（偵測拔除）
+                                    StartMonitoring();
+                                }
+                                else
+                                {
+                                    _logger.Warning("自動連接失敗");
+                                }
+                            });
+                        }
+                    }
+                    else
+                    {
+                        _logger.Warning($"檢測到 USB 裝置拔除：VID=0x{_monitorVid:X4}, PID=0x{_monitorPid:X4}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"全域監控時發生錯誤：{ex.Message}");
+            }
+        }
+
         private void ThrowIfDisposed()
         {
             if (_disposed)
@@ -267,6 +392,7 @@ namespace GmtTestTool.Services
             if (_disposed)
                 return;
 
+            StopGlobalMonitoring();
             Disconnect();
             _disposed = true;
         }

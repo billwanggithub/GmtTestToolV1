@@ -107,8 +107,8 @@ public partial class UsbConnectionViewModel : ObservableObject
                 SelectedDevice = devices[0];
             }
 
-            // 掃描完成後嘗試自動連接
-            await TryAutoConnectAsync();
+            // 掃描完成後啟動全域監控（無論是否找到裝置）
+            await TryStartGlobalMonitoringAsync();
         }
         catch (Exception ex)
         {
@@ -308,21 +308,15 @@ public partial class UsbConnectionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 嘗試自動連接到 USB 設備（使用 system.json 中配置的 VID/PID）
+    /// 嘗試啟動全域 USB 監控（使用 system.json 中配置的 VID/PID）
+    /// 無論裝置是否插入，都會啟動監控，並在檢測到裝置時自動連接
     /// </summary>
-    private async Task TryAutoConnectAsync()
+    private async Task TryStartGlobalMonitoringAsync()
     {
         // 檢查是否啟用自動連接
         if (!IsAutoConnectEnabled)
         {
-            _logger.Debug("自動連接已停用，跳過自動連接");
-            return;
-        }
-
-        // 檢查是否已經連接
-        if (IsConnected)
-        {
-            _logger.Debug("設備已連接，跳過自動連接");
+            _logger.Debug("自動連接已停用，跳過全域監控");
             return;
         }
 
@@ -337,45 +331,33 @@ public partial class UsbConnectionViewModel : ObservableObject
 
             if (vid == 0 || pid == 0)
             {
-                _logger.Warning($"未從 system.json 載入有效的 VID/PID (VID={vid}, PID={pid})，跳過自動連接");
+                _logger.Warning($"未從 system.json 載入有效的 VID/PID (VID={vid}, PID={pid})，跳過全域監控");
                 return;
             }
-
-            // 檢查設備是否可用
-            bool isAvailable = _usbDeviceManager.CheckDeviceAvailable(vid, pid);
-            if (!isAvailable)
-            {
-                _logger.Debug($"未找到配置的設備 (VID=0x{vid:X4}, PID=0x{pid:X4})，跳過自動連接");
-                return;
-            }
-
-            _logger.Information($"檢測到配置的 USB 設備 (VID=0x{vid:X4}, PID=0x{pid:X4})，嘗試自動連接...");
 
             // 準備認證參數
             string? authCmd = string.IsNullOrWhiteSpace(AuthCommand) ? null : AuthCommand;
             string? authResp = string.IsNullOrWhiteSpace(AuthResponse) ? null : AuthResponse;
 
-            // 嘗試連接
-            bool success = _usbDeviceManager.Connect(vid, pid, authCmd, authResp);
+            // 啟動全域監控（無論裝置是否插入）
+            _usbDeviceManager.StartGlobalMonitoring(vid, pid, authCmd, authResp, autoConnect: true);
 
-            if (success)
+            // 檢查設備是否已經可用
+            bool isAvailable = _usbDeviceManager.CheckDeviceAvailable(vid, pid);
+            if (isAvailable)
             {
-                ConnectionStatus = "自動連接成功";
-                _logger.Notice($"自動連接成功: VID=0x{vid:X4}, PID=0x{pid:X4}");
-
-                // 開始監控裝置插拔
-                _usbDeviceManager.StartMonitoring();
-
-                OnPropertyChanged(nameof(IsConnected));
+                _logger.Information($"檢測到配置的 USB 設備 (VID=0x{vid:X4}, PID=0x{pid:X4})，全域監控將自動嘗試連接...");
+                ConnectionStatus = "檢測到 USB 裝置，正在自動連接...";
             }
             else
             {
-                _logger.Warning("自動連接失敗");
+                _logger.Information($"全域 USB 監控已啟動，等待裝置插入 (VID=0x{vid:X4}, PID=0x{pid:X4})...");
+                ConnectionStatus = "等待 USB 裝置插入...";
             }
         }
         catch (Exception ex)
         {
-            _logger.Error($"自動連接時發生錯誤: {ex.Message}");
+            _logger.Error($"啟動全域監控時發生錯誤: {ex.Message}");
         }
     }
 

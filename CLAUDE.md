@@ -185,7 +185,11 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `MockHardwareService`: In-memory simulation with random values for testing
   - `SerialPortService`: UART protocol (R:address\n, W:address:value\n)
   - `UsbHidService`: USB HID device communication (supports VID/PID pairing, authentication, monitoring)
-  - `UsbDeviceManager`: Singleton USB device manager (scan, connect, monitor, events)
+  - `UsbDeviceManager`: Singleton USB device manager with **global monitoring** and **auto-connect** features
+    - `StartGlobalMonitoring()`: Monitors USB plug/unplug events continuously (500ms polling)
+    - Auto-connects when target device is detected (based on VID/PID from system.json)
+    - Works even if device is not initially plugged in
+    - Automatically reconnects when device is re-plugged after removal
   - `HidDeviceInstance`: Low-level HID operations using HidSharp (report I/O, state monitoring, reconnection)
   - HID Protocol Format: [Report ID][Header][Length][Data...], supports device authentication and hot-plug detection
 - **Logging**:
@@ -235,6 +239,42 @@ When a field CheckBox changes:
 1. App starts → `LoadAvailableChips()` → populates ComboBox
 2. Select first chip by default → triggers `OnSelectedChipChanged()`
 3. User changes selection → auto-reloads via `LoadSelectedChip()`
+
+**USB Auto-Connect and Hot-Plug Monitoring Workflow**
+```
+Application Startup
+    ↓
+Load system.json (VID/PID, EnableAutoConnect)
+    ↓
+Scan USB devices
+    ↓
+Start global monitoring (500ms polling)
+    ↓
+┌─────────────────────────────────────┐
+│ Device already plugged in?          │
+│  YES → Immediately attempt connect  │
+│  NO  → Wait for device insertion    │
+└─────────────────────────────────────┘
+    ↓
+Monitor detects state change
+    ↓
+Device plugged in → Auto-connect
+    ↓
+Connection success?
+    ├─ YES → Start device-level monitoring (detect removal)
+    └─ NO  → Continue global monitoring, retry on next insertion
+    ↓
+Device unplugged → Detect removal
+    ↓
+Continue global monitoring, auto-reconnect on re-insertion
+```
+
+**Key Features**:
+1. **Global Monitoring**: Always active, monitors VID/PID availability every 500ms
+2. **Auto-Connect**: Automatically connects when configured device is detected
+3. **Initial Connection**: If device is already plugged in at startup, connects immediately
+4. **Hot-Plug Support**: Automatically reconnects when device is re-plugged
+5. **Configurable**: Controlled by `system.json` (`enableAutoConnect` flag)
 
 ### Important Implementation Notes
 
