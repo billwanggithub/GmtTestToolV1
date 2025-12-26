@@ -29,6 +29,17 @@ public class ChipData
     public string RegisterVersion { get; set; } = "0";
     public string Description { get; set; } = string.Empty;
     public int ChainId { get; set; } = 0;
+
+    /// <summary>
+    /// 位址寬度（位元數），預設 8 位元
+    /// </summary>
+    public uint AddressSize { get; set; } = 8;
+
+    /// <summary>
+    /// 數值寬度（位元數），預設 8 位元
+    /// </summary>
+    public uint ValueSize { get; set; } = 8;
+
     public List<PeripheralData> Peripherals { get; set; } = new();
 }
 
@@ -55,7 +66,6 @@ public class RegisterData
     public string DisplayName { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public uint AddressOffset { get; set; }
-    public uint Size { get; set; }
     public string Access { get; set; } = "read-write";
     public uint ResetValue { get; set; }
     public List<FieldData> Fields { get; set; } = new();

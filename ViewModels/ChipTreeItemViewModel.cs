@@ -64,6 +64,18 @@ public partial class ChipTreeItemViewModel : ObservableObject
     public FieldModel? Field { get; set; }
 
     /// <summary>
+    /// 根據位元數取得十六進位格式字串
+    /// </summary>
+    /// <param name="sizeInBits">位元數（8, 16, 32...）</param>
+    /// <returns>格式字串（"X2", "X4", "X8"...）</returns>
+    private static string GetHexFormat(uint sizeInBits)
+    {
+        // 計算需要的十六進位位數：每 4 位元 = 1 個十六進位字元
+        int hexDigits = (int)((sizeInBits + 3) / 4); // 向上取整
+        return $"X{hexDigits}";
+    }
+
+    /// <summary>
     /// 從 Device 建立 ViewModel
     /// </summary>
     public static ChipTreeItemViewModel FromDevice(DeviceModel device)
@@ -126,10 +138,10 @@ public partial class ChipTreeItemViewModel : ObservableObject
             }
         };
 
-        // 建立 Peripheral 子項目
+        // 建立 Peripheral 子項目（使用 chip 的 addressSize）
         foreach (var peripheral in chip.Peripherals)
         {
-            viewModel.Children.Add(FromPeripheral(peripheral));
+            viewModel.Children.Add(FromPeripheral(peripheral, chip.AddressSize));
         }
 
         return viewModel;
@@ -138,14 +150,18 @@ public partial class ChipTreeItemViewModel : ObservableObject
     /// <summary>
     /// 從 Peripheral 建立 ViewModel
     /// </summary>
-    public static ChipTreeItemViewModel FromPeripheral(PeripheralModel peripheral)
+    /// <param name="peripheral">周邊模組</param>
+    /// <param name="addressSize">位址寬度（位元數）</param>
+    public static ChipTreeItemViewModel FromPeripheral(PeripheralModel peripheral, uint addressSize)
     {
+        string addressFormat = GetHexFormat(addressSize);
+
         var viewModel = new ChipTreeItemViewModel
         {
             Type = ItemType.Peripheral,
             DisplayName = peripheral.Name,
             Description = peripheral.Description,
-            AddressInfo = $"0x{peripheral.BaseAddress:X8}",
+            AddressInfo = $"0x{peripheral.BaseAddress.ToString(addressFormat)}",
             Peripheral = peripheral
         };
 
@@ -162,14 +178,14 @@ public partial class ChipTreeItemViewModel : ObservableObject
             }
             else if (e.PropertyName == nameof(PeripheralModel.BaseAddress))
             {
-                viewModel.AddressInfo = $"0x{peripheral.BaseAddress:X8}";
+                viewModel.AddressInfo = $"0x{peripheral.BaseAddress.ToString(addressFormat)}";
             }
         };
 
-        // 建立 Register 子項目
+        // 建立 Register 子項目（傳遞 addressSize）
         foreach (var register in peripheral.Registers)
         {
-            viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress));
+            viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress, addressSize));
         }
 
         return viewModel;
@@ -178,14 +194,20 @@ public partial class ChipTreeItemViewModel : ObservableObject
     /// <summary>
     /// 從 Register 建立 ViewModel
     /// </summary>
-    public static ChipTreeItemViewModel FromRegister(RegisterModel register, uint baseAddress)
+    /// <param name="register">暫存器</param>
+    /// <param name="baseAddress">基址</param>
+    /// <param name="addressSize">位址寬度（位元數）</param>
+    public static ChipTreeItemViewModel FromRegister(RegisterModel register, uint baseAddress, uint addressSize)
     {
+        string addressFormat = GetHexFormat(addressSize);
+        uint address = baseAddress + register.AddressOffset;
+
         var viewModel = new ChipTreeItemViewModel
         {
             Type = ItemType.Register,
             DisplayName = register.Name,
             Description = register.Description,
-            AddressInfo = $"0x{baseAddress + register.AddressOffset:X8}",
+            AddressInfo = $"0x{address.ToString(addressFormat)}",
             Register = register
         };
 
@@ -202,7 +224,8 @@ public partial class ChipTreeItemViewModel : ObservableObject
             }
             else if (e.PropertyName == nameof(RegisterModel.AddressOffset))
             {
-                viewModel.AddressInfo = $"0x{baseAddress + register.AddressOffset:X8}";
+                uint newAddress = baseAddress + register.AddressOffset;
+                viewModel.AddressInfo = $"0x{newAddress.ToString(addressFormat)}";
             }
         };
 

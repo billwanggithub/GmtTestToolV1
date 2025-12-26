@@ -17,6 +17,12 @@ public class MockI2cService : IHardwareInterface
     /// <summary>模擬驗證失敗的機率 (0-100)</summary>
     public int VerificationFailureRate { get; set; } = 30;
 
+    /// <summary>位址寬度（位元數）</summary>
+    public uint AddressSize { get; set; } = 8;
+
+    /// <summary>數值寬度（位元數）</summary>
+    public uint ValueSize { get; set; } = 8;
+
     public bool IsConnected => _isConnected;
 
     /// <summary>
@@ -38,6 +44,10 @@ public class MockI2cService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
+        // 取得顯示格式
+        string addressFormat = GetHexFormat(AddressSize);
+        string valueFormat = GetHexFormat(ValueSize);
+
         // 如果暫存器已有值
         if (_registerValues.TryGetValue(address, out uint storedValue))
         {
@@ -47,18 +57,18 @@ public class MockI2cService : IHardwareInterface
             {
                 // 返回一個不同的 8-bit 隨機值來模擬驗證失敗
                 uint corruptedValue = (uint)_random.Next(0, 256);
-                _logger.Warning($"[MockI2C] 模擬驗證失敗: 讀取 [設備:{DeviceAddress}] 0x{address:X8} = 0x{corruptedValue:X2} (應為 0x{storedValue:X2})");
+                _logger.Warning($"[MockI2C] 模擬驗證失敗: 讀取 [設備:{DeviceAddress}] 0x{address.ToString(addressFormat)} = 0x{corruptedValue.ToString(valueFormat)} (應為 0x{storedValue.ToString(valueFormat)})");
                 return corruptedValue;
             }
 
-            _logger.Debug($"[MockI2C] 讀取 [設備:{DeviceAddress}] 暫存器 0x{address:X8} = 0x{storedValue:X2} (快取值)");
+            _logger.Debug($"[MockI2C] 讀取 [設備:{DeviceAddress}] 暫存器 0x{address.ToString(addressFormat)} = 0x{storedValue.ToString(valueFormat)} (快取值)");
             return storedValue;
         }
 
         // 否則返回 8-bit 隨機值（模擬硬體讀取）
         uint randomValue = (uint)_random.Next(0, 256);
         _registerValues[address] = randomValue;
-        _logger.Debug($"[MockI2C] 讀取 [設備:{DeviceAddress}] 暫存器 0x{address:X8} = 0x{randomValue:X2} (新隨機值)");
+        _logger.Debug($"[MockI2C] 讀取 [設備:{DeviceAddress}] 暫存器 0x{address.ToString(addressFormat)} = 0x{randomValue.ToString(valueFormat)} (新隨機值)");
         return randomValue;
     }
 
@@ -73,9 +83,13 @@ public class MockI2cService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
+        // 取得顯示格式
+        string addressFormat = GetHexFormat(AddressSize);
+        string valueFormat = GetHexFormat(ValueSize);
+
         // 儲存寫入的值
         _registerValues[address] = value;
-        _logger.Debug($"[MockI2C] 寫入 [設備:{DeviceAddress}] 暫存器 0x{address:X8} = 0x{value:X8}");
+        _logger.Debug($"[MockI2C] 寫入 [設備:{DeviceAddress}] 暫存器 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
     }
 
     /// <summary>
@@ -97,5 +111,14 @@ public class MockI2cService : IHardwareInterface
         int count = _registerValues.Count;
         _registerValues.Clear();
         _logger.Information($"[MockI2C] 模擬 I2C 硬體已斷線，清除 {count} 個快取暫存器值");
+    }
+
+    /// <summary>
+    /// 根據位元大小計算十六進位顯示格式
+    /// </summary>
+    private string GetHexFormat(uint sizeInBits)
+    {
+        int hexDigits = (int)((sizeInBits + 3) / 4);
+        return $"X{hexDigits}";
     }
 }

@@ -11,6 +11,8 @@
           "hardwareVersion": "CA",
           "registerVersion": "0",
           "description": "M8322CA",
+          "addressSize": 8,
+          "valueSize": 8,
           "peripherals": [
             {
               "name": "General",
@@ -25,7 +27,6 @@
                   "displayName": "REG00",
                   "description": "REG00",
                   "addressOffset": 0,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 128,
                   "fields": [
@@ -62,7 +63,6 @@
                   "displayName": "REG01",
                   "description": "REG01",
                   "addressOffset": 1,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 64,
                   "fields": [
@@ -116,7 +116,6 @@
                   "displayName": "REG02",
                   "description": "REG02",
                   "addressOffset": 2,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 16,
                   "fields": [
@@ -207,7 +206,6 @@
                   "displayName": "REG03",
                   "description": "REG03",
                   "addressOffset": 3,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 32,
                   "fields": [
@@ -268,7 +266,6 @@
                   "displayName": "REG04",
                   "description": "REG04",
                   "addressOffset": 4,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -352,7 +349,6 @@
                   "displayName": "REG05",
                   "description": "REG05",
                   "addressOffset": 5,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 22,
                   "fields": [
@@ -395,7 +391,6 @@
                   "displayName": "REG06",
                   "description": "REG06",
                   "addressOffset": 6,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 15,
                   "fields": [
@@ -467,7 +462,6 @@
                   "displayName": "REG07",
                   "description": "REG07",
                   "addressOffset": 7,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 138,
                   "fields": [
@@ -499,7 +493,6 @@
                   "displayName": "REG08",
                   "description": "REG08",
                   "addressOffset": 8,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 63,
                   "fields": [
@@ -538,7 +531,6 @@
                   "displayName": "REG09",
                   "description": "REG09",
                   "addressOffset": 9,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -579,7 +571,6 @@
                   "displayName": "REG0A",
                   "description": "REG0A",
                   "addressOffset": 10,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 64,
                   "fields": [
@@ -612,7 +603,6 @@
                   "displayName": "REG0B",
                   "description": "REG0B",
                   "addressOffset": 11,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -645,7 +635,6 @@
                   "displayName": "REG0C",
                   "description": "REG0C",
                   "addressOffset": 12,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -699,7 +688,6 @@
                   "displayName": "REG0D",
                   "description": "REG0D",
                   "addressOffset": 13,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 1,
                   "fields": [
@@ -760,7 +748,6 @@
                   "displayName": "REG0E",
                   "description": "REG0E",
                   "addressOffset": 14,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -786,7 +773,6 @@
                   "displayName": "REG0F",
                   "description": "REG0F",
                   "addressOffset": 15,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -849,7 +835,6 @@
                   "displayName": "CHIP ID",
                   "description": "CHIP ID",
                   "addressOffset": 128,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": []
@@ -860,7 +845,6 @@
                   "displayName": "Version",
                   "description": "Version",
                   "addressOffset": 129,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": []
@@ -871,7 +855,6 @@
                   "displayName": "TM[7:0]",
                   "description": "TM[7:0]",
                   "addressOffset": 130,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -890,7 +873,6 @@
                   "displayName": "ATPG_MODE[0]",
                   "description": "ATPG_MODE[0]",
                   "addressOffset": 131,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": []
@@ -901,7 +883,6 @@
                   "displayName": "PGM_Timeout",
                   "description": "PGM_Timeout",
                   "addressOffset": 132,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 80,
                   "fields": [
@@ -920,7 +901,6 @@
                   "displayName": "Write_enable",
                   "description": "Write_enable",
                   "addressOffset": 133,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -939,7 +919,6 @@
                   "displayName": "On line mode",
                   "description": "On line mode",
                   "addressOffset": 134,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -958,7 +937,6 @@
                   "displayName": "duty",
                   "description": "duty",
                   "addressOffset": 135,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": []
@@ -969,7 +947,6 @@
                   "displayName": "RPM1[7:0]",
                   "description": "RPM1[7:0]",
                   "addressOffset": 136,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": []
@@ -980,7 +957,6 @@
                   "displayName": "IPD POS/RPM1[9:8]",
                   "description": "IPD POS/RPM1[9:8]",
                   "addressOffset": 137,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1020,7 +996,6 @@
                   "displayName": "/Auto Reload",
                   "description": "/Auto Reload",
                   "addressOffset": 138,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1039,7 +1014,6 @@
                   "displayName": "Adc Duty",
                   "description": "Adc Duty",
                   "addressOffset": 139,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1058,7 +1032,6 @@
                   "displayName": "Thermal",
                   "description": "Thermal",
                   "addressOffset": 140,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1077,7 +1050,6 @@
                   "displayName": "DAC",
                   "description": "DAC",
                   "addressOffset": 141,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1096,7 +1068,6 @@
                   "displayName": "Bank",
                   "description": "Bank",
                   "addressOffset": 142,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1133,6 +1104,8 @@
           "hardwareVersion": "BA",
           "registerVersion": "0",
           "description": "M8421BA",
+          "addressSize": 16,
+          "valueSize": 16,
           "peripherals": [
             {
               "name": "General",
@@ -1147,7 +1120,6 @@
                   "displayName": "REG00",
                   "description": "REG00",
                   "addressOffset": 0,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1166,7 +1138,6 @@
                   "displayName": "REG01",
                   "description": "REG01",
                   "addressOffset": 1,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 191,
                   "fields": [
@@ -1228,7 +1199,6 @@
                   "displayName": "REG02",
                   "description": "REG02",
                   "addressOffset": 2,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 3,
                   "fields": [
@@ -1271,7 +1241,6 @@
                   "displayName": "REG03",
                   "description": "REG03",
                   "addressOffset": 3,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 63,
                   "fields": [
@@ -1316,7 +1285,6 @@
                   "displayName": "REG04",
                   "description": "REG04",
                   "addressOffset": 4,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 10,
                   "fields": [
@@ -1357,7 +1325,6 @@
                   "displayName": "REG05",
                   "description": "REG05",
                   "addressOffset": 5,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 63,
                   "fields": [
@@ -1389,7 +1356,6 @@
                   "displayName": "REG06",
                   "description": "REG06",
                   "addressOffset": 6,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 96,
                   "fields": [
@@ -1419,7 +1385,6 @@
                   "displayName": "REG07",
                   "description": "REG07",
                   "addressOffset": 7,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 224,
                   "fields": [
@@ -1451,7 +1416,6 @@
                   "displayName": "REG08",
                   "description": "REG08",
                   "addressOffset": 8,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 12,
                   "fields": [
@@ -1510,7 +1474,6 @@
                   "displayName": "REG09",
                   "description": "REG09",
                   "addressOffset": 9,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 128,
                   "fields": [
@@ -1569,7 +1532,6 @@
                   "displayName": "REG0A",
                   "description": "REG0A",
                   "addressOffset": 10,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 42,
                   "fields": [
@@ -1637,7 +1599,6 @@
                   "displayName": "REG0B",
                   "description": "REG0B",
                   "addressOffset": 11,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 64,
                   "fields": [
@@ -1677,7 +1638,6 @@
                   "displayName": "REG0C",
                   "description": "REG0C",
                   "addressOffset": 12,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 93,
                   "fields": [
@@ -1717,7 +1677,6 @@
                   "displayName": "REG0D",
                   "description": "REG0D",
                   "addressOffset": 13,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1757,7 +1716,6 @@
                   "displayName": "REG0E",
                   "description": "REG0E",
                   "addressOffset": 14,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 66,
                   "fields": [
@@ -1818,7 +1776,6 @@
                   "displayName": "REG0F",
                   "description": "REG0F",
                   "addressOffset": 15,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 32,
                   "fields": [
@@ -1895,7 +1852,6 @@
                   "displayName": "CHIP ID",
                   "description": "CHIP ID",
                   "addressOffset": 128,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 3,
                   "fields": [
@@ -1914,7 +1870,6 @@
                   "displayName": "Version",
                   "description": "Version",
                   "addressOffset": 129,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1933,7 +1888,6 @@
                   "displayName": "TM[7:0]",
                   "description": "TM[7:0]",
                   "addressOffset": 130,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1952,7 +1906,6 @@
                   "displayName": "ATPG MODE",
                   "description": "ATPG MODE",
                   "addressOffset": 131,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -1971,7 +1924,6 @@
                   "displayName": "PGM Timeout",
                   "description": "PGM Timeout",
                   "addressOffset": 132,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 8,
                   "fields": [
@@ -1990,7 +1942,6 @@
                   "displayName": "Write Enable",
                   "description": "Write Enable",
                   "addressOffset": 133,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2009,7 +1960,6 @@
                   "displayName": "On line mode",
                   "description": "On line mode",
                   "addressOffset": 134,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2028,7 +1978,6 @@
                   "displayName": "duty",
                   "description": "duty",
                   "addressOffset": 135,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2047,7 +1996,6 @@
                   "displayName": "RPM[7:0]",
                   "description": "RPM[7:0]",
                   "addressOffset": 136,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2066,7 +2014,6 @@
                   "displayName": "RPM[15:8]",
                   "description": "RPM[15:8]",
                   "addressOffset": 137,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2085,7 +2032,6 @@
                   "displayName": "/Auto Reload",
                   "description": "/Auto Reload",
                   "addressOffset": 138,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2104,7 +2050,6 @@
                   "displayName": "Humidity",
                   "description": "Humidity",
                   "addressOffset": 139,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2123,7 +2068,6 @@
                   "displayName": "Thermal",
                   "description": "Thermal",
                   "addressOffset": 140,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2142,7 +2086,6 @@
                   "displayName": "DAC",
                   "description": "DAC",
                   "addressOffset": 141,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2161,7 +2104,6 @@
                   "displayName": "Bank",
                   "description": "Bank",
                   "addressOffset": 142,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2201,7 +2143,6 @@
                   "displayName": "FR",
                   "description": "FR",
                   "addressOffset": 143,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2220,7 +2161,6 @@
                   "displayName": "Version Reg",
                   "description": "Version Reg",
                   "addressOffset": 144,
-                  "size": 8,
                   "access": "read-write",
                   "resetValue": 0,
                   "fields": [
@@ -2235,7 +2175,9 @@
                 }
               ]
             }
-          ]
+          ],
+          "addressSize": 8,
+          "valueSize": 8
         }
       ]
     }

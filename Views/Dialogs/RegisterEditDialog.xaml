@@ -34,7 +34,6 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <!-- 名稱 -->
@@ -53,25 +52,21 @@
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="位址偏移 *：" VerticalAlignment="Center" Margin="0,5"/>
                 <TextBox Grid.Row="3" Grid.Column="1" x:Name="AddressOffsetHexTextBox" Margin="0,5"/>
 
-                <!-- Size -->
-                <TextBlock Grid.Row="4" Grid.Column="0" Text="大小（位元數）*：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="4" Grid.Column="1" x:Name="SizeTextTextBox" Margin="0,5"/>
-
                 <!-- Access -->
-                <TextBlock Grid.Row="5" Grid.Column="0" Text="存取模式：" VerticalAlignment="Center" Margin="0,5"/>
-                <ComboBox Grid.Row="5" Grid.Column="1" x:Name="AccessComboBox" Margin="0,5">
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="存取模式：" VerticalAlignment="Center" Margin="0,5"/>
+                <ComboBox Grid.Row="4" Grid.Column="1" x:Name="AccessComboBox" Margin="0,5">
                     <ComboBoxItem Content="read-write" IsSelected="True"/>
                     <ComboBoxItem Content="read-only"/>
                     <ComboBoxItem Content="write-only"/>
                 </ComboBox>
 
                 <!-- ResetValue -->
-                <TextBlock Grid.Row="6" Grid.Column="0" Text="重置值 *：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="6" Grid.Column="1" x:Name="ResetValueHexTextBox" Margin="0,5"/>
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="重置值 *：" VerticalAlignment="Center" Margin="0,5"/>
+                <TextBox Grid.Row="5" Grid.Column="1" x:Name="ResetValueHexTextBox" Margin="0,5"/>
 
                 <!-- Description -->
-                <TextBlock Grid.Row="7" Grid.Column="0" Text="描述：" VerticalAlignment="Top" Margin="0,5"/>
-                <TextBox Grid.Row="7" Grid.Column="1" x:Name="DescriptionTextBox"
+                <TextBlock Grid.Row="6" Grid.Column="0" Text="描述：" VerticalAlignment="Top" Margin="0,5"/>
+                <TextBox Grid.Row="6" Grid.Column="1" x:Name="DescriptionTextBox"
                          TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,5"/>
             </Grid>
         </ScrollViewer>

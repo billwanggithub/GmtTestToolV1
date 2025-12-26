@@ -31,7 +31,6 @@ public partial class RegisterEditDialog : Window
         TagTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Tag)));
         DisplayNameTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.DisplayName)));
         AddressOffsetHexTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.AddressOffsetHex)));
-        SizeTextTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.SizeText)));
         AccessComboBox.SetBinding(ComboBox.TextProperty, CreateBinding(nameof(viewModel.Access)));
         ResetValueHexTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.ResetValueHex)));
         DescriptionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Description)));

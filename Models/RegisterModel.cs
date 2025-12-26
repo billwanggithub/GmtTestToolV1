@@ -196,8 +196,8 @@ public partial class RegisterModel : ObservableObject
     /// <summary>位址位移（相對於 Peripheral 基址）</summary>
     public uint AddressOffset { get; set; }
 
-    /// <summary>暫存器大小（位元數）</summary>
-    public uint Size { get; set; } = 32;
+    /// <summary>暫存器大小（位元數），應由外部初始化（從 chip.ValueSize 取得）</summary>
+    public uint Size { get; set; } = 8;
 
     /// <summary>存取權限</summary>
     public string Access { get; set; } = "read-write";

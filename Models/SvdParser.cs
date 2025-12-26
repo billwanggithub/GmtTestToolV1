@@ -361,7 +361,7 @@ public class SvdParser
                     DisplayName = rData.DisplayName,
                     Description = rData.Description,
                     AddressOffset = rData.AddressOffset,
-                    Size = rData.Size,
+                    Size = targetChipData.ValueSize, // 從 chip 層級取得 valueSize
                     Access = rData.Access,
                     ResetValue = rData.ResetValue,
                     Value = rData.ResetValue

@@ -915,7 +915,7 @@ public partial class ChipsEditorViewModel : ObservableObject
             {
                 foreach (var peripheralData in chipData.Peripherals)
                 {
-                    var peripheral = ConvertFromJsonPeripheral(peripheralData);
+                    var peripheral = ConvertFromJsonPeripheral(peripheralData, chipData.ValueSize);
                     chip.Peripherals.Add(peripheral);
                 }
             }
@@ -926,7 +926,7 @@ public partial class ChipsEditorViewModel : ObservableObject
         return device;
     }
 
-    private PeripheralModel ConvertFromJsonPeripheral(PeripheralData data)
+    private PeripheralModel ConvertFromJsonPeripheral(PeripheralData data, uint valueSize)
     {
         var peripheral = new PeripheralModel
         {
@@ -941,7 +941,7 @@ public partial class ChipsEditorViewModel : ObservableObject
         {
             foreach (var registerData in data.Registers)
             {
-                var register = ConvertFromJsonRegister(registerData);
+                var register = ConvertFromJsonRegister(registerData, valueSize);
                 peripheral.Registers.Add(register);
             }
         }
@@ -949,7 +949,7 @@ public partial class ChipsEditorViewModel : ObservableObject
         return peripheral;
     }
 
-    private RegisterModel ConvertFromJsonRegister(RegisterData data)
+    private RegisterModel ConvertFromJsonRegister(RegisterData data, uint valueSize)
     {
         var register = new RegisterModel
         {
@@ -957,7 +957,7 @@ public partial class ChipsEditorViewModel : ObservableObject
             Tag = data.Tag ?? string.Empty,
             DisplayName = data.DisplayName ?? string.Empty,
             AddressOffset = data.AddressOffset,
-            Size = data.Size == 0 ? 32 : data.Size,
+            Size = valueSize, // 從 chip 層級的 valueSize 取得
             Access = data.Access ?? "read-write",
             ResetValue = data.ResetValue,
             Description = data.Description ?? string.Empty
@@ -1040,7 +1040,7 @@ public partial class ChipsEditorViewModel : ObservableObject
             Tag = register.Tag,
             DisplayName = register.DisplayName,
             AddressOffset = register.AddressOffset,
-            Size = register.Size,
+            // Size 由 chip 層級的 valueSize 決定，不需序列化
             Access = register.Access,
             ResetValue = register.ResetValue,
             Description = register.Description,

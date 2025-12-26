@@ -33,12 +33,6 @@ public partial class RegisterEditDialogViewModel : ObservableObject
     private string _addressOffsetHex = "0x00";
 
     /// <summary>
-    /// 大小（位元數）
-    /// </summary>
-    [ObservableProperty]
-    private string _sizeText = "32";
-
-    /// <summary>
     /// 存取模式
     /// </summary>
     [ObservableProperty]
@@ -67,7 +61,6 @@ public partial class RegisterEditDialogViewModel : ObservableObject
     public bool IsValid =>
         !string.IsNullOrWhiteSpace(Name) &&
         IsValidHexValue(AddressOffsetHex) &&
-        IsValidNumber(SizeText) &&
         IsValidHexValue(ResetValueHex);
 
     /// <summary>
@@ -90,7 +83,6 @@ public partial class RegisterEditDialogViewModel : ObservableObject
         Tag = register.Tag;
         DisplayName = register.DisplayName;
         AddressOffsetHex = $"0x{register.AddressOffset:X2}";
-        SizeText = register.Size.ToString();
         Access = register.Access;
         ResetValueHex = $"0x{register.ResetValue:X8}";
         Description = register.Description;
@@ -100,13 +92,16 @@ public partial class RegisterEditDialogViewModel : ObservableObject
     /// 將資料應用到 RegisterModel
     /// </summary>
     /// <param name="register">目標 RegisterModel</param>
+    /// <remarks>
+    /// 注意：Size 屬性由 chip 層級的 valueSize 決定，不在此處設定
+    /// </remarks>
     public void ApplyTo(RegisterModel register)
     {
         register.Name = Name;
         register.Tag = Tag;
         register.DisplayName = DisplayName;
         register.AddressOffset = ParseHexValue(AddressOffsetHex);
-        register.Size = ParseNumber(SizeText);
+        // Size 由 chip 的 valueSize 決定，不在此處修改
         register.Access = Access;
         register.ResetValue = ParseHexValue(ResetValueHex);
         register.Description = Description;

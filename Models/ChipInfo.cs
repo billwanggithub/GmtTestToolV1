@@ -30,6 +30,12 @@ public class ChipInfo
     /// <summary>Chain ID（預設為 0）</summary>
     public int ChainId { get; set; } = 0;
 
+    /// <summary>位址寬度（位元數），預設 8 位元</summary>
+    public uint AddressSize { get; set; } = 8;
+
+    /// <summary>數值寬度（位元數），預設 8 位元</summary>
+    public uint ValueSize { get; set; } = 8;
+
     /// <summary>顯示文字（用於 ComboBox）</summary>
     public string DisplayText => $"{Name} ({Description})";
 

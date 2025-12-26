@@ -284,6 +284,14 @@ public partial class RegisterViewViewModel : ObservableObject
                 useMock: UseMockService,
                 deviceAddress: chipInfo.Address);
 
+            // 設定硬體服務的格式資訊
+            if (_hardwareService != null)
+            {
+                _hardwareService.AddressSize = chipInfo.AddressSize;
+                _hardwareService.ValueSize = chipInfo.ValueSize;
+                _logger.Debug($"已設定硬體服務格式: AddressSize={chipInfo.AddressSize}, ValueSize={chipInfo.ValueSize}");
+            }
+
             _logger.Notice($"已切換至 {CurrentProtocol} 協議，設備地址: {chipInfo.Address}");
 
             // 如果之前是連線狀態，自動重新連線
@@ -438,10 +446,11 @@ public partial class RegisterViewViewModel : ObservableObject
             // 清空現有項目
             RegisterTree.Clear();
 
-            // 建立 TreeView 項目
+            // 建立 TreeView 項目（使用 chip 的 addressSize）
+            uint addressSize = SelectedChip.AddressSize;
             foreach (var peripheral in peripherals)
             {
-                RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, _logger));
+                RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger));
                 _logger.Debug($"載入周邊: {peripheral.Name} ({peripheral.Registers.Count} 個暫存器)");
             }
 
@@ -453,6 +462,14 @@ public partial class RegisterViewViewModel : ObservableObject
 
             // 設定默認展開狀態：展開 Peripheral 和 Register，但折疊 Field
             SetDefaultExpandState();
+
+            // 設定硬體服務的格式資訊
+            if (_hardwareService != null)
+            {
+                _hardwareService.AddressSize = SelectedChip.AddressSize;
+                _hardwareService.ValueSize = SelectedChip.ValueSize;
+                _logger.Debug($"已設定硬體服務格式: AddressSize={SelectedChip.AddressSize}, ValueSize={SelectedChip.ValueSize}");
+            }
 
             var totalRegisters = peripherals.Sum(p => p.Registers.Count);
             StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {totalRegisters} 個暫存器";
@@ -541,6 +558,10 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = "正在重新整理...";
             _logger.Information("開始讀取所有暫存器值");
 
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
+            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+
             int count = 0;
             foreach (var peripheralItem in RegisterTree)
             {
@@ -555,7 +576,7 @@ public partial class RegisterViewViewModel : ObservableObject
                     uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
                     uint value = _hardwareService.ReadRegister(address);
                     registerItem.Register.Value = value;
-                    _logger.Debug($"讀取 0x{address:X8} = 0x{value:X8}");
+                    _logger.Debug($"讀取 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
                     count++;
                 }
             }
@@ -633,6 +654,10 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = "正在寫入暫存器...";
             _logger.Information("開始寫入所有暫存器值");
 
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
+            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+
             int count = 0;
             foreach (var peripheralItem in RegisterTree)
             {
@@ -646,7 +671,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
                     uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
                     _hardwareService.WriteRegister(address, registerItem.Register.Value);
-                    _logger.Debug($"寫入 0x{address:X8} = 0x{registerItem.Register.Value:X8}");
+                    _logger.Debug($"寫入 0x{address.ToString(addressFormat)} = 0x{registerItem.Register.Value.ToString(valueFormat)}");
                     count++;
                 }
             }
@@ -665,6 +690,18 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 判斷硬體命令是否可執行
     /// </summary>
     private bool CanExecuteHardwareCommands() => IsConnected;
+
+    /// <summary>
+    /// 根據位元大小計算十六進位顯示格式
+    /// </summary>
+    /// <param name="sizeInBits">位元數</param>
+    /// <returns>十六進位格式字串（例如 "X2", "X4", "X8"）</returns>
+    private static string GetHexFormat(uint sizeInBits)
+    {
+        // 計算需要的十六進位位數：每 4 位元 = 1 個十六進位字元
+        int hexDigits = (int)((sizeInBits + 3) / 4); // 向上取整
+        return $"X{hexDigits}";
+    }
 
     /// <summary>
     /// 儲存暫存器定義為 JSON 檔案（可選擇儲存所有 devices 或只儲存當前 chip）
@@ -877,7 +914,7 @@ public partial class RegisterViewViewModel : ObservableObject
                     DisplayName = r.DisplayName,
                     Description = r.Description,
                     AddressOffset = r.AddressOffset,
-                    Size = r.Size,
+                    // Size 由 chip 層級的 valueSize 決定，不需要在此序列化
                     Access = r.Access,
                     ResetValue = r.ResetValue,
                     Fields = new List<FieldData>()
@@ -959,7 +996,11 @@ public partial class RegisterViewViewModel : ObservableObject
             uint address = peripheral.BaseAddress + register.AddressOffset;
             uint value = register.Value;
 
-            _logger.Debug($"[AutoWrite] 寫入 0x{address:X8} = 0x{value:X8}");
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
+            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+
+            _logger.Debug($"[AutoWrite] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
             _hardwareService.WriteRegister(address, value);
 
             // 如果啟用自動驗證，寫入後讀取驗證
@@ -988,19 +1029,23 @@ public partial class RegisterViewViewModel : ObservableObject
             uint address = peripheral.BaseAddress + register.AddressOffset;
             uint writtenValue = register.Value;
 
-            _logger.Debug($"[AutoVerify] 讀取 0x{address:X8} 以驗證寫入");
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
+            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+
+            _logger.Debug($"[AutoVerify] 讀取 0x{address.ToString(addressFormat)} 以驗證寫入");
             uint readbackValue = _hardwareService.ReadRegister(address);
 
             if (readbackValue == writtenValue)
             {
-                _logger.Debug($"[AutoVerify] 驗證成功: 0x{address:X8} = 0x{readbackValue:X8}");
+                _logger.Debug($"[AutoVerify] 驗證成功: 0x{address.ToString(addressFormat)} = 0x{readbackValue.ToString(valueFormat)}");
 
                 // 驗證成功，清除錯誤標記
                 register.HasVerificationError = false;
             }
             else
             {
-                _logger.Warning($"[AutoVerify] 驗證失敗: 寫入=0x{writtenValue:X8}, 讀回=0x{readbackValue:X8}");
+                _logger.Warning($"[AutoVerify] 驗證失敗: 寫入=0x{writtenValue.ToString(valueFormat)}, 讀回=0x{readbackValue.ToString(valueFormat)}");
                 StatusMessage = $"驗證失敗: {register.Name} 寫入值與讀回值不符";
 
                 // 設置驗證錯誤標記（將值變為紅色）

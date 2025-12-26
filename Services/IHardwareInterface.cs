@@ -7,6 +7,18 @@ namespace GmtTestTool.Services;
 public interface IHardwareInterface
 {
     /// <summary>
+    /// 位址寬度（位元數）
+    /// 用於動態調整日誌和協議命令的十六進位顯示位數
+    /// </summary>
+    uint AddressSize { get; set; }
+
+    /// <summary>
+    /// 數值寬度（位元數）
+    /// 用於動態調整日誌和協議命令的十六進位顯示位數
+    /// </summary>
+    uint ValueSize { get; set; }
+
+    /// <summary>
     /// 讀取指定位址的暫存器值
     /// </summary>
     /// <param name="address">暫存器位址</param>

@@ -20,6 +20,12 @@ public class I2cService : IHardwareInterface
     /// </summary>
     public string DeviceAddress { get; set; } = "0x00";
 
+    /// <summary>位址寬度（位元數）</summary>
+    public uint AddressSize { get; set; } = 8;
+
+    /// <summary>數值寬度（位元數）</summary>
+    public uint ValueSize { get; set; } = 8;
+
     public bool IsConnected => _isConnected && _serialPort?.IsOpen == true;
 
     /// <summary>
@@ -91,8 +97,12 @@ public class I2cService : IHardwareInterface
 
         try
         {
-            // 發送 I2C 讀取命令
-            string command = $"I2C_R:{DeviceAddress}:{address:X8}\n";
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(AddressSize);
+            string valueFormat = GetHexFormat(ValueSize);
+
+            // 發送 I2C 讀取命令（使用動態格式）
+            string command = $"I2C_R:{DeviceAddress}:{address.ToString(addressFormat)}\n";
             _logger.Debug($"[I2C] 發送讀取命令: {command.Trim()}");
             _serialPort.WriteLine(command);
 
@@ -105,7 +115,7 @@ public class I2cService : IHardwareInterface
             {
                 string valueStr = response.Substring(2).Trim();
                 uint value = Convert.ToUInt32(valueStr, 16);
-                _logger.Debug($"[I2C] 讀取 [設備:{DeviceAddress}] 暫存器 0x{address:X8} = 0x{value:X8}");
+                _logger.Debug($"[I2C] 讀取 [設備:{DeviceAddress}] 暫存器 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
                 return value;
             }
 
@@ -114,7 +124,8 @@ public class I2cService : IHardwareInterface
         }
         catch (Exception ex)
         {
-            _logger.Exception($"[I2C] 讀取暫存器 0x{address:X8} 失敗", ex);
+            string addressFormat = GetHexFormat(AddressSize);
+            _logger.Exception($"[I2C] 讀取暫存器 0x{address.ToString(addressFormat)} 失敗", ex);
             throw new Exception($"讀取暫存器失敗: {ex.Message}", ex);
         }
     }
@@ -134,8 +145,12 @@ public class I2cService : IHardwareInterface
 
         try
         {
-            // 發送 I2C 寫入命令
-            string command = $"I2C_W:{DeviceAddress}:{address:X8}:{value:X8}\n";
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(AddressSize);
+            string valueFormat = GetHexFormat(ValueSize);
+
+            // 發送 I2C 寫入命令（使用動態格式）
+            string command = $"I2C_W:{DeviceAddress}:{address.ToString(addressFormat)}:{value.ToString(valueFormat)}\n";
             _logger.Debug($"[I2C] 發送寫入命令: {command.Trim()}");
             _serialPort.WriteLine(command);
 
@@ -149,12 +164,22 @@ public class I2cService : IHardwareInterface
                 throw new Exception($"寫入失敗: {response}");
             }
 
-            _logger.Debug($"[I2C] 寫入 [設備:{DeviceAddress}] 暫存器 0x{address:X8} = 0x{value:X8} 成功");
+            _logger.Debug($"[I2C] 寫入 [設備:{DeviceAddress}] 暫存器 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)} 成功");
         }
         catch (Exception ex)
         {
-            _logger.Exception($"[I2C] 寫入暫存器 0x{address:X8} 失敗", ex);
+            string addressFormat = GetHexFormat(AddressSize);
+            _logger.Exception($"[I2C] 寫入暫存器 0x{address.ToString(addressFormat)} 失敗", ex);
             throw new Exception($"寫入暫存器失敗: {ex.Message}", ex);
         }
+    }
+
+    /// <summary>
+    /// 根據位元大小計算十六進位顯示格式
+    /// </summary>
+    private string GetHexFormat(uint sizeInBits)
+    {
+        int hexDigits = (int)((sizeInBits + 3) / 4);
+        return $"X{hexDigits}";
     }
 }

@@ -91,7 +91,9 @@ public class JsonParser
                         DeviceName = device.Name,
                         Protocol = chip.Protocol,
                         Address = chip.Address,
-                        ChainId = chip.ChainId
+                        ChainId = chip.ChainId,
+                        AddressSize = chip.AddressSize,
+                        ValueSize = chip.ValueSize
                     });
                 }
             }
@@ -108,7 +110,9 @@ public class JsonParser
                 DeviceName = "Unknown",
                 Protocol = singleChip.Protocol,
                 Address = singleChip.Address,
-                ChainId = singleChip.ChainId
+                ChainId = singleChip.ChainId,
+                AddressSize = singleChip.AddressSize,
+                ValueSize = singleChip.ValueSize
             });
         }
         else
@@ -222,7 +226,7 @@ public class JsonParser
                         DisplayName = rData.DisplayName,
                         Description = rData.Description,
                         AddressOffset = rData.AddressOffset,
-                        Size = rData.Size,
+                        Size = targetChipData.ValueSize, // 從 chip 層級取得 valueSize
                         Access = rData.Access,
                         ResetValue = rData.ResetValue,
                         Value = rData.ResetValue

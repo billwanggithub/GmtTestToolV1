@@ -45,6 +45,18 @@ public partial class ChipModel : ObservableObject
     private string _description = string.Empty;
 
     /// <summary>
+    /// 位址寬度（位元數），預設 8 位元
+    /// </summary>
+    [ObservableProperty]
+    private uint _addressSize = 8;
+
+    /// <summary>
+    /// 數值寬度（位元數），預設 8 位元
+    /// </summary>
+    [ObservableProperty]
+    private uint _valueSize = 8;
+
+    /// <summary>
     /// 此晶片下的所有周邊模組
     /// </summary>
     public ObservableCollection<PeripheralModel> Peripherals { get; set; } = new();

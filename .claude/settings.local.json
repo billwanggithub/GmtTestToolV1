@@ -67,7 +67,8 @@
       "Bash(cmd.exe /c \"findstr /i /c:\"\"optionsFormula\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.json\")",
       "Bash(cmd.exe /c \"findstr /i /c:\"\"optionsFormula\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\migration_analysis_report_zh-TW.md\")",
       "Bash(cmd.exe /c \"findstr /i /c:\"\"protocol\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.json\")",
-      "Bash(cmd.exe /c \"findstr /n /i protocol D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.json\")"
+      "Bash(cmd.exe /c \"findstr /n /i protocol D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.json\")",
+      "Bash(del update_json.py)"
     ],
     "deny": [],
     "ask": []
