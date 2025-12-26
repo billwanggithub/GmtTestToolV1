@@ -26,6 +26,7 @@
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
             <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
         </Style>
 
         <!--  Field CheckBox 樣式  -->
@@ -53,7 +54,7 @@
                     Padding="10,5"
                     Command="{Binding SaveToJsonCommand}"
                     Content="儲存" />
-                <TextBlock
+                <!--<TextBlock
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"
                     Text="目前檔案:" />
@@ -62,7 +63,7 @@
                     VerticalAlignment="Center"
                     FontWeight="SemiBold"
                     Foreground="Blue"
-                    Text="{Binding CurrentFileName}" />
+                    Text="{Binding CurrentFileName}" />-->
                 <Separator />
                 <TextBlock
                     Margin="5,0,5,0"
@@ -120,6 +121,25 @@
                     Content="允許編輯唯讀暫存器"
                     FontSize="12"
                     IsChecked="{Binding AllowEditReadOnly}" />
+                <Separator />
+                <Button
+                    x:Name="PeripheralVisibilityButton"
+                    Padding="10,5"
+                    Click="PeripheralVisibilityButton_Click"
+                    Content="周邊顯示">
+                    <Button.ContextMenu>
+                        <ContextMenu x:Name="PeripheralVisibilityMenu" ItemsSource="{Binding RegisterTree}">
+                            <ContextMenu.ItemContainerStyle>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Header" Value="{Binding DisplayName}" />
+                                    <Setter Property="IsCheckable" Value="True" />
+                                    <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
+                                    <Setter Property="StaysOpenOnClick" Value="True" />
+                                </Style>
+                            </ContextMenu.ItemContainerStyle>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <Separator />
                 <TextBlock VerticalAlignment="Center" Text="搜尋:" />
                 <TextBox

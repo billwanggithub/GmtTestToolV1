@@ -23,6 +23,10 @@ public partial class RegisterItemViewModel  : ObservableObject
     [ObservableProperty]
     private bool _isFieldsExpanded = false;
 
+    /// <summary>是否顯示此項目（用於過濾和顯示/隱藏控制）</summary>
+    [ObservableProperty]
+    private bool _isVisible = true;
+
     /// <summary>
     /// 項目類型（Peripheral、Register 或 Field）
     /// </summary>
