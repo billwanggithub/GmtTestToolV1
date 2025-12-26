@@ -7,7 +7,7 @@
           "name": "M8322CA",
           "protocol": "uart",
           "chainId": 0,
-          "address": "0x87",
+          "address": "0x00",
           "hardwareVersion": "CA",
           "registerVersion": "0",
           "description": "M8322CA",
@@ -1098,14 +1098,14 @@
       "chips": [
         {
           "name": "M8421BA",
-          "protocol": "i2c",
+          "protocol": "uart",
           "chainId": 0,
-          "address": "0x87",
+          "address": "0x00",
           "hardwareVersion": "BA",
           "registerVersion": "0",
           "description": "M8421BA",
-          "addressSize": 16,
-          "valueSize": 16,
+          "addressSize": 8,
+          "valueSize": 8,
           "peripherals": [
             {
               "name": "General",
