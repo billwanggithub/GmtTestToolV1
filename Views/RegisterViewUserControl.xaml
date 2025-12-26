@@ -76,11 +76,6 @@
                 <Separator />
                 <Button
                     Padding="10,5"
-                    Command="{Binding ToggleConnectionCommand}"
-                    Content="{Binding ConnectionStatus}" />
-                <Separator />
-                <Button
-                    Padding="10,5"
                     Command="{Binding ReadAllCommand}"
                     Content="讀取全部" />
                 <Button
@@ -370,24 +365,6 @@
                         FontWeight="Bold"
                         Foreground="#0066CC"
                         Text="{Binding CurrentProtocol}" />
-                </StackPanel>
-            </StatusBarItem>
-            <Separator />
-            <StatusBarItem HorizontalAlignment="Right">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="連線狀態: " />
-                    <TextBlock FontWeight="Bold" Text="{Binding ConnectionStatus}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="Red" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                        <Setter Property="Foreground" Value="Green" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
                 </StackPanel>
             </StatusBarItem>
         </StatusBar>

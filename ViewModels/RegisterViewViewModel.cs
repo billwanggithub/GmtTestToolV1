@@ -18,6 +18,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly JsonParser _jsonParser;
     private readonly ConsoleViewModel _consoleViewModel;
     private readonly HardwareServiceFactory _hardwareFactory;
+    private readonly UsbDeviceManager _usbDeviceManager;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -81,16 +82,21 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
-    public RegisterViewViewModel(ILogger logger, JsonParser jsonParser, ConsoleViewModel consoleViewModel)
+    public RegisterViewViewModel(ILogger logger, JsonParser jsonParser, ConsoleViewModel consoleViewModel, UsbDeviceManager usbDeviceManager)
     {
         _logger = logger;
         _jsonParser = jsonParser;
         _consoleViewModel = consoleViewModel;
+        _usbDeviceManager = usbDeviceManager;
         _hardwareFactory = new HardwareServiceFactory(_logger);
 
         // 初始化硬體服務（使用模擬服務，預設 UART）
         _currentProtocol = ProtocolType.UART;
         _hardwareService = _hardwareFactory.CreateService(_currentProtocol, useMock: true);
+
+        // 訂閱 USB 連接狀態變更事件
+        _usbDeviceManager.ConnectionStateChanged += OnUsbConnectionStateChanged;
+        _usbDeviceManager.DeviceDisconnected += OnUsbDeviceDisconnected;
 
         // 設定初始狀態訊息
         StatusMessage = "就緒";
@@ -234,6 +240,31 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnIsConnectedChanged(bool value)
     {
         OnPropertyChanged(nameof(ConnectionStatus));
+    }
+
+    /// <summary>
+    /// 當 USB 連接狀態改變時的處理（由 UsbDeviceManager 事件觸發）
+    /// </summary>
+    private void OnUsbConnectionStateChanged(object? sender, HidConnectionState state)
+    {
+        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        {
+            IsConnected = (state == HidConnectionState.Connected);
+            _logger.Debug($"USB 連接狀態變更: {state}, IsConnected={IsConnected}");
+        });
+    }
+
+    /// <summary>
+    /// 當 USB 裝置斷開時的處理
+    /// </summary>
+    private void OnUsbDeviceDisconnected(object? sender, EventArgs e)
+    {
+        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        {
+            IsConnected = false;
+            StatusMessage = "USB 裝置已斷開";
+            _logger.Information("USB 裝置已斷開連接");
+        });
     }
 
     /// <summary>
@@ -595,45 +626,6 @@ public partial class RegisterViewViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 切換連線狀態
-    /// </summary>
-    [RelayCommand]
-    private void ToggleConnection()
-    {
-        if (_hardwareService == null)
-        {
-            StatusMessage = "硬體服務未初始化";
-            _logger.Error("硬體服務未初始化");
-            return;
-        }
-
-        if (IsConnected)
-        {
-            // 斷線
-            _hardwareService.Disconnect();
-            IsConnected = false;
-            StatusMessage = "已斷線";
-            _logger.Information("已斷開硬體連線");
-        }
-        else
-        {
-            // 連線
-            bool success = _hardwareService.Connect();
-            IsConnected = success;
-
-            if (success)
-            {
-                StatusMessage = $"已連線到硬體（{CurrentProtocol} 協議）";
-                _logger.Notice($"已連線到硬體（{CurrentProtocol} 協議，Mock 模式）");
-            }
-            else
-            {
-                StatusMessage = "連線失敗";
-                _logger.Error("連線到硬體失敗");
-            }
-        }
-    }
 
     /// <summary>
     /// 讀取所有暫存器
