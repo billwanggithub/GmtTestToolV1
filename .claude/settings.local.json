@@ -68,7 +68,17 @@
       "Bash(cmd.exe /c \"findstr /i /c:\"\"optionsFormula\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\migration_analysis_report_zh-TW.md\")",
       "Bash(cmd.exe /c \"findstr /i /c:\"\"protocol\"\" D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.json\")",
       "Bash(cmd.exe /c \"findstr /n /i protocol D:\\github\\Motor_Test_APP\\GmtTestToolV1\\MXXXX.json\")",
-      "Bash(del update_json.py)"
+      "Bash(del update_json.py)",
+      "Bash(dotnet clean:*)",
+      "Bash(cmd.exe /c \"findstr /i /c:\"\"addressSize\"\" /c:\"\"valueSize\"\" MXXXX.json\")",
+      "Bash(csc:*)",
+      "Bash(TestJsonParse.exe)",
+      "Bash(del TestJsonParse.cs)",
+      "Bash(cmd.exe /c \"timeout /t 8\")",
+      "Bash(cmd.exe /c \"del D:\\github\\Motor_Test_APP\\GmtTestToolV1\\TestJsonParse.cs\")",
+      "Bash(cmd.exe /c \"timeout /t 10\")",
+      "Bash(git clean:*)",
+      "Bash(cmd.exe /c \"findstr /n /i /c:\"\"addressSize\"\" /c:\"\"valueSize\"\" MXXXX.json | findstr /i M8421 -A 5 -B 5\")"
     ],
     "deny": [],
     "ask": []

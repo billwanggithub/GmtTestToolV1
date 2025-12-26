@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Serialization;
 
 namespace GmtTestTool.Models;
 
@@ -10,6 +11,13 @@ namespace GmtTestTool.Models;
 /// </summary>
 public class JsonParser
 {
+    /// <summary>
+    /// JSON 序列化/反序列化設定（使用 camelCase）
+    /// </summary>
+    private static readonly JsonSerializerSettings JsonSettings = new()
+    {
+        ContractResolver = new CamelCasePropertyNamesContractResolver()
+    };
     /// <summary>
     /// 取得 JSON 檔案中所有可用的 Chip 清單
     /// </summary>
@@ -47,7 +55,7 @@ public class JsonParser
 
         try
         {
-            deviceData = JsonConvert.DeserializeObject<DeviceData>(json);
+            deviceData = JsonConvert.DeserializeObject<DeviceData>(json, JsonSettings);
             if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
             {
                 deviceData = null;
@@ -63,7 +71,7 @@ public class JsonParser
         {
             try
             {
-                singleChip = JsonConvert.DeserializeObject<ChipData>(json);
+                singleChip = JsonConvert.DeserializeObject<ChipData>(json, JsonSettings);
                 if (singleChip == null || string.IsNullOrEmpty(singleChip.Name))
                 {
                     singleChip = null;
@@ -148,7 +156,7 @@ public class JsonParser
 
             try
             {
-                deviceData = JsonConvert.DeserializeObject<DeviceData>(json);
+                deviceData = JsonConvert.DeserializeObject<DeviceData>(json, JsonSettings);
                 if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
                 {
                     deviceData = null;
@@ -164,7 +172,7 @@ public class JsonParser
             {
                 try
                 {
-                    targetChipData = JsonConvert.DeserializeObject<ChipData>(json);
+                    targetChipData = JsonConvert.DeserializeObject<ChipData>(json, JsonSettings);
                     if (targetChipData == null || string.IsNullOrEmpty(targetChipData.Name))
                     {
                         targetChipData = null;

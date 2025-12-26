@@ -2175,9 +2175,7 @@
                 }
               ]
             }
-          ],
-          "addressSize": 8,
-          "valueSize": 8
+          ]
         }
       ]
     }
