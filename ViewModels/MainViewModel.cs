@@ -15,6 +15,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ILogger _logger;
     private readonly IServiceProvider _serviceProvider;
     private readonly RegisterViewViewModel _registerViewViewModel;
+    private readonly UsbConnectionViewModel _usbConnectionViewModel;
     private ConsoleWindow? _consoleWindow;
     private ChipsEditorWindow? _chipsEditorWindow;
     private UsbConnectionWindow? _usbConnectionWindow;
@@ -22,11 +23,24 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
-    public MainViewModel(ILogger logger, IServiceProvider serviceProvider, RegisterViewViewModel registerViewViewModel)
+    public MainViewModel(ILogger logger, IServiceProvider serviceProvider, RegisterViewViewModel registerViewViewModel, UsbConnectionViewModel usbConnectionViewModel)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
         _registerViewViewModel = registerViewViewModel;
+        _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
+
+        // 訂閱 USB 連接狀態變更事件，以便更新狀態列顯示
+        _usbConnectionViewModel.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected) ||
+                e.PropertyName == nameof(UsbConnectionViewModel.ConnectionStatus))
+            {
+                OnPropertyChanged(nameof(UsbIsConnected));
+                OnPropertyChanged(nameof(UsbConnectionStatusText));
+                OnPropertyChanged(nameof(UsbConnectionDetails));
+            }
+        };
 
         _logger.Information("MainViewModel 已啟動");
     }
@@ -142,4 +156,19 @@ public partial class MainViewModel : ObservableObject
     /// 提供對 RegisterViewViewModel 的訪問（供需要時使用）
     /// </summary>
     public RegisterViewViewModel RegisterView => _registerViewViewModel;
+
+    /// <summary>
+    /// USB 裝置是否已連接
+    /// </summary>
+    public bool UsbIsConnected => _usbConnectionViewModel.IsConnected;
+
+    /// <summary>
+    /// USB 連接狀態文字（供狀態列顯示）
+    /// </summary>
+    public string UsbConnectionStatusText => _usbConnectionViewModel.IsConnected ? "Normal" : "Removed";
+
+    /// <summary>
+    /// USB 連接詳細狀態（供狀態列工具提示顯示）
+    /// </summary>
+    public string UsbConnectionDetails => _usbConnectionViewModel.ConnectionStatus;
 }

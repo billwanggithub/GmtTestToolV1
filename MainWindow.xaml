@@ -16,14 +16,9 @@
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     </Window.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <!--  MainWindow 工具列  -->
-        <ToolBarTray Grid.Row="0">
+    <DockPanel>
+        <!--  MainWindow 工具列 - 停靠在頂部  -->
+        <ToolBarTray DockPanel.Dock="Top">
             <ToolBar>
                 <Button
                     Padding="10,5"
@@ -46,10 +41,51 @@
             </ToolBar>
         </ToolBarTray>
 
-        <!--  使用 RegisterViewUserControl 作為主要內容  -->
+        <!--  狀態列 - 停靠在底部  -->
+        <StatusBar DockPanel.Dock="Bottom" Background="#F0F0F0">
+            <!--  USB 連接狀態  -->
+            <StatusBarItem>
+                <StackPanel Orientation="Horizontal" ToolTip="{Binding UsbConnectionDetails}">
+                    <!--  USB 圖示 (使用 Segoe MDL2 Assets 字體)  -->
+                    <TextBlock
+                        Margin="0,0,5,0"
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="16"
+                        Text="&#xE88E;">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="Red" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UsbIsConnected}" Value="True">
+                                        <Setter Property="Foreground" Value="Green" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!--  連接狀態文字  -->
+                    <TextBlock Text="{Binding UsbConnectionStatusText}" d:Text="USB">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="Red" />
+                                <Setter Property="FontWeight" Value="Normal" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UsbIsConnected}" Value="True">
+                                        <Setter Property="Foreground" Value="Green" />
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </StatusBarItem>
+        </StatusBar>
+
+        <!--  使用 RegisterViewUserControl 作為主要內容 - 填充剩餘空間  -->
         <local:RegisterViewUserControl
             x:Name="RegisterView"
-            Grid.Row="1"
             Visibility="{Binding RegisterViewViewModel.IsViewVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
-    </Grid>
+    </DockPanel>
 </Window>
