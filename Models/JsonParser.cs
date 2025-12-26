@@ -266,7 +266,7 @@ public class JsonParser
                         {
                             Name = fData.Name,
                             Tag = fData.Tag,
-                            Description = fData.Description,
+                            Description = NormalizeDescription(fData.Description),
                             BitOffset = fData.BitOffset,
                             BitWidth = fData.BitWidth
                         };
@@ -332,5 +332,21 @@ public class JsonParser
         }
 
         return options;
+    }
+
+    /// <summary>
+    /// 標準化 description 欄位，將空字串或 "none" 轉換為 null
+    /// </summary>
+    /// <param name="description">原始 description 字串</param>
+    /// <returns>標準化後的 description，可能為 null</returns>
+    private string? NormalizeDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+            return null;
+
+        if (description.Trim().Equals("none", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        return description.Trim();
     }
 }

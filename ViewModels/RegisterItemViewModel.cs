@@ -44,7 +44,7 @@ public partial class RegisterItemViewModel  : ObservableObject
     public string DisplayName { get; set; } = string.Empty;
 
     /// <summary>描述</summary>
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; } = null;
 
     /// <summary>位址或位移（十六進位字串）</summary>
     public string AddressInfo { get; set; } = string.Empty;
