@@ -144,6 +144,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -170,6 +171,29 @@
                 <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3"
                          Text="{Binding AuthResponse, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="選填：認證命令的預期回應，用於驗證連接"/>
+
+                <!-- 自動連接設定 -->
+                <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
+                          IsChecked="{Binding IsAutoConnectEnabled}"
+                          Content="啟用自動連接 (應用啟動時自動連接設備)"
+                          Foreground="White"
+                          Margin="5,10,5,0"
+                          ToolTip="勾選後，應用啟動時會自動檢測並連接 USB 設備"/>
+
+                <!-- 配置管理按鈕 -->
+                <StackPanel Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Margin="5,5,0,0">
+                    <Button Content="載入 system.json"
+                            Command="{Binding LoadSystemConfigCommand}"
+                            Width="120"
+                            ToolTip="從 system.json 載入 VID/PID 和自動連接設定"/>
+                    <Button Content="儲存到 system.json"
+                            Command="{Binding SaveSystemConfigCommand}"
+                            Width="130"
+                            ToolTip="將目前配置儲存到 system.json"/>
+                </StackPanel>
             </Grid>
         </GroupBox>
 

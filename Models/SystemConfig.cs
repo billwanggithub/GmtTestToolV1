@@ -1,0 +1,77 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace GmtTestTool.Models
+{
+    /// <summary>
+    /// 系統配置 - 存儲 USB 設備的 VID/PID
+    /// 配置檔案位置: system.json
+    /// </summary>
+    public class SystemConfig
+    {
+        /// <summary>USB Vendor ID (十進制)</summary>
+        public int Vid { get; set; }
+
+        /// <summary>USB Product ID (十進制)</summary>
+        public int Pid { get; set; }
+
+        /// <summary>是否啟用自動連接 (預設: true)</summary>
+        public bool EnableAutoConnect { get; set; } = true;
+
+        /// <summary>認證命令 (可選)</summary>
+        public string? AuthCommand { get; set; }
+
+        /// <summary>預期認證回應 (可選)</summary>
+        public string? AuthResponse { get; set; }
+    }
+
+    /// <summary>
+    /// 系統配置載入器 - 從 system.json 讀取配置
+    /// </summary>
+    public static class SystemConfigLoader
+    {
+        private const string DefaultConfigFile = "system.json";
+
+        /// <summary>
+        /// 從 JSON 檔案載入系統配置
+        /// </summary>
+        /// <param name="filePath">配置檔案路徑 (預設: system.json)</param>
+        /// <returns>系統配置物件</returns>
+        /// <exception cref="FileNotFoundException">配置檔案不存在時拋出</exception>
+        public static SystemConfig Load(string filePath = DefaultConfigFile)
+        {
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException($"系統配置檔案不存在: {filePath}");
+
+            var json = File.ReadAllText(filePath);
+            var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+
+            return new SystemConfig
+            {
+                Vid = root.TryGetProperty("Vid", out var vid) ? vid.GetInt32() : 0,
+                Pid = root.TryGetProperty("Pid", out var pid) ? pid.GetInt32() : 0,
+                EnableAutoConnect = root.TryGetProperty("EnableAutoConnect", out var autoConnect) ? autoConnect.GetBoolean() : true,
+                AuthCommand = root.TryGetProperty("AuthCommand", out var authCmd) ? authCmd.GetString() : null,
+                AuthResponse = root.TryGetProperty("AuthResponse", out var authResp) ? authResp.GetString() : null
+            };
+        }
+
+        /// <summary>
+        /// 儲存系統配置到 JSON 檔案
+        /// </summary>
+        /// <param name="config">系統配置物件</param>
+        /// <param name="filePath">配置檔案路徑 (預設: system.json)</param>
+        public static void Save(SystemConfig config, string filePath = DefaultConfigFile)
+        {
+            var options = new JsonSerializerOptions
+            {
+                WriteIndented = true
+            };
+
+            var json = JsonSerializer.Serialize(config, options);
+            File.WriteAllText(filePath, json);
+        }
+    }
+}
