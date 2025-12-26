@@ -11,27 +11,17 @@ namespace GmtTestTool;
 /// </summary>
 public partial class RegisterViewUserControl : UserControl
 {
-    private MainViewModel? _viewModel;
+    private RegisterViewViewModel? _viewModel;
 
     public RegisterViewUserControl()
     {
         InitializeComponent();
-
-        // UserControl 載入完成後的初始化
-        Loaded += (sender, e) =>
-        {
-            // 啟動時自動打開 Console 視窗
-            if (_viewModel != null)
-            {
-                _viewModel.OpenConsoleCommand.Execute(null);
-            }
-        };
     }
 
     /// <summary>
     /// 取得或設定 ViewModel (可從外部設定)
     /// </summary>
-    public MainViewModel? ViewModel
+    public RegisterViewViewModel? ViewModel
     {
         get => _viewModel;
         set
@@ -54,7 +44,7 @@ public partial class RegisterViewUserControl : UserControl
     /// </summary>
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.AllowEditReadOnly))
+        if (e.PropertyName == nameof(RegisterViewViewModel.AllowEditReadOnly))
         {
             // 強制更新所有 Register TextBox 的 IsReadOnly 狀態
             UpdateAllRegisterTextBoxes();
@@ -97,8 +87,8 @@ public partial class RegisterViewUserControl : UserControl
     {
         if (sender is ComboBox comboBox && comboBox.SelectedItem is ComboBoxItem selectedItem)
         {
-            // 取得 MainViewModel
-            if (DataContext is MainViewModel viewModel)
+            // 取得 RegisterViewViewModel
+            if (DataContext is RegisterViewViewModel viewModel)
             {
                 // 根據 Tag 設定全域格式
                 if (selectedItem.Tag is string tag && int.TryParse(tag, out int formatIndex))

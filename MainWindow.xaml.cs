@@ -5,22 +5,31 @@ namespace GmtTestTool;
 
 /// <summary>
 /// MainWindow.xaml 的互動邏輯
-/// 主視窗僅作為承載 RegisterViewUserControl 的容器
+/// 主視窗包含工具列和 RegisterViewUserControl
 /// </summary>
 public partial class MainWindow : Window
 {
+    private readonly RegisterViewViewModel _registerViewViewModel;
+
     /// <summary>
-    /// 建構函式：使用 DI 注入 MainViewModel
+    /// 公開 RegisterViewViewModel 供綁定使用
     /// </summary>
-    public MainWindow(MainViewModel viewModel)
+    public RegisterViewViewModel RegisterViewViewModel => _registerViewViewModel;
+
+    /// <summary>
+    /// 建構函式：使用 DI 注入 MainViewModel 和 RegisterViewViewModel
+    /// </summary>
+    public MainWindow(MainViewModel mainViewModel, RegisterViewViewModel registerViewViewModel)
     {
+        _registerViewViewModel = registerViewViewModel;
+
         InitializeComponent();
 
-        // 設置 DataContext
-        DataContext = viewModel;
+        // MainWindow 使用 MainViewModel
+        DataContext = mainViewModel;
 
-        // 將 ViewModel 傳遞給 RegisterViewUserControl
-        RegisterView.ViewModel = viewModel;
+        // RegisterViewUserControl 使用 RegisterViewViewModel
+        RegisterView.ViewModel = registerViewViewModel;
 
         // 視窗載入後自動打開控制台
         Loaded += MainWindow_Loaded;
@@ -55,3 +64,4 @@ public partial class MainWindow : Window
         }
     }
 }
+

@@ -18,6 +18,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ILogger, LoggerService>();
 
         // 註冊 ViewModels（Singleton - UI 組件唯一）
+        services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<ChipsEditorViewModel>();
@@ -26,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<MainWindow>();
         services.AddTransient<ConsoleWindow>();
         services.AddTransient<ChipsEditorWindow>();
+        services.AddTransient<RegisterViewWindow>();  // 獨立的暫存器檢視器窗口
 
         return services;
     }
