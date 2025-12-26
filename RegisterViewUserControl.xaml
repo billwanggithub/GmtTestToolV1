@@ -226,6 +226,12 @@
                                     Foreground="Gray"
                                     Text="{Binding AddressInfo}" />
                                 <TextBlock
+                                    Margin="0,0,10,0"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="DarkOrange"
+                                    Text="{Binding Peripheral.CrcHex}" />
+                                <TextBlock
                                     FontSize="11"
                                     FontStyle="Italic"
                                     Foreground="DarkGray"

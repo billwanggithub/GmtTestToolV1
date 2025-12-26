@@ -107,11 +107,16 @@ public partial class RegisterItemViewModel  : ObservableObject
             Peripheral = peripheral
         };
 
-        // 建立 Register 子項目
+        // 建立 Register 子項目並設置反向引用
         foreach (var register in peripheral.Registers)
         {
+            // 設置反向引用
+            register.ParentPeripheral = peripheral;
             viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress, addressSize, logger));
         }
+
+        // 初始化 CRC 值
+        peripheral.UpdateCrc();
 
         return viewModel;
     }

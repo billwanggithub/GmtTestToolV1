@@ -205,6 +205,9 @@ public partial class RegisterModel : ObservableObject
     /// <summary>重置值</summary>
     public uint ResetValue { get; set; }
 
+    /// <summary>父級 Peripheral（反向引用，用於 CRC 更新）</summary>
+    public PeripheralModel? ParentPeripheral { get; set; }
+
     /// <summary>格式化後的數值字串</summary>
     public string FormattedValue
     {
@@ -289,6 +292,9 @@ public partial class RegisterModel : ObservableObject
         OnPropertyChanged(nameof(ValueHex));
         OnPropertyChanged(nameof(FormattedValue));
         UpdateFieldsFromValue();
+
+        // 通知父級 Peripheral 更新 CRC
+        ParentPeripheral?.UpdateCrc();
     }
 
     /// <summary>
@@ -356,6 +362,22 @@ public partial class PeripheralModel : ObservableObject
 
     /// <summary>衍生自（用於繼承）</summary>
     public string? DerivedFrom { get; set; }
+
+    /// <summary>CRC-16 值</summary>
+    [ObservableProperty]
+    private ushort _crc = 0;
+
+    /// <summary>格式化的 CRC 十六進位字串</summary>
+    public string CrcHex => $"CRC: 0x{Crc:X4}";
+
+    /// <summary>
+    /// 更新此 Peripheral 的 CRC 值（基於所有 Registers）
+    /// </summary>
+    public void UpdateCrc()
+    {
+        Crc = Helpers.CrcHelper.CalculateCrc16(Registers);
+        OnPropertyChanged(nameof(CrcHex));
+    }
 }
 
 /// <summary>
