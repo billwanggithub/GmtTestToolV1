@@ -236,8 +236,8 @@ public class JsonParser
                         AddressOffset = rData.AddressOffset,
                         Size = targetChipData.ValueSize, // 從 chip 層級取得 valueSize
                         Access = rData.Access,
-                        ResetValue = rData.ResetValue,
-                        Value = rData.ResetValue
+                        ResetValue = rData.ResetValue
+                        // 注意：不在這裡設定 Value，等所有 Field 添加完成後再設定
                     };
 
                     foreach (var fData in rData.Fields)
@@ -272,6 +272,10 @@ public class JsonParser
 
                         register.Fields.Add(field);
                     }
+
+                    // 所有 Field 添加完成後，才設定 Value
+                    // 這樣會正確觸發 UpdateFieldsFromValue() 並同步所有欄位值
+                    register.Value = rData.ResetValue;
 
                     peripheral.Registers.Add(register);
                 }
