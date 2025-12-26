@@ -89,7 +89,7 @@ MainWindow.Show()
 **MVVM with Source Generators**
 - All ViewModels inherit from `ObservableObject` and use `[ObservableProperty]` attribute for property generation
 - Commands use `[RelayCommand]` attribute which auto-generates `{MethodName}Command` properties
-- Example: `[RelayCommand] private void LoadSvdFile()` generates `LoadSvdFileCommand`
+- Example: `[RelayCommand] private void LoadSelectedChip()` generates `LoadSelectedChipCommand`
 
 **Multi-Chip JSON Format Support**
 - JSON structure: `{ devices: [ { name, chips: [ { name, peripherals: [...] } ] } ] }`
@@ -223,7 +223,7 @@ When a field CheckBox changes:
 **Chip Selection Workflow**
 1. App starts → `LoadAvailableChips()` → populates ComboBox
 2. Select first chip by default → triggers `OnSelectedChipChanged()`
-3. User changes selection → auto-reloads via `LoadSvdFile()`
+3. User changes selection → auto-reloads via `LoadSelectedChip()`
 
 ### Important Implementation Notes
 

@@ -78,8 +78,8 @@
                 <Separator />
                 <Button
                     Padding="10,5"
-                    Command="{Binding LoadSvdCommand}"
-                    Content="載入 SVD" />
+                    Command="{Binding LoadSelectedChipCommand}"
+                    Content="重新載入" />
                 <Separator />
                 <Button
                     Padding="10,5"

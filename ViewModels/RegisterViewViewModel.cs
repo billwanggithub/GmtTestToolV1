@@ -220,7 +220,7 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         if (value != null)
         {
-            LoadSvdFile();
+            LoadSelectedChip();
         }
     }
 
@@ -317,10 +317,10 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 載入檔案（根據選定的 Chip）
+    /// 載入選定的 Chip 暫存器定義
     /// </summary>
     [RelayCommand]
-    private void LoadSvdFile()
+    private void LoadSelectedChip()
     {
         try
         {
