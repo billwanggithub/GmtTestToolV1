@@ -61,7 +61,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 裝置已插入事件（用於觸發自動偵測流程）
         /// </summary>
-        public event EventHandler<(int vid, int pid, string? authCmd, string? authResp, bool useReportHeader)>? DevicePluggedIn;
+        public event EventHandler<(int vid, int pid, string? deviceName, string? authCmd, string? authResp, bool useReportHeader)>? DevicePluggedIn;
 
         /// <summary>
         /// 日誌訊息接收事件
@@ -142,8 +142,9 @@ namespace GmtTestTool.Services
         /// <param name="authCommand">認證命令（可選）</param>
         /// <param name="authResponse">預期認證回應（可選）</param>
         /// <param name="useReportHeader">是否使用 HID 報告標頭（預設：true）</param>
+        /// <param name="deviceName">裝置名稱（可選，用於顯示）</param>
         /// <returns>是否成功連接</returns>
-        public async Task<bool> ConnectAsync(int vid, int pid, string? authCommand = null, string? authResponse = null, bool useReportHeader = true)
+        public async Task<bool> ConnectAsync(int vid, int pid, string? authCommand = null, string? authResponse = null, bool useReportHeader = true, string? deviceName = null)
         {
             ThrowIfDisposed();
 
@@ -177,7 +178,11 @@ namespace GmtTestTool.Services
                         _currentDevice?.StartBackgroundReading();
                         _logger.Information("背景 HID 報告讀取已啟動");
 
-                        DeviceConnected?.Invoke(this, $"VID:0x{vid:X4} PID:0x{pid:X4}");
+                        // 如果有提供設備名稱則使用，否則使用 VID/PID
+                        string displayName = !string.IsNullOrWhiteSpace(deviceName)
+                            ? deviceName
+                            : $"VID:0x{vid:X4} PID:0x{pid:X4}";
+                        DeviceConnected?.Invoke(this, displayName);
                     },
                     OnDeviceRemoved = async () =>
                     {
@@ -411,7 +416,7 @@ namespace GmtTestTool.Services
                 var deviceToConnect = availableDevice;
                 System.Threading.Tasks.Task.Run(() =>
                 {
-                    DevicePluggedIn?.Invoke(this, (deviceToConnect.Vid, deviceToConnect.Pid, deviceToConnect.AuthCommand, deviceToConnect.AuthResponse, deviceToConnect.UseReportHeader));
+                    DevicePluggedIn?.Invoke(this, (deviceToConnect.Vid, deviceToConnect.Pid, deviceToConnect.Name, deviceToConnect.AuthCommand, deviceToConnect.AuthResponse, deviceToConnect.UseReportHeader));
                 });
             }
         }
@@ -456,7 +461,7 @@ namespace GmtTestTool.Services
                                 _logger.Information("觸發裝置插入事件，準備啟動自動偵測流程...");
 
                                 // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗
-                                DevicePluggedIn?.Invoke(this, (device.Vid, device.Pid, device.AuthCommand, device.AuthResponse, device.UseReportHeader));
+                                DevicePluggedIn?.Invoke(this, (device.Vid, device.Pid, device.Name, device.AuthCommand, device.AuthResponse, device.UseReportHeader));
 
                                 // 找到第一個可用的裝置後就停止檢查其他裝置
                                 break;

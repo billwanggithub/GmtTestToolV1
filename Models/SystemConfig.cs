@@ -16,6 +16,9 @@ namespace GmtTestTool.Models
         /// <summary>USB Product ID (十進制)</summary>
         public int Pid { get; set; }
 
+        /// <summary>裝置名稱 (可選，例如 "Normal", "Boot")</summary>
+        public string? Name { get; set; }
+
         /// <summary>裝置描述 (可選)</summary>
         public string? Description { get; set; }
 
@@ -111,6 +114,7 @@ namespace GmtTestTool.Models
                     {
                         Vid = device.TryGetProperty("Vid", out var devVid) ? devVid.GetInt32() : 0,
                         Pid = device.TryGetProperty("Pid", out var devPid) ? devPid.GetInt32() : 0,
+                        Name = device.TryGetProperty("Name", out var devName) ? devName.GetString() : null,
                         Description = device.TryGetProperty("Description", out var desc) ? desc.GetString() : null,
                         AuthCommand = device.TryGetProperty("AuthCommand", out var devAuthCmd) ? devAuthCmd.GetString() : null,
                         AuthResponse = device.TryGetProperty("AuthResponse", out var devAuthResp) ? devAuthResp.GetString() : null,

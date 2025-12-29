@@ -34,7 +34,8 @@ public partial class MainViewModel : ObservableObject
         _usbConnectionViewModel.PropertyChanged += (s, e) =>
         {
             if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected) ||
-                e.PropertyName == nameof(UsbConnectionViewModel.ConnectionStatus))
+                e.PropertyName == nameof(UsbConnectionViewModel.ConnectionStatus) ||
+                e.PropertyName == nameof(UsbConnectionViewModel.ConnectedDeviceName))
             {
                 OnPropertyChanged(nameof(UsbIsConnected));
                 OnPropertyChanged(nameof(UsbConnectionStatusText));
@@ -165,7 +166,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// USB 連接狀態文字（供狀態列顯示）
     /// </summary>
-    public string UsbConnectionStatusText => _usbConnectionViewModel.IsConnected ? "Normal" : "Removed";
+    public string UsbConnectionStatusText => _usbConnectionViewModel.IsConnected
+        ? (_usbConnectionViewModel.ConnectedDeviceName ?? "Normal")
+        : "Removed";
 
     /// <summary>
     /// USB 連接詳細狀態（供狀態列工具提示顯示）

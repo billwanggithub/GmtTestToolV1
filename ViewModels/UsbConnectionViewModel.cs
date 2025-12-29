@@ -27,6 +27,10 @@ public partial class UsbConnectionViewModel : ObservableObject
     [ObservableProperty]
     private string _connectionStatus = "未連接";
 
+    /// <summary>當前連接的裝置名稱</summary>
+    [ObservableProperty]
+    private string? _connectedDeviceName = null;
+
     /// <summary>是否正在掃描</summary>
     [ObservableProperty]
     private bool _isScanning = false;
@@ -247,6 +251,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     {
         System.Windows.Application.Current?.Dispatcher.Invoke(() =>
         {
+            ConnectedDeviceName = deviceName;
             ConnectionStatus = $"裝置已連接: {deviceName}";
         });
     }
@@ -255,6 +260,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     {
         System.Windows.Application.Current?.Dispatcher.Invoke(() =>
         {
+            ConnectedDeviceName = null;
             ConnectionStatus = "裝置已斷開";
             OnPropertyChanged(nameof(IsConnected));
         });
@@ -269,14 +275,14 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// <summary>
     /// 處理裝置插入事件（啟動時或重新插入時）
     /// </summary>
-    private void OnDevicePluggedIn(object? sender, (int vid, int pid, string? authCmd, string? authResp, bool useReportHeader) args)
+    private void OnDevicePluggedIn(object? sender, (int vid, int pid, string? deviceName, string? authCmd, string? authResp, bool useReportHeader) args)
     {
-        _logger.Information($"收到裝置插入事件：VID=0x{args.vid:X4}, PID=0x{args.pid:X4}, UseReportHeader={args.useReportHeader}");
+        _logger.Information($"收到裝置插入事件：VID=0x{args.vid:X4}, PID=0x{args.pid:X4}, Name={args.deviceName ?? "N/A"}, UseReportHeader={args.useReportHeader}");
 
         // 在 UI 執行緒上顯示進度視窗並執行自動偵測
         System.Windows.Application.Current?.Dispatcher.InvokeAsync(async () =>
         {
-            await ShowProgressAndAutoDetectAsync(args.vid, args.pid, args.authCmd, args.authResp, args.useReportHeader);
+            await ShowProgressAndAutoDetectAsync(args.vid, args.pid, args.deviceName, args.authCmd, args.authResp, args.useReportHeader);
         });
     }
 
@@ -377,7 +383,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// <summary>
     /// 顯示進度視窗並執行 USB 自動偵測（5 秒超時）
     /// </summary>
-    private async Task ShowProgressAndAutoDetectAsync(int vid, int pid, string? authCmd, string? authResp, bool useReportHeader = true)
+    private async Task ShowProgressAndAutoDetectAsync(int vid, int pid, string? deviceName, string? authCmd, string? authResp, bool useReportHeader = true)
     {
         ProgressWindow? progressWindow = null;
         CancellationTokenSource? cts = null;
@@ -409,7 +415,7 @@ public partial class UsbConnectionViewModel : ObservableObject
             // 嘗試連接到裝置（在背景執行緒上，故意不等待以避免阻塞 UI）
             _ = Task.Run(async () =>
             {
-                bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp, useReportHeader);
+                bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp, useReportHeader, deviceName);
                 if (success)
                 {
                     _logger.Notice($"USB 裝置連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");
