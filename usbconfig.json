@@ -4,6 +4,11 @@
   "EnableAutoConnect": true,
   "AuthCommand": "*IDN?\n",
   "AuthResponse": "HID_GMT",
+  "I2cBytesPerPage": 8,
+  "I2cReadDelay": 10,
+  "I2cWriteDelay": 10,
+  "UartReadDelay": 10,
+  "UartWriteDelay": 10,
   "ScanDevices": [
     {
       "Vid": 1155,

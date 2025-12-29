@@ -313,6 +313,9 @@ namespace GmtTestTool.Services
                     _logger.Debug($"  [批次讀取] 0x{addrHex} = 0x{valHex}");
                 }
 
+                // 讀取後延遲
+                await Task.Delay(DefaultReadDelay, cancellationToken);
+
                 return results;
             }
             catch (Exception ex)
@@ -421,9 +424,8 @@ namespace GmtTestTool.Services
                 // 使用 UART:setb 格式發送命令
                 await WriteByteStringAsync(m8xxxCommand);
 
-                // 延遲以確保寫入完成（批次寫入可能需要更長時間）
-                int totalDelay = DefaultWriteDelay * values.Length;
-                await Task.Delay(Math.Min(totalDelay, 1000), cancellationToken);  // 最多延遲 1 秒
+                // 寫入後延遲
+                await Task.Delay(DefaultWriteDelay, cancellationToken);
 
                 string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
                 _logger.Information($"UART 批次寫入完成：起始位址=0x{finalAddrHex}, 成功寫入 {values.Length} 個暫存器");

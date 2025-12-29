@@ -83,6 +83,28 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private bool _useMockService = false;
 
+    // ===== 硬體通訊參數 =====
+
+    /// <summary>I2C EEPROM 頁大小（bytes）</summary>
+    [ObservableProperty]
+    private int _i2cBytesPerPage = 16;
+
+    /// <summary>I2C 讀取指令間隔延遲（毫秒）</summary>
+    [ObservableProperty]
+    private int _i2cReadDelay = 100;
+
+    /// <summary>I2C 寫入指令間隔延遲（毫秒）</summary>
+    [ObservableProperty]
+    private int _i2cWriteDelay = 100;
+
+    /// <summary>UART 讀取指令間隔延遲（毫秒）</summary>
+    [ObservableProperty]
+    private int _uartReadDelay = 10;
+
+    /// <summary>UART 寫入指令間隔延遲（毫秒）</summary>
+    [ObservableProperty]
+    private int _uartWriteDelay = 5;
+
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
@@ -110,11 +132,136 @@ public partial class RegisterViewViewModel : ObservableObject
         IsConnected = _usbDeviceManager.IsConnected;
         _logger.Debug($"RegisterViewViewModel 初始連接狀態: {IsConnected}");
 
+        // 載入硬體通訊參數（從 usbconfig.json）
+        LoadHardwareSettings();
+
         // 設定初始狀態訊息
         StatusMessage = "就緒";
 
         _logger.Information("RegisterViewViewModel 已初始化");
         _logger.Debug($"使用硬體服務: {_hardwareService.GetType().Name}, 協議: {CurrentProtocol}");
+    }
+
+    /// <summary>
+    /// 從 usbconfig.json 載入硬體通訊參數
+    /// </summary>
+    private void LoadHardwareSettings()
+    {
+        try
+        {
+            var config = SystemConfigLoader.Load();
+            I2cBytesPerPage = config.I2cBytesPerPage;
+            I2cReadDelay = config.I2cReadDelay;
+            I2cWriteDelay = config.I2cWriteDelay;
+            UartReadDelay = config.UartReadDelay;
+            UartWriteDelay = config.UartWriteDelay;
+
+            // 同步到硬體服務
+            SyncSettingsToHardwareService();
+
+            _logger.Information($"已載入硬體通訊參數：I2C(頁大小={I2cBytesPerPage}, 讀={I2cReadDelay}ms, 寫={I2cWriteDelay}ms), UART(讀={UartReadDelay}ms, 寫={UartWriteDelay}ms)");
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"無法載入硬體通訊參數，使用預設值：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 儲存硬體通訊參數到 usbconfig.json
+    /// </summary>
+    private void SaveHardwareSettings()
+    {
+        try
+        {
+            var config = SystemConfigLoader.Load();
+            config.I2cBytesPerPage = I2cBytesPerPage;
+            config.I2cReadDelay = I2cReadDelay;
+            config.I2cWriteDelay = I2cWriteDelay;
+            config.UartReadDelay = UartReadDelay;
+            config.UartWriteDelay = UartWriteDelay;
+            SystemConfigLoader.Save(config);
+
+            _logger.Debug($"已儲存硬體通訊參數：I2C(頁大小={I2cBytesPerPage}, 讀={I2cReadDelay}ms, 寫={I2cWriteDelay}ms), UART(讀={UartReadDelay}ms, 寫={UartWriteDelay}ms)");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"儲存硬體通訊參數失敗：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 同步設定到硬體服務
+    /// </summary>
+    private void SyncSettingsToHardwareService()
+    {
+        if (_hardwareService == null)
+            return;
+
+        // 根據協議類型設定對應的參數
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.DefaultReadDelay = I2cReadDelay;
+            i2cService.DefaultWriteDelay = I2cWriteDelay;
+            i2cService.BytesPerPage = I2cBytesPerPage;
+        }
+        else if (_hardwareService is UartProtocolService uartService)
+        {
+            uartService.DefaultReadDelay = UartReadDelay;
+            uartService.DefaultWriteDelay = UartWriteDelay;
+        }
+    }
+
+    // ===== 屬性變更處理 =====
+
+    /// <summary>I2C 頁大小變更時</summary>
+    partial void OnI2cBytesPerPageChanged(int value)
+    {
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.BytesPerPage = value;
+        }
+        SaveHardwareSettings();
+    }
+
+    /// <summary>I2C 讀取延遲變更時</summary>
+    partial void OnI2cReadDelayChanged(int value)
+    {
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.DefaultReadDelay = value;
+        }
+        SaveHardwareSettings();
+    }
+
+    /// <summary>I2C 寫入延遲變更時</summary>
+    partial void OnI2cWriteDelayChanged(int value)
+    {
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.DefaultWriteDelay = value;
+        }
+        SaveHardwareSettings();
+    }
+
+    /// <summary>UART 讀取延遲變更時</summary>
+    partial void OnUartReadDelayChanged(int value)
+    {
+        if (_hardwareService is UartProtocolService uartService)
+        {
+            uartService.DefaultReadDelay = value;
+        }
+        SaveHardwareSettings();
+    }
+
+    /// <summary>UART 寫入延遲變更時</summary>
+    partial void OnUartWriteDelayChanged(int value)
+    {
+        if (_hardwareService is UartProtocolService uartService)
+        {
+            uartService.DefaultWriteDelay = value;
+        }
+        SaveHardwareSettings();
     }
 
     /// <summary>
@@ -338,6 +485,10 @@ public partial class RegisterViewViewModel : ObservableObject
                 _hardwareService.AddressSize = chipInfo.AddressSize;
                 _hardwareService.ValueSize = chipInfo.ValueSize;
                 _logger.Debug($"已設定硬體服務格式: AddressSize={chipInfo.AddressSize}, ValueSize={chipInfo.ValueSize}");
+
+                // 同步硬體通訊參數（延遲、頁大小等）
+                SyncSettingsToHardwareService();
+                _logger.Debug($"已同步硬體通訊參數至新服務");
             }
 
             _logger.Notice($"已切換至 {CurrentProtocol} 協議，設備地址: {chipInfo.Address}");

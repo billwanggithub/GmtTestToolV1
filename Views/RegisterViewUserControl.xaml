@@ -145,6 +145,56 @@
                     </Button.ContextMenu>
                 </Button>
                 <Separator />
+                <!--  硬體通訊參數  -->
+                <TextBlock
+                    Margin="5,0"
+                    VerticalAlignment="Center"
+                    Text="I2C:" />
+                <TextBlock VerticalAlignment="Center" Text="頁大小:" />
+                <TextBox
+                    Width="40"
+                    VerticalAlignment="Center"
+                    Text="{Binding I2cBytesPerPage, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="I2C EEPROM 頁大小（bytes）" />
+                <TextBlock
+                    Margin="5,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="讀延遲:" />
+                <TextBox
+                    Width="40"
+                    VerticalAlignment="Center"
+                    Text="{Binding I2cReadDelay, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="I2C 讀取指令間隔延遲（ms）" />
+                <TextBlock
+                    Margin="5,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="寫延遲:" />
+                <TextBox
+                    Width="40"
+                    VerticalAlignment="Center"
+                    Text="{Binding I2cWriteDelay, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="I2C 寫入指令間隔延遲（ms）" />
+                <Separator />
+                <TextBlock
+                    Margin="5,0"
+                    VerticalAlignment="Center"
+                    Text="UART:" />
+                <TextBlock VerticalAlignment="Center" Text="讀延遲:" />
+                <TextBox
+                    Width="40"
+                    VerticalAlignment="Center"
+                    Text="{Binding UartReadDelay, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="UART 讀取指令間隔延遲（ms）" />
+                <TextBlock
+                    Margin="5,0,0,0"
+                    VerticalAlignment="Center"
+                    Text="寫延遲:" />
+                <TextBox
+                    Width="40"
+                    VerticalAlignment="Center"
+                    Text="{Binding UartWriteDelay, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="UART 寫入指令間隔延遲（ms）" />
+                <Separator />
                 <TextBlock VerticalAlignment="Center" Text="搜尋:" />
                 <TextBox
                     Width="200"

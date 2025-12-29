@@ -56,6 +56,12 @@ namespace GmtTestTool.Services
         public int DefaultWriteDelay { get; set; } = 100;
 
         /// <summary>
+        /// EEPROM 頁大小（bytes，用於頁寫入分割，預設 16）
+        /// 多數 24Cxx EEPROM 使用 16 bytes 頁大小
+        /// </summary>
+        public int BytesPerPage { get; set; } = 16;
+
+        /// <summary>
         /// 是否已連接
         /// </summary>
         public bool IsConnected => _transport.IsConnected;
@@ -226,7 +232,12 @@ namespace GmtTestTool.Services
                 if (count <= maxRegistersPerRead)
                 {
                     // 單次讀取所有暫存器
-                    return await ReadBatchDirectly(startAddress, count, totalBytes, addressHexDigits, valueHexDigits, bytesPerRegister);
+                    var result = await ReadBatchDirectly(startAddress, count, totalBytes, addressHexDigits, valueHexDigits, bytesPerRegister);
+
+                    // 讀取後延遲
+                    await Task.Delay(DefaultReadDelay, cancellationToken);
+
+                    return result;
                 }
                 else
                 {
@@ -248,6 +259,9 @@ namespace GmtTestTool.Services
                             addressHexDigits, valueHexDigits, bytesPerRegister);
 
                         allValues.AddRange(batchValues);
+
+                        // 每批讀取之間添加延遲
+                        await Task.Delay(DefaultReadDelay, cancellationToken);
                     }
 
                     string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
@@ -335,7 +349,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 異步寫入多個暫存器（使用真正的批次寫入，單次命令寫入多個暫存器）
         /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]（count 為總字節數）
-        /// 自動分批以避免超過 USB HID 64 bytes 限制
+        /// 自動分批以避免超過 USB HID 64 bytes 限制，並遵守 EEPROM 頁邊界
         /// </summary>
         public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
         {
@@ -361,43 +375,55 @@ namespace GmtTestTool.Services
                 int addressHexDigits = addr16b ? 4 : 2;
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
                 int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
-                int totalBytes = count * bytesPerRegister;
 
-                // 檢查是否超過單次寫入限制
-                int maxRegistersPerWrite = MaxBytesPerRead / bytesPerRegister;
+                // 頁對齊分割邏輯（EEPROM 頁寫入限制）
+                int registersPerPage = BytesPerPage / bytesPerRegister;
+                int maxRegistersPerWrite = Math.Min(MaxBytesPerRead / bytesPerRegister, registersPerPage);
 
-                if (count <= maxRegistersPerWrite)
+                _logger.Debug($"I2C 批次寫入：總數={count}, BytesPerPage={BytesPerPage}, 每頁暫存器數={registersPerPage}");
+
+                int valueOffset = 0;
+                uint currentAddress = startAddress;
+
+                while (valueOffset < count)
                 {
-                    // 單次寫入所有暫存器
-                    await WriteBatchDirectly(startAddress, values, totalBytes, addressHexDigits, valueHexDigits, bytesPerRegister);
+                    // 計算當前位址在頁中的偏移量（以暫存器為單位）
+                    uint pageStartAddress = (currentAddress / (uint)registersPerPage) * (uint)registersPerPage;
+                    int offsetInPage = (int)(currentAddress - pageStartAddress);
+
+                    // 計算本頁剩餘空間（以暫存器為單位）
+                    int remainingInPage = registersPerPage - offsetInPage;
+
+                    // 計算本次寫入的暫存器數量（取三者最小值）
+                    int batchCount = Math.Min(
+                        Math.Min(remainingInPage, count - valueOffset),
+                        maxRegistersPerWrite
+                    );
+
+                    // 提取本批次的值
+                    uint[] batchValues = new uint[batchCount];
+                    Array.Copy(values, valueOffset, batchValues, 0, batchCount);
+
+                    int batchTotalBytes = batchCount * bytesPerRegister;
+
+                    string batchAddrHex = currentAddress.ToString($"X{addressHexDigits}");
+                    _logger.Debug($"寫入批次：位址 0x{batchAddrHex}，數量 {batchCount}，頁內偏移 {offsetInPage}");
+
+                    // 執行寫入
+                    await WriteBatchDirectly(
+                        currentAddress, batchValues, batchTotalBytes,
+                        addressHexDigits, valueHexDigits, bytesPerRegister);
+
+                    // 寫入後延遲
+                    await Task.Delay(DefaultWriteDelay, cancellationToken);
+
+                    // 更新位址和偏移量
+                    valueOffset += batchCount;
+                    currentAddress += (uint)batchCount;
                 }
-                else
-                {
-                    // 分批寫入
-                    _logger.Debug($"I2C 批次寫入需分批：總數={count}, 每批最多={maxRegistersPerWrite}");
 
-                    for (int offset = 0; offset < count; offset += maxRegistersPerWrite)
-                    {
-                        int batchCount = Math.Min(maxRegistersPerWrite, count - offset);
-                        uint batchStartAddress = startAddress + (uint)offset;
-
-                        // 提取本批次的值
-                        uint[] batchValues = new uint[batchCount];
-                        Array.Copy(values, offset, batchValues, 0, batchCount);
-
-                        int batchTotalBytes = batchCount * bytesPerRegister;
-
-                        string batchAddrHex = batchStartAddress.ToString($"X{addressHexDigits}");
-                        _logger.Debug($"寫入批次：位址 0x{batchAddrHex}，數量 {batchCount}");
-
-                        await WriteBatchDirectly(
-                            batchStartAddress, batchValues, batchTotalBytes,
-                            addressHexDigits, valueHexDigits, bytesPerRegister);
-                    }
-
-                    string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
-                    _logger.Information($"I2C 批次寫入完成：設備=0x{DeviceAddress:X2}, 起始=0x{finalAddrHex}, 總數={count}");
-                }
+                string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                _logger.Information($"I2C 批次寫入完成：設備=0x{DeviceAddress:X2}, 起始=0x{finalAddrHex}, 總數={count}");
             }
             catch (Exception ex)
             {
