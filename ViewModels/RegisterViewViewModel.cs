@@ -106,6 +106,10 @@ public partial class RegisterViewViewModel : ObservableObject
         _usbDeviceManager.ConnectionStateChanged += OnUsbConnectionStateChanged;
         _usbDeviceManager.DeviceDisconnected += OnUsbDeviceDisconnected;
 
+        // 同步當前的連接狀態（防止初始化時已連接但未收到事件）
+        IsConnected = _usbDeviceManager.IsConnected;
+        _logger.Debug($"RegisterViewViewModel 初始連接狀態: {IsConnected}");
+
         // 設定初始狀態訊息
         StatusMessage = "就緒";
 
@@ -248,6 +252,12 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnIsConnectedChanged(bool value)
     {
         OnPropertyChanged(nameof(ConnectionStatus));
+
+        // 通知所有依賴 IsConnected 的命令重新評估 CanExecute 狀態
+        ReadAllCommand.NotifyCanExecuteChanged();
+        WriteAllCommand.NotifyCanExecuteChanged();
+
+        _logger.Debug($"IsConnected 已變更為 {value}，已通知命令更新 CanExecute 狀態");
     }
 
     /// <summary>
@@ -308,14 +318,8 @@ public partial class RegisterViewViewModel : ObservableObject
 
             _logger.Information($"切換協議: {_currentProtocol.ToDisplayString()} → {newProtocol.ToDisplayString()}");
 
-            // 如果已連線，先斷線
+            // 記錄之前的連線狀態
             bool wasConnected = IsConnected;
-            if (wasConnected && _hardwareService != null)
-            {
-                _logger.Debug("斷開舊連線");
-                await _hardwareService.DisconnectAsync();
-                IsConnected = false;
-            }
 
             // 更新協議
             _currentProtocol = newProtocol;
@@ -338,24 +342,18 @@ public partial class RegisterViewViewModel : ObservableObject
 
             _logger.Notice($"已切換至 {CurrentProtocol} 協議，設備地址: {chipInfo.Address}");
 
-            // 如果之前是連線狀態，自動重新連線
-            if (wasConnected && _hardwareService != null)
+            // 同步連接狀態：由於 USB 連接由 UsbDeviceManager 統一管理，
+            // 切換協議不會影響底層連接，直接同步狀態即可
+            IsConnected = _usbDeviceManager.IsConnected;
+            _logger.Debug($"協議切換後連接狀態: IsConnected={IsConnected}");
+
+            if (IsConnected)
             {
-                _logger.Debug("嘗試自動重新連線");
-                bool reconnected = await _hardwareService.ConnectAsync();
-                IsConnected = reconnected;
-                if (reconnected)
-                {
-                    StatusMessage = $"已切換至 {CurrentProtocol} 並重新連線";
-                }
-                else
-                {
-                    StatusMessage = $"已切換至 {CurrentProtocol}，但重新連線失敗";
-                }
+                StatusMessage = $"已切換至 {CurrentProtocol} 協議（連接中）";
             }
             else
             {
-                StatusMessage = $"已切換至 {CurrentProtocol} 協議";
+                StatusMessage = $"已切換至 {CurrentProtocol} 協議（未連接）";
             }
         }
         catch (Exception ex)
