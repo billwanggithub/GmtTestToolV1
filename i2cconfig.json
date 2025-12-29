@@ -1,0 +1,12 @@
+{
+  "clock": 400000,
+  "deviceAddress": 80,
+  "addressSize": 8,
+  "valueSize": 8,
+  "writeDelay": 100,
+  "readTimeout": 100,
+  "verifyDelay": 10,
+  "bytesPerPage": 8,
+  "registerAddress": 0,
+  "dataLength": 1
+}

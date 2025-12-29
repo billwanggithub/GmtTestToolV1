@@ -24,6 +24,9 @@ public static class ServiceCollectionExtensions
         // 註冊 USB 裝置管理器（Singleton - 全應用唯一）
         services.AddSingleton<UsbDeviceManager>();
 
+        // 註冊硬體服務工廠（Singleton - 用於動態建立硬體服務）
+        services.AddSingleton<HardwareServiceFactory>();
+
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();
@@ -33,6 +36,7 @@ public static class ServiceCollectionExtensions
 
         // 註冊 ViewModels（Transient - 每次創建新實例）
         services.AddTransient<ProgressViewModel>();  // 進度視窗 ViewModel
+        services.AddTransient<I2cTestViewModel>();  // I2C 測試 ViewModel
 
         // 註冊 Windows（Transient - 按需創建）
         services.AddTransient<MainWindow>();
@@ -41,6 +45,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<RegisterViewWindow>();  // 獨立的暫存器檢視器窗口
         services.AddTransient<UsbConnectionWindow>();  // USB 連接管理窗口
         services.AddTransient<ProgressWindow>();  // 進度視窗
+        services.AddTransient<I2cTestWindow>();  // I2C 測試視窗
 
         return services;
     }

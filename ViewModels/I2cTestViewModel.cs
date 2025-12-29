@@ -1,0 +1,577 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GmtTestTool.Models;
+using GmtTestTool.Services;
+
+namespace GmtTestTool.ViewModels
+{
+    /// <summary>
+    /// I2C 測試 ViewModel
+    /// 提供 I2C 讀寫測試功能，支援配置檔案儲存/載入
+    /// </summary>
+    public partial class I2cTestViewModel : ObservableObject
+    {
+        private I2cProtocolService? _i2cService;
+        private readonly ILogger _logger;
+        private readonly UsbDeviceManager _usbDeviceManager;
+        private const string ConfigFilePath = "i2cconfig.json";
+
+        public I2cTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
+        {
+            _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+            // 載入配置
+            LoadConfig();
+
+            // 初始化位址長度選項
+            AddressLengthList = new ObservableCollection<string> { "8 bits", "16 bits" };
+            AddressLengthIndex = AddressSize == 16 ? 1 : 0;
+
+            // 初始化 I2C 服務
+            InitializeI2cService();
+        }
+
+        /// <summary>
+        /// 初始化 I2C 服務
+        /// </summary>
+        private void InitializeI2cService()
+        {
+            try
+            {
+                // 建立 USB HID Transport
+                var transport = new UsbHidTransport(_usbDeviceManager, _logger);
+
+                // 建立 I2C Protocol Service
+                _i2cService = new I2cProtocolService(transport, _logger);
+
+                // 套用配置
+                _i2cService.DeviceAddress = DeviceAddress;
+                _i2cService.AddressSize = AddressSize;
+                _i2cService.ValueSize = ValueSize;
+                _i2cService.DefaultWriteDelay = WriteDelay;
+                _i2cService.DefaultReadDelay = ReadTimeout;
+                _i2cService.BytesPerPage = BytesPerPage;
+
+                _logger.Debug("I2C 服務已初始化");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"初始化 I2C 服務失敗：{ex.Message}");
+            }
+        }
+
+        #region 配置屬性
+
+        [ObservableProperty]
+        private uint _clock = 400000;
+
+        partial void OnClockChanged(uint value)
+        {
+            _logger.Information($"I2C 時鐘速度設定為 {value} Hz");
+        }
+
+        [ObservableProperty]
+        private byte _deviceAddress = 0x50;
+
+        partial void OnDeviceAddressChanged(byte value)
+        {
+            if (_i2cService != null)
+                _i2cService.DeviceAddress = value;
+        }
+
+        [ObservableProperty]
+        private uint _addressSize = 8;
+
+        partial void OnAddressSizeChanged(uint value)
+        {
+            if (_i2cService != null)
+                _i2cService.AddressSize = value;
+            AddressLengthIndex = value == 16 ? 1 : 0;
+        }
+
+        [ObservableProperty]
+        private uint _valueSize = 8;
+
+        partial void OnValueSizeChanged(uint value)
+        {
+            if (_i2cService != null)
+                _i2cService.ValueSize = value;
+        }
+
+        [ObservableProperty]
+        private int _writeDelay = 100;
+
+        partial void OnWriteDelayChanged(int value)
+        {
+            if (_i2cService != null)
+                _i2cService.DefaultWriteDelay = value;
+            _logger.Information($"I2C 寫入延遲設定為 {value} ms");
+        }
+
+        [ObservableProperty]
+        private int _readTimeout = 100;
+
+        partial void OnReadTimeoutChanged(int value)
+        {
+            if (_i2cService != null)
+                _i2cService.DefaultReadDelay = value;
+            _logger.Information($"I2C 讀取超時設定為 {value} ms");
+        }
+
+        [ObservableProperty]
+        private int _verifyDelay = 10;
+
+        partial void OnVerifyDelayChanged(int value)
+        {
+            _logger.Information($"驗證延遲設定為 {value} ms");
+        }
+
+        [ObservableProperty]
+        private int _bytesPerPage = 16;
+
+        partial void OnBytesPerPageChanged(int value)
+        {
+            if (_i2cService != null)
+                _i2cService.BytesPerPage = value;
+            _logger.Information($"EEPROM 頁大小設定為 {value} bytes");
+        }
+
+        [ObservableProperty]
+        private uint _registerAddress = 0x00;
+
+        [ObservableProperty]
+        private uint _dataLength = 1;
+
+        [ObservableProperty]
+        private ObservableCollection<string> _addressLengthList;
+
+        [ObservableProperty]
+        private int _addressLengthIndex = 0;
+
+        partial void OnAddressLengthIndexChanged(int value)
+        {
+            AddressSize = value == 1 ? 16u : 8u;
+        }
+
+        #endregion
+
+        #region 資料屬性
+
+        [ObservableProperty]
+        private string _writeData = "00";
+
+        partial void OnWriteDataChanged(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return;
+
+            // 移除非十六進位字元
+            string text = value.Replace(",", " ").Replace(" ", "");
+            text = Regex.Replace(text, @"[^a-fA-F0-9\n ]", string.Empty).ToUpper();
+
+            // 避免無限迴圈
+            if (text != value)
+            {
+                WriteData = text;
+            }
+        }
+
+        [ObservableProperty]
+        private string _readData = "";
+
+        [ObservableProperty]
+        private string _status = "準備就緒";
+
+        [ObservableProperty]
+        private SolidColorBrush _statusColor = Brushes.Green;
+
+        [ObservableProperty]
+        private bool _isWriteHex = true;
+
+        [ObservableProperty]
+        private bool _isReadHex = true;
+
+        [ObservableProperty]
+        private bool _isAutoScroll = true;
+
+        [ObservableProperty]
+        private bool _isAddTimeStamp = true;
+
+        #endregion
+
+        #region 命令
+
+        /// <summary>
+        /// 設定 I2C 參數命令
+        /// </summary>
+        [RelayCommand]
+        private async Task SetI2cSettingAsync()
+        {
+            try
+            {
+                if (_i2cService == null)
+                {
+                    UpdateStatus("I2C 服務未初始化", Brushes.Red);
+                    _logger.Error("I2C 服務未初始化");
+                    return;
+                }
+
+                if (!_i2cService.IsConnected)
+                {
+                    UpdateStatus("請先連接設備", Brushes.Red);
+                    _logger.Warning("I2C 設定失敗：設備未連接");
+                    return;
+                }
+
+                UpdateStatus("正在設定 I2C...", Brushes.Orange);
+
+                // 更新服務配置
+                _i2cService.DeviceAddress = DeviceAddress;
+                _i2cService.AddressSize = AddressSize;
+                _i2cService.ValueSize = ValueSize;
+                _i2cService.DefaultWriteDelay = WriteDelay;
+                _i2cService.DefaultReadDelay = ReadTimeout;
+                _i2cService.BytesPerPage = BytesPerPage;
+
+                // 設定時鐘
+                await _i2cService.SetClockAsync(Clock);
+
+                UpdateStatus($"I2C 設定完成 (設備位址=0x{DeviceAddress:X2})", Brushes.Green);
+                _logger.Information($"I2C 設定完成：時鐘={Clock}Hz, 設備位址=0x{DeviceAddress:X2}");
+            }
+            catch (Exception ex)
+            {
+                UpdateStatus($"設定失敗：{ex.Message}", Brushes.Red);
+                _logger.Error($"I2C 設定失敗：{ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 寫入 I2C 資料命令
+        /// </summary>
+        [RelayCommand]
+        private async Task WriteI2cDataAsync()
+        {
+            try
+            {
+                if (_i2cService == null)
+                {
+                    UpdateStatus("I2C 服務未初始化", Brushes.Red);
+                    return;
+                }
+
+                if (!_i2cService.IsConnected)
+                {
+                    UpdateStatus("請先連接設備", Brushes.Red);
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(WriteData))
+                {
+                    UpdateStatus("請輸入要寫入的資料", Brushes.Orange);
+                    return;
+                }
+
+                UpdateStatus("正在寫入...", Brushes.Orange);
+
+                // 移除非十六進位字元
+                string hexData = Regex.Replace(WriteData, @"[^a-fA-F0-9]", string.Empty).ToUpper();
+
+                // 計算實際資料長度
+                int byteCount = hexData.Length / 2;
+                if (byteCount == 0)
+                {
+                    UpdateStatus("寫入資料格式錯誤", Brushes.Red);
+                    return;
+                }
+
+                // 限制為指定長度
+                int actualByteCount = Math.Min(byteCount, (int)DataLength);
+
+                // 轉換為 byte 陣列
+                byte[] dataBytes = new byte[actualByteCount];
+                for (int i = 0; i < actualByteCount; i++)
+                {
+                    dataBytes[i] = Convert.ToByte(hexData.Substring(i * 2, 2), 16);
+                }
+
+                // 轉換為 uint 陣列（假設每個暫存器為 1 byte）
+                uint[] values = dataBytes.Select(b => (uint)b).ToArray();
+
+                // 寫入資料
+                await _i2cService.WriteMultipleRegistersAsync(RegisterAddress, values);
+
+                string addrFormat = AddressSize == 16 ? "X4" : "X2";
+                UpdateStatus($"寫入成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {actualByteCount} bytes", Brushes.Green);
+                _logger.Information($"I2C 寫入完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {actualByteCount} bytes");
+            }
+            catch (Exception ex)
+            {
+                UpdateStatus($"寫入失敗：{ex.Message}", Brushes.Red);
+                _logger.Error($"I2C 寫入失敗：{ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 讀取 I2C 資料命令
+        /// </summary>
+        [RelayCommand]
+        private async Task ReadI2cDataAsync()
+        {
+            try
+            {
+                if (_i2cService == null)
+                {
+                    UpdateStatus("I2C 服務未初始化", Brushes.Red);
+                    return;
+                }
+
+                if (!_i2cService.IsConnected)
+                {
+                    UpdateStatus("請先連接設備", Brushes.Red);
+                    return;
+                }
+
+                UpdateStatus("正在讀取...", Brushes.Orange);
+
+                // 讀取資料
+                var values = await _i2cService.ReadMultipleRegistersAsync(RegisterAddress, (int)DataLength);
+
+                if (values == null || values.Length == 0)
+                {
+                    UpdateStatus("讀取失敗：無資料", Brushes.Red);
+                    return;
+                }
+
+                // 格式化輸出
+                StringBuilder sb = new StringBuilder();
+
+                if (IsAddTimeStamp)
+                {
+                    sb.Append($"[{DateTime.Now:HH:mm:ss.fff}] ");
+                }
+
+                if (IsReadHex)
+                {
+                    // 十六進位格式
+                    foreach (var value in values)
+                    {
+                        int hexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                        string format = "X" + hexDigits.ToString();
+                        sb.Append(value.ToString(format) + " ");
+                    }
+                }
+                else
+                {
+                    // 十進位格式
+                    foreach (var value in values)
+                    {
+                        sb.Append($"{value} ");
+                    }
+                }
+
+                sb.AppendLine();
+                ReadData += sb.ToString();
+
+                string addrFormat = AddressSize == 16 ? "X4" : "X2";
+                UpdateStatus($"讀取成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes", Brushes.Green);
+                _logger.Information($"I2C 讀取完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes");
+            }
+            catch (Exception ex)
+            {
+                UpdateStatus($"讀取失敗：{ex.Message}", Brushes.Red);
+                _logger.Error($"I2C 讀取失敗：{ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 清除讀取資料命令
+        /// </summary>
+        [RelayCommand]
+        private void ClearReadData()
+        {
+            ReadData = "";
+            _logger.Debug("已清除 I2C 讀取資料");
+        }
+
+        /// <summary>
+        /// 載入資料檔案命令
+        /// </summary>
+        [RelayCommand]
+        private async Task LoadDataFileAsync()
+        {
+            try
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog
+                {
+                    Title = "載入 I2C 資料",
+                    Filter = "CSV 檔案 (*.csv)|*.csv|文字檔案 (*.txt)|*.txt|所有檔案 (*.*)|*.*",
+                    DefaultExt = ".csv"
+                };
+
+                if (dialog.ShowDialog() != true)
+                    return;
+
+                string content = await File.ReadAllTextAsync(dialog.FileName);
+                string[] lines = content.Split('\n');
+
+                foreach (string line in lines)
+                {
+                    string[] parts = line.Split(',');
+                    if (parts.Length < 2)
+                        continue;
+
+                    switch (parts[0].Trim())
+                    {
+                        case "I2c Address":
+                        case "Device Address":
+                            if (byte.TryParse(parts[1].Trim(), out byte addr))
+                                DeviceAddress = addr;
+                            break;
+
+                        case "Register Address":
+                            if (uint.TryParse(parts[1].Trim(), out uint regAddr))
+                                RegisterAddress = regAddr;
+                            break;
+
+                        case "Data":
+                            WriteData = parts[1].Trim();
+                            // 計算資料長度
+                            string hexData = Regex.Replace(parts[1].Trim(), @"[^a-fA-F0-9]", string.Empty);
+                            DataLength = (uint)(hexData.Length / 2);
+                            break;
+                    }
+                }
+
+                _logger.Information($"已載入資料檔案：{dialog.FileName}");
+                UpdateStatus("資料檔案載入成功", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"載入資料檔案失敗：{ex.Message}");
+                UpdateStatus($"載入失敗：{ex.Message}", Brushes.Red);
+            }
+        }
+
+        /// <summary>
+        /// 儲存資料檔案命令
+        /// </summary>
+        [RelayCommand]
+        private async Task SaveDataFileAsync()
+        {
+            try
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title = "儲存 I2C 資料",
+                    Filter = "CSV 檔案 (*.csv)|*.csv|文字檔案 (*.txt)|*.txt|所有檔案 (*.*)|*.*",
+                    DefaultExt = ".csv"
+                };
+
+                if (dialog.ShowDialog() != true)
+                    return;
+
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine($"Device Address,{DeviceAddress}");
+                sb.AppendLine($"Register Address,{RegisterAddress}");
+                sb.AppendLine($"Data,{WriteData}");
+
+                await File.WriteAllTextAsync(dialog.FileName, sb.ToString());
+
+                _logger.Information($"已儲存資料檔案：{dialog.FileName}");
+                UpdateStatus("資料檔案儲存成功", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"儲存資料檔案失敗：{ex.Message}");
+                UpdateStatus($"儲存失敗：{ex.Message}", Brushes.Red);
+            }
+        }
+
+        /// <summary>
+        /// 載入配置命令
+        /// </summary>
+        [RelayCommand]
+        private void LoadConfig()
+        {
+            try
+            {
+                var config = I2cConfig.LoadFromFile(ConfigFilePath);
+
+                Clock = config.Clock;
+                DeviceAddress = config.DeviceAddress;
+                AddressSize = config.AddressSize;
+                ValueSize = config.ValueSize;
+                WriteDelay = config.WriteDelay;
+                ReadTimeout = config.ReadTimeout;
+                VerifyDelay = config.VerifyDelay;
+                BytesPerPage = config.BytesPerPage;
+                RegisterAddress = config.RegisterAddress;
+                DataLength = config.DataLength;
+
+                _logger.Information($"已載入 I2C 配置：{ConfigFilePath}");
+                UpdateStatus("配置載入成功", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning($"載入配置失敗（使用預設值）：{ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 儲存配置命令
+        /// </summary>
+        [RelayCommand]
+        private void SaveConfig()
+        {
+            try
+            {
+                var config = new I2cConfig
+                {
+                    Clock = Clock,
+                    DeviceAddress = DeviceAddress,
+                    AddressSize = AddressSize,
+                    ValueSize = ValueSize,
+                    WriteDelay = WriteDelay,
+                    ReadTimeout = ReadTimeout,
+                    VerifyDelay = VerifyDelay,
+                    BytesPerPage = BytesPerPage,
+                    RegisterAddress = RegisterAddress,
+                    DataLength = DataLength
+                };
+
+                config.SaveToFile(ConfigFilePath);
+
+                _logger.Information($"已儲存 I2C 配置：{ConfigFilePath}");
+                UpdateStatus("配置儲存成功", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"儲存配置失敗：{ex.Message}");
+                UpdateStatus($"儲存配置失敗：{ex.Message}", Brushes.Red);
+            }
+        }
+
+        #endregion
+
+        #region 輔助方法
+
+        private void UpdateStatus(string message, SolidColorBrush color)
+        {
+            Status = message;
+            StatusColor = color;
+        }
+
+        #endregion
+    }
+}

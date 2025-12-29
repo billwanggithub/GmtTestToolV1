@@ -19,6 +19,7 @@ public partial class MainViewModel : ObservableObject
     private ConsoleWindow? _consoleWindow;
     private ChipsEditorWindow? _chipsEditorWindow;
     private UsbConnectionWindow? _usbConnectionWindow;
+    private I2cTestWindow? _i2cTestWindow;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -150,6 +151,35 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _usbConnectionWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開 I2C 測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenI2cTest()
+    {
+        if (_i2cTestWindow == null || !_i2cTestWindow.IsLoaded)
+        {
+            // 從 DI 容器獲取 I2cTestWindow
+            _i2cTestWindow = _serviceProvider.GetRequiredService<I2cTestWindow>();
+
+            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉 I2C 測試窗口
+            _i2cTestWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+            _i2cTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("I2C 測試窗口已關閉");
+                _i2cTestWindow = null;
+            };
+            _i2cTestWindow.Show();
+
+            _logger.Information("I2C 測試窗口已開啟");
+        }
+        else
+        {
+            _i2cTestWindow.Activate();
         }
     }
 
