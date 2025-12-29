@@ -241,7 +241,7 @@
             <!--  TreeView 暫存器列表  -->
             <TreeView
                 Grid.Column="0"
-                BorderBrush="#CCCCCC"
+                BorderBrush="#999999"
                 BorderThickness="1"
                 ItemContainerStyle="{StaticResource TreeViewItemStyle}"
                 ItemsSource="{Binding RegisterTree}">
@@ -276,18 +276,18 @@
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontWeight="Bold"
-                                    Foreground="#0066CC"
+                                    Foreground="#0080FF"
                                     Text="{Binding DisplayName}" />
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontSize="11"
-                                    Foreground="Gray"
+                                    Foreground="#666666"
                                     Text="{Binding AddressInfo}" />
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontSize="11"
                                     FontWeight="SemiBold"
-                                    Foreground="DarkOrange"
+                                    Foreground="#FF8C00"
                                     Text="{Binding Peripheral.CrcHex}" />
                             </StackPanel>
 
@@ -307,7 +307,7 @@
                                     Width="40"
                                     Margin="0,0,10,0"
                                     FontSize="11"
-                                    Foreground="Gray"
+                                    Foreground="#666666"
                                     Text="{Binding AddressInfo}" />
                                 <!--  [R] 按鈕：讀取暫存器  -->
                                 <Button
@@ -315,7 +315,7 @@
                                     Height="20"
                                     Margin="0,0,5,0"
                                     Padding="2"
-                                    Background="AliceBlue"
+                                    Background="#00D4FF"
                                     Command="{Binding ReadRegisterCommand}"
                                     Content="R"
                                     FontSize="10"
@@ -327,7 +327,7 @@
                                     Height="20"
                                     Margin="0,0,10,0"
                                     Padding="2"
-                                    Background="HotPink"
+                                    Background="LightPink"
                                     Command="{Binding WriteRegisterCommand}"
                                     Content="W"
                                     FontSize="10"
@@ -430,8 +430,8 @@
             <Border
                 Grid.Column="1"
                 Padding="10"
-                Background="#F8F8F8"
-                BorderBrush="#CCCCCC"
+                Background="#F0F8FF"
+                BorderBrush="#999999"
                 BorderThickness="1,1,1,1">
                 <StackPanel>
                     <TextBlock
@@ -460,7 +460,7 @@
                     <TextBlock Text="協議: " />
                     <TextBlock
                         FontWeight="Bold"
-                        Foreground="#0066CC"
+                        Foreground="#0080FF"
                         Text="{Binding CurrentProtocol}" />
                 </StackPanel>
             </StatusBarItem>
