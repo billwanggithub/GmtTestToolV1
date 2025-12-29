@@ -416,6 +416,12 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             IsConnected = (state == HidConnectionState.Connected);
             _logger.Debug($"USB 連接狀態變更: {state}, IsConnected={IsConnected}");
+
+            // 如果連接到 I2C 協定的 USB 裝置，自動啟用 AutoWrite 和 AutoVerify
+            if (IsConnected)
+            {
+                UpdateAutoWriteAndVerifyForI2c();
+            }
         });
     }
 
@@ -430,6 +436,24 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = "USB 裝置已斷開";
             _logger.Information("USB 裝置已斷開連接");
         });
+    }
+
+    /// <summary>
+    /// 當使用 I2C 協定且 USB 已連接時，自動啟用 AutoWrite 和 AutoVerify
+    /// </summary>
+    private void UpdateAutoWriteAndVerifyForI2c()
+    {
+        // 檢查當前協定是否為 I2C 且 USB 已連接
+        if (_currentProtocol == ProtocolType.I2C && IsConnected)
+        {
+            // 自動啟用 AutoWrite 和 AutoVerify
+            if (!AutoWrite || !AutoVerify)
+            {
+                AutoWrite = true;
+                AutoVerify = true;
+                _logger.Notice("I2C 協定已連接，自動啟用 AutoWrite 和 AutoVerify");
+            }
+        }
     }
 
     /// <summary>
@@ -506,6 +530,9 @@ public partial class RegisterViewViewModel : ObservableObject
             {
                 StatusMessage = $"已切換至 {CurrentProtocol} 協議（未連接）";
             }
+
+            // 如果切換到 I2C 協定且 USB 已連接，自動啟用 AutoWrite 和 AutoVerify
+            UpdateAutoWriteAndVerifyForI2c();
         }
         catch (Exception ex)
         {
