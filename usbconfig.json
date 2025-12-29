@@ -8,12 +8,12 @@
     {
       "Vid": 1155,
       "Pid": 22352,
-      "Description": "GMT Test Device (0x0483:0x5750)"
+      "Description": "Motor Test Device (0x0483:0x5750)"
     },
     {
       "Vid": 1155,
       "Pid": 22362,
-      "Description": "GMT Test Device Alt (0x0483:0x575A)"
+      "Description": "BootLoader(0x0483:0x575A)"
     }
   ]
 }
