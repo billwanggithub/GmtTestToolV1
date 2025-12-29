@@ -154,133 +154,26 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步讀取暫存器
+        /// 異步讀取單一暫存器
         /// 協議格式：I2C:get?:dd:addr:count:delay\n
         /// 回應格式：byte[] + ACK/NAK 狀態
         /// </summary>
         public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
         {
-            if (!IsConnected)
-            {
-                _logger.Warning("傳輸層未連接，無法讀取暫存器");
-                throw new InvalidOperationException("傳輸層未連接");
-            }
-
-            await _operationLock.WaitAsync(cancellationToken);
-            try
-            {
-                // 計算位址格式
-                bool addr16b = AddressSize > 8;
-                int addressHexDigits = addr16b ? 4 : 2;
-
-                // 計算要讀取的位元組數（根據 ValueSize）
-                int byteCount = (int)Math.Ceiling(ValueSize / 8.0);
-
-                // 設備位址
-                string deviceAddrHex = DeviceAddress.ToString("X2");
-
-                // 暫存器位址（8-bit: XX, 16-bit: XXXX）
-                string regAddrHex = address.ToString($"X{addressHexDigits}");
-
-                // 組合命令：I2C:get?:dd:addr:count:delay\n
-                string command = $"I2C:get?:{deviceAddrHex}:{regAddrHex}:{byteCount}:{DefaultReadDelay}\n";
-
-                _logger.Debug($"發送 I2C 讀取命令：{command.TrimEnd()}");
-
-                // 發送命令並讀取回應（完全異步）
-                var (data, status) = await ReadI2cDataAsync(command, byteCount);
-
-                // 檢查狀態
-                if (status != "ACK" || data == null || data.Length == 0)
-                {
-                    string errorMsg = $"I2C 讀取失敗：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 狀態={status}";
-                    _logger.Error(errorMsg);
-                    throw new InvalidOperationException(errorMsg);
-                }
-
-                // 將 byte 陣列轉換為 uint（小端序或大端序根據需求）
-                uint value = BytesToUInt(data);
-
-                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
-                string valueHex = value.ToString($"X{valueHexDigits}");
-                _logger.Debug($"I2C 讀取成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 值=0x{valueHex}");
-
-                return value;
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"I2C 讀取暫存器時發生錯誤：{ex.Message}");
-                throw;
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            // 使用批次讀取，count = 1
+            var results = await ReadMultipleRegistersAsync(address, 1, cancellationToken);
+            return results[0];
         }
 
         /// <summary>
-        /// 異步寫入暫存器
+        /// 異步寫入單一暫存器
         /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]
         /// 回應格式：ACK/NAK
         /// </summary>
         public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
         {
-            if (!IsConnected)
-            {
-                _logger.Warning("傳輸層未連接，無法寫入暫存器");
-                throw new InvalidOperationException("傳輸層未連接");
-            }
-
-            await _operationLock.WaitAsync(cancellationToken);
-            try
-            {
-                // 計算位址格式
-                bool addr16b = AddressSize > 8;
-                int addressHexDigits = addr16b ? 4 : 2;
-
-                // 計算要寫入的位元組數（根據 ValueSize）
-                int byteCount = (int)Math.Ceiling(ValueSize / 8.0);
-
-                // 設備位址
-                string deviceAddrHex = DeviceAddress.ToString("X2");
-
-                // 暫存器位址（8-bit: XX, 16-bit: XXXX）
-                string regAddrHex = address.ToString($"X{addressHexDigits}");
-
-                // 將 uint 轉換為 byte 陣列
-                byte[] dataBytes = UIntToBytes(value, byteCount);
-
-                // 組合命令：I2C:setb:dd:addr:count:delay\n
-                string command = $"I2C:setb:{deviceAddrHex}:{regAddrHex}:{byteCount}:{DefaultWriteDelay}\n";
-
-                _logger.Debug($"發送 I2C 寫入命令：{command.TrimEnd()}");
-
-                // 發送命令並寫入資料（完全異步）
-                string? status = await WriteI2cDataAsync(command, dataBytes);
-
-                // 檢查狀態
-                if (status != "ACK")
-                {
-                    int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
-                    string valueHex = value.ToString($"X{valueHexDigits}");
-                    string errorMsg = $"I2C 寫入失敗：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 值=0x{valueHex}, 狀態={status}";
-                    _logger.Error(errorMsg);
-                    throw new InvalidOperationException(errorMsg);
-                }
-
-                int valueDigits = (int)Math.Ceiling(ValueSize / 4.0);
-                string valueStr = value.ToString($"X{valueDigits}");
-                _logger.Debug($"I2C 寫入成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 值=0x{valueStr}");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"I2C 寫入暫存器時發生錯誤：{ex.Message}");
-                throw;
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            // 使用批次寫入，count = 1
+            await WriteMultipleRegistersAsync(address, new[] { value }, cancellationToken);
         }
 
         /// <summary>
@@ -300,89 +193,268 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步讀取多個暫存器（自動分批，避免超過 USB HID 限制）
+        /// 異步讀取多個暫存器（使用真正的批次讀取，單次命令讀取多個暫存器）
+        /// 協議格式：I2C:get?:dd:addr:count:delay\n（count 為總字節數）
+        /// 自動分批以避免超過 USB HID 64 bytes 限制
         /// </summary>
         public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
         {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法讀取多個暫存器");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
             if (count <= 0)
+            {
                 return Array.Empty<uint>();
-
-            // 計算每次可讀取的暫存器數量（根據 ValueSize）
-            int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
-            int registersPerBatch = Math.Max(1, MaxBytesPerRead / bytesPerRegister);
-
-            _logger.Debug($"I2C 批次讀取：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={count}, 每批={registersPerBatch}");
-
-            // 如果數量小於批次大小，直接並行讀取
-            if (count <= registersPerBatch)
-            {
-                var tasks = Enumerable.Range(0, count)
-                    .Select(i => ReadRegisterAsync(startAddress + (uint)i, cancellationToken));
-
-                return await Task.WhenAll(tasks);
             }
 
-            // 分批讀取
-            var allValues = new List<uint>();
-            for (int offset = 0; offset < count; offset += registersPerBatch)
+            await _operationLock.WaitAsync(cancellationToken);
+            try
             {
-                int batchSize = Math.Min(registersPerBatch, count - offset);
-                uint batchStartAddress = startAddress + (uint)offset;
+                // 計算相關參數
+                bool addr16b = AddressSize > 8;
+                int addressHexDigits = addr16b ? 4 : 2;
+                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
+                int totalBytes = count * bytesPerRegister;
 
-                _logger.Debug($"讀取批次 {offset / registersPerBatch + 1}：位址 0x{batchStartAddress:X}，數量 {batchSize}");
+                // 檢查是否超過單次讀取限制
+                int maxRegistersPerRead = MaxBytesPerRead / bytesPerRegister;
 
-                var batchTasks = Enumerable.Range(0, batchSize)
-                    .Select(i => ReadRegisterAsync(batchStartAddress + (uint)i, cancellationToken));
+                if (count <= maxRegistersPerRead)
+                {
+                    // 單次讀取所有暫存器
+                    return await ReadBatchDirectly(startAddress, count, totalBytes, addressHexDigits, valueHexDigits, bytesPerRegister);
+                }
+                else
+                {
+                    // 分批讀取
+                    _logger.Debug($"I2C 批次讀取需分批：總數={count}, 每批最多={maxRegistersPerRead}");
 
-                var batchValues = await Task.WhenAll(batchTasks);
-                allValues.AddRange(batchValues);
+                    var allValues = new List<uint>();
+                    for (int offset = 0; offset < count; offset += maxRegistersPerRead)
+                    {
+                        int batchCount = Math.Min(maxRegistersPerRead, count - offset);
+                        uint batchStartAddress = startAddress + (uint)offset;
+                        int batchTotalBytes = batchCount * bytesPerRegister;
+
+                        string batchAddrHex = batchStartAddress.ToString($"X{addressHexDigits}");
+                        _logger.Debug($"讀取批次：位址 0x{batchAddrHex}，數量 {batchCount}");
+
+                        var batchValues = await ReadBatchDirectly(
+                            batchStartAddress, batchCount, batchTotalBytes,
+                            addressHexDigits, valueHexDigits, bytesPerRegister);
+
+                        allValues.AddRange(batchValues);
+                    }
+
+                    string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                    _logger.Information($"I2C 批次讀取完成：設備=0x{DeviceAddress:X2}, 起始=0x{finalAddrHex}, 總數={count}");
+                    return allValues.ToArray();
+                }
             }
-
-            _logger.Information($"I2C 批次讀取完成：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 總數={count}");
-            return allValues.ToArray();
+            catch (Exception ex)
+            {
+                _logger.Error($"I2C 批次讀取暫存器時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
         }
 
         /// <summary>
-        /// 異步寫入多個暫存器（自動分批，避免超過 USB HID 限制）
+        /// 直接執行批次讀取（不分批）
+        /// </summary>
+        private async Task<uint[]> ReadBatchDirectly(
+            uint startAddress, int count, int totalBytes,
+            int addressHexDigits, int valueHexDigits, int bytesPerRegister)
+        {
+            // 設備位址
+            string deviceAddrHex = DeviceAddress.ToString("X2");
+
+            // 暫存器位址（8-bit: XX, 16-bit: XXXX）
+            string regAddrHex = startAddress.ToString($"X{addressHexDigits}");
+
+            // 組合命令：I2C:get?:dd:addr:count:delay\n（count 為總字節數）
+            string command = $"I2C:get?:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultReadDelay}\n";
+
+            _logger.Debug($"發送 I2C 批次讀取命令：{command.TrimEnd()} (暫存器數={count})");
+
+            // 發送命令並讀取回應
+            var (data, status) = await ReadI2cDataAsync(command, totalBytes);
+
+            // 檢查狀態
+            if (status != "ACK" || data == null || data.Length == 0)
+            {
+                string errorMsg = $"I2C 批次讀取失敗：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 數量={count}, 狀態={status}";
+                _logger.Error(errorMsg);
+                throw new InvalidOperationException(errorMsg);
+            }
+
+            // 檢查回應資料長度
+            if (data.Length < totalBytes)
+            {
+                _logger.Warning($"I2C 批次讀取回應資料不足：預期 {totalBytes} bytes，實際 {data.Length} bytes");
+            }
+
+            // 將位元組陣列分割為多個暫存器值
+            uint[] results = new uint[count];
+            for (int i = 0; i < count; i++)
+            {
+                int startIndex = i * bytesPerRegister;
+                int length = Math.Min(bytesPerRegister, data.Length - startIndex);
+
+                if (length <= 0)
+                {
+                    _logger.Warning($"I2C 批次讀取：暫存器 #{i} 資料不足，設為 0");
+                    results[i] = 0;
+                    continue;
+                }
+
+                // 提取該暫存器的位元組
+                byte[] registerBytes = new byte[length];
+                Array.Copy(data, startIndex, registerBytes, 0, length);
+
+                // 轉換為 uint
+                results[i] = BytesToUInt(registerBytes);
+
+                uint address = startAddress + (uint)i;
+                string addrHex = address.ToString($"X{addressHexDigits}");
+                string valHex = results[i].ToString($"X{valueHexDigits}");
+                _logger.Debug($"  [批次讀取] 0x{addrHex} = 0x{valHex}");
+            }
+
+            _logger.Debug($"I2C 批次讀取成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 讀取 {results.Length} 個暫存器");
+            return results;
+        }
+
+        /// <summary>
+        /// 異步寫入多個暫存器（使用真正的批次寫入，單次命令寫入多個暫存器）
+        /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]（count 為總字節數）
+        /// 自動分批以避免超過 USB HID 64 bytes 限制
         /// </summary>
         public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
         {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法寫入多個暫存器");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
             if (values == null || values.Length == 0)
+            {
+                _logger.Warning("I2C 批次寫入：值陣列為空，忽略操作");
                 return;
+            }
 
             int count = values.Length;
 
-            // 計算每次可寫入的暫存器數量（根據 ValueSize）
-            int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
-            int registersPerBatch = Math.Max(1, MaxBytesPerRead / bytesPerRegister);
-
-            _logger.Debug($"I2C 批次寫入：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={count}, 每批={registersPerBatch}");
-
-            // 如果數量小於批次大小，直接並行寫入
-            if (count <= registersPerBatch)
+            await _operationLock.WaitAsync(cancellationToken);
+            try
             {
-                var tasks = values.Select((value, i) =>
-                    WriteRegisterAsync(startAddress + (uint)i, value, cancellationToken));
+                // 計算相關參數
+                bool addr16b = AddressSize > 8;
+                int addressHexDigits = addr16b ? 4 : 2;
+                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
+                int totalBytes = count * bytesPerRegister;
 
-                await Task.WhenAll(tasks);
-                return;
+                // 檢查是否超過單次寫入限制
+                int maxRegistersPerWrite = MaxBytesPerRead / bytesPerRegister;
+
+                if (count <= maxRegistersPerWrite)
+                {
+                    // 單次寫入所有暫存器
+                    await WriteBatchDirectly(startAddress, values, totalBytes, addressHexDigits, valueHexDigits, bytesPerRegister);
+                }
+                else
+                {
+                    // 分批寫入
+                    _logger.Debug($"I2C 批次寫入需分批：總數={count}, 每批最多={maxRegistersPerWrite}");
+
+                    for (int offset = 0; offset < count; offset += maxRegistersPerWrite)
+                    {
+                        int batchCount = Math.Min(maxRegistersPerWrite, count - offset);
+                        uint batchStartAddress = startAddress + (uint)offset;
+
+                        // 提取本批次的值
+                        uint[] batchValues = new uint[batchCount];
+                        Array.Copy(values, offset, batchValues, 0, batchCount);
+
+                        int batchTotalBytes = batchCount * bytesPerRegister;
+
+                        string batchAddrHex = batchStartAddress.ToString($"X{addressHexDigits}");
+                        _logger.Debug($"寫入批次：位址 0x{batchAddrHex}，數量 {batchCount}");
+
+                        await WriteBatchDirectly(
+                            batchStartAddress, batchValues, batchTotalBytes,
+                            addressHexDigits, valueHexDigits, bytesPerRegister);
+                    }
+
+                    string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                    _logger.Information($"I2C 批次寫入完成：設備=0x{DeviceAddress:X2}, 起始=0x{finalAddrHex}, 總數={count}");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"I2C 批次寫入暫存器時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 直接執行批次寫入（不分批）
+        /// </summary>
+        private async Task WriteBatchDirectly(
+            uint startAddress, uint[] values, int totalBytes,
+            int addressHexDigits, int valueHexDigits, int bytesPerRegister)
+        {
+            int count = values.Length;
+
+            // 設備位址
+            string deviceAddrHex = DeviceAddress.ToString("X2");
+
+            // 暫存器位址（8-bit: XX, 16-bit: XXXX）
+            string regAddrHex = startAddress.ToString($"X{addressHexDigits}");
+
+            // 將所有暫存器值組合為單一字節陣列
+            byte[] allBytes = new byte[totalBytes];
+            for (int i = 0; i < count; i++)
+            {
+                byte[] valueBytes = UIntToBytes(values[i], bytesPerRegister);
+                Array.Copy(valueBytes, 0, allBytes, i * bytesPerRegister, bytesPerRegister);
+
+                uint address = startAddress + (uint)i;
+                string addrHex = address.ToString($"X{addressHexDigits}");
+                string valHex = values[i].ToString($"X{valueHexDigits}");
+                _logger.Debug($"  [批次寫入] 0x{addrHex} = 0x{valHex}");
             }
 
-            // 分批寫入
-            for (int offset = 0; offset < count; offset += registersPerBatch)
+            // 組合命令：I2C:setb:dd:addr:count:delay\n（count 為總字節數）
+            string command = $"I2C:setb:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultWriteDelay}\n";
+
+            _logger.Debug($"發送 I2C 批次寫入命令：{command.TrimEnd()} (暫存器數={count})");
+
+            // 發送命令並寫入資料
+            string? status = await WriteI2cDataAsync(command, allBytes);
+
+            // 檢查狀態
+            if (status != "ACK")
             {
-                int batchSize = Math.Min(registersPerBatch, count - offset);
-                uint batchStartAddress = startAddress + (uint)offset;
-
-                _logger.Debug($"寫入批次 {offset / registersPerBatch + 1}：位址 0x{batchStartAddress:X}，數量 {batchSize}");
-
-                var batchTasks = Enumerable.Range(0, batchSize)
-                    .Select(i => WriteRegisterAsync(batchStartAddress + (uint)i, values[offset + i], cancellationToken));
-
-                await Task.WhenAll(batchTasks);
+                string errorMsg = $"I2C 批次寫入失敗：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 數量={count}, 狀態={status}";
+                _logger.Error(errorMsg);
+                throw new InvalidOperationException(errorMsg);
             }
 
-            _logger.Information($"I2C 批次寫入完成：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 總數={count}");
+            _logger.Debug($"I2C 批次寫入成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 寫入 {count} 個暫存器");
         }
 
         /// <summary>
@@ -423,6 +495,22 @@ namespace GmtTestTool.Services
         {
             try
             {
+                // 清空 CommandQueue 中可能遺留的舊回應（避免讀取到上次的 "FFF" 等雜訊）
+                var usbTransport = _transport as UsbHidTransport;
+                if (usbTransport?.CurrentDevice != null)
+                {
+                    int clearedCount = 0;
+                    while (usbTransport.CurrentDevice.ReportParser.CommandQueue.TryDequeue(out string? oldResponse))
+                    {
+                        clearedCount++;
+                        _logger.Debug($"清除舊的 CommandQueue 回應：{oldResponse}");
+                    }
+                    if (clearedCount > 0)
+                    {
+                        _logger.Debug($"已清除 {clearedCount} 個舊回應");
+                    }
+                }
+
                 // 發送讀取命令
                 await _transport.SendCommandAsync(command);
 
@@ -469,6 +557,22 @@ namespace GmtTestTool.Services
         {
             try
             {
+                // 清空 CommandQueue 中可能遺留的舊回應（避免讀取到上次的 "FFF" 等雜訊）
+                var usbTransport = _transport as UsbHidTransport;
+                if (usbTransport?.CurrentDevice != null)
+                {
+                    int clearedCount = 0;
+                    while (usbTransport.CurrentDevice.ReportParser.CommandQueue.TryDequeue(out string? oldResponse))
+                    {
+                        clearedCount++;
+                        _logger.Debug($"清除舊的 CommandQueue 回應：{oldResponse}");
+                    }
+                    if (clearedCount > 0)
+                    {
+                        _logger.Debug($"已清除 {clearedCount} 個舊回應");
+                    }
+                }
+
                 // 組合命令和資料
                 // 注意：根據協議，命令字串後面直接跟著 binary 資料
                 byte[] commandBytes = Encoding.ASCII.GetBytes(command);

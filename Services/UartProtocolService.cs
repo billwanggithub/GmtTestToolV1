@@ -205,101 +205,26 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步讀取暫存器
+        /// 異步讀取單一暫存器
         /// 使用 UART:setb 格式發送讀取命令（M8xxx 指令格式：R[Addr]）
         /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
         /// </summary>
         public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
         {
-            if (!IsConnected)
-            {
-                _logger.Warning("傳輸層未連接，無法讀取暫存器");
-                throw new InvalidOperationException("傳輸層未連接");
-            }
-
-            await _operationLock.WaitAsync(cancellationToken);
-            try
-            {
-                // 計算顯示位數（十六進位字元數）
-                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
-                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
-
-                // 建立 M8xxx 讀取命令（格式：R[Addr]）
-                string addressHex = address.ToString($"X{addressHexDigits}");
-                string m8xxxCommand = $"R{addressHex}";
-
-                _logger.Debug($"發送 UART 讀取命令：{m8xxxCommand}");
-
-                // 使用 UART:setb 格式發送命令並讀取回應（完全異步）
-                byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
-
-                if (responseData == null || responseData.Length == 0)
-                {
-                    throw new InvalidOperationException("UART 讀取暫存器超時或無回應");
-                }
-
-                // 解析回應資料（假設回傳的是值的 bytes）
-                uint value = BytesToUInt(responseData);
-
-                string valueHex = value.ToString($"X{valueHexDigits}");
-                _logger.Debug($"UART 讀取成功：位址=0x{addressHex}, 值=0x{valueHex}");
-                return value;
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"UART 讀取暫存器時發生錯誤：{ex.Message}");
-                throw;
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            // 使用批次讀取，count = 1
+            var results = await ReadMultipleRegistersAsync(address, 1, cancellationToken);
+            return results[0];
         }
 
         /// <summary>
-        /// 異步寫入暫存器
+        /// 異步寫入單一暫存器
         /// 使用 UART:setb 格式發送寫入命令（M8xxx 指令格式：A0[Addr][Data]）
         /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
         /// </summary>
         public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
         {
-            if (!IsConnected)
-            {
-                _logger.Warning("傳輸層未連接，無法寫入暫存器");
-                throw new InvalidOperationException("傳輸層未連接");
-            }
-
-            await _operationLock.WaitAsync(cancellationToken);
-            try
-            {
-                // 計算顯示位數（十六進位字元數）
-                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
-                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
-
-                // 建立 M8xxx 寫入命令（格式：A0[Addr][Data]）
-                string addressHex = address.ToString($"X{addressHexDigits}");
-                string valueHex = value.ToString($"X{valueHexDigits}");
-                string m8xxxCommand = $"A0{addressHex}{valueHex}";
-
-                _logger.Debug($"發送 UART 寫入命令：{m8xxxCommand}");
-
-                // 使用 UART:setb 格式發送命令（完全異步）
-                await WriteByteStringAsync(m8xxxCommand);
-
-                // 延遲以確保寫入完成
-                await Task.Delay(DefaultWriteDelay, cancellationToken);
-
-                _logger.Debug($"UART 寫入成功：位址=0x{addressHex}, 值=0x{valueHex}");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"UART 寫入暫存器時發生錯誤：{ex.Message}");
-                throw;
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            // 使用批次寫入，count = 1
+            await WriteMultipleRegistersAsync(address, new[] { value }, cancellationToken);
         }
 
         /// <summary>
@@ -319,7 +244,9 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步讀取多個暫存器（優化版：循序讀取到 buffer，減少鎖定開銷）
+        /// 異步讀取多個暫存器（使用批次命令：R[Addr][Count][Bytes]）
+        /// 協議格式：UART:setb:[byte_count]\n[R[Addr][Count][Bytes]]\n
+        /// 範例：R00040004 = 從 0x00 讀取 4 個位元組（4 個暫存器）
         /// </summary>
         public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
         {
@@ -340,35 +267,53 @@ namespace GmtTestTool.Services
                 // 計算顯示位數（十六進位字元數）
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
 
-                _logger.Debug($"UART 批次讀取: 起始位址=0x{startAddress.ToString($"X{addressHexDigits}")}, 數量={count}");
+                // 計算總共要讀取的位元組數
+                int totalBytes = count * bytesPerRegister;
 
-                // 建立 buffer 儲存讀取的值
-                uint[] buffer = new uint[count];
+                string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                _logger.Debug($"UART 批次讀取: 起始位址=0x{startAddrHex}, 暫存器數量={count}, 總位元組數={totalBytes}");
 
-                // 循序讀取所有暫存器到 buffer
-                for (int i = 0; i < count; i++)
+                // 建立 M8xxx 批次讀取命令（格式：R[Addr][Count][Bytes]）
+                // 範例：R00040004 = 從 0x00 讀取 0x04 個位元組
+                string addressHex = startAddress.ToString($"X{addressHexDigits}");
+                string countHex = count.ToString("X2");  // Count 佔 2 位十六進位（最多 255）
+                string bytesHex = totalBytes.ToString("X4");  // Bytes 佔 4 位十六進位
+                string m8xxxCommand = $"R{addressHex}{countHex}{bytesHex}";
+
+                _logger.Debug($"發送 UART 批次讀取命令：{m8xxxCommand}");
+
+                // 使用 UART:setb 格式發送命令並讀取回應
+                byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay * count);
+
+                if (responseData == null || responseData.Length == 0)
                 {
-                    uint address = startAddress + (uint)i;
-                    string addressHex = address.ToString($"X{addressHexDigits}");
-                    string m8xxxCommand = $"R{addressHex}";
-
-                    // 使用 UART:setb 格式發送命令並讀取回應
-                    byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
-
-                    if (responseData == null || responseData.Length == 0)
-                    {
-                        _logger.Warning($"UART 批次讀取失敗: 位址=0x{addressHex} 無回應");
-                        throw new InvalidOperationException($"UART 讀取暫存器 0x{addressHex} 超時或無回應");
-                    }
-
-                    // 解析回應資料並存入 buffer
-                    buffer[i] = BytesToUInt(responseData);
-                    _logger.Debug($"  [批次讀取] 0x{addressHex} = 0x{buffer[i].ToString($"X{valueHexDigits}")}");
+                    _logger.Error($"UART 批次讀取失敗：位址=0x{addressHex}, 數量={count}, 無回應");
+                    throw new InvalidOperationException($"UART 批次讀取暫存器超時或無回應");
                 }
 
-                _logger.Debug($"UART 批次讀取完成: 成功讀取 {count} 個暫存器");
-                return buffer;
+                // 檢查回應資料長度
+                if (responseData.Length < totalBytes)
+                {
+                    _logger.Warning($"UART 批次讀取回應資料不足：預期 {totalBytes} bytes，實際 {responseData.Length} bytes");
+                }
+
+                // 解析批次讀取回應（將位元組陣列分割為多個暫存器值）
+                uint[] results = ParseBatchReadResponse(responseData, count, bytesPerRegister, valueHexDigits);
+
+                _logger.Information($"UART 批次讀取完成：起始位址=0x{addressHex}, 成功讀取 {results.Length} 個暫存器");
+
+                // 記錄每個暫存器的值（調試模式）
+                for (int i = 0; i < results.Length; i++)
+                {
+                    uint address = startAddress + (uint)i;
+                    string addrHex = address.ToString($"X{addressHexDigits}");
+                    string valHex = results[i].ToString($"X{valueHexDigits}");
+                    _logger.Debug($"  [批次讀取] 0x{addrHex} = 0x{valHex}");
+                }
+
+                return results;
             }
             catch (Exception ex)
             {
@@ -382,16 +327,116 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步寫入多個暫存器（使用 Task.WhenAll 並行寫入）
+        /// 解析批次讀取回應資料
+        /// </summary>
+        /// <param name="responseData">回應的位元組陣列</param>
+        /// <param name="registerCount">暫存器數量</param>
+        /// <param name="bytesPerRegister">每個暫存器的位元組數</param>
+        /// <param name="valueHexDigits">值的十六進位位數（用於日誌）</param>
+        /// <returns>暫存器值陣列</returns>
+        private uint[] ParseBatchReadResponse(byte[] responseData, int registerCount, int bytesPerRegister, int valueHexDigits)
+        {
+            uint[] results = new uint[registerCount];
+
+            for (int i = 0; i < registerCount; i++)
+            {
+                int startIndex = i * bytesPerRegister;
+                int length = Math.Min(bytesPerRegister, responseData.Length - startIndex);
+
+                if (length <= 0)
+                {
+                    _logger.Warning($"批次讀取回應解析：暫存器 #{i} 資料不足，設為 0");
+                    results[i] = 0;
+                    continue;
+                }
+
+                // 提取該暫存器的位元組
+                byte[] registerBytes = new byte[length];
+                Array.Copy(responseData, startIndex, registerBytes, 0, length);
+
+                // 轉換為 uint
+                results[i] = BytesToUInt(registerBytes);
+
+                string valHex = results[i].ToString($"X{valueHexDigits}");
+                _logger.Debug($"  解析暫存器 #{i}: bytes={BitConverter.ToString(registerBytes)}, value=0x{valHex}");
+            }
+
+            return results;
+        }
+
+        /// <summary>
+        /// 異步寫入多個暫存器（使用批次命令：A0[Addr][Data1][Data2]...）
+        /// 協議格式：UART:setb:[byte_count]\n[A0[Addr][Data1][Data2]...]\n
+        /// 範例：A000123456 = 從 0x00 寫入 0x12, 0x34, 0x56（3 個暫存器）
         /// </summary>
         public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
         {
-            var tasks = values.Select((value, i) =>
-                WriteRegisterAsync(startAddress + (uint)i, value, cancellationToken));
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法寫入多個暫存器");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
 
-            await Task.WhenAll(tasks);
+            if (values == null || values.Length == 0)
+            {
+                _logger.Warning("UART 批次寫入：值陣列為空，忽略操作");
+                return;
+            }
 
-            _logger.Debug($"UART 多位元組寫入：起始=0x{startAddress:X}, 數量={values.Length}");
+            await _operationLock.WaitAsync(cancellationToken);
+            try
+            {
+                // 計算顯示位數（十六進位字元數）
+                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
+                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+
+                string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                _logger.Debug($"UART 批次寫入: 起始位址=0x{startAddrHex}, 暫存器數量={values.Length}");
+
+                // 建立 M8xxx 批次寫入命令（格式：A0[Addr][Data1][Data2]...）
+                // 範例：A000123456 = 從 0x00 寫入 0x12, 0x34, 0x56
+                StringBuilder commandBuilder = new StringBuilder();
+                commandBuilder.Append("A0");  // 寫入命令前綴
+                commandBuilder.Append(startAddress.ToString($"X{addressHexDigits}"));  // 起始位址
+
+                // 附加所有暫存器值
+                foreach (var value in values)
+                {
+                    commandBuilder.Append(value.ToString($"X{valueHexDigits}"));
+                }
+
+                string m8xxxCommand = commandBuilder.ToString();
+
+                _logger.Debug($"發送 UART 批次寫入命令：{m8xxxCommand}");
+
+                // 記錄每個暫存器的值（調試模式）
+                for (int i = 0; i < values.Length; i++)
+                {
+                    uint address = startAddress + (uint)i;
+                    string addrHex = address.ToString($"X{addressHexDigits}");
+                    string valHex = values[i].ToString($"X{valueHexDigits}");
+                    _logger.Debug($"  [批次寫入] 0x{addrHex} = 0x{valHex}");
+                }
+
+                // 使用 UART:setb 格式發送命令
+                await WriteByteStringAsync(m8xxxCommand);
+
+                // 延遲以確保寫入完成（批次寫入可能需要更長時間）
+                int totalDelay = DefaultWriteDelay * values.Length;
+                await Task.Delay(Math.Min(totalDelay, 1000), cancellationToken);  // 最多延遲 1 秒
+
+                string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                _logger.Information($"UART 批次寫入完成：起始位址=0x{finalAddrHex}, 成功寫入 {values.Length} 個暫存器");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"UART 批次寫入暫存器時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
         }
 
         /// <summary>

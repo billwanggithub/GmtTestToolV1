@@ -189,6 +189,10 @@ public partial class RegisterModel : ObservableObject
     [ObservableProperty]
     private bool _hasVerificationError = false;
 
+    /// <summary>值顏色（用於標記讀取後的驗證結果）</summary>
+    [ObservableProperty]
+    private string _valueColor = "Black";
+
     /// <summary>標籤（用於識別和分類）</summary>
     public string Tag { get; set; } = string.Empty;
 

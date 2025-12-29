@@ -681,6 +681,23 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = "正在重新整理...";
             _logger.Information("開始讀取所有暫存器值（使用批次讀取優化）");
 
+            // 步驟 1: 將所有暫存器值標記為黑色（重置驗證狀態）
+            foreach (var peripheralItem in RegisterTree)
+            {
+                if (peripheralItem.Peripheral == null)
+                    continue;
+
+                foreach (var registerItem in peripheralItem.Children)
+                {
+                    if (registerItem.Register != null)
+                    {
+                        registerItem.Register.ValueColor = "Black";
+                    }
+                }
+            }
+
+            _logger.Debug("已將所有暫存器值顏色重置為黑色");
+
             // 取得顯示格式
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
@@ -696,6 +713,7 @@ public partial class RegisterViewViewModel : ObservableObject
             int totalRegisters = 0;
             int batchReadCount = 0; // 批次讀取次數統計
             int singleReadCount = 0; // 單次讀取次數統計
+            int mismatchCount = 0; // 不匹配計數
 
             // 計算總暫存器數量
             foreach (var peripheralItem in RegisterTree)
@@ -775,12 +793,25 @@ public partial class RegisterViewViewModel : ObservableObject
                         // 批次讀取到 buffer
                         uint[] values = await _hardwareService.ReadMultipleRegistersAsync(startAddress, count);
 
-                        // 逐一更新到 GUI
+                        // 逐一更新到 GUI 並比對值
                         for (int i = 0; i < group.Count; i++)
                         {
                             uint address = baseAddress + group[i].Register!.AddressOffset;
+                            uint oldValue = group[i].Register.Value; // 保存舊值
+
                             group[i].Register.SetValueFromHardware(values[i]); // 使用 SetValueFromHardware 避免觸發 AutoWrite
-                            _logger.Debug($"  [批次] 0x{address.ToString(addressFormat)} = 0x{values[i].ToString(valueFormat)}");
+
+                            // 比對舊值和新值
+                            if (oldValue != values[i])
+                            {
+                                group[i].Register.ValueColor = "Red"; // 不匹配，標記為紅色
+                                mismatchCount++;
+                                _logger.Warning($"  [批次] 0x{address.ToString(addressFormat)}: 舊值=0x{oldValue.ToString(valueFormat)}, 新值=0x{values[i].ToString(valueFormat)} (不匹配)");
+                            }
+                            else
+                            {
+                                _logger.Debug($"  [批次] 0x{address.ToString(addressFormat)} = 0x{values[i].ToString(valueFormat)} (匹配)");
+                            }
                         }
 
                         readCount += group.Count;
@@ -792,11 +823,23 @@ public partial class RegisterViewViewModel : ObservableObject
                     else // 單個暫存器，使用單次讀取
                     {
                         uint address = baseAddress + group[0].Register!.AddressOffset;
+                        uint oldValue = group[0].Register.Value; // 保存舊值
                         uint value = await _hardwareService.ReadRegisterAsync(address);
 
                         group[0].Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
 
-                        _logger.Debug($"單次讀取: 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+                        // 比對舊值和新值
+                        if (oldValue != value)
+                        {
+                            group[0].Register.ValueColor = "Red"; // 不匹配，標記為紅色
+                            mismatchCount++;
+                            _logger.Warning($"單次讀取: 0x{address.ToString(addressFormat)}: 舊值=0x{oldValue.ToString(valueFormat)}, 新值=0x{value.ToString(valueFormat)} (不匹配)");
+                        }
+                        else
+                        {
+                            _logger.Debug($"單次讀取: 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)} (匹配)");
+                        }
+
                         readCount++;
                         singleReadCount++;
 
@@ -809,12 +852,27 @@ public partial class RegisterViewViewModel : ObservableObject
                 }
             }
 
-            StatusMessage = $"已重新整理 {readCount} 個暫存器（批次讀取 {batchReadCount} 次，單次讀取 {singleReadCount} 次）";
-            _logger.Notice($"成功讀取 {readCount} 個暫存器（批次讀取 {batchReadCount} 次，單次讀取 {singleReadCount} 次）");
+            // 更新狀態訊息，包含不匹配計數
+            string statusMsg = $"已重新整理 {readCount} 個暫存器（批次讀取 {batchReadCount} 次，單次讀取 {singleReadCount} 次）";
+            if (mismatchCount > 0)
+            {
+                statusMsg += $" - 發現 {mismatchCount} 個不匹配（已標記為紅色）";
+                _logger.Warning($"成功讀取 {readCount} 個暫存器，其中 {mismatchCount} 個值與預期不符");
+            }
+            else
+            {
+                statusMsg += " - 所有值匹配";
+                _logger.Notice($"成功讀取 {readCount} 個暫存器，所有值與預期一致");
+            }
+
+            StatusMessage = statusMsg;
 
             // 延遲關閉進度視窗讓使用者看到成功訊息
-            progressWindow.ViewModel.UpdateMessage($"完成：已讀取 {readCount} 個暫存器");
-            await Task.Delay(300);
+            string progressMsg = mismatchCount > 0
+                ? $"完成：已讀取 {readCount} 個暫存器，{mismatchCount} 個不匹配"
+                : $"完成：已讀取 {readCount} 個暫存器，全部匹配";
+            progressWindow.ViewModel.UpdateMessage(progressMsg);
+            await Task.Delay(500);
         }
         catch (Exception ex)
         {

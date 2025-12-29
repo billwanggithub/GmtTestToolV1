@@ -20,6 +20,11 @@ namespace GmtTestTool.Services
         /// </summary>
         public bool IsConnected => _deviceManager.IsConnected;
 
+        /// <summary>
+        /// 取得當前裝置實例（用於訪問 HidReportParser）
+        /// </summary>
+        public HidDeviceInstance? CurrentDevice => _deviceManager.CurrentDevice;
+
         public UsbHidTransport(UsbDeviceManager deviceManager, ILogger logger)
         {
             _deviceManager = deviceManager ?? throw new ArgumentNullException(nameof(deviceManager));

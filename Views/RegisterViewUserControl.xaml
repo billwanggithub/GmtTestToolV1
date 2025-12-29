@@ -264,7 +264,7 @@
                                     Width="100"
                                     Background="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=ReadOnly}"
                                     FontFamily="Consolas"
-                                    Foreground="{Binding IsValueChanged, Converter={StaticResource ValueChangedToBrushConverter}}"
+                                    Foreground="{Binding Register.ValueColor}"
                                     KeyDown="TextBox_KeyDown"
                                     Loaded="RegisterTextBox_Loaded"
                                     Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
