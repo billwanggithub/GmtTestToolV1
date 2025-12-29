@@ -87,15 +87,15 @@ public partial class RegisterViewViewModel : ObservableObject
 
     /// <summary>I2C EEPROM 頁大小（bytes）</summary>
     [ObservableProperty]
-    private int _i2cBytesPerPage = 16;
+    private int _i2cBytesPerPage = 8;
 
     /// <summary>I2C 讀取指令間隔延遲（毫秒）</summary>
     [ObservableProperty]
-    private int _i2cReadDelay = 100;
+    private int _i2cReadDelay = 10;
 
     /// <summary>I2C 寫入指令間隔延遲（毫秒）</summary>
     [ObservableProperty]
-    private int _i2cWriteDelay = 100;
+    private int _i2cWriteDelay = 10;
 
     /// <summary>UART 讀取指令間隔延遲（毫秒）</summary>
     [ObservableProperty]
@@ -103,7 +103,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
     /// <summary>UART 寫入指令間隔延遲（毫秒）</summary>
     [ObservableProperty]
-    private int _uartWriteDelay = 5;
+    private int _uartWriteDelay = 10;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -132,7 +132,7 @@ public partial class RegisterViewViewModel : ObservableObject
         IsConnected = _usbDeviceManager.IsConnected;
         _logger.Debug($"RegisterViewViewModel 初始連接狀態: {IsConnected}");
 
-        // 載入硬體通訊參數（從 usbconfig.json）
+        // 載入硬體通訊參數（從 i2cconfig.json 和 uartconfig.json）
         LoadHardwareSettings();
 
         // 設定初始狀態訊息
@@ -143,18 +143,22 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 從 usbconfig.json 載入硬體通訊參數
+    /// 從 i2cconfig.json 和 uartconfig.json 載入硬體通訊參數
     /// </summary>
     private void LoadHardwareSettings()
     {
         try
         {
-            var config = SystemConfigLoader.Load();
-            I2cBytesPerPage = config.I2cBytesPerPage;
-            I2cReadDelay = config.I2cReadDelay;
-            I2cWriteDelay = config.I2cWriteDelay;
-            UartReadDelay = config.UartReadDelay;
-            UartWriteDelay = config.UartWriteDelay;
+            // 載入 I2C 配置
+            var i2cConfig = I2cConfig.LoadFromFile("i2cconfig.json");
+            I2cBytesPerPage = i2cConfig.BytesPerPage;
+            I2cReadDelay = i2cConfig.ReadTimeout;
+            I2cWriteDelay = i2cConfig.WriteDelay;
+
+            // 載入 UART 配置
+            var uartConfig = UartConfig.LoadFromFile("uartconfig.json");
+            UartReadDelay = uartConfig.ReadDelay;
+            UartWriteDelay = uartConfig.WriteDelay;
 
             // 同步到硬體服務
             SyncSettingsToHardwareService();
@@ -164,29 +168,6 @@ public partial class RegisterViewViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.Warning($"無法載入硬體通訊參數，使用預設值：{ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// 儲存硬體通訊參數到 usbconfig.json
-    /// </summary>
-    private void SaveHardwareSettings()
-    {
-        try
-        {
-            var config = SystemConfigLoader.Load();
-            config.I2cBytesPerPage = I2cBytesPerPage;
-            config.I2cReadDelay = I2cReadDelay;
-            config.I2cWriteDelay = I2cWriteDelay;
-            config.UartReadDelay = UartReadDelay;
-            config.UartWriteDelay = UartWriteDelay;
-            SystemConfigLoader.Save(config);
-
-            _logger.Debug($"已儲存硬體通訊參數：I2C(頁大小={I2cBytesPerPage}, 讀={I2cReadDelay}ms, 寫={I2cWriteDelay}ms), UART(讀={UartReadDelay}ms, 寫={UartWriteDelay}ms)");
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"儲存硬體通訊參數失敗：{ex.Message}");
         }
     }
 
@@ -221,7 +202,7 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             i2cService.BytesPerPage = value;
         }
-        SaveHardwareSettings();
+        SaveI2cSettings();
     }
 
     /// <summary>I2C 讀取延遲變更時</summary>
@@ -231,7 +212,7 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             i2cService.DefaultReadDelay = value;
         }
-        SaveHardwareSettings();
+        SaveI2cSettings();
     }
 
     /// <summary>I2C 寫入延遲變更時</summary>
@@ -241,7 +222,7 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             i2cService.DefaultWriteDelay = value;
         }
-        SaveHardwareSettings();
+        SaveI2cSettings();
     }
 
     /// <summary>UART 讀取延遲變更時</summary>
@@ -251,7 +232,7 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             uartService.DefaultReadDelay = value;
         }
-        SaveHardwareSettings();
+        SaveUartSettings();
     }
 
     /// <summary>UART 寫入延遲變更時</summary>
@@ -261,7 +242,48 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             uartService.DefaultWriteDelay = value;
         }
-        SaveHardwareSettings();
+        SaveUartSettings();
+    }
+
+    /// <summary>
+    /// 儲存 I2C 設定到 i2cconfig.json
+    /// </summary>
+    private void SaveI2cSettings()
+    {
+        try
+        {
+            var config = I2cConfig.LoadFromFile("i2cconfig.json");
+            config.BytesPerPage = I2cBytesPerPage;
+            config.ReadTimeout = I2cReadDelay;
+            config.WriteDelay = I2cWriteDelay;
+            config.SaveToFile("i2cconfig.json");
+
+            _logger.Debug($"已儲存 I2C 配置：頁大小={I2cBytesPerPage}, 讀取延遲={I2cReadDelay}ms, 寫入延遲={I2cWriteDelay}ms");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"儲存 I2C 配置失敗：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 儲存 UART 設定到 uartconfig.json
+    /// </summary>
+    private void SaveUartSettings()
+    {
+        try
+        {
+            var config = UartConfig.LoadFromFile("uartconfig.json");
+            config.ReadDelay = UartReadDelay;
+            config.WriteDelay = UartWriteDelay;
+            config.SaveToFile("uartconfig.json");
+
+            _logger.Debug($"已儲存 UART 配置：讀取延遲={UartReadDelay}ms, 寫入延遲={UartWriteDelay}ms");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"儲存 UART 配置失敗：{ex.Message}");
+        }
     }
 
     /// <summary>

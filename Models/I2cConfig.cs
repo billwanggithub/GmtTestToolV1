@@ -16,11 +16,12 @@ namespace GmtTestTool.Models
         public uint Clock { get; set; } = 400000;
 
         /// <summary>
-        /// I2C 裝置位址（7-bit）
-        /// 預設：0x50
+        /// I2C 裝置位址（8位元，包含讀寫位元）
+        /// 例如：7位元地址 0x50 → 8位元寫入地址 0xA0 (0x50 << 1)
+        /// 預設：0xA0
         /// </summary>
         [JsonProperty("deviceAddress")]
-        public byte DeviceAddress { get; set; } = 0x50;
+        public byte DeviceAddress { get; set; } = 0xA0;
 
         /// <summary>
         /// 暫存器位址寬度（8 或 16 位元）
@@ -49,13 +50,6 @@ namespace GmtTestTool.Models
         /// </summary>
         [JsonProperty("readTimeout")]
         public int ReadTimeout { get; set; } = 100;
-
-        /// <summary>
-        /// 驗證延遲時間（毫秒）
-        /// 預設：10ms
-        /// </summary>
-        [JsonProperty("verifyDelay")]
-        public int VerifyDelay { get; set; } = 10;
 
         /// <summary>
         /// EEPROM 頁大小（bytes）

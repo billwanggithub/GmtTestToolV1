@@ -130,7 +130,7 @@
                                     <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding Clock, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
 
                                     <!--  設備位址  -->
-                                    <TextBlock Margin="0,5" Text="設備位址 (7-bit Hex)" />
+                                    <TextBlock Margin="0,5" Text="設備位址 (8-bit Hex)" />
                                     <TextBox Style="{StaticResource InputTextBoxStyle}">
                                         <TextBox.Text>
                                             <Binding
@@ -216,10 +216,6 @@
                                     <!--  讀取超時  -->
                                     <TextBlock Margin="0,5" Text="讀取超時 (ms)" />
                                     <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding ReadTimeout, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  驗證延遲  -->
-                                    <TextBlock Margin="0,5" Text="驗證延遲 (ms)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding VerifyDelay, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
 
                                     <!--  頁大小  -->
                                     <TextBlock Margin="0,5" Text="EEPROM 頁大小 (bytes)" />

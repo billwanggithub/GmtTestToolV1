@@ -31,9 +31,10 @@ namespace GmtTestTool.Services
         private const int MaxBytesPerRead = 32;
 
         /// <summary>
-        /// I2C 設備地址（7位元）
+        /// I2C 設備地址（8位元，包含讀寫位元）
+        /// 例如：7位元地址 0x50 → 8位元寫入地址 0xA0 (0x50 << 1)
         /// </summary>
-        public byte DeviceAddress { get; set; } = 0x50;
+        public byte DeviceAddress { get; set; } = 0xA0;
 
         /// <summary>
         /// 位址寬度（位元數）：8 或 16

@@ -62,23 +62,6 @@ namespace GmtTestTool.Models
         /// 如果設定此列表，掃描時只會嘗試存取列表中的裝置，避免存取系統保護的裝置
         /// </summary>
         public List<UsbDeviceInfo>? ScanDevices { get; set; }
-
-        // ===== 硬體通訊參數 =====
-
-        /// <summary>I2C EEPROM 頁大小（bytes，預設 16）</summary>
-        public int I2cBytesPerPage { get; set; } = 16;
-
-        /// <summary>I2C 讀取指令間隔延遲（毫秒，預設 100）</summary>
-        public int I2cReadDelay { get; set; } = 100;
-
-        /// <summary>I2C 寫入指令間隔延遲（毫秒，預設 100）</summary>
-        public int I2cWriteDelay { get; set; } = 100;
-
-        /// <summary>UART 讀取指令間隔延遲（毫秒，預設 10）</summary>
-        public int UartReadDelay { get; set; } = 10;
-
-        /// <summary>UART 寫入指令間隔延遲（毫秒，預設 5）</summary>
-        public int UartWriteDelay { get; set; } = 5;
     }
 
     /// <summary>
@@ -142,13 +125,7 @@ namespace GmtTestTool.Models
                 EnableAutoConnect = root.TryGetProperty("EnableAutoConnect", out var autoConnect) ? autoConnect.GetBoolean() : true,
                 AuthCommand = root.TryGetProperty("AuthCommand", out var authCmd) ? authCmd.GetString() : null,
                 AuthResponse = root.TryGetProperty("AuthResponse", out var authResp) ? authResp.GetString() : null,
-                ScanDevices = scanDevices,
-                // 硬體通訊參數
-                I2cBytesPerPage = root.TryGetProperty("I2cBytesPerPage", out var i2cBytesPerPage) ? i2cBytesPerPage.GetInt32() : 16,
-                I2cReadDelay = root.TryGetProperty("I2cReadDelay", out var i2cReadDelay) ? i2cReadDelay.GetInt32() : 100,
-                I2cWriteDelay = root.TryGetProperty("I2cWriteDelay", out var i2cWriteDelay) ? i2cWriteDelay.GetInt32() : 100,
-                UartReadDelay = root.TryGetProperty("UartReadDelay", out var uartReadDelay) ? uartReadDelay.GetInt32() : 10,
-                UartWriteDelay = root.TryGetProperty("UartWriteDelay", out var uartWriteDelay) ? uartWriteDelay.GetInt32() : 5
+                ScanDevices = scanDevices
             };
         }
 

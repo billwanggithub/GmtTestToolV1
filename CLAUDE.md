@@ -164,6 +164,16 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `ParseJsonFile(jsonPath, chipName)`: Parses specific chip's registers
 - `JsonModels.cs`: Data transfer objects for JSON serialization
   - `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
+- **Configuration Models**:
+  - `SystemConfig.cs`: USB device configuration (from `usbconfig.json`)
+    - Properties: `Vid`, `Pid`, `EnableAutoConnect`, `ScanDevices`
+    - `SystemConfigLoader.Load()/Save()`: Load/save USB configuration
+  - `I2cConfig.cs`: I2C protocol configuration (from `i2cconfig.json`)
+    - Properties: `Clock`, `DeviceAddress`, `AddressSize`, `ValueSize`, `BytesPerPage`, `WriteDelay`, `ReadTimeout`
+    - `LoadFromFile()/SaveToFile()`: Load/save I2C settings
+  - `UartConfig.cs`: UART protocol configuration (from `uartconfig.json`)
+    - Properties: `ReadDelay`, `WriteDelay`
+    - `LoadFromFile()/SaveToFile()`: Load/save UART settings
 
 **ViewModels/** - MVVM view models
 - `MainViewModel.cs`: Main window logic
@@ -229,10 +239,15 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 - **USB Device Management**:
   - `UsbDeviceManager`: Singleton USB device manager with **global monitoring** and **auto-connect** features
     - `StartGlobalMonitoring()`: Monitors USB plug/unplug events continuously (500ms polling)
-    - Auto-connects when target device is detected (based on VID/PID from usbconfig.json)
+    - Auto-connects when target device is detected (based on VID/PID from `usbconfig.json`)
     - Works even if device is not initially plugged in
     - Automatically reconnects when device is re-plugged after removal
   - `HidDeviceInstance`: Low-level HID operations using HidSharp (report I/O, state monitoring, reconnection)
+
+- **Configuration Files**:
+  - `usbconfig.json`: USB device settings (VID/PID, auto-connect, scan devices)
+  - `i2cconfig.json`: I2C protocol settings (clock, delays, page size, device address)
+  - `uartconfig.json`: UART protocol settings (read/write delays)
 
 - **Supported Protocol/Transport Combinations**:
   - UART over USB/HID: `UartProtocolService` + `UsbHidTransport`

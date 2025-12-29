@@ -129,14 +129,6 @@ namespace GmtTestTool.ViewModels
         }
 
         [ObservableProperty]
-        private int _verifyDelay = 10;
-
-        partial void OnVerifyDelayChanged(int value)
-        {
-            _logger.Information($"驗證延遲設定為 {value} ms");
-        }
-
-        [ObservableProperty]
         private int _bytesPerPage = 16;
 
         partial void OnBytesPerPageChanged(int value)
@@ -514,7 +506,6 @@ namespace GmtTestTool.ViewModels
                 ValueSize = config.ValueSize;
                 WriteDelay = config.WriteDelay;
                 ReadTimeout = config.ReadTimeout;
-                VerifyDelay = config.VerifyDelay;
                 BytesPerPage = config.BytesPerPage;
                 RegisterAddress = config.RegisterAddress;
                 DataLength = config.DataLength;
@@ -544,7 +535,6 @@ namespace GmtTestTool.ViewModels
                     ValueSize = ValueSize,
                     WriteDelay = WriteDelay,
                     ReadTimeout = ReadTimeout,
-                    VerifyDelay = VerifyDelay,
                     BytesPerPage = BytesPerPage,
                     RegisterAddress = RegisterAddress,
                     DataLength = DataLength
