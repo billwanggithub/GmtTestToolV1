@@ -84,8 +84,38 @@ namespace GmtTestTool.Services
         {
             try
             {
+                // 嘗試從 usbconfig.json 讀取掃描過濾列表
+                List<(int vid, int pid)>? filterDevices = null;
+                try
+                {
+                    if (System.IO.File.Exists("usbconfig.json"))
+                    {
+                        var config = Models.SystemConfigLoader.Load();
+                        if (config.ScanDevices != null && config.ScanDevices.Count > 0)
+                        {
+                            filterDevices = config.ScanDevices
+                                .Select(d => (d.Vid, d.Pid))
+                                .ToList();
+
+                            _logger.Information($"已載入掃描過濾列表，包含 {filterDevices.Count} 個裝置：");
+                            foreach (var device in config.ScanDevices)
+                            {
+                                _logger.Information($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
+                            }
+                        }
+                        else
+                        {
+                            _logger.Information("未設定掃描過濾列表，將掃描所有 HID 裝置");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning($"讀取掃描過濾列表失敗，將掃描所有 HID 裝置：{ex.Message}");
+                }
+
                 _logger.Information("開始掃描 USB HID 裝置...");
-                var devices = await HidDeviceInstance.ScanDevicesAsync();
+                var devices = await HidDeviceInstance.ScanDevicesAsync(filterDevices);
 
                 // 更新可用裝置列表（在 UI 執行緒上）
                 System.Windows.Application.Current.Dispatcher.Invoke(() =>

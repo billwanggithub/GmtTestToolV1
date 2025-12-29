@@ -276,31 +276,91 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 掃描可用的 HID 裝置
         /// </summary>
-        public static async Task<List<HidDeviceInfo>> ScanDevicesAsync()
+        /// <param name="filterDevices">
+        /// 可選的裝置過濾列表。如果提供，只會掃描列表中指定的 VID/PID 組合，
+        /// 避免嘗試存取系統保護的裝置（如鍵盤、滑鼠、觸控板）。
+        /// 如果為 null，則掃描所有 HID 裝置。
+        /// </param>
+        /// <returns>找到的 HID 裝置列表</returns>
+        public static async Task<List<HidDeviceInfo>> ScanDevicesAsync(List<(int vid, int pid)>? filterDevices = null)
         {
             return await Task.Run(() =>
             {
                 var deviceList = DeviceList.Local;
                 var devices = new List<HidDeviceInfo>();
 
-                foreach (var device in deviceList.GetHidDevices())
+                // 如果提供了過濾列表，只掃描特定的 VID/PID 組合
+                if (filterDevices != null && filterDevices.Count > 0)
                 {
-                    try
+                    foreach (var (vid, pid) in filterDevices)
                     {
-                        devices.Add(new HidDeviceInfo
+                        var targetDevices = deviceList.GetHidDevices(vid, pid);
+                        foreach (var device in targetDevices)
                         {
-                            VendorId = device.VendorID,
-                            ProductId = device.ProductID,
-                            Manufacturer = device.GetManufacturer(),
-                            ProductName = device.GetProductName(),
-                            SerialNumber = device.GetSerialNumber(),
-                            DevicePath = device.DevicePath
-                        });
+                            try
+                            {
+                                devices.Add(new HidDeviceInfo
+                                {
+                                    VendorId = device.VendorID,
+                                    ProductId = device.ProductID,
+                                    Manufacturer = device.GetManufacturer(),
+                                    ProductName = device.GetProductName(),
+                                    SerialNumber = device.GetSerialNumber(),
+                                    DevicePath = device.DevicePath
+                                });
+                            }
+                            catch (UnauthorizedAccessException)
+                            {
+                                // 裝置需要管理員權限，靜默跳過
+                                continue;
+                            }
+                            catch (Exception ex) when (ex.GetType().Name == "DeviceIOException")
+                            {
+                                // HID 裝置無法存取（系統保護或權限不足），靜默跳過
+                                continue;
+                            }
+                            catch (Exception)
+                            {
+                                // 其他未預期的異常，靜默跳過
+                                continue;
+                            }
+                        }
                     }
-                    catch
+                }
+                else
+                {
+                    // 沒有過濾列表，掃描所有 HID 裝置（原始行為）
+                    foreach (var device in deviceList.GetHidDevices())
                     {
-                        // 某些裝置可能無法存取，跳過
-                        continue;
+                        try
+                        {
+                            devices.Add(new HidDeviceInfo
+                            {
+                                VendorId = device.VendorID,
+                                ProductId = device.ProductID,
+                                Manufacturer = device.GetManufacturer(),
+                                ProductName = device.GetProductName(),
+                                SerialNumber = device.GetSerialNumber(),
+                                DevicePath = device.DevicePath
+                            });
+                        }
+                        catch (UnauthorizedAccessException)
+                        {
+                            // 裝置需要管理員權限，靜默跳過
+                            continue;
+                        }
+                        catch (Exception ex) when (ex.GetType().Name == "DeviceIOException")
+                        {
+                            // HID 裝置無法存取（系統保護或權限不足），靜默跳過
+                            // 這通常發生在鍵盤、滑鼠、觸控板等系統保護的裝置
+                            continue;
+                        }
+                        catch (Exception)
+                        {
+                            // 其他未預期的異常，靜默跳過但不記錄
+                            // （因為 ScanDevicesAsync 是靜態方法，沒有 logger 實例）
+                            continue;
+                        }
                     }
                 }
 

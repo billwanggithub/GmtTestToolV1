@@ -84,7 +84,7 @@ public partial class UsbConnectionViewModel : ObservableObject
 
         _logger.Information("UsbConnectionViewModel 已初始化");
 
-        // 從 system.json 載入 VID/PID 和自動連接設定
+        // 從 usbconfig.json 載入 VID/PID 和自動連接設定
         LoadVidPidFromSystemConfig();
 
         // 啟動時自動掃描裝置（延遲到 UI 執行緒上執行，避免跨執行緒綁定問題）
@@ -285,13 +285,13 @@ public partial class UsbConnectionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 從 system.json 載入 VID/PID 和自動連接設定
+    /// 從 usbconfig.json 載入 VID/PID 和自動連接設定
     /// </summary>
     private void LoadVidPidFromSystemConfig()
     {
         try
         {
-            if (File.Exists("system.json"))
+            if (File.Exists("usbconfig.json"))
             {
                 var sysCfg = SystemConfigLoader.Load();
 
@@ -314,21 +314,21 @@ public partial class UsbConnectionViewModel : ObservableObject
                     AuthResponse = sysCfg.AuthResponse;
                 }
 
-                _logger.Information($"已從 system.json 載入配置: VID={VendorId}, PID={ProductId}, AutoConnect={IsAutoConnectEnabled}");
+                _logger.Information($"已從 usbconfig.json 載入配置: VID={VendorId}, PID={ProductId}, AutoConnect={IsAutoConnectEnabled}");
             }
             else
             {
-                _logger.Warning("system.json 檔案不存在，使用預設 VID/PID");
+                _logger.Warning("usbconfig.json 檔案不存在，使用預設 VID/PID");
             }
         }
         catch (Exception ex)
         {
-            _logger.Error($"載入 system.json 失敗: {ex.Message}");
+            _logger.Error($"載入 usbconfig.json 失敗: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// 嘗試啟動全域 USB 監控（使用 system.json 中配置的 VID/PID）
+    /// 嘗試啟動全域 USB 監控（使用 usbconfig.json 中配置的 VID/PID）
     /// 監控會在背景運行，當偵測到裝置插入時會觸發 DevicePluggedIn 事件
     /// </summary>
     private async Task TryStartGlobalMonitoringAsync()
@@ -345,13 +345,13 @@ public partial class UsbConnectionViewModel : ObservableObject
             // 等待一小段時間，確保掃描完全完成
             await Task.Delay(500);
 
-            // 使用從 system.json 載入的配置值（而不是 UI 顯示的值）
+            // 使用從 usbconfig.json 載入的配置值（而不是 UI 顯示的值）
             int vid = _configuredVid;
             int pid = _configuredPid;
 
             if (vid == 0 || pid == 0)
             {
-                _logger.Warning($"未從 system.json 載入有效的 VID/PID (VID={vid}, PID={pid})，跳過全域監控");
+                _logger.Warning($"未從 usbconfig.json 載入有效的 VID/PID (VID={vid}, PID={pid})，跳過全域監控");
                 return;
             }
 
@@ -492,17 +492,17 @@ public partial class UsbConnectionViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 從 system.json 載入系統配置
+    /// 從 usbconfig.json 載入系統配置
     /// </summary>
     [RelayCommand]
     private void LoadSystemConfig()
     {
         try
         {
-            if (!File.Exists("system.json"))
+            if (!File.Exists("usbconfig.json"))
             {
-                ConnectionStatus = "system.json 檔案不存在";
-                _logger.Warning("system.json 檔案不存在");
+                ConnectionStatus = "usbconfig.json 檔案不存在";
+                _logger.Warning("usbconfig.json 檔案不存在");
                 return;
             }
 
@@ -516,18 +516,18 @@ public partial class UsbConnectionViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(sysCfg.AuthResponse))
                 AuthResponse = sysCfg.AuthResponse;
 
-            ConnectionStatus = "已載入 system.json 配置";
-            _logger.Information($"已從 system.json 載入配置: VID={VendorId}, PID={ProductId}");
+            ConnectionStatus = "已載入 usbconfig.json 配置";
+            _logger.Information($"已從 usbconfig.json 載入配置: VID={VendorId}, PID={ProductId}");
         }
         catch (Exception ex)
         {
             ConnectionStatus = $"載入配置失敗: {ex.Message}";
-            _logger.Exception("載入 system.json 失敗", ex);
+            _logger.Exception("載入 usbconfig.json 失敗", ex);
         }
     }
 
     /// <summary>
-    /// 儲存當前配置到 system.json
+    /// 儲存當前配置到 usbconfig.json
     /// </summary>
     [RelayCommand]
     private void SaveSystemConfig()
@@ -556,13 +556,13 @@ public partial class UsbConnectionViewModel : ObservableObject
 
             SystemConfigLoader.Save(sysCfg);
 
-            ConnectionStatus = "已儲存到 system.json";
-            _logger.Information($"已儲存配置到 system.json: VID={VendorId}, PID={ProductId}");
+            ConnectionStatus = "已儲存到 usbconfig.json";
+            _logger.Information($"已儲存配置到 usbconfig.json: VID={VendorId}, PID={ProductId}");
         }
         catch (Exception ex)
         {
             ConnectionStatus = $"儲存配置失敗: {ex.Message}";
-            _logger.Exception("儲存 system.json 失敗", ex);
+            _logger.Exception("儲存 usbconfig.json 失敗", ex);
         }
     }
 }

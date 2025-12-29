@@ -234,15 +234,15 @@
                     HorizontalAlignment="Right"
                     Orientation="Horizontal">
                     <Button
-                        Width="120"
+                        Width="140"
                         Command="{Binding LoadSystemConfigCommand}"
-                        Content="載入 system.json"
-                        ToolTip="從 system.json 載入 VID/PID 和自動連接設定" />
+                        Content="載入 usbconfig.json"
+                        ToolTip="從 usbconfig.json 載入 VID/PID 和自動連接設定" />
                     <Button
-                        Width="130"
+                        Width="150"
                         Command="{Binding SaveSystemConfigCommand}"
-                        Content="儲存到 system.json"
-                        ToolTip="將目前配置儲存到 system.json" />
+                        Content="儲存到 usbconfig.json"
+                        ToolTip="將目前配置儲存到 usbconfig.json" />
                 </StackPanel>
             </Grid>
         </GroupBox>

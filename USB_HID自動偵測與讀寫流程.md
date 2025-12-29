@@ -70,7 +70,7 @@ graph TD
     A[App.OnStartup] --> B[註冊 DI 服務]
     B --> C[建立 MainViewModel]
     C --> D[建立 UsbConnectionViewModel]
-    D --> E[載入 system.json 配置]
+    D --> E[載入 usbconfig.json 配置]
     E --> F[自動呼叫 ScanDevicesAsync]
     F --> G{掃描到裝置?}
     G --> H[啟動全域監控 StartGlobalMonitoring]
@@ -109,7 +109,7 @@ public UsbConnectionViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
     _usbDeviceManager.DeviceConnected += OnDeviceConnected;
     _usbDeviceManager.DeviceDisconnected += OnDeviceDisconnected;
 
-    // 從 system.json 載入 VID/PID 和自動連接設定
+    // 從 usbconfig.json 載入 VID/PID 和自動連接設定
     LoadVidPidFromSystemConfig();
 
     // 延遲到 UI 執行緒上執行自動掃描
@@ -282,13 +282,13 @@ private async Task TryStartGlobalMonitoringAsync()
         // 等待一小段時間，確保掃描完全完成
         await Task.Delay(500);
 
-        // 使用從 system.json 載入的配置值（而不是 UI 顯示的值）
+        // 使用從 usbconfig.json 載入的配置值（而不是 UI 顯示的值）
         int vid = _configuredVid;
         int pid = _configuredPid;
 
         if (vid == 0 || pid == 0)
         {
-            _logger.Warning($"未從 system.json 載入有效的 VID/PID (VID={vid}, PID={pid})，跳過全域監控");
+            _logger.Warning($"未從 usbconfig.json 載入有效的 VID/PID (VID={vid}, PID={pid})，跳過全域監控");
             return;
         }
 
@@ -321,9 +321,9 @@ private async Task TryStartGlobalMonitoringAsync()
 
 **位置**：`ViewModels/UsbConnectionViewModel.cs:314-362`
 
-### 3. system.json 配置檔
+### 3. usbconfig.json 配置檔
 
-自動連接需要 `system.json` 檔案包含以下內容：
+自動連接需要 `usbconfig.json` 檔案包含以下內容：
 
 ```json
 {

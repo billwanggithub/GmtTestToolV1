@@ -88,7 +88,8 @@
       "Bash(cmd.exe /c \"dir D:\\github\\Motor_Test_APP\\GmtTestToolV1\\Converters /b\")",
       "Bash(del \"Converters\\HexConverter.cs\" \"Converters\\VerificationErrorToBrushConverter.cs\" \"Converters\\InverseBooleanConverter.cs\")",
       "Bash(cmd.exe /c:*)",
-      "Bash(Select-String -Pattern \"error|warning\" -Context 0,2)"
+      "Bash(Select-String -Pattern \"error|warning\" -Context 0,2)",
+      "Bash(git mv system.json usbconfig.json)"
     ],
     "deny": [],
     "ask": []

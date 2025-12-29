@@ -657,16 +657,26 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 重新整理暫存器值
+    /// 重新整理暫存器值（非同步版本，避免阻塞 UI）
     /// </summary>
     [RelayCommand]
-    private void Refresh()
+    private async Task Refresh()
     {
         if (_hardwareService == null)
             return;
 
+        ProgressWindow? progressWindow = null;
+
         try
         {
+            // 建立進度視窗
+            progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
+            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+            // 設定為滾動進度模式
+            progressWindow.ViewModel.SetRollingMode("正在讀取暫存器...");
+            progressWindow.Show();
+
             StatusMessage = "正在重新整理...";
             _logger.Information("開始讀取所有暫存器值");
 
@@ -674,32 +684,86 @@ public partial class RegisterViewViewModel : ObservableObject
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
-            int count = 0;
-            foreach (var peripheralItem in RegisterTree)
+            // 建立進度回報器
+            var progress = new Progress<string>(message =>
             {
-                if (peripheralItem.Peripheral == null)
-                    continue;
+                progressWindow.ViewModel.UpdateMessage(message);
+                StatusMessage = message;
+            });
 
-                foreach (var registerItem in peripheralItem.Children)
+            // 在背景執行緒執行讀取操作，避免阻塞 UI
+            int count = await Task.Run(() =>
+            {
+                int readCount = 0;
+                int totalRegisters = 0;
+
+                // 計算總暫存器數量
+                foreach (var peripheralItem in RegisterTree)
                 {
-                    if (registerItem.Register == null)
+                    if (peripheralItem.Peripheral != null)
+                    {
+                        totalRegisters += peripheralItem.Children.Count;
+                    }
+                }
+
+                foreach (var peripheralItem in RegisterTree)
+                {
+                    if (peripheralItem.Peripheral == null)
                         continue;
 
-                    uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
-                    uint value = _hardwareService.ReadRegister(address);
-                    registerItem.Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
-                    _logger.Debug($"讀取 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
-                    count++;
+                    foreach (var registerItem in peripheralItem.Children)
+                    {
+                        if (registerItem.Register == null)
+                            continue;
+
+                        uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
+
+                        // 在背景執行緒讀取硬體
+                        uint value = _hardwareService.ReadRegister(address);
+
+                        // 使用 Dispatcher 在 UI 執行緒更新值
+                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            registerItem.Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
+                        });
+
+                        _logger.Debug($"讀取 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+                        readCount++;
+
+                        // 每讀取 10 個暫存器更新一次進度
+                        if (readCount % 10 == 0)
+                        {
+                            ((IProgress<string>)progress).Report($"正在讀取... ({readCount}/{totalRegisters})");
+                        }
+                    }
                 }
-            }
+
+                return readCount;
+            });
 
             StatusMessage = $"已重新整理 {count} 個暫存器";
             _logger.Notice($"成功讀取 {count} 個暫存器");
+
+            // 延遲關閉進度視窗讓使用者看到成功訊息
+            progressWindow.ViewModel.UpdateMessage($"完成：已讀取 {count} 個暫存器");
+            await Task.Delay(300);
         }
         catch (Exception ex)
         {
             StatusMessage = $"重新整理失敗: {ex.Message}";
             _logger.Exception("讀取暫存器失敗", ex);
+
+            // 顯示錯誤訊息 1 秒
+            if (progressWindow != null)
+            {
+                progressWindow.ViewModel.UpdateMessage($"讀取失敗: {ex.Message}");
+                await Task.Delay(1000);
+            }
+        }
+        finally
+        {
+            // 關閉進度視窗
+            progressWindow?.Close();
         }
     }
 
@@ -708,9 +772,9 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 讀取所有暫存器
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
-    private void ReadAll()
+    private async Task ReadAll()
     {
-        Refresh();
+        await Refresh();
     }
 
     /// <summary>

@@ -229,7 +229,7 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 - **USB Device Management**:
   - `UsbDeviceManager`: Singleton USB device manager with **global monitoring** and **auto-connect** features
     - `StartGlobalMonitoring()`: Monitors USB plug/unplug events continuously (500ms polling)
-    - Auto-connects when target device is detected (based on VID/PID from system.json)
+    - Auto-connects when target device is detected (based on VID/PID from usbconfig.json)
     - Works even if device is not initially plugged in
     - Automatically reconnects when device is re-plugged after removal
   - `HidDeviceInstance`: Low-level HID operations using HidSharp (report I/O, state monitoring, reconnection)
@@ -292,7 +292,7 @@ When a field CheckBox changes:
 ```
 Application Startup
     ↓
-Load system.json (VID/PID, EnableAutoConnect)
+Load usbconfig.json (VID/PID, EnableAutoConnect)
     ↓
 Scan USB devices
     ↓
@@ -322,7 +322,7 @@ Continue global monitoring, auto-reconnect on re-insertion
 2. **Auto-Connect**: Automatically connects when configured device is detected
 3. **Initial Connection**: If device is already plugged in at startup, connects immediately
 4. **Hot-Plug Support**: Automatically reconnects when device is re-plugged
-5. **Configurable**: Controlled by `system.json` (`enableAutoConnect` flag)
+5. **Configurable**: Controlled by `usbconfig.json` (`enableAutoConnect` flag)
 
 ### Important Implementation Notes
 
