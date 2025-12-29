@@ -315,11 +315,11 @@
                                     Height="20"
                                     Margin="0,0,5,0"
                                     Padding="2"
+                                    Background="AliceBlue"
                                     Command="{Binding ReadRegisterCommand}"
                                     Content="R"
                                     FontSize="10"
                                     FontWeight="Bold"
-                                    Background="LightGreen"
                                     ToolTip="讀取此暫存器並比較值" />
                                 <!--  [W] 按鈕：寫入暫存器  -->
                                 <Button
@@ -327,11 +327,11 @@
                                     Height="20"
                                     Margin="0,0,10,0"
                                     Padding="2"
+                                    Background="HotPink"
                                     Command="{Binding WriteRegisterCommand}"
                                     Content="W"
                                     FontSize="10"
                                     FontWeight="Bold"
-                                    Background="HotPink"
                                     ToolTip="強制寫入此暫存器（不檢查 AutoWrite）" />
                                 <TextBox
                                     x:Name="RegisterTextBox"
@@ -351,10 +351,7 @@
                             </StackPanel>
 
                             <!--  Field 節點  -->
-                            <StackPanel
-                                Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
-                                Orientation="Horizontal"
-                                ToolTip="{Binding Description}">
+                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -369,12 +366,12 @@
                                     MinWidth="200"
                                     Margin="5,0,10,0"
                                     VerticalAlignment="Center"
+                                    Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
                                     Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock
                                     Width="40"
                                     Margin="0,0,10,0"
                                     FontSize="10"
-                                    Foreground="Gray"
                                     Text="{Binding AddressInfo}" />
 
                                 <!--  CheckBox: 始終顯示於 BitWidth = 1  -->
