@@ -267,6 +267,7 @@ public partial class UsbConnectionViewModel : ObservableObject
 
     private void OnLogMessageReceived(object? sender, string message)
     {
+        // 記錄 USB 調試訊息到 ConsoleWindow（不會輸出到 VS Output 視窗）
         _logger.Debug($"[USB] {message}");
     }
 

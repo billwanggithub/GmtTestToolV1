@@ -18,7 +18,7 @@ public class LoggerService : ILogger
     /// </summary>
     public LoggerService()
     {
-        // 設置 Serilog 輸出到檔案和 Debug 視窗
+        // 設置 Serilog 輸出到檔案（停用 Debug 視窗輸出）
         _serilogLogger = new LoggerConfiguration()
             .MinimumLevel.Debug()
             .WriteTo.File(
@@ -26,7 +26,8 @@ public class LoggerService : ILogger
                 rollingInterval: RollingInterval.Day,
                 outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] {Message:lj}{NewLine}{Exception}"
             )
-            .WriteTo.Debug(outputTemplate: "[{Level:u3}] {Message:lj}{NewLine}{Exception}")
+            // 停用輸出到 Visual Studio Debug 視窗（避免大量調試訊息）
+            // .WriteTo.Debug(outputTemplate: "[{Level:u3}] {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
     }
 

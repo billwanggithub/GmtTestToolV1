@@ -319,17 +319,66 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步讀取多個暫存器（使用 Task.WhenAll 並行讀取）
+        /// 異步讀取多個暫存器（優化版：循序讀取到 buffer，減少鎖定開銷）
         /// </summary>
         public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
         {
-            var tasks = Enumerable.Range(0, count)
-                .Select(i => ReadRegisterAsync(startAddress + (uint)i, cancellationToken));
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法讀取多個暫存器");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
 
-            var values = await Task.WhenAll(tasks);
+            if (count <= 0)
+            {
+                return Array.Empty<uint>();
+            }
 
-            _logger.Debug($"UART 多位元組讀取：起始=0x{startAddress:X}, 數量={count}");
-            return values;
+            await _operationLock.WaitAsync(cancellationToken);
+            try
+            {
+                // 計算顯示位數（十六進位字元數）
+                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
+                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+
+                _logger.Debug($"UART 批次讀取: 起始位址=0x{startAddress.ToString($"X{addressHexDigits}")}, 數量={count}");
+
+                // 建立 buffer 儲存讀取的值
+                uint[] buffer = new uint[count];
+
+                // 循序讀取所有暫存器到 buffer
+                for (int i = 0; i < count; i++)
+                {
+                    uint address = startAddress + (uint)i;
+                    string addressHex = address.ToString($"X{addressHexDigits}");
+                    string m8xxxCommand = $"R{addressHex}";
+
+                    // 使用 UART:setb 格式發送命令並讀取回應
+                    byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
+
+                    if (responseData == null || responseData.Length == 0)
+                    {
+                        _logger.Warning($"UART 批次讀取失敗: 位址=0x{addressHex} 無回應");
+                        throw new InvalidOperationException($"UART 讀取暫存器 0x{addressHex} 超時或無回應");
+                    }
+
+                    // 解析回應資料並存入 buffer
+                    buffer[i] = BytesToUInt(responseData);
+                    _logger.Debug($"  [批次讀取] 0x{addressHex} = 0x{buffer[i].ToString($"X{valueHexDigits}")}");
+                }
+
+                _logger.Debug($"UART 批次讀取完成: 成功讀取 {count} 個暫存器");
+                return buffer;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"UART 批次讀取暫存器時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
         }
 
         /// <summary>

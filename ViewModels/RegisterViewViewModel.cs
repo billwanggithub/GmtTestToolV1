@@ -658,6 +658,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
     /// <summary>
     /// 重新整理暫存器值（非同步版本，避免阻塞 UI）
+    /// 優化版本：對連續地址使用批次讀取，先讀取到 buffer 再更新 GUI
     /// </summary>
     [RelayCommand]
     private async Task Refresh()
@@ -678,7 +679,7 @@ public partial class RegisterViewViewModel : ObservableObject
             progressWindow.Show();
 
             StatusMessage = "正在重新整理...";
-            _logger.Information("開始讀取所有暫存器值");
+            _logger.Information("開始讀取所有暫存器值（使用批次讀取優化）");
 
             // 取得顯示格式
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
@@ -691,9 +692,10 @@ public partial class RegisterViewViewModel : ObservableObject
                 StatusMessage = message;
             });
 
-            // 異步執行讀取操作（完全異步，無阻塞）
             int readCount = 0;
             int totalRegisters = 0;
+            int batchReadCount = 0; // 批次讀取次數統計
+            int singleReadCount = 0; // 單次讀取次數統計
 
             // 計算總暫存器數量
             foreach (var peripheralItem in RegisterTree)
@@ -704,42 +706,114 @@ public partial class RegisterViewViewModel : ObservableObject
                 }
             }
 
+            // 對每個 Peripheral 分別處理（因為不同 Peripheral 的 BaseAddress 可能不同）
             foreach (var peripheralItem in RegisterTree)
             {
                 if (peripheralItem.Peripheral == null)
                     continue;
 
+                uint baseAddress = peripheralItem.Peripheral.BaseAddress;
+
+                // 收集這個 Peripheral 的所有暫存器
+                var registerList = new List<RegisterItemViewModel>();
                 foreach (var registerItem in peripheralItem.Children)
                 {
-                    if (registerItem.Register == null)
-                        continue;
-
-                    uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
-
-                    // 異步讀取硬體（完全異步，不阻塞）
-                    uint value = await _hardwareService.ReadRegisterAsync(address);
-
-                    // 直接在 UI 執行緒更新值（async 方法默認在原執行緒繼續）
-                    registerItem.Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
-
-                    _logger.Debug($"讀取 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
-                    readCount++;
-
-                    // 每讀取 10 個暫存器更新一次進度
-                    if (readCount % 10 == 0)
+                    if (registerItem.Register != null)
                     {
+                        registerList.Add(registerItem);
+                    }
+                }
+
+                // 按照 AddressOffset 排序
+                registerList.Sort((a, b) => a.Register!.AddressOffset.CompareTo(b.Register!.AddressOffset));
+
+                // 將連續地址的暫存器分組（連續定義為 AddressOffset 相差 1）
+                var groups = new List<List<RegisterItemViewModel>>();
+                List<RegisterItemViewModel> currentGroup = new();
+
+                for (int i = 0; i < registerList.Count; i++)
+                {
+                    if (currentGroup.Count == 0)
+                    {
+                        currentGroup.Add(registerList[i]);
+                    }
+                    else
+                    {
+                        uint lastOffset = currentGroup[currentGroup.Count - 1].Register!.AddressOffset;
+                        uint currentOffset = registerList[i].Register!.AddressOffset;
+
+                        if (currentOffset == lastOffset + 1)
+                        {
+                            // 連續，加入當前組
+                            currentGroup.Add(registerList[i]);
+                        }
+                        else
+                        {
+                            // 不連續，儲存當前組並開始新組
+                            groups.Add(currentGroup);
+                            currentGroup = new List<RegisterItemViewModel> { registerList[i] };
+                        }
+                    }
+                }
+
+                // 儲存最後一組
+                if (currentGroup.Count > 0)
+                {
+                    groups.Add(currentGroup);
+                }
+
+                // 對每組進行批次讀取或單次讀取
+                foreach (var group in groups)
+                {
+                    if (group.Count >= 2) // 連續且至少 2 個暫存器，使用批次讀取
+                    {
+                        uint startAddress = baseAddress + group[0].Register!.AddressOffset;
+                        int count = group.Count;
+
+                        _logger.Debug($"批次讀取: 起始位址=0x{startAddress.ToString(addressFormat)}, 數量={count}");
+
+                        // 批次讀取到 buffer
+                        uint[] values = await _hardwareService.ReadMultipleRegistersAsync(startAddress, count);
+
+                        // 逐一更新到 GUI
+                        for (int i = 0; i < group.Count; i++)
+                        {
+                            uint address = baseAddress + group[i].Register!.AddressOffset;
+                            group[i].Register.SetValueFromHardware(values[i]); // 使用 SetValueFromHardware 避免觸發 AutoWrite
+                            _logger.Debug($"  [批次] 0x{address.ToString(addressFormat)} = 0x{values[i].ToString(valueFormat)}");
+                        }
+
+                        readCount += group.Count;
+                        batchReadCount++;
+
+                        // 每批次讀取後更新進度
                         ((IProgress<string>)progress).Report($"正在讀取... ({readCount}/{totalRegisters})");
+                    }
+                    else // 單個暫存器，使用單次讀取
+                    {
+                        uint address = baseAddress + group[0].Register!.AddressOffset;
+                        uint value = await _hardwareService.ReadRegisterAsync(address);
+
+                        group[0].Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
+
+                        _logger.Debug($"單次讀取: 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+                        readCount++;
+                        singleReadCount++;
+
+                        // 每讀取 5 個暫存器更新一次進度
+                        if (singleReadCount % 5 == 0)
+                        {
+                            ((IProgress<string>)progress).Report($"正在讀取... ({readCount}/{totalRegisters})");
+                        }
                     }
                 }
             }
 
-            int count = readCount;
-
-            StatusMessage = $"已重新整理 {count} 個暫存器";
-            _logger.Notice($"成功讀取 {count} 個暫存器");
+            StatusMessage = $"已重新整理 {readCount} 個暫存器（批次讀取 {batchReadCount} 次，單次讀取 {singleReadCount} 次）";
+            _logger.Notice($"成功讀取 {readCount} 個暫存器（批次讀取 {batchReadCount} 次，單次讀取 {singleReadCount} 次）");
 
             // 延遲關閉進度視窗讓使用者看到成功訊息
-            progressWindow.ViewModel.UpdateMessage($"完成：已讀取 {count} 個暫存器");
+            progressWindow.ViewModel.UpdateMessage($"完成：已讀取 {readCount} 個暫存器");
             await Task.Delay(300);
         }
         catch (Exception ex)
