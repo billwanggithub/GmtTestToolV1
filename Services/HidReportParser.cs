@@ -10,20 +10,30 @@ namespace GmtTestTool.Services
     /// 解析從裝置接收的 HID 報告，並根據命令類型提取資料
     ///
     /// 報告格式（HidSharp 包含 Report ID）：
-    /// buffer[0]: Report ID (0x00) - HidSharp 自動添加
-    /// buffer[1]: 資料格式/命令
-    ///            - 0xA0: FG data (Foreground data)
-    ///            - 0xA1: Command (命令回應 - ASCII 字串)
-    ///            - 0xA2: Flash data
-    ///            - 0xA3: UART data
-    ///            - 0xB0: I2C data
-    ///            - 0xAA: Measurement data
-    /// buffer[2]: 資料位元組計數
-    /// buffer[3]: 資料類型/檢查碼
-    /// buffer[4...]: 實際資料
+    /// 標準格式（UseReportHeader = true）：
+    ///   buffer[0]: Report ID (0x00) - HidSharp 自動添加
+    ///   buffer[1]: 資料格式/命令
+    ///              - 0xA0: FG data (Foreground data)
+    ///              - 0xA1: Command (命令回應 - ASCII 字串)
+    ///              - 0xA2: Flash data
+    ///              - 0xA3: UART data
+    ///              - 0xB0: I2C data
+    ///              - 0xAA: Measurement data
+    ///   buffer[2]: 資料位元組計數
+    ///   buffer[3]: 資料類型/檢查碼
+    ///   buffer[4...]: 實際資料
+    ///
+    /// 簡單格式（UseReportHeader = false）：
+    ///   buffer[0...]: 直接為原始資料（命令回應或數據）
     /// </summary>
     public class HidReportParser
     {
+        /// <summary>
+        /// 是否使用 HID 報告標頭格式 (預設: true)
+        /// true: 從 buffer[1] 開始解析標頭
+        /// false: 直接將整個 buffer 視為數據
+        /// </summary>
+        public bool UseReportHeader { get; set; } = true;
         /// <summary>
         /// 前景資料佇列
         /// </summary>
@@ -80,12 +90,39 @@ namespace GmtTestTool.Services
         /// <param name="buffer">原始 HID 報告緩衝區（包含 Report ID）</param>
         public void ParseHidReport(byte[] buffer)
         {
-            if (buffer == null || buffer.Length < 4)
+            if (buffer == null || buffer.Length < 1)
                 return;
 
             // 除錯：記錄緩衝區前幾個位元組
             string debugHex = string.Join(" ", buffer.Take(16).Select(b => b.ToString("X2")));
             DebugBufferReceived?.Invoke(this, $"Buffer[0-15]: {debugHex}");
+
+            if (!UseReportHeader)
+            {
+                // 簡單格式：直接將整個 buffer 視為命令回應數據
+                // 移除結尾的 null 字符並加入命令佇列
+                string commandData = Encoding.ASCII.GetString(buffer).TrimEnd('\0', '\r', '\n');
+
+                if (!string.IsNullOrWhiteSpace(commandData))
+                {
+                    // 管理佇列大小
+                    while (CommandQueue.Count >= MaxCommandQueueSize)
+                    {
+                        CommandQueue.TryDequeue(out _);
+                    }
+
+                    CommandQueue.Enqueue(commandData);
+                    DebugBufferReceived?.Invoke(this, $"[CommandQueue] (Simple mode) Enqueued: '{commandData}', Count: {CommandQueue.Count}");
+
+                    // 觸發事件
+                    CommandDataReceived?.Invoke(this, commandData);
+                }
+                return;
+            }
+
+            // 標準格式：使用報告頭
+            if (buffer.Length < 4)
+                return;
 
             // HidSharp 在第一個位元組包含 Report ID (0x00)
             // 實際 HID 報告格式從 buffer[1] 開始

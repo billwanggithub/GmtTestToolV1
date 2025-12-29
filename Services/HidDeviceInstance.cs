@@ -59,6 +59,13 @@ namespace GmtTestTool.Services
         /// 預設值：false（停用）
         /// </summary>
         public bool EnableBackgroundReading { get; set; } = false;
+
+        /// <summary>
+        /// 是否使用 HID 報告標頭格式 (預設: true)
+        /// true: 發送時添加 3 字節標頭 (Header=0xA1, Length, Reserved)，接收時從 buffer[1] 開始解析
+        /// false: 直接發送/接收原始數據，不使用報告標頭
+        /// </summary>
+        public bool UseReportHeader { get; set; } = true;
     }
 
     /// <summary>
@@ -175,6 +182,9 @@ namespace GmtTestTool.Services
         public HidDeviceInstance(HidDeviceConfig config)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
+
+            // 設置 ReportParser 的報告格式
+            ReportParser.UseReportHeader = _config.UseReportHeader;
 
             // 訂閱 ReportParser 的除錯訊息事件，轉發到日誌系統
             ReportParser.DebugBufferReceived += OnReportParserDebugMessage;
@@ -413,9 +423,10 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 發送命令字串到裝置而不讀取回應
         /// 用於不需要回覆的僅寫入命令
-        /// 自動格式化命令為 HID 封包標頭
-        /// 支援超過 61 位元組的命令的多封包傳輸
+        /// 自動格式化命令為 HID 封包標頭（如果啟用）
+        /// 支援超過 61 位元組的命令的多封包傳輸（僅在使用報告頭時）
         /// 通過 semaphore 鎖實現執行緒安全
+        /// 支持十六進制值：GMTboot:0x05 會將 0x05 轉換為字節 0x05
         /// </summary>
         public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)
         {
@@ -428,32 +439,49 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("裝置未認證");
 
             // 準備命令為位元組
-            // 使用 ISO-8859-1 保留所有位元組值（0x00-0xFF）
-            var cmdBytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(command);
-            const int maxDataPerPacket = 61; // 64 位元組 - Header(1) - Length(1) - Reserved(1) = 61 位元組用於資料
+            // 支持命令字符串中的十六進制值（例如：GMTboot:0x05）
+            var cmdBytes = ParseCommandWithHexValues(command);
 
             await _hidLock.WaitAsync(cancellationToken);
             try
             {
-                int offset = 0;
-                int remaining = cmdBytes.Length;
-
-                while (remaining > 0)
+                if (_config.UseReportHeader)
                 {
-                    int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                    // 使用報告頭格式（標準模式）
+                    const int maxDataPerPacket = 61; // 64 位元組 - Header(1) - Length(1) - Reserved(1) = 61 位元組用於資料
+                    int offset = 0;
+                    int remaining = cmdBytes.Length;
+
+                    while (remaining > 0)
+                    {
+                        int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                        var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
+
+                        dataOut[0] = 0x00; // Report ID（由 HID 驅動程式單獨發送）
+                        dataOut[1] = 0xA1; // Header
+                        dataOut[2] = (byte)chunkSize;
+                        dataOut[3] = 0x00; // Reserved
+
+                        Array.Copy(cmdBytes, offset, dataOut, 4, chunkSize);
+
+                        await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+
+                        offset += chunkSize;
+                        remaining -= chunkSize;
+                    }
+                }
+                else
+                {
+                    // 簡單格式（無報告頭）
+                    // 直接發送原始數據，限制為 64 字節
+                    if (cmdBytes.Length > _config.ReportSize)
+                        throw new ArgumentException($"命令長度 ({cmdBytes.Length}) 超過報告大小 ({_config.ReportSize})，無報告頭模式不支持多包傳輸");
+
                     var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
-
                     dataOut[0] = 0x00; // Report ID（由 HID 驅動程式單獨發送）
-                    dataOut[1] = 0xA1; // Header
-                    dataOut[2] = (byte)chunkSize;
-                    dataOut[3] = 0x00; // Reserved
-
-                    Array.Copy(cmdBytes, offset, dataOut, 4, chunkSize);
+                    Array.Copy(cmdBytes, 0, dataOut, 1, cmdBytes.Length);
 
                     await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
-
-                    offset += chunkSize;
-                    remaining -= chunkSize;
                 }
             }
             finally
@@ -582,30 +610,46 @@ namespace GmtTestTool.Services
             try
             {
                 // 準備認證命令
-                // 使用 ISO-8859-1 保留所有位元組值（0x00-0xFF）
-                var cmdBytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(_config.AuthenticationCommand);
-                const int maxDataPerPacket = 61; // 64 位元組 - Header(1) - Length(1) - Reserved(1) = 61 位元組用於資料
+                // 支持命令字符串中的十六進制值（例如：GMTboot:0x05）
+                var cmdBytes = ParseCommandWithHexValues(_config.AuthenticationCommand);
 
-                // 發送命令（多封包支援）
-                int offset = 0;
-                int remaining = cmdBytes.Length;
-
-                while (remaining > 0)
+                // 發送命令
+                if (_config.UseReportHeader)
                 {
-                    int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                    // 使用報告頭格式（標準模式）
+                    const int maxDataPerPacket = 61; // 64 位元組 - Header(1) - Length(1) - Reserved(1) = 61 位元組用於資料
+                    int offset = 0;
+                    int remaining = cmdBytes.Length;
+
+                    while (remaining > 0)
+                    {
+                        int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                        var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
+
+                        dataOut[0] = 0x00; // Report ID（由 HID 驅動程式單獨發送）
+                        dataOut[1] = 0xA1; // Header
+                        dataOut[2] = (byte)chunkSize;
+                        dataOut[3] = 0x00; // Reserved
+
+                        Array.Copy(cmdBytes, offset, dataOut, 4, chunkSize);
+
+                        await _stream.WriteAsync(dataOut, 0, dataOut.Length);
+
+                        offset += chunkSize;
+                        remaining -= chunkSize;
+                    }
+                }
+                else
+                {
+                    // 簡單格式（無報告頭）
+                    if (cmdBytes.Length > _config.ReportSize)
+                        throw new ArgumentException($"認證命令長度 ({cmdBytes.Length}) 超過報告大小 ({_config.ReportSize})");
+
                     var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
-
                     dataOut[0] = 0x00; // Report ID（由 HID 驅動程式單獨發送）
-                    dataOut[1] = 0xA1; // Header
-                    dataOut[2] = (byte)chunkSize;
-                    dataOut[3] = 0x00; // Reserved
-
-                    Array.Copy(cmdBytes, offset, dataOut, 4, chunkSize);
+                    Array.Copy(cmdBytes, 0, dataOut, 1, cmdBytes.Length);
 
                     await _stream.WriteAsync(dataOut, 0, dataOut.Length);
-
-                    offset += chunkSize;
-                    remaining -= chunkSize;
                 }
 
                 // 使用超時讀取回應
@@ -623,7 +667,17 @@ namespace GmtTestTool.Services
                 }
 
                 // 解碼回應
-                var response = Encoding.ASCII.GetString(dataIn, 1, dataIn.Length - 1).TrimEnd('\0');
+                string response;
+                if (_config.UseReportHeader)
+                {
+                    // 標準格式：從 buffer[1] 開始解析（跳過 Report ID）
+                    response = Encoding.ASCII.GetString(dataIn, 1, dataIn.Length - 1).TrimEnd('\0');
+                }
+                else
+                {
+                    // 簡單格式：從 buffer[0] 開始解析
+                    response = Encoding.ASCII.GetString(dataIn, 0, dataIn.Length).TrimEnd('\0');
+                }
 
                 // 檢查回應是否包含預期字串
                 bool isValid = !string.IsNullOrWhiteSpace(_config.ExpectedAuthResponse) &&
@@ -926,6 +980,57 @@ namespace GmtTestTool.Services
         private void OnReportParserDebugMessage(object? sender, string message)
         {
             LogMessage($"[HID Parser] {message}");
+        }
+
+        /// <summary>
+        /// 解析命令字符串中的十六進制值
+        /// 支持格式：GMTboot:0x05 → [G][M][T][b][o][o][t][:][0x05]
+        /// </summary>
+        private byte[] ParseCommandWithHexValues(string command)
+        {
+            var result = new System.Collections.Generic.List<byte>();
+            int i = 0;
+
+            while (i < command.Length)
+            {
+                // 檢查是否為 0x 開頭的十六進制值
+                if (i + 3 < command.Length && command[i] == '0' && (command[i + 1] == 'x' || command[i + 1] == 'X'))
+                {
+                    // 嘗試解析接下來的兩個字符為十六進制數
+                    string hexString = command.Substring(i + 2, Math.Min(2, command.Length - i - 2));
+
+                    // 如果只有一個字符，也嘗試解析
+                    if (hexString.Length == 1 && i + 3 < command.Length)
+                    {
+                        char nextChar = command[i + 3];
+                        if (!Uri.IsHexDigit(nextChar))
+                        {
+                            // 只有一個十六進制字符，例如 0x5
+                            if (byte.TryParse(hexString, System.Globalization.NumberStyles.HexNumber, null, out byte hexValue))
+                            {
+                                result.Add(hexValue);
+                                i += 3; // 跳過 "0x5"
+                                continue;
+                            }
+                        }
+                    }
+
+                    // 嘗試解析兩個十六進制字符
+                    if (hexString.Length >= 1 && byte.TryParse(hexString, System.Globalization.NumberStyles.HexNumber, null, out byte hexByte))
+                    {
+                        result.Add(hexByte);
+                        i += 2 + hexString.Length; // 跳過 "0x" + 十六進制數字
+                        continue;
+                    }
+                }
+
+                // 普通字符，使用 ISO-8859-1 編碼
+                byte[] charBytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(new char[] { command[i] });
+                result.AddRange(charBytes);
+                i++;
+            }
+
+            return result.ToArray();
         }
 
         private void LogMessage(string message)

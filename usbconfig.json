@@ -1,9 +1,5 @@
 {
-  "Vid": 1155,
-  "Pid": 22352,
   "EnableAutoConnect": true,
-  "AuthCommand": "*IDN?\n",
-  "AuthResponse": "HID_GMT",
   "I2cBytesPerPage": 8,
   "I2cReadDelay": 10,
   "I2cWriteDelay": 10,
@@ -13,16 +9,20 @@
     {
       "Vid": 1155,
       "Pid": 22352,
+      "Name": "Normal",
       "Description": "Motor Test Device (0x0483:0x5750)",
       "AuthCommand": "*IDN?\n",
-      "AuthResponse": "HID_GMT"
+      "AuthResponse": "HID_GMT",
+      "UseReportHeader": true
     },
     {
       "Vid": 1155,
       "Pid": 22362,
+      "Name": "Boot",
       "Description": "BootLoader(0x0483:0x575A)",
-      "AuthCommand": "GMTboot:",
-      "AuthResponse": "F411CE"
+      "AuthCommand": "GMTboot:0x02",
+      "AuthResponse": "F411CE",
+      "UseReportHeader": false
     }
   ]
 }

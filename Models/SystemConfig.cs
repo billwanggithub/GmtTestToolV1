@@ -18,6 +18,19 @@ namespace GmtTestTool.Models
 
         /// <summary>裝置描述 (可選)</summary>
         public string? Description { get; set; }
+
+        /// <summary>認證命令 (可選)</summary>
+        public string? AuthCommand { get; set; }
+
+        /// <summary>預期認證回應 (可選)</summary>
+        public string? AuthResponse { get; set; }
+
+        /// <summary>
+        /// 是否使用 HID 報告標頭 (預設: true)
+        /// true: 發送時添加 3 字節標頭 (Header=0xA1, Length, Reserved)，接收時從 buffer[1] 開始解析
+        /// false: 直接發送/接收原始數據，不使用報告標頭
+        /// </summary>
+        public bool UseReportHeader { get; set; } = true;
     }
 
     /// <summary>
@@ -98,7 +111,10 @@ namespace GmtTestTool.Models
                     {
                         Vid = device.TryGetProperty("Vid", out var devVid) ? devVid.GetInt32() : 0,
                         Pid = device.TryGetProperty("Pid", out var devPid) ? devPid.GetInt32() : 0,
-                        Description = device.TryGetProperty("Description", out var desc) ? desc.GetString() : null
+                        Description = device.TryGetProperty("Description", out var desc) ? desc.GetString() : null,
+                        AuthCommand = device.TryGetProperty("AuthCommand", out var devAuthCmd) ? devAuthCmd.GetString() : null,
+                        AuthResponse = device.TryGetProperty("AuthResponse", out var devAuthResp) ? devAuthResp.GetString() : null,
+                        UseReportHeader = device.TryGetProperty("UseReportHeader", out var useHeader) ? useHeader.GetBoolean() : true
                     };
 
                     // 只加入有效的裝置（VID 和 PID 都不為 0）

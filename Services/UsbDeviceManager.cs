@@ -14,12 +14,9 @@ namespace GmtTestTool.Services
         private readonly ILogger _logger;
         private bool _disposed;
         private System.Threading.Timer? _globalMonitorTimer;
-        private int _monitorVid = 0;
-        private int _monitorPid = 0;
-        private string? _monitorAuthCommand = null;
-        private string? _monitorAuthResponse = null;
+        private List<Models.UsbDeviceInfo> _monitorDevices = new List<Models.UsbDeviceInfo>();
         private bool _isGlobalMonitoring = false;
-        private bool _lastDeviceAvailable = false;
+        private Dictionary<(int vid, int pid), bool> _lastDeviceStates = new Dictionary<(int vid, int pid), bool>();
 
         /// <summary>
         /// 是否已連接到 USB 裝置（已認證）
@@ -64,7 +61,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 裝置已插入事件（用於觸發自動偵測流程）
         /// </summary>
-        public event EventHandler<(int vid, int pid, string? authCmd, string? authResp)>? DevicePluggedIn;
+        public event EventHandler<(int vid, int pid, string? authCmd, string? authResp, bool useReportHeader)>? DevicePluggedIn;
 
         /// <summary>
         /// 日誌訊息接收事件
@@ -144,8 +141,9 @@ namespace GmtTestTool.Services
         /// <param name="pid">Product ID</param>
         /// <param name="authCommand">認證命令（可選）</param>
         /// <param name="authResponse">預期認證回應（可選）</param>
+        /// <param name="useReportHeader">是否使用 HID 報告標頭（預設：true）</param>
         /// <returns>是否成功連接</returns>
-        public async Task<bool> ConnectAsync(int vid, int pid, string? authCommand = null, string? authResponse = null)
+        public async Task<bool> ConnectAsync(int vid, int pid, string? authCommand = null, string? authResponse = null, bool useReportHeader = true)
         {
             ThrowIfDisposed();
 
@@ -170,6 +168,7 @@ namespace GmtTestTool.Services
                     MonitorInterval = 500,
                     ReportSize = 64,
                     EnableBackgroundReading = false,  // 預設不啟用背景讀取
+                    UseReportHeader = useReportHeader,  // 設置報告格式
                     OnDeviceConnected = async () =>
                     {
                         _logger.Information($"USB 裝置已連接並認證：VID=0x{vid:X4}, PID=0x{pid:X4}");
@@ -357,25 +356,38 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 啟動全域 USB 監控（無論是否已連接）
+        /// 監控多個設備，找到任何一個時自動連接
         /// </summary>
-        /// <param name="vid">要監控的 Vendor ID</param>
-        /// <param name="pid">要監控的 Product ID</param>
-        /// <param name="authCommand">認證命令（可選）</param>
-        /// <param name="authResponse">預期認證回應（可選）</param>
+        /// <param name="devices">要監控的裝置列表</param>
         /// <param name="autoConnect">檢測到裝置時是否自動連接</param>
-        public void StartGlobalMonitoring(int vid, int pid, string? authCommand = null, string? authResponse = null, bool autoConnect = true)
+        public void StartGlobalMonitoring(List<Models.UsbDeviceInfo> devices, bool autoConnect = true)
         {
             ThrowIfDisposed();
 
-            _monitorVid = vid;
-            _monitorPid = pid;
-            _monitorAuthCommand = authCommand;
-            _monitorAuthResponse = authResponse;
+            if (devices == null || devices.Count == 0)
+            {
+                _logger.Warning("監控裝置列表為空，無法啟動全域監控");
+                return;
+            }
+
+            _monitorDevices = devices;
             _isGlobalMonitoring = autoConnect;
 
-            // 檢查初始狀態
-            bool isDeviceAvailable = CheckDeviceAvailable(vid, pid);
-            _lastDeviceAvailable = isDeviceAvailable;
+            // 初始化所有裝置的狀態
+            _lastDeviceStates.Clear();
+            Models.UsbDeviceInfo? availableDevice = null;
+
+            foreach (var device in _monitorDevices)
+            {
+                bool isAvailable = CheckDeviceAvailable(device.Vid, device.Pid);
+                _lastDeviceStates[(device.Vid, device.Pid)] = isAvailable;
+
+                // 記錄第一個可用的裝置
+                if (isAvailable && availableDevice == null)
+                {
+                    availableDevice = device;
+                }
+            }
 
             // 停止現有的全域監控定時器
             _globalMonitorTimer?.Dispose();
@@ -383,21 +395,23 @@ namespace GmtTestTool.Services
             // 建立新的全域監控定時器（每 500ms 檢查一次）
             _globalMonitorTimer = new System.Threading.Timer(GlobalMonitorCallback, null, 0, 500);
 
-            _logger.Information($"全域 USB 監控已啟動：VID=0x{vid:X4}, PID=0x{pid:X4}, AutoConnect={autoConnect}");
-
-            // 如果裝置已經可用且啟用自動連接，觸發插入事件（讓 ViewModel 顯示進度視窗）
-            if (isDeviceAvailable && autoConnect && !IsConnected)
+            _logger.Information($"全域 USB 監控已啟動，監控 {devices.Count} 個裝置，AutoConnect={autoConnect}");
+            foreach (var device in devices)
             {
-                _logger.Information($"裝置已存在，觸發插入事件以啟動自動偵測流程：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                _logger.Information($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
+            }
 
-                // 標記裝置已處理，避免定時器第一次執行時重複觸發
-                _lastDeviceAvailable = true;
+            // 如果有裝置已經可用且啟用自動連接，觸發插入事件（讓 ViewModel 顯示進度視窗）
+            if (availableDevice != null && autoConnect && !IsConnected)
+            {
+                _logger.Information($"裝置已存在，觸發插入事件以啟動自動偵測流程：VID=0x{availableDevice.Vid:X4}, PID=0x{availableDevice.Pid:X4}");
 
                 // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗並執行自動偵測
                 // 使用 Task.Run 確保不阻塞當前執行緒
+                var deviceToConnect = availableDevice;
                 System.Threading.Tasks.Task.Run(() =>
                 {
-                    DevicePluggedIn?.Invoke(this, (vid, pid, authCommand, authResponse));
+                    DevicePluggedIn?.Invoke(this, (deviceToConnect.Vid, deviceToConnect.Pid, deviceToConnect.AuthCommand, deviceToConnect.AuthResponse, deviceToConnect.UseReportHeader));
                 });
             }
         }
@@ -415,34 +429,43 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 全域監控回調函數
+        /// 遍歷所有監控的裝置，檢查可用性變化
         /// </summary>
         private void GlobalMonitorCallback(object? state)
         {
             try
             {
-                bool isCurrentlyAvailable = CheckDeviceAvailable(_monitorVid, _monitorPid);
-
-                // 檢查裝置狀態是否改變
-                if (isCurrentlyAvailable != _lastDeviceAvailable)
+                foreach (var device in _monitorDevices)
                 {
-                    _lastDeviceAvailable = isCurrentlyAvailable;
+                    var key = (device.Vid, device.Pid);
+                    bool isCurrentlyAvailable = CheckDeviceAvailable(device.Vid, device.Pid);
+                    bool wasAvailable = _lastDeviceStates.ContainsKey(key) ? _lastDeviceStates[key] : false;
 
-                    if (isCurrentlyAvailable)
+                    // 檢查裝置狀態是否改變
+                    if (isCurrentlyAvailable != wasAvailable)
                     {
-                        _logger.Information($"檢測到 USB 裝置插入：VID=0x{_monitorVid:X4}, PID=0x{_monitorPid:X4}");
+                        _lastDeviceStates[key] = isCurrentlyAvailable;
 
-                        // 如果啟用自動連接且目前未連接，觸發插入事件
-                        if (_isGlobalMonitoring && !IsConnected)
+                        if (isCurrentlyAvailable)
                         {
-                            _logger.Information("觸發裝置插入事件，準備啟動自動偵測流程...");
+                            _logger.Information($"檢測到 USB 裝置插入：VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
 
-                            // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗
-                            DevicePluggedIn?.Invoke(this, (_monitorVid, _monitorPid, _monitorAuthCommand, _monitorAuthResponse));
+                            // 如果啟用自動連接且目前未連接，觸發插入事件
+                            if (_isGlobalMonitoring && !IsConnected)
+                            {
+                                _logger.Information("觸發裝置插入事件，準備啟動自動偵測流程...");
+
+                                // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗
+                                DevicePluggedIn?.Invoke(this, (device.Vid, device.Pid, device.AuthCommand, device.AuthResponse, device.UseReportHeader));
+
+                                // 找到第一個可用的裝置後就停止檢查其他裝置
+                                break;
+                            }
                         }
-                    }
-                    else
-                    {
-                        _logger.Warning($"檢測到 USB 裝置拔除：VID=0x{_monitorVid:X4}, PID=0x{_monitorPid:X4}");
+                        else
+                        {
+                            _logger.Warning($"檢測到 USB 裝置拔除：VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
+                        }
                     }
                 }
             }
