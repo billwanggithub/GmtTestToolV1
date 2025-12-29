@@ -168,6 +168,11 @@ public partial class FieldModel : ObservableObject
 /// </summary>
 public partial class RegisterModel : ObservableObject
 {
+    /// <summary>當使用者改變值時觸發（不包含從硬體讀取的更新）</summary>
+    public event EventHandler<uint>? ValueChangedByUser;
+
+    private bool _isUpdatingFromHardware;
+
     /// <summary>暫存器當前值</summary>
     [ObservableProperty]
     private uint _value;
@@ -295,6 +300,28 @@ public partial class RegisterModel : ObservableObject
 
         // 通知父級 Peripheral 更新 CRC
         ParentPeripheral?.UpdateCrc();
+
+        // 如果不是從硬體更新，則觸發使用者變更事件
+        if (!_isUpdatingFromHardware)
+        {
+            ValueChangedByUser?.Invoke(this, value);
+        }
+    }
+
+    /// <summary>
+    /// 從硬體讀取更新暫存器值（不觸發 ValueChangedByUser 事件）
+    /// </summary>
+    public void SetValueFromHardware(uint value)
+    {
+        _isUpdatingFromHardware = true;
+        try
+        {
+            Value = value;
+        }
+        finally
+        {
+            _isUpdatingFromHardware = false;
+        }
     }
 
     /// <summary>

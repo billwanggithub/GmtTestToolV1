@@ -1,12 +1,24 @@
 using System;
+using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace GmtTestTool.Services
 {
     /// <summary>
-    /// UART 協議服務
-    /// 實現 UART 協議（R:ADDR\n, W:ADDR:VALUE\n）並透過 ITransportLayer 進行通訊
+    /// UART 協議服務（UART over HID）
+    /// 實現 UART over HID 協議並透過 ITransportLayer 進行通訊
+    ///
+    /// 協議格式：
+    /// - 配置 UART: UART:config:[baud]:[parity]:[stop]\n
+    /// - 初始化 UART: UART:deinit\n + UART:handle:0\n + UART:init:[baud]:[parity]:[stop]\n
+    /// - 寫入 Binary: UART:setb:[byte_count]\n[hex_string]\n
+    /// - 反初始化: UART:deinit\n
+    ///
+    /// 暫存器讀寫命令透過 UART:setb 格式發送：
+    /// - 讀取: R:ADDR\n
+    /// - 寫入: W:ADDR:VALUE\n
     /// </summary>
     public class UartProtocolService : IHardwareInterface
     {
@@ -26,6 +38,31 @@ namespace GmtTestTool.Services
         public uint ValueSize { get; set; } = 8;
 
         /// <summary>
+        /// UART 鮑率（bps）
+        /// </summary>
+        public uint BaudRate { get; set; } = 9600;
+
+        /// <summary>
+        /// 校驗位（0=None, 1=Odd, 2=Even）
+        /// </summary>
+        public int Parity { get; set; } = 0;
+
+        /// <summary>
+        /// 停止位（0=1 stop bit, 1=2 stop bits）
+        /// </summary>
+        public int StopBits { get; set; } = 0;
+
+        /// <summary>
+        /// 預設讀取延遲時間（毫秒）
+        /// </summary>
+        public int DefaultReadDelay { get; set; } = 10;
+
+        /// <summary>
+        /// 預設寫入延遲時間（毫秒）
+        /// </summary>
+        public int DefaultWriteDelay { get; set; } = 5;
+
+        /// <summary>
         /// 是否已連接
         /// </summary>
         public bool IsConnected => _transport.IsConnected;
@@ -37,9 +74,140 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 配置 UART 參數（不重新初始化）
+        /// 協議格式：UART:config:[baud]:[parity]:[stop]\n
+        /// </summary>
+        /// <param name="baudRate">鮑率（bps）</param>
+        /// <param name="parity">校驗位（0=None, 1=Odd, 2=Even）</param>
+        /// <param name="stopBits">停止位（0=1 bit, 1=2 bits）</param>
+        public async Task ConfigAsync(uint baudRate, int parity = 0, int stopBits = 0)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法配置 UART");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            await _operationLock.WaitAsync();
+            try
+            {
+                // 更新屬性
+                BaudRate = baudRate;
+                Parity = parity;
+                StopBits = stopBits;
+
+                // 組合命令：UART:config:[baud]:[parity]:[stop]\n
+                string command = $"UART:config:{baudRate}:{parity}:{stopBits}\n";
+                _logger.Debug($"發送 UART 配置命令：{command.TrimEnd()}");
+
+                await _transport.SendCommandAsync(command);
+
+                _logger.Information($"UART 配置成功：鮑率={baudRate}, 校驗位={parity}, 停止位={stopBits}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"配置 UART 時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 完整初始化 UART（包含反初始化和清除 handle）
+        /// 協議格式：
+        /// UART:deinit\n
+        /// UART:handle:0\n
+        /// UART:init:[baud]:[parity]:[stop]\n
+        /// </summary>
+        /// <param name="baudRate">鮑率（bps）</param>
+        /// <param name="parity">校驗位（0=None, 1=Odd, 2=Even）</param>
+        /// <param name="stopBits">停止位（0=1 bit, 1=2 bits）</param>
+        public async Task InitAsync(uint baudRate, int parity = 0, int stopBits = 0)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法初始化 UART");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            await _operationLock.WaitAsync();
+            try
+            {
+                // 更新屬性
+                BaudRate = baudRate;
+                Parity = parity;
+                StopBits = stopBits;
+
+                // 組合初始化命令序列
+                string deinitCommand = "UART:deinit\n";
+                string handleCommand = "UART:handle:0\n";
+                string initCommand = $"UART:init:{baudRate}:{parity}:{stopBits}\n";
+
+                _logger.Debug("發送 UART 初始化序列：deinit -> handle:0 -> init");
+
+                // 發送反初始化
+                await _transport.SendCommandAsync(deinitCommand);
+                await Task.Delay(10);
+
+                // 清除 handle
+                await _transport.SendCommandAsync(handleCommand);
+                await Task.Delay(10);
+
+                // 發送初始化
+                await _transport.SendCommandAsync(initCommand);
+
+                _logger.Information($"UART 初始化成功：鮑率={baudRate}, 校驗位={parity}, 停止位={stopBits}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"初始化 UART 時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 反初始化 UART
+        /// 協議格式：UART:deinit\n
+        /// </summary>
+        public async Task DeinitAsync()
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法反初始化 UART");
+                return;
+            }
+
+            await _operationLock.WaitAsync();
+            try
+            {
+                string command = "UART:deinit\n";
+                _logger.Debug("發送 UART 反初始化命令");
+
+                await _transport.SendCommandAsync(command);
+
+                _logger.Information("UART 反初始化成功");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"反初始化 UART 時發生錯誤：{ex.Message}");
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
         /// 讀取暫存器
-        /// 協議格式：R:ADDR\n
-        /// 回應格式：ADDR:VALUE（透過 USB/HID）或 V:VALUE（透過 USB/CDC）
+        /// 使用 UART:setb 格式發送讀取命令（M8xxx 指令格式：R[Addr]）
+        /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
         /// </summary>
         public uint ReadRegister(uint address)
         {
@@ -56,19 +224,24 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
 
-                // 建立讀取命令（格式：R:ADDR\n）
+                // 建立 M8xxx 讀取命令（格式：R[Addr]）
                 string addressHex = address.ToString($"X{addressHexDigits}");
-                string command = $"R:{addressHex}\n";
+                string m8xxxCommand = $"R{addressHex}";
 
-                _logger.Debug($"發送 UART 讀取命令：{command.TrimEnd()}");
+                _logger.Debug($"發送 UART 讀取命令：{m8xxxCommand}");
 
-                // 發送命令並讀取回應
-                var responseTask = SendCommandAndReadResponseAsync(command);
-                responseTask.Wait();
-                string response = responseTask.Result;
+                // 使用 UART:setb 格式發送命令並讀取回應
+                var queryTask = WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
+                queryTask.Wait();
+                byte[]? responseData = queryTask.Result;
 
-                // 解析回應
-                uint value = ParseReadResponse(response, addressHex);
+                if (responseData == null || responseData.Length == 0)
+                {
+                    throw new InvalidOperationException("UART 讀取暫存器超時或無回應");
+                }
+
+                // 解析回應資料（假設回傳的是值的 bytes）
+                uint value = BytesToUInt(responseData);
 
                 string valueHex = value.ToString($"X{valueHexDigits}");
                 _logger.Debug($"UART 讀取成功：位址=0x{addressHex}, 值=0x{valueHex}");
@@ -87,8 +260,8 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 寫入暫存器
-        /// 協議格式：W:ADDR:VALUE\n
-        /// 回應格式：OK（透過 USB/CDC）或無回應（透過 USB/HID）
+        /// 使用 UART:setb 格式發送寫入命令（M8xxx 指令格式：A0[Addr][Data]）
+        /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
         /// </summary>
         public void WriteRegister(uint address, uint value)
         {
@@ -105,16 +278,19 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
 
-                // 建立寫入命令（格式：W:ADDR:VALUE\n）
+                // 建立 M8xxx 寫入命令（格式：A0[Addr][Data]）
                 string addressHex = address.ToString($"X{addressHexDigits}");
                 string valueHex = value.ToString($"X{valueHexDigits}");
-                string command = $"W:{addressHex}:{valueHex}\n";
+                string m8xxxCommand = $"A0{addressHex}{valueHex}";
 
-                _logger.Debug($"發送 UART 寫入命令：{command.TrimEnd()}");
+                _logger.Debug($"發送 UART 寫入命令：{m8xxxCommand}");
 
-                // 發送命令（不等待回應）
-                var sendTask = _transport.SendCommandAsync(command);
-                sendTask.Wait();
+                // 使用 UART:setb 格式發送命令
+                var writeTask = WriteByteStringAsync(m8xxxCommand);
+                writeTask.Wait();
+
+                // 延遲以確保寫入完成
+                Task.Delay(DefaultWriteDelay).Wait();
 
                 _logger.Debug($"UART 寫入成功：位址=0x{addressHex}, 值=0x{valueHex}");
             }
@@ -146,75 +322,154 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 發送命令並讀取回應
+        /// 讀取多個暫存器（循環調用單一讀取）
         /// </summary>
-        private async Task<string> SendCommandAndReadResponseAsync(string command)
+        public uint[] ReadMultipleRegisters(uint startAddress, int count)
         {
-            // 發送命令
-            await _transport.SendCommandAsync(command);
+            var values = new uint[count];
 
-            // 等待回應（使用較長的超時時間）
-            var responseTask = _transport.ReceiveResponseAsync();
-
-            // 使用 5 秒超時
-            using var cts = new CancellationTokenSource(5000);
-            var completedTask = await Task.WhenAny(responseTask, Task.Delay(-1, cts.Token));
-
-            if (completedTask == responseTask)
+            for (int i = 0; i < count; i++)
             {
-                return await responseTask;
+                values[i] = ReadRegister(startAddress + (uint)i);
             }
-            else
+
+            _logger.Debug($"UART 多位元組讀取：起始=0x{startAddress:X}, 數量={count}");
+            return values;
+        }
+
+        /// <summary>
+        /// 寫入多個暫存器（循環調用單一寫入）
+        /// </summary>
+        public void WriteMultipleRegisters(uint startAddress, uint[] values)
+        {
+            for (int i = 0; i < values.Length; i++)
             {
-                throw new TimeoutException("等待 UART 回應超時");
+                WriteRegister(startAddress + (uint)i, values[i]);
+            }
+
+            _logger.Debug($"UART 多位元組寫入：起始=0x{startAddress:X}, 數量={values.Length}");
+        }
+
+        /// <summary>
+        /// 讀取位址範圍內的所有暫存器
+        /// </summary>
+        public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+        {
+            var result = new Dictionary<uint, uint>();
+
+            for (uint address = startAddress; address <= endAddress; address++)
+            {
+                result[address] = ReadRegister(address);
+            }
+
+            int count = (int)(endAddress - startAddress + 1);
+            _logger.Debug($"UART 範圍讀取：0x{startAddress:X}-0x{endAddress:X}，共 {count} 個暫存器");
+
+            return result;
+        }
+
+        /// <summary>
+        /// 寫入 Hex 字串（使用 UART:setb 格式）
+        /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
+        /// </summary>
+        /// <param name="hexString">Hex 字串（如 "AABBCCDD"）</param>
+        private async Task WriteByteStringAsync(string hexString)
+        {
+            try
+            {
+                // 移除空格並轉大寫
+                hexString = hexString.Replace(" ", "").Replace("\n", "").Replace("\r", "").ToUpper();
+
+                // 計算位元組數
+                int byteCount = hexString.Length / 2;
+
+                // 組合命令：UART:setb:[byte_count]\n[hex_string]\n
+                string command = $"UART:setb:{byteCount}\n{hexString}\n";
+
+                _logger.Debug($"發送 UART:setb 命令：byte_count={byteCount}, data={hexString}");
+
+                // 發送命令
+                await _transport.SendCommandAsync(command);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"寫入 UART byte string 時發生錯誤：{ex.Message}");
+                throw;
             }
         }
 
         /// <summary>
-        /// 解析讀取回應
-        /// 支援兩種格式：
-        /// - USB/HID：ADDR:VALUE 或 ERROR:message
-        /// - USB/CDC：V:VALUE
+        /// 寫入 Hex 字串並讀取回應（查詢操作）
+        /// 使用 UART:setb 格式發送命令，然後讀取資料佇列
         /// </summary>
-        private uint ParseReadResponse(string response, string expectedAddress)
+        /// <param name="hexString">要發送的 Hex 字串</param>
+        /// <param name="delayMs">延遲時間（毫秒）</param>
+        /// <returns>接收到的資料 byte 陣列</returns>
+        private async Task<byte[]?> WriteByteStringAndReadAsync(string hexString, int delayMs = 10)
         {
-            // 檢查錯誤回應
-            if (response.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
+            try
             {
-                string errorMsg = response.Substring(6).Trim();
-                _logger.Error($"UART 讀取錯誤：{errorMsg}");
-                throw new InvalidOperationException($"UART 讀取錯誤：{errorMsg}");
-            }
+                // 發送命令
+                await WriteByteStringAsync(hexString);
 
-            // 解析回應
-            var parts = response.Split(':');
-            if (parts.Length < 2)
-            {
-                _logger.Error($"UART 回應格式錯誤：{response}");
-                throw new InvalidOperationException($"UART 回應格式錯誤：{response}");
-            }
+                // 延遲等待回應
+                await Task.Delay(delayMs);
 
-            // 判斷回應格式
-            string valueStr;
-            if (parts[0].Trim().Equals("V", StringComparison.OrdinalIgnoreCase))
-            {
-                // USB/CDC 格式：V:VALUE
-                valueStr = parts[1].Trim();
-            }
-            else
-            {
-                // USB/HID 格式：ADDR:VALUE
-                valueStr = parts[1].Trim();
-            }
+                // 從傳輸層接收資料
+                // 注意：這裡假設傳輸層有資料佇列機制，實際實作需要根據傳輸層API調整
+                using var cts = new CancellationTokenSource(delayMs + 1000);
+                var dataTask = _transport.ReceiveDataAsync();
+                var completedTask = await Task.WhenAny(dataTask, Task.Delay(-1, cts.Token));
 
-            // 解析十六進位值
-            if (!uint.TryParse(valueStr, System.Globalization.NumberStyles.HexNumber, null, out uint value))
+                if (completedTask == dataTask)
+                {
+                    return await dataTask;
+                }
+                else
+                {
+                    _logger.Warning("UART 查詢操作超時");
+                    return null;
+                }
+            }
+            catch (Exception ex)
             {
-                _logger.Error($"無法解析 UART 回應值：{valueStr}");
-                throw new InvalidOperationException($"無法解析 UART 回應值：{valueStr}");
+                _logger.Error($"UART 查詢操作時發生錯誤：{ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 將 byte 陣列轉換為 uint（小端序）
+        /// </summary>
+        private uint BytesToUInt(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length == 0)
+                return 0;
+
+            uint value = 0;
+            int count = Math.Min(bytes.Length, 4); // uint 最多 4 bytes
+
+            for (int i = 0; i < count; i++)
+            {
+                value |= (uint)(bytes[i] << (i * 8));
             }
 
             return value;
+        }
+
+        /// <summary>
+        /// 將 uint 轉換為 byte 陣列（小端序）
+        /// </summary>
+        private byte[] UIntToBytes(uint value, int byteCount)
+        {
+            byte[] bytes = new byte[byteCount];
+
+            for (int i = 0; i < byteCount && i < 4; i++)
+            {
+                bytes[i] = (byte)((value >> (i * 8)) & 0xFF);
+            }
+
+            return bytes;
         }
 
         public void Dispose()

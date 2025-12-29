@@ -1,12 +1,21 @@
 using System;
+using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace GmtTestTool.Services
 {
     /// <summary>
-    /// I2C 協議服務
-    /// 實現 I2C 協議並透過 ITransportLayer 進行通訊
+    /// I2C 協議服務（I2C over HID）
+    /// 實現 I2C over HID 協議並透過 ITransportLayer 進行通訊
+    ///
+    /// 協議格式：
+    /// - 初始化時鐘: I2C:init:{clock}\n
+    /// - 寫入（Binary）: I2C:setb:dd:addr:count:delay\n[Binary Data]
+    /// - 寫入（String）: I2C:sets:dd:addr:count:delay\nHEXSTRING\n
+    /// - 讀取: I2C:get?:dd:addr:count:delay\n
+    /// - 狀態檢查: I2C:ready?:rw:dd\n
     /// </summary>
     public class I2cProtocolService : IHardwareInterface
     {
@@ -16,12 +25,12 @@ namespace GmtTestTool.Services
         private bool _disposed;
 
         /// <summary>
-        /// I2C 設備地址（7位元或10位元）
+        /// I2C 設備地址（7位元）
         /// </summary>
         public byte DeviceAddress { get; set; } = 0x50;
 
         /// <summary>
-        /// 位址寬度（位元數）
+        /// 位址寬度（位元數）：8 或 16
         /// </summary>
         public uint AddressSize { get; set; } = 8;
 
@@ -29,6 +38,16 @@ namespace GmtTestTool.Services
         /// 數值寬度（位元數）
         /// </summary>
         public uint ValueSize { get; set; } = 8;
+
+        /// <summary>
+        /// 預設讀取延遲時間（毫秒）
+        /// </summary>
+        public int DefaultReadDelay { get; set; } = 100;
+
+        /// <summary>
+        /// 預設寫入延遲時間（毫秒）
+        /// </summary>
+        public int DefaultWriteDelay { get; set; } = 100;
 
         /// <summary>
         /// 是否已連接
@@ -42,9 +61,96 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 設定 I2C 時鐘頻率
+        /// 協議格式：I2C:init:{clock}\n
+        /// </summary>
+        /// <param name="clock">時鐘頻率（Hz）</param>
+        public async Task SetClockAsync(uint clock)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法設定時鐘");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            await _operationLock.WaitAsync();
+            try
+            {
+                string command = $"I2C:init:{clock}\n";
+                _logger.Debug($"發送 I2C 初始化命令：{command.TrimEnd()}");
+
+                await _transport.SendCommandAsync(command);
+
+                _logger.Information($"I2C 時鐘設定為 {clock} Hz");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"設定 I2C 時鐘時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 檢查 I2C 裝置是否準備好進行讀寫操作
+        /// 協議格式：I2C:ready?:rw:dd\n
+        /// </summary>
+        /// <param name="isRead">true=讀取, false=寫入</param>
+        /// <returns>準備狀態字串（如 "READY" 或 "NAK"）</returns>
+        public async Task<string?> IsDeviceReadyAsync(bool isRead = true)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法檢查裝置狀態");
+                return null;
+            }
+
+            await _operationLock.WaitAsync();
+            try
+            {
+                int rw = isRead ? 1 : 0;
+                string deviceAddrHex = DeviceAddress.ToString("X2");
+                string command = $"I2C:ready?:{rw}:{deviceAddrHex}\n";
+
+                _logger.Debug($"發送 I2C 狀態檢查命令：{command.TrimEnd()}");
+
+                await _transport.SendCommandAsync(command);
+
+                // 等待回應
+                var responseTask = _transport.ReceiveResponseAsync();
+                using var cts = new CancellationTokenSource(2000);
+                var completedTask = await Task.WhenAny(responseTask, Task.Delay(-1, cts.Token));
+
+                if (completedTask == responseTask)
+                {
+                    string response = await responseTask;
+                    _logger.Debug($"裝置狀態回應：{response}");
+                    return response.Trim();
+                }
+                else
+                {
+                    _logger.Warning("檢查裝置狀態超時");
+                    return null;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"檢查裝置狀態時發生錯誤：{ex.Message}");
+                return null;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
         /// 讀取暫存器
-        /// 協議格式：I2C_READ:DEVICE_ADDR:REG_ADDR\n
-        /// 回應格式：VALUE
+        /// 協議格式：I2C:get?:dd:addr:count:delay\n
+        /// 回應格式：byte[] + ACK/NAK 狀態
         /// </summary>
         public uint ReadRegister(uint address)
         {
@@ -57,27 +163,44 @@ namespace GmtTestTool.Services
             _operationLock.Wait();
             try
             {
-                // 計算顯示位數（十六進位字元數）
-                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
-                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                // 計算位址格式
+                bool addr16b = AddressSize > 8;
+                int addressHexDigits = addr16b ? 4 : 2;
 
-                // 建立 I2C 讀取命令（格式：I2C_READ:DEVICE_ADDR:REG_ADDR\n）
+                // 計算要讀取的位元組數（根據 ValueSize）
+                int byteCount = (int)Math.Ceiling(ValueSize / 8.0);
+
+                // 設備位址
                 string deviceAddrHex = DeviceAddress.ToString("X2");
+
+                // 暫存器位址（8-bit: XX, 16-bit: XXXX）
                 string regAddrHex = address.ToString($"X{addressHexDigits}");
-                string command = $"I2C_READ:{deviceAddrHex}:{regAddrHex}\n";
+
+                // 組合命令：I2C:get?:dd:addr:count:delay\n
+                string command = $"I2C:get?:{deviceAddrHex}:{regAddrHex}:{byteCount}:{DefaultReadDelay}\n";
 
                 _logger.Debug($"發送 I2C 讀取命令：{command.TrimEnd()}");
 
                 // 發送命令並讀取回應
-                var responseTask = SendCommandAndReadResponseAsync(command);
-                responseTask.Wait();
-                string response = responseTask.Result;
+                var readTask = ReadI2cDataAsync(command, byteCount);
+                readTask.Wait();
+                var (data, status) = readTask.Result;
 
-                // 解析回應
-                uint value = ParseReadResponse(response);
+                // 檢查狀態
+                if (status != "ACK" || data == null || data.Length == 0)
+                {
+                    string errorMsg = $"I2C 讀取失敗：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 狀態={status}";
+                    _logger.Error(errorMsg);
+                    throw new InvalidOperationException(errorMsg);
+                }
 
+                // 將 byte 陣列轉換為 uint（小端序或大端序根據需求）
+                uint value = BytesToUInt(data);
+
+                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
                 string valueHex = value.ToString($"X{valueHexDigits}");
                 _logger.Debug($"I2C 讀取成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 值=0x{valueHex}");
+
                 return value;
             }
             catch (Exception ex)
@@ -93,8 +216,8 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 寫入暫存器
-        /// 協議格式：I2C_WRITE:DEVICE_ADDR:REG_ADDR:VALUE\n
-        /// 回應格式：OK
+        /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]
+        /// 回應格式：ACK/NAK
         /// </summary>
         public void WriteRegister(uint address, uint value)
         {
@@ -107,23 +230,45 @@ namespace GmtTestTool.Services
             _operationLock.Wait();
             try
             {
-                // 計算顯示位數（十六進位字元數）
-                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
-                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                // 計算位址格式
+                bool addr16b = AddressSize > 8;
+                int addressHexDigits = addr16b ? 4 : 2;
 
-                // 建立 I2C 寫入命令（格式：I2C_WRITE:DEVICE_ADDR:REG_ADDR:VALUE\n）
+                // 計算要寫入的位元組數（根據 ValueSize）
+                int byteCount = (int)Math.Ceiling(ValueSize / 8.0);
+
+                // 設備位址
                 string deviceAddrHex = DeviceAddress.ToString("X2");
+
+                // 暫存器位址（8-bit: XX, 16-bit: XXXX）
                 string regAddrHex = address.ToString($"X{addressHexDigits}");
-                string valueHex = value.ToString($"X{valueHexDigits}");
-                string command = $"I2C_WRITE:{deviceAddrHex}:{regAddrHex}:{valueHex}\n";
+
+                // 將 uint 轉換為 byte 陣列
+                byte[] dataBytes = UIntToBytes(value, byteCount);
+
+                // 組合命令：I2C:setb:dd:addr:count:delay\n
+                string command = $"I2C:setb:{deviceAddrHex}:{regAddrHex}:{byteCount}:{DefaultWriteDelay}\n";
 
                 _logger.Debug($"發送 I2C 寫入命令：{command.TrimEnd()}");
 
-                // 發送命令並等待確認
-                var sendTask = SendCommandAndWaitConfirmationAsync(command);
-                sendTask.Wait();
+                // 發送命令並寫入資料
+                var writeTask = WriteI2cDataAsync(command, dataBytes);
+                writeTask.Wait();
+                string? status = writeTask.Result;
 
-                _logger.Debug($"I2C 寫入成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 值=0x{valueHex}");
+                // 檢查狀態
+                if (status != "ACK")
+                {
+                    int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                    string valueHex = value.ToString($"X{valueHexDigits}");
+                    string errorMsg = $"I2C 寫入失敗：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 值=0x{valueHex}, 狀態={status}";
+                    _logger.Error(errorMsg);
+                    throw new InvalidOperationException(errorMsg);
+                }
+
+                int valueDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                string valueStr = value.ToString($"X{valueDigits}");
+                _logger.Debug($"I2C 寫入成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 值=0x{valueStr}");
             }
             catch (Exception ex)
             {
@@ -153,83 +298,172 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 發送命令並讀取回應
+        /// 讀取多個暫存器（循環調用單一讀取）
         /// </summary>
-        private async Task<string> SendCommandAndReadResponseAsync(string command)
+        public uint[] ReadMultipleRegisters(uint startAddress, int count)
         {
-            // 發送命令
-            await _transport.SendCommandAsync(command);
+            var values = new uint[count];
 
-            // 等待回應（使用較長的超時時間）
-            var responseTask = _transport.ReceiveResponseAsync();
-
-            // 使用 5 秒超時
-            using var cts = new CancellationTokenSource(5000);
-            var completedTask = await Task.WhenAny(responseTask, Task.Delay(-1, cts.Token));
-
-            if (completedTask == responseTask)
+            for (int i = 0; i < count; i++)
             {
-                return await responseTask;
+                values[i] = ReadRegister(startAddress + (uint)i);
             }
-            else
+
+            _logger.Debug($"I2C 多位元組讀取：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={count}");
+            return values;
+        }
+
+        /// <summary>
+        /// 寫入多個暫存器（循環調用單一寫入）
+        /// </summary>
+        public void WriteMultipleRegisters(uint startAddress, uint[] values)
+        {
+            for (int i = 0; i < values.Length; i++)
             {
-                throw new TimeoutException("等待 I2C 回應超時");
+                WriteRegister(startAddress + (uint)i, values[i]);
+            }
+
+            _logger.Debug($"I2C 多位元組寫入：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={values.Length}");
+        }
+
+        /// <summary>
+        /// 讀取位址範圍內的所有暫存器
+        /// </summary>
+        public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+        {
+            var result = new Dictionary<uint, uint>();
+
+            for (uint address = startAddress; address <= endAddress; address++)
+            {
+                result[address] = ReadRegister(address);
+            }
+
+            int count = (int)(endAddress - startAddress + 1);
+            _logger.Debug($"I2C 範圍讀取：設備=0x{DeviceAddress:X2}, 0x{startAddress:X}-0x{endAddress:X}，共 {count} 個暫存器");
+
+            return result;
+        }
+
+        /// <summary>
+        /// 讀取 I2C 資料（發送讀取命令並接收資料）
+        /// 協議格式：I2C:get?:dd:addr:count:delay\n
+        /// 回應格式：byte[] + ACK/NAK 狀態
+        /// </summary>
+        private async Task<(byte[]?, string?)> ReadI2cDataAsync(string command, int expectedByteCount)
+        {
+            try
+            {
+                // 發送讀取命令
+                await _transport.SendCommandAsync(command);
+
+                // 等待資料回應（使用較長的超時時間）
+                using var cts = new CancellationTokenSource(DefaultReadDelay + 2000);
+
+                // 接收資料（假設 transport 實作會返回 byte 陣列）
+                var dataTask = _transport.ReceiveDataAsync();
+                var completedTask = await Task.WhenAny(dataTask, Task.Delay(-1, cts.Token));
+
+                if (completedTask != dataTask)
+                {
+                    _logger.Warning("讀取 I2C 資料超時");
+                    return (null, "TIMEOUT");
+                }
+
+                byte[] receivedData = await dataTask;
+
+                // 接收狀態（ACK/NAK）
+                var statusTask = _transport.ReceiveResponseAsync();
+                var statusCompleted = await Task.WhenAny(statusTask, Task.Delay(1000));
+
+                string? status = "ACK"; // 預設為 ACK
+                if (statusCompleted == statusTask)
+                {
+                    status = (await statusTask).Trim();
+                }
+
+                return (receivedData, status);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"讀取 I2C 資料時發生錯誤：{ex.Message}");
+                return (null, "ERROR");
             }
         }
 
         /// <summary>
-        /// 發送命令並等待確認
+        /// 寫入 I2C 資料（發送寫入命令和資料）
+        /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]
+        /// 回應格式：ACK/NAK
         /// </summary>
-        private async Task SendCommandAndWaitConfirmationAsync(string command)
+        private async Task<string?> WriteI2cDataAsync(string command, byte[] data)
         {
-            // 發送命令
-            await _transport.SendCommandAsync(command);
-
-            // 等待確認
-            var responseTask = _transport.ReceiveResponseAsync();
-
-            // 使用 5 秒超時
-            using var cts = new CancellationTokenSource(5000);
-            var completedTask = await Task.WhenAny(responseTask, Task.Delay(-1, cts.Token));
-
-            if (completedTask == responseTask)
+            try
             {
-                string response = await responseTask;
-                if (!response.Trim().Equals("OK", StringComparison.OrdinalIgnoreCase))
+                // 組合命令和資料
+                // 注意：根據協議，命令字串後面直接跟著 binary 資料
+                byte[] commandBytes = Encoding.ASCII.GetBytes(command);
+                byte[] fullPacket = new byte[commandBytes.Length + data.Length];
+                Array.Copy(commandBytes, 0, fullPacket, 0, commandBytes.Length);
+                Array.Copy(data, 0, fullPacket, commandBytes.Length, data.Length);
+
+                // 發送完整封包
+                await _transport.SendDataAsync(fullPacket);
+
+                // 等待確認回應
+                using var cts = new CancellationTokenSource(DefaultWriteDelay + 2000);
+                var responseTask = _transport.ReceiveResponseAsync();
+                var completedTask = await Task.WhenAny(responseTask, Task.Delay(-1, cts.Token));
+
+                if (completedTask == responseTask)
                 {
-                    _logger.Error($"I2C 寫入失敗，收到回應：{response}");
-                    throw new InvalidOperationException($"I2C 寫入失敗：{response}");
+                    string response = await responseTask;
+                    return response.Trim();
+                }
+                else
+                {
+                    _logger.Warning("等待 I2C 寫入確認超時");
+                    return "TIMEOUT";
                 }
             }
-            else
+            catch (Exception ex)
             {
-                throw new TimeoutException("等待 I2C 確認超時");
+                _logger.Error($"寫入 I2C 資料時發生錯誤：{ex.Message}");
+                return "ERROR";
             }
         }
 
         /// <summary>
-        /// 解析讀取回應
-        /// 回應格式：VALUE（十六進位）
+        /// 將 byte 陣列轉換為 uint（小端序）
         /// </summary>
-        private uint ParseReadResponse(string response)
+        private uint BytesToUInt(byte[] bytes)
         {
-            // 檢查錯誤回應
-            if (response.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
-            {
-                string errorMsg = response.Substring(6).Trim();
-                _logger.Error($"I2C 讀取錯誤：{errorMsg}");
-                throw new InvalidOperationException($"I2C 讀取錯誤：{errorMsg}");
-            }
+            if (bytes == null || bytes.Length == 0)
+                return 0;
 
-            // 解析十六進位值
-            string valueStr = response.Trim();
-            if (!uint.TryParse(valueStr, System.Globalization.NumberStyles.HexNumber, null, out uint value))
+            uint value = 0;
+            int count = Math.Min(bytes.Length, 4); // uint 最多 4 bytes
+
+            for (int i = 0; i < count; i++)
             {
-                _logger.Error($"無法解析 I2C 回應值：{valueStr}");
-                throw new InvalidOperationException($"無法解析 I2C 回應值：{valueStr}");
+                value |= (uint)(bytes[i] << (i * 8));
             }
 
             return value;
+        }
+
+        /// <summary>
+        /// 將 uint 轉換為 byte 陣列（小端序）
+        /// </summary>
+        private byte[] UIntToBytes(uint value, int byteCount)
+        {
+            byte[] bytes = new byte[byteCount];
+
+            for (int i = 0; i < byteCount && i < 4; i++)
+            {
+                bytes[i] = (byte)((value >> (i * 8)) & 0xFF);
+            }
+
+            return bytes;
         }
 
         public void Dispose()

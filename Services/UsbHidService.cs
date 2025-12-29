@@ -92,6 +92,30 @@ namespace GmtTestTool.Services
             _uartProtocol.Disconnect();
         }
 
+        /// <summary>
+        /// 讀取多個暫存器（委託給協議層）
+        /// </summary>
+        public uint[] ReadMultipleRegisters(uint startAddress, int count)
+        {
+            return _uartProtocol.ReadMultipleRegisters(startAddress, count);
+        }
+
+        /// <summary>
+        /// 寫入多個暫存器（委託給協議層）
+        /// </summary>
+        public void WriteMultipleRegisters(uint startAddress, uint[] values)
+        {
+            _uartProtocol.WriteMultipleRegisters(startAddress, values);
+        }
+
+        /// <summary>
+        /// 讀取位址範圍內的所有暫存器（委託給協議層）
+        /// </summary>
+        public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+        {
+            return _uartProtocol.ReadRegisterRange(startAddress, endAddress);
+        }
+
         public void Dispose()
         {
             if (_disposed)

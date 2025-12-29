@@ -229,8 +229,7 @@
                                     Margin="0,0,10,0"
                                     VerticalAlignment="Center"
                                     FontWeight="SemiBold"
-                                    Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                     />
+                                    Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock
                                     Width="80"
                                     Margin="0,0,10,0"
@@ -263,12 +262,11 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <TextBox                                    
+                                <TextBox
                                     MinWidth="200"
                                     Margin="5,0,10,0"
                                     VerticalAlignment="Center"
-                                    Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                    />
+                                    Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock
                                     Width="40"
                                     Margin="0,0,10,0"
@@ -314,8 +312,7 @@
                                     VerticalAlignment="Center"
                                     IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
                                     ItemsSource="{Binding Field.ItemList}"
-                                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}"
-                                    >
+                                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
                                     <ComboBox.Visibility>
                                         <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
                                             <Binding Path="Field.ComboBoxList" />

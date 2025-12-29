@@ -37,11 +37,11 @@ public class HardwareServiceFactory
         {
             ProtocolType.UART => useMock
                 ? CreateMockUartService()
-                : CreateRealUartService(portName, baudRate),
+                : CreateRealUartOverHidService(usbDeviceManager),
 
             ProtocolType.I2C => useMock
                 ? CreateMockI2cService(deviceAddress ?? "0x00")
-                : CreateRealI2cService(deviceAddress ?? "0x00", portName, baudRate),
+                : CreateRealI2cOverHidService(deviceAddress ?? "0x00", usbDeviceManager),
 
             ProtocolType.USB_HID => useMock
                 ? CreateMockUsbHidService()
@@ -123,5 +123,59 @@ public class HardwareServiceFactory
 
         _logger.Debug("創建 UsbHidService");
         return new UsbHidService(usbDeviceManager, _logger);
+    }
+
+    /// <summary>
+    /// 創建真實 UART over USB HID 服務（使用分層架構）
+    /// </summary>
+    private IHardwareInterface CreateRealUartOverHidService(UsbDeviceManager? usbDeviceManager)
+    {
+        if (usbDeviceManager == null)
+        {
+            _logger.Error("創建 UART over HID 服務失敗：UsbDeviceManager 為 null");
+            throw new ArgumentNullException(nameof(usbDeviceManager), "創建 UART over HID 服務需要 UsbDeviceManager");
+        }
+
+        _logger.Debug("創建 UartProtocolService + UsbHidTransport");
+
+        // 創建 USB HID 傳輸層
+        var transport = new UsbHidTransport(usbDeviceManager, _logger);
+
+        // 創建 UART 協議層
+        var uartService = new UartProtocolService(transport, _logger);
+
+        return uartService;
+    }
+
+    /// <summary>
+    /// 創建真實 I2C over USB HID 服務（使用分層架構）
+    /// </summary>
+    private IHardwareInterface CreateRealI2cOverHidService(string deviceAddress, UsbDeviceManager? usbDeviceManager)
+    {
+        if (usbDeviceManager == null)
+        {
+            _logger.Error("創建 I2C over HID 服務失敗：UsbDeviceManager 為 null");
+            throw new ArgumentNullException(nameof(usbDeviceManager), "創建 I2C over HID 服務需要 UsbDeviceManager");
+        }
+
+        _logger.Debug($"創建 I2cProtocolService + UsbHidTransport，設備地址: {deviceAddress}");
+
+        // 創建 USB HID 傳輸層
+        var transport = new UsbHidTransport(usbDeviceManager, _logger);
+
+        // 創建 I2C 協議層
+        var i2cService = new I2cProtocolService(transport, _logger);
+
+        // 解析並設定 I2C 設備地址
+        if (deviceAddress.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+        {
+            i2cService.DeviceAddress = Convert.ToByte(deviceAddress, 16);
+        }
+        else
+        {
+            i2cService.DeviceAddress = byte.Parse(deviceAddress);
+        }
+
+        return i2cService;
     }
 }

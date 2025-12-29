@@ -130,6 +130,114 @@ public class MockHardwareService : IHardwareInterface
     }
 
     /// <summary>
+    /// 讀取多個暫存器（模擬）
+    /// </summary>
+    public uint[] ReadMultipleRegisters(uint startAddress, int count)
+    {
+        if (!_isConnected)
+        {
+            _logger.Error("嘗試讀取多個暫存器但尚未連線到硬體");
+            throw new InvalidOperationException("尚未連線到硬體");
+        }
+
+        _semaphore.Wait();
+        try
+        {
+            var values = new uint[count];
+            string addressFormat = GetHexFormat(AddressSize);
+            string valueFormat = GetHexFormat(ValueSize);
+
+            for (int i = 0; i < count; i++)
+            {
+                uint address = startAddress + (uint)i;
+
+                if (!_registerValues.ContainsKey(address))
+                {
+                    _registerValues[address] = (uint)_random.Next(0, 256);
+                }
+
+                values[i] = _registerValues[address];
+            }
+
+            _logger.Debug($"[Mock] 多位元組讀取：起始=0x{startAddress.ToString(addressFormat)}, 數量={count}");
+            return values;
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+
+    /// <summary>
+    /// 寫入多個暫存器（模擬）
+    /// </summary>
+    public void WriteMultipleRegisters(uint startAddress, uint[] values)
+    {
+        if (!_isConnected)
+        {
+            _logger.Error("嘗試寫入多個暫存器但尚未連線到硬體");
+            throw new InvalidOperationException("尚未連線到硬體");
+        }
+
+        _semaphore.Wait();
+        try
+        {
+            string addressFormat = GetHexFormat(AddressSize);
+            string valueFormat = GetHexFormat(ValueSize);
+
+            for (int i = 0; i < values.Length; i++)
+            {
+                uint address = startAddress + (uint)i;
+                _registerValues[address] = values[i];
+            }
+
+            _logger.Debug($"[Mock] 多位元組寫入：起始=0x{startAddress.ToString(addressFormat)}, 數量={values.Length}");
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+
+    /// <summary>
+    /// 讀取位址範圍內的所有暫存器（模擬）
+    /// </summary>
+    public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+    {
+        if (!_isConnected)
+        {
+            _logger.Error("嘗試讀取暫存器範圍但尚未連線到硬體");
+            throw new InvalidOperationException("尚未連線到硬體");
+        }
+
+        _semaphore.Wait();
+        try
+        {
+            var result = new Dictionary<uint, uint>();
+            string addressFormat = GetHexFormat(AddressSize);
+
+            for (uint address = startAddress; address <= endAddress; address++)
+            {
+                if (!_registerValues.ContainsKey(address))
+                {
+                    _registerValues[address] = (uint)_random.Next(0, 256);
+                }
+
+                result[address] = _registerValues[address];
+            }
+
+            int count = (int)(endAddress - startAddress + 1);
+            _logger.Debug($"[Mock] 範圍讀取：0x{startAddress.ToString(addressFormat)}-0x{endAddress.ToString(addressFormat)}，共 {count} 個暫存器");
+
+            return result;
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+
+    /// <summary>
     /// 根據位元大小計算十六進位顯示格式
     /// </summary>
     private string GetHexFormat(uint sizeInBits)

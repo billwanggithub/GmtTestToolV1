@@ -77,7 +77,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
     /// <summary>使用 Mock 服務（測試模式）</summary>
     [ObservableProperty]
-    private bool _useMockService = true;
+    private bool _useMockService = false;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -90,9 +90,12 @@ public partial class RegisterViewViewModel : ObservableObject
         _usbDeviceManager = usbDeviceManager;
         _hardwareFactory = new HardwareServiceFactory(_logger);
 
-        // 初始化硬體服務（使用模擬服務，預設 UART）
+        // 初始化硬體服務（預設 UART）
         _currentProtocol = ProtocolType.UART;
-        _hardwareService = _hardwareFactory.CreateService(_currentProtocol, useMock: true);
+        _hardwareService = _hardwareFactory.CreateService(
+            _currentProtocol,
+            useMock: UseMockService,
+            usbDeviceManager: _usbDeviceManager);
 
         // 訂閱 USB 連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnUsbConnectionStateChanged;
@@ -317,7 +320,8 @@ public partial class RegisterViewViewModel : ObservableObject
             _hardwareService = _hardwareFactory.CreateService(
                 _currentProtocol,
                 useMock: UseMockService,
-                deviceAddress: chipInfo.Address);
+                deviceAddress: chipInfo.Address,
+                usbDeviceManager: _usbDeviceManager);
 
             // 設定硬體服務的格式資訊
             if (_hardwareService != null)
@@ -610,7 +614,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
                     uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
                     uint value = _hardwareService.ReadRegister(address);
-                    registerItem.Register.Value = value;
+                    registerItem.Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
                     _logger.Debug($"讀取 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
                     count++;
                 }
@@ -952,13 +956,10 @@ public partial class RegisterViewViewModel : ObservableObject
                 if (registerItem.Register == null)
                     continue;
 
-                // 訂閱 Register 的 PropertyChanged 事件
-                registerItem.Register.PropertyChanged += (sender, e) =>
+                // 訂閱 Register 的 ValueChangedByUser 事件（只有使用者修改時才觸發）
+                registerItem.Register.ValueChangedByUser += (sender, newValue) =>
                 {
-                    if (e.PropertyName == nameof(RegisterModel.Value))
-                    {
-                        OnRegisterValueChanged(peripheralItem.Peripheral, registerItem.Register);
-                    }
+                    OnRegisterValueChanged(peripheralItem.Peripheral, registerItem.Register);
                 };
             }
         }
@@ -1047,8 +1048,8 @@ public partial class RegisterViewViewModel : ObservableObject
                 // 設置驗證錯誤標記（將值變為紅色）
                 register.HasVerificationError = true;
 
-                // 更新 Register 值為實際讀回的值
-                register.Value = readbackValue;
+                // 更新 Register 值為實際讀回的值（使用 SetValueFromHardware 避免觸發 AutoWrite）
+                register.SetValueFromHardware(readbackValue);
             }
         }
         catch (Exception ex)

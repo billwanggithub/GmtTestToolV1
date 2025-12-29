@@ -200,6 +200,47 @@ public class SerialPortService : IHardwareInterface
     }
 
     /// <summary>
+    /// 讀取多個暫存器（循環調用單一讀取）
+    /// </summary>
+    public uint[] ReadMultipleRegisters(uint startAddress, int count)
+    {
+        var values = new uint[count];
+        for (int i = 0; i < count; i++)
+        {
+            values[i] = ReadRegister(startAddress + (uint)i);
+        }
+        _logger.Debug($"[Serial] 多位元組讀取：起始=0x{startAddress:X}, 數量={count}");
+        return values;
+    }
+
+    /// <summary>
+    /// 寫入多個暫存器（循環調用單一寫入）
+    /// </summary>
+    public void WriteMultipleRegisters(uint startAddress, uint[] values)
+    {
+        for (int i = 0; i < values.Length; i++)
+        {
+            WriteRegister(startAddress + (uint)i, values[i]);
+        }
+        _logger.Debug($"[Serial] 多位元組寫入：起始=0x{startAddress:X}, 數量={values.Length}");
+    }
+
+    /// <summary>
+    /// 讀取位址範圍內的所有暫存器
+    /// </summary>
+    public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+    {
+        var result = new Dictionary<uint, uint>();
+        for (uint address = startAddress; address <= endAddress; address++)
+        {
+            result[address] = ReadRegister(address);
+        }
+        int count = (int)(endAddress - startAddress + 1);
+        _logger.Debug($"[Serial] 範圍讀取：0x{startAddress:X}-0x{endAddress:X}，共 {count} 個暫存器");
+        return result;
+    }
+
+    /// <summary>
     /// 釋放資源（包含 SemaphoreSlim 和串列埠）
     /// </summary>
     public void Dispose()
