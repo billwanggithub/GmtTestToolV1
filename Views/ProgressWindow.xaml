@@ -4,13 +4,20 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="USB 自動偵測"
+        Title="進度"
         Width="400"
         Height="180"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         WindowStyle="ToolWindow"
         ShowInTaskbar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/Converters.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -34,11 +41,12 @@
                      Value="{Binding ProgressValue}"
                      Maximum="100"/>
 
-        <!-- 剩餘時間提示 -->
+        <!-- 剩餘時間提示（僅在 USB 自動偵測時顯示） -->
         <TextBlock Grid.Row="4"
                    FontSize="12"
                    Foreground="Gray"
-                   HorizontalAlignment="Center">
+                   HorizontalAlignment="Center"
+                   Visibility="{Binding ShowRemainingTime, Converter={StaticResource BoolToVisibilityConverter}}">
             <Run Text="逾時剩餘: "/>
             <Run Text="{Binding RemainingSeconds, Mode=OneWay}"/>
             <Run Text=" 秒"/>

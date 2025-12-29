@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using GmtTestTool.Services;
@@ -348,5 +349,216 @@ public class JsonParser
             return null;
 
         return description.Trim();
+    }
+
+    // ==================== Async 版本（支援進度回報）====================
+
+    /// <summary>
+    /// 非同步取得 JSON 檔案中所有可用的 Chip 清單（支援進度回報）
+    /// </summary>
+    /// <param name="jsonFilePath">JSON 檔案路徑</param>
+    /// <param name="progress">進度回報</param>
+    /// <returns>Chip 資訊清單</returns>
+    public async Task<List<ChipInfo>> GetAvailableChipsAsync(string jsonFilePath, IProgress<string>? progress = null)
+    {
+        return await Task.Run(() =>
+        {
+            progress?.Report("開始讀取檔案...");
+
+            if (!jsonFilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new Exception($"不支援的檔案格式，請使用 .json 檔案");
+            }
+
+            progress?.Report("正在解析 JSON...");
+            var result = GetAvailableChipsFromJson(jsonFilePath);
+
+            progress?.Report($"找到 {result.Count} 個晶片");
+            return result;
+        });
+    }
+
+    /// <summary>
+    /// 非同步解析指定 Chip 的周邊模組列表（支援進度回報）
+    /// </summary>
+    /// <param name="jsonFilePath">JSON 檔案路徑</param>
+    /// <param name="chipName">Chip 名稱（例如：M8322AB）</param>
+    /// <param name="progress">進度回報</param>
+    /// <returns>周邊模組列表</returns>
+    public async Task<List<PeripheralModel>> ParseJsonFileAsync(string jsonFilePath, string? chipName = null, IProgress<string>? progress = null)
+    {
+        return await Task.Run(async () =>
+        {
+            try
+            {
+                progress?.Report("開始讀取檔案...");
+
+                if (!jsonFilePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new Exception($"不支援的檔案格式，請使用 .json 檔案");
+                }
+
+                var peripherals = new List<PeripheralModel>();
+
+                progress?.Report("正在讀取 JSON 檔案...");
+                string json = await File.ReadAllTextAsync(jsonFilePath);
+
+                progress?.Report("正在解析 JSON 結構...");
+
+                // 嘗試解析為完整設備資料
+                DeviceData? deviceData = null;
+                ChipData? targetChipData = null;
+
+                try
+                {
+                    deviceData = JsonConvert.DeserializeObject<DeviceData>(json, _jsonSettings);
+                    if (deviceData == null || deviceData.Devices == null || deviceData.Devices.Count == 0)
+                    {
+                        deviceData = null;
+                    }
+                }
+                catch
+                {
+                    deviceData = null;
+                }
+
+                // 如果不是完整設備格式，嘗試解析為單一晶片
+                if (deviceData == null)
+                {
+                    try
+                    {
+                        targetChipData = JsonConvert.DeserializeObject<ChipData>(json, _jsonSettings);
+                        if (targetChipData == null || string.IsNullOrEmpty(targetChipData.Name))
+                        {
+                            targetChipData = null;
+                        }
+                    }
+                    catch
+                    {
+                        targetChipData = null;
+                    }
+                }
+
+                if (deviceData != null)
+                {
+                    progress?.Report($"正在尋找晶片 {chipName}...");
+                    // 完整設備資料，尋找指定的晶片
+                    foreach (var device in deviceData.Devices)
+                    {
+                        foreach (var chip in device.Chips)
+                        {
+                            if (string.IsNullOrEmpty(chipName) || chip.Name == chipName)
+                            {
+                                targetChipData = chip;
+                                break;
+                            }
+                        }
+                        if (targetChipData != null)
+                            break;
+                    }
+
+                    if (targetChipData == null)
+                    {
+                        throw new Exception($"找不到指定的 Chip: {chipName}");
+                    }
+                }
+                else if (targetChipData == null)
+                {
+                    throw new Exception("無法解析 JSON 檔案格式");
+                }
+
+                _logger.Information($"載入 Chip: {targetChipData.Name}");
+                progress?.Report($"正在載入晶片 {targetChipData.Name}...");
+
+                int totalPeripherals = targetChipData.Peripherals.Count;
+                int currentPeripheral = 0;
+
+                // 轉換 PeripheralData 為 PeripheralModel
+                foreach (var pData in targetChipData.Peripherals)
+                {
+                    currentPeripheral++;
+                    progress?.Report($"正在載入周邊 {currentPeripheral}/{totalPeripherals}: {pData.Name}");
+
+                    var peripheral = new PeripheralModel
+                    {
+                        Name = pData.Name,
+                        Tag = pData.Tag,
+                        Description = pData.Description,
+                        GroupName = pData.GroupName,
+                        BaseAddress = pData.BaseAddress
+                    };
+
+                    foreach (var rData in pData.Registers)
+                    {
+                        var register = new RegisterModel
+                        {
+                            Name = rData.Name,
+                            Tag = rData.Tag,
+                            DisplayName = rData.DisplayName,
+                            Description = rData.Description,
+                            AddressOffset = rData.AddressOffset,
+                            Size = targetChipData.ValueSize, // 從 chip 層級取得 valueSize
+                            Access = rData.Access,
+                            ResetValue = rData.ResetValue
+                            // 注意：不在這裡設定 Value，等所有 Field 添加完成後再設定
+                        };
+
+                        foreach (var fData in rData.Fields)
+                        {
+                            var field = new FieldModel
+                            {
+                                Name = fData.Name,
+                                Tag = fData.Tag,
+                                Description = NormalizeDescription(fData.Description),
+                                BitOffset = fData.BitOffset,
+                                BitWidth = fData.BitWidth
+                            };
+
+                            // 處理選項列表（優先級：OptionsMap > OptionsFormula > Options）
+                            if (fData.OptionsMap != null && fData.OptionsMap.Length > 0)
+                            {
+                                // 使用非順序映射
+                                field.ComboBoxList = fData.OptionsMap
+                                    .Select(item => new ComboBoxDataModel(item.Index, item.Value))
+                                    .ToList();
+                            }
+                            else if (fData.OptionsFormula != null)
+                            {
+                                // 使用公式生成選項
+                                field.ItemList = GenerateOptionsFromFormula(fData.OptionsFormula);
+                            }
+                            else if (fData.Options != null && fData.Options.Length > 0)
+                            {
+                                // 使用順序選項列表
+                                field.ItemList = fData.Options.Cast<object?>().ToList();
+                            }
+
+                            register.Fields.Add(field);
+                        }
+
+                        // 所有 Field 添加完成後，才設定 Value
+                        // 這樣會正確觸發 UpdateFieldsFromValue() 並同步所有欄位值
+                        register.Value = rData.ResetValue;
+
+                        peripheral.Registers.Add(register);
+                    }
+
+                    peripherals.Add(peripheral);
+
+                    // 每載入 10 個周邊模組，延遲一下讓 UI 有機會更新
+                    if (currentPeripheral % 10 == 0)
+                    {
+                        await Task.Delay(1);
+                    }
+                }
+
+                progress?.Report($"載入完成！共 {peripherals.Count} 個周邊模組");
+                return peripherals;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"解析 JSON 檔案失敗: {ex.Message}", ex);
+            }
+        });
     }
 }

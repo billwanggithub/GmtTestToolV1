@@ -385,6 +385,9 @@ public partial class UsbConnectionViewModel : ObservableObject
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
             progressWindow.Owner = System.Windows.Application.Current.MainWindow;
 
+            // 設定為超時模式（5 秒超時，用於 USB 自動偵測）
+            progressWindow.ViewModel.SetTimeoutMode(5);
+
             // 訂閱連接成功事件
             EventHandler<string>? deviceConnectedHandler = null;
             deviceConnectedHandler = (s, deviceName) =>

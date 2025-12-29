@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
+using GmtTestTool.Views;
 
 namespace GmtTestTool.ViewModels;
 
@@ -19,6 +22,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly ConsoleViewModel _consoleViewModel;
     private readonly HardwareServiceFactory _hardwareFactory;
     private readonly UsbDeviceManager _usbDeviceManager;
+    private readonly IServiceProvider _serviceProvider;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -82,12 +86,13 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
-    public RegisterViewViewModel(ILogger logger, JsonParser jsonParser, ConsoleViewModel consoleViewModel, UsbDeviceManager usbDeviceManager)
+    public RegisterViewViewModel(ILogger logger, JsonParser jsonParser, ConsoleViewModel consoleViewModel, UsbDeviceManager usbDeviceManager, IServiceProvider serviceProvider)
     {
         _logger = logger;
         _jsonParser = jsonParser;
         _consoleViewModel = consoleViewModel;
         _usbDeviceManager = usbDeviceManager;
+        _serviceProvider = serviceProvider;
         _hardwareFactory = new HardwareServiceFactory(_logger);
 
         // 初始化硬體服務（預設 UART）
@@ -279,8 +284,8 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             // 切換協議
             SwitchProtocol(value);
-            // 載入晶片
-            LoadSelectedChip();
+            // 載入晶片（使用 async，故意不等待以避免阻塞 UI）
+            _ = LoadSelectedChip();
         }
     }
 
@@ -372,7 +377,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 載入 JSON 格式檔案
     /// </summary>
     [RelayCommand]
-    public void LoadFile()
+    public async Task LoadFile()
     {
         var openFileDialog = new OpenFileDialog
         {
@@ -396,15 +401,17 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             _currentFilePath = openFileDialog.FileName;
             CurrentFileName = Path.GetFileName(_currentFilePath);
-            LoadAvailableChips();
+            await LoadAvailableChipsAsync();
         }
     }
 
     /// <summary>
-    /// 載入可用的 Chip 清單
+    /// 非同步載入可用的 Chip 清單（顯示進度視窗）
     /// </summary>
-    private void LoadAvailableChips()
+    private async Task LoadAvailableChipsAsync()
     {
+        ProgressWindow? progressWindow = null;
+
         try
         {
             if (string.IsNullOrEmpty(_currentFilePath) || !File.Exists(_currentFilePath))
@@ -415,10 +422,27 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
+            // 建立進度視窗
+            progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
+            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+            // 設定為滾動進度模式（無超時）
+            progressWindow.ViewModel.SetRollingMode("正在載入晶片清單...");
+
+            progressWindow.Show();
+
             _logger.Information($"正在載入檔案: {_currentFilePath}");
 
-            // 取得所有 Chip
-            var chips = _jsonParser.GetAvailableChips(_currentFilePath);
+            // 建立進度回報器（同時更新 UI 和輸出到 Console）
+            var progress = new Progress<string>(message =>
+            {
+                progressWindow.ViewModel.UpdateMessage(message);
+                StatusMessage = message;
+                _logger.Information($"[載入進度] {message}");  // 輸出到 ConsoleWindow
+            });
+
+            // 取得所有 Chip（async 版本）
+            var chips = await _jsonParser.GetAvailableChipsAsync(_currentFilePath, progress);
 
             AvailableChips.Clear();
             foreach (var chip in chips)
@@ -442,6 +466,9 @@ public partial class RegisterViewViewModel : ObservableObject
 
             StatusMessage = $"從 {CurrentFileName} 找到 {chips.Count} 個 Chip 版本";
             _logger.Notice($"成功載入 {chips.Count} 個晶片版本");
+
+            // 延遲關閉進度視窗讓使用者看到成功訊息
+            await Task.Delay(300);
         }
         catch (Exception ex)
         {
@@ -449,6 +476,18 @@ public partial class RegisterViewViewModel : ObservableObject
             _logger.Exception("載入晶片清單失敗", ex);
             // 載入失敗，隱藏視圖
             IsViewVisible = false;
+
+            // 顯示錯誤訊息 1 秒
+            if (progressWindow != null)
+            {
+                progressWindow.ViewModel.UpdateMessage($"載入失敗: {ex.Message}");
+                await Task.Delay(1000);
+            }
+        }
+        finally
+        {
+            // 關閉進度視窗
+            progressWindow?.Close();
         }
     }
 
@@ -456,8 +495,10 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 載入選定的 Chip 暫存器定義
     /// </summary>
     [RelayCommand]
-    private void LoadSelectedChip()
+    private async Task LoadSelectedChip()
     {
+        ProgressWindow? progressWindow = null;
+
         try
         {
             if (SelectedChip == null)
@@ -474,11 +515,28 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
+            // 建立進度視窗
+            progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
+            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+            // 設定為滾動進度模式（無超時）
+            progressWindow.ViewModel.SetRollingMode($"正在載入 {SelectedChip.Name}...");
+
+            progressWindow.Show();
+
             StatusMessage = $"正在載入 {SelectedChip.Name} 暫存器定義...";
             _logger.Information($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
 
-            // 解析指定 Chip 的檔案
-            var peripherals = _jsonParser.ParseJsonFile(_currentFilePath, SelectedChip.Name);
+            // 建立進度回報器（同時更新 UI 和輸出到 Console）
+            var progress = new Progress<string>(message =>
+            {
+                progressWindow.ViewModel.UpdateMessage(message);
+                StatusMessage = message;
+                _logger.Information($"[載入進度] {message}");  // 輸出到 ConsoleWindow
+            });
+
+            // 解析指定 Chip 的檔案（async 版本）
+            var peripherals = await _jsonParser.ParseJsonFileAsync(_currentFilePath, SelectedChip.Name, progress);
 
             _logger.Debug($"解析完成，找到 {peripherals.Count} 個周邊模組");
 
@@ -513,11 +571,26 @@ public partial class RegisterViewViewModel : ObservableObject
             var totalRegisters = peripherals.Sum(p => p.Registers.Count);
             StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {totalRegisters} 個暫存器";
             _logger.Notice($"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊，共 {totalRegisters} 個暫存器");
+
+            // 延遲關閉進度視窗讓使用者看到成功訊息
+            await Task.Delay(300);
         }
         catch (Exception ex)
         {
             StatusMessage = $"載入失敗: {ex.Message}";
             _logger.Exception("載入暫存器定義失敗", ex);
+
+            // 顯示錯誤訊息 1 秒
+            if (progressWindow != null)
+            {
+                progressWindow.ViewModel.UpdateMessage($"載入失敗: {ex.Message}");
+                await Task.Delay(1000);
+            }
+        }
+        finally
+        {
+            // 關閉進度視窗
+            progressWindow?.Close();
         }
     }
 
