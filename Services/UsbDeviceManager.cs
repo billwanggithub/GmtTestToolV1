@@ -62,6 +62,11 @@ namespace GmtTestTool.Services
         public event EventHandler? DeviceDisconnected;
 
         /// <summary>
+        /// 裝置已插入事件（用於觸發自動偵測流程）
+        /// </summary>
+        public event EventHandler<(int vid, int pid, string? authCmd, string? authResp)>? DevicePluggedIn;
+
+        /// <summary>
         /// 日誌訊息接收事件
         /// </summary>
         public event EventHandler<string>? LogMessageReceived;
@@ -293,26 +298,16 @@ namespace GmtTestTool.Services
 
             _logger.Information($"全域 USB 監控已啟動：VID=0x{vid:X4}, PID=0x{pid:X4}, AutoConnect={autoConnect}");
 
-            // 如果裝置已經可用且啟用自動連接，立即嘗試連接（不等待狀態改變）
+            // 如果裝置已經可用且啟用自動連接，觸發插入事件（讓 ViewModel 顯示進度視窗）
             if (isDeviceAvailable && autoConnect && !IsConnected)
             {
-                _logger.Information($"裝置已存在，立即嘗試自動連接：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                _logger.Information($"裝置已存在，觸發插入事件以啟動自動偵測流程：VID=0x{vid:X4}, PID=0x{pid:X4}");
 
-                // 在背景執行緒上執行連接
+                // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗並執行自動偵測
+                // 使用 Task.Run 確保不阻塞當前執行緒
                 System.Threading.Tasks.Task.Run(() =>
                 {
-                    bool success = Connect(vid, pid, authCommand, authResponse);
-                    if (success)
-                    {
-                        _logger.Notice($"初始自動連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");
-
-                        // 開始裝置級別的監控（偵測拔除）
-                        StartMonitoring();
-                    }
-                    else
-                    {
-                        _logger.Warning("初始自動連接失敗");
-                    }
+                    DevicePluggedIn?.Invoke(this, (vid, pid, authCommand, authResponse));
                 });
             }
         }
@@ -346,27 +341,13 @@ namespace GmtTestTool.Services
                     {
                         _logger.Information($"檢測到 USB 裝置插入：VID=0x{_monitorVid:X4}, PID=0x{_monitorPid:X4}");
 
-                        // 如果啟用自動連接且目前未連接，嘗試連接
+                        // 如果啟用自動連接且目前未連接，觸發插入事件
                         if (_isGlobalMonitoring && !IsConnected)
                         {
-                            _logger.Information("嘗試自動連接到新插入的裝置...");
+                            _logger.Information("觸發裝置插入事件，準備啟動自動偵測流程...");
 
-                            // 在非 UI 執行緒上執行連接
-                            System.Threading.Tasks.Task.Run(() =>
-                            {
-                                bool success = Connect(_monitorVid, _monitorPid, _monitorAuthCommand, _monitorAuthResponse);
-                                if (success)
-                                {
-                                    _logger.Notice($"自動連接成功：VID=0x{_monitorVid:X4}, PID=0x{_monitorPid:X4}");
-
-                                    // 開始裝置級別的監控（偵測拔除）
-                                    StartMonitoring();
-                                }
-                                else
-                                {
-                                    _logger.Warning("自動連接失敗");
-                                }
-                            });
+                            // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗
+                            DevicePluggedIn?.Invoke(this, (_monitorVid, _monitorPid, _monitorAuthCommand, _monitorAuthResponse));
                         }
                     }
                     else

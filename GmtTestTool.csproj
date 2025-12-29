@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9491.132</AssemblyVersion>
-    <FileVersion>1.0.9491.132</FileVersion>
+    <AssemblyVersion>1.0.9494.142</AssemblyVersion>
+    <FileVersion>1.0.9494.142</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,6 +34,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="AT24C02.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="MXXXX.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

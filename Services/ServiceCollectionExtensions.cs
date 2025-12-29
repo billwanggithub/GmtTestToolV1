@@ -31,12 +31,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ChipsEditorViewModel>();
         services.AddSingleton<UsbConnectionViewModel>();  // USB 連接管理 ViewModel
 
+        // 註冊 ViewModels（Transient - 每次創建新實例）
+        services.AddTransient<ProgressViewModel>();  // 進度視窗 ViewModel
+
         // 註冊 Windows（Transient - 按需創建）
         services.AddTransient<MainWindow>();
         services.AddTransient<ConsoleWindow>();
         services.AddTransient<ChipsEditorWindow>();
         services.AddTransient<RegisterViewWindow>();  // 獨立的暫存器檢視器窗口
         services.AddTransient<UsbConnectionWindow>();  // USB 連接管理窗口
+        services.AddTransient<ProgressWindow>();  // 進度視窗
 
         return services;
     }

@@ -1,11 +1,14 @@
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
+using GmtTestTool.Views;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GmtTestTool.ViewModels;
 
@@ -17,6 +20,7 @@ public partial class UsbConnectionViewModel : ObservableObject
 {
     private readonly UsbDeviceManager _usbDeviceManager;
     private readonly ILogger _logger;
+    private readonly IServiceProvider _serviceProvider;
 
     /// <summary>從配置檔載入的原始 VID（用於自動連接）</summary>
     private int _configuredVid = 0;
@@ -65,15 +69,17 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// <summary>當前裝置配置</summary>
     public HidDeviceConfig? CurrentDeviceConfig => _usbDeviceManager.CurrentDeviceConfig;
 
-    public UsbConnectionViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
+    public UsbConnectionViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, IServiceProvider serviceProvider)
     {
         _usbDeviceManager = usbDeviceManager;
         _logger = logger;
+        _serviceProvider = serviceProvider;
 
         // 訂閱連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnConnectionStateChanged;
         _usbDeviceManager.DeviceConnected += OnDeviceConnected;
         _usbDeviceManager.DeviceDisconnected += OnDeviceDisconnected;
+        _usbDeviceManager.DevicePluggedIn += OnDevicePluggedIn;  // 訂閱裝置插入事件
         _usbDeviceManager.LogMessageReceived += OnLogMessageReceived;
 
         _logger.Information("UsbConnectionViewModel 已初始化");
@@ -265,6 +271,20 @@ public partial class UsbConnectionViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 處理裝置插入事件（啟動時或重新插入時）
+    /// </summary>
+    private void OnDevicePluggedIn(object? sender, (int vid, int pid, string? authCmd, string? authResp) args)
+    {
+        _logger.Information($"收到裝置插入事件：VID=0x{args.vid:X4}, PID=0x{args.pid:X4}");
+
+        // 在 UI 執行緒上顯示進度視窗並執行自動偵測
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(async () =>
+        {
+            await ShowProgressAndAutoDetectAsync(args.vid, args.pid, args.authCmd, args.authResp);
+        });
+    }
+
+    /// <summary>
     /// 從 system.json 載入 VID/PID 和自動連接設定
     /// </summary>
     private void LoadVidPidFromSystemConfig()
@@ -309,7 +329,7 @@ public partial class UsbConnectionViewModel : ObservableObject
 
     /// <summary>
     /// 嘗試啟動全域 USB 監控（使用 system.json 中配置的 VID/PID）
-    /// 無論裝置是否插入，都會啟動監控，並在檢測到裝置時自動連接
+    /// 監控會在背景運行，當偵測到裝置插入時會觸發 DevicePluggedIn 事件
     /// </summary>
     private async Task TryStartGlobalMonitoringAsync()
     {
@@ -339,25 +359,132 @@ public partial class UsbConnectionViewModel : ObservableObject
             string? authCmd = string.IsNullOrWhiteSpace(AuthCommand) ? null : AuthCommand;
             string? authResp = string.IsNullOrWhiteSpace(AuthResponse) ? null : AuthResponse;
 
-            // 啟動全域監控（無論裝置是否插入）
+            // 啟動全域監控（會在偵測到裝置時觸發 DevicePluggedIn 事件）
             _usbDeviceManager.StartGlobalMonitoring(vid, pid, authCmd, authResp, autoConnect: true);
 
-            // 檢查設備是否已經可用
-            bool isAvailable = _usbDeviceManager.CheckDeviceAvailable(vid, pid);
-            if (isAvailable)
-            {
-                _logger.Information($"檢測到配置的 USB 設備 (VID=0x{vid:X4}, PID=0x{pid:X4})，全域監控將自動嘗試連接...");
-                ConnectionStatus = "檢測到 USB 裝置，正在自動連接...";
-            }
-            else
-            {
-                _logger.Information($"全域 USB 監控已啟動，等待裝置插入 (VID=0x{vid:X4}, PID=0x{pid:X4})...");
-                ConnectionStatus = "等待 USB 裝置插入...";
-            }
+            _logger.Information("全域 USB 監控已啟動，等待裝置插入事件...");
         }
         catch (Exception ex)
         {
             _logger.Error($"啟動全域監控時發生錯誤: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 顯示進度視窗並執行 USB 自動偵測（5 秒超時）
+    /// </summary>
+    private async Task ShowProgressAndAutoDetectAsync(int vid, int pid, string? authCmd, string? authResp)
+    {
+        ProgressWindow? progressWindow = null;
+        CancellationTokenSource? cts = null;
+        bool deviceDetected = false;
+
+        try
+        {
+            // 建立進度視窗
+            progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
+            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
+
+            // 訂閱連接成功事件
+            EventHandler<string>? deviceConnectedHandler = null;
+            deviceConnectedHandler = (s, deviceName) =>
+            {
+                deviceDetected = true;
+                _usbDeviceManager.DeviceConnected -= deviceConnectedHandler;
+            };
+            _usbDeviceManager.DeviceConnected += deviceConnectedHandler;
+
+            // 顯示進度視窗（非 modal，允許背景執行）
+            progressWindow.Show();
+
+            _logger.Information($"開始 USB 自動偵測：VID=0x{vid:X4}, PID=0x{pid:X4}，超時時間: 5 秒");
+
+            // 嘗試連接到裝置（在背景執行緒上，故意不等待以避免阻塞 UI）
+            _ = Task.Run(() =>
+            {
+                bool success = _usbDeviceManager.Connect(vid, pid, authCmd, authResp);
+                if (success)
+                {
+                    _logger.Notice($"USB 裝置連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                    // 開始裝置級別的監控（偵測拔除）
+                    _usbDeviceManager.StartMonitoring();
+                }
+                else
+                {
+                    _logger.Warning($"USB 裝置連接失敗：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                }
+            });
+
+            // 建立 CancellationTokenSource 用於超時控制
+            cts = new CancellationTokenSource();
+
+            // 執行 5 秒倒數計時
+            for (int i = 5; i > 0; i--)
+            {
+                progressWindow.ViewModel.UpdateRemainingSeconds(i);
+
+                // 檢查是否已連接
+                if (IsConnected || deviceDetected)
+                {
+                    _logger.Notice($"USB 裝置已連接：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                    progressWindow.ViewModel.UpdateMessage("USB 裝置已連接！");
+                    await Task.Delay(500);  // 顯示成功訊息 0.5 秒
+                    progressWindow.Close();
+                    return;
+                }
+
+                // 等待 1 秒（每 100ms 檢查一次連接狀態）
+                for (int j = 0; j < 10; j++)
+                {
+                    await Task.Delay(100, cts.Token);
+
+                    // 再次檢查連接狀態
+                    if (IsConnected || deviceDetected)
+                    {
+                        _logger.Notice($"USB 裝置已連接：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                        progressWindow.ViewModel.UpdateMessage("USB 裝置已連接！");
+                        await Task.Delay(500);  // 顯示成功訊息 0.5 秒
+                        progressWindow.Close();
+                        return;
+                    }
+                }
+            }
+
+            // 5 秒後仍未偵測到裝置
+            _logger.Warning($"USB 自動偵測超時：未偵測到裝置 (VID=0x{vid:X4}, PID=0x{pid:X4})");
+            progressWindow.ViewModel.UpdateMessage("Device not found");
+            progressWindow.ViewModel.UpdateRemainingSeconds(0);
+
+            // 顯示錯誤訊息 1 秒
+            await Task.Delay(1000);
+
+            // 關閉進度視窗
+            progressWindow.Close();
+
+            // 在 UI 上顯示通知
+            ConnectionStatus = "未偵測到 USB 裝置 (已超時 5 秒)";
+
+            // 取消訂閱事件
+            _usbDeviceManager.DeviceConnected -= deviceConnectedHandler;
+        }
+        catch (TaskCanceledException)
+        {
+            _logger.Debug("USB 自動偵測已取消");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"USB 自動偵測時發生錯誤：{ex.Message}");
+            ConnectionStatus = $"自動偵測錯誤: {ex.Message}";
+        }
+        finally
+        {
+            cts?.Dispose();
+
+            // 確保進度視窗已關閉
+            if (progressWindow != null && progressWindow.IsLoaded)
+            {
+                progressWindow.Close();
+            }
         }
     }
 
