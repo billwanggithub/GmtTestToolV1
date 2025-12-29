@@ -902,7 +902,7 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 寫入所有暫存器
+    /// 寫入所有暫存器（使用批次寫入優化）
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
     private async Task WriteAll()
@@ -912,38 +912,90 @@ public partial class RegisterViewViewModel : ObservableObject
 
         try
         {
-            StatusMessage = "正在寫入暫存器...";
-            _logger.Information("開始寫入所有暫存器值");
+            StatusMessage = "正在批次寫入暫存器...";
+            _logger.Information("開始批次寫入所有暫存器值");
 
             // 取得顯示格式
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
-            int count = 0;
+            int totalCount = 0;
+            int batchCount = 0;
+            int singleCount = 0;
+
             foreach (var peripheralItem in RegisterTree)
             {
                 if (peripheralItem.Peripheral == null)
                     continue;
 
-                foreach (var registerItem in peripheralItem.Children)
-                {
-                    if (registerItem.Register == null || registerItem.Register.IsReadOnly)
-                        continue;
+                // 收集可寫入的暫存器（按位址排序）
+                var writableRegisters = peripheralItem.Children
+                    .Where(r => r.Register != null && !r.Register.IsReadOnly)
+                    .OrderBy(r => r.Register!.AddressOffset)
+                    .ToList();
 
-                    uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
-                    await _hardwareService.WriteRegisterAsync(address, registerItem.Register.Value);
-                    _logger.Debug($"寫入 0x{address.ToString(addressFormat)} = 0x{registerItem.Register.Value.ToString(valueFormat)}");
-                    count++;
+                if (writableRegisters.Count == 0)
+                    continue;
+
+                // 找出連續區段並批次寫入
+                int i = 0;
+                while (i < writableRegisters.Count)
+                {
+                    // 開始一個新的連續區段
+                    var batchRegisters = new List<RegisterItemViewModel> { writableRegisters[i] };
+
+                    // 查找連續的暫存器
+                    while (i + 1 < writableRegisters.Count &&
+                           writableRegisters[i + 1].Register!.AddressOffset ==
+                           writableRegisters[i].Register!.AddressOffset + 1)
+                    {
+                        i++;
+                        batchRegisters.Add(writableRegisters[i]);
+                    }
+
+                    // 執行寫入（單一或批次）
+                    uint startAddress = peripheralItem.Peripheral.BaseAddress +
+                                      batchRegisters[0].Register!.AddressOffset;
+
+                    if (batchRegisters.Count == 1)
+                    {
+                        // 單一寫入
+                        await _hardwareService.WriteRegisterAsync(startAddress,
+                            batchRegisters[0].Register!.Value);
+                        _logger.Debug($"寫入 0x{startAddress.ToString(addressFormat)} = " +
+                                    $"0x{batchRegisters[0].Register!.Value.ToString(valueFormat)}");
+                        singleCount++;
+                    }
+                    else
+                    {
+                        // 批次寫入
+                        uint[] values = batchRegisters.Select(r => r.Register!.Value).ToArray();
+                        await _hardwareService.WriteMultipleRegistersAsync(startAddress, values);
+
+                        _logger.Information($"批次寫入 {batchRegisters.Count} 個暫存器：" +
+                                          $"起始位址=0x{startAddress.ToString(addressFormat)}");
+
+                        for (int j = 0; j < batchRegisters.Count; j++)
+                        {
+                            uint addr = startAddress + (uint)j;
+                            _logger.Debug($"  [批次] 0x{addr.ToString(addressFormat)} = " +
+                                        $"0x{values[j].ToString(valueFormat)}");
+                        }
+                        batchCount++;
+                    }
+
+                    totalCount += batchRegisters.Count;
+                    i++;
                 }
             }
 
-            StatusMessage = $"已寫入 {count} 個暫存器";
-            _logger.Notice($"成功寫入 {count} 個暫存器");
+            StatusMessage = $"已寫入 {totalCount} 個暫存器（{batchCount} 批次 + {singleCount} 單一）";
+            _logger.Notice($"成功批次寫入 {totalCount} 個暫存器（批次操作 {batchCount} 次，單一操作 {singleCount} 次）");
         }
         catch (Exception ex)
         {
             StatusMessage = $"寫入失敗: {ex.Message}";
-            _logger.Exception("寫入暫存器失敗", ex);
+            _logger.Exception("批次寫入暫存器失敗", ex);
         }
     }
 
