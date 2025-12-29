@@ -9,12 +9,137 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
+        <!--  顏色資源  -->
+        <Color x:Key="PrimaryColor">#0078D4</Color>
+        <Color x:Key="PrimaryHoverColor">#106EBE</Color>
+        <Color x:Key="AccentColor">#FF8C00</Color>
+        <Color x:Key="ReadButtonColor">#00D4FF</Color>
+        <Color x:Key="WriteButtonColor">#FF6B9D</Color>
+        <Color x:Key="SuccessColor">#10893E</Color>
+        <Color x:Key="TextPrimaryColor">#1F1F1F</Color>
+        <Color x:Key="TextSecondaryColor">#666666</Color>
+        <Color x:Key="BorderColor">#CCCCCC</Color>
+        <Color x:Key="BackgroundColor">#F5F5F5</Color>
+        <Color x:Key="SurfaceColor">#FFFFFF</Color>
+
+        <!--  刷子資源  -->
+        <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}" />
+        <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource PrimaryHoverColor}" />
+        <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+        <SolidColorBrush x:Key="ReadButtonBrush" Color="{StaticResource ReadButtonColor}" />
+        <SolidColorBrush x:Key="WriteButtonBrush" Color="{StaticResource WriteButtonColor}" />
+        <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+        <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+        <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+
+        <!--  專業按鈕樣式  -->
+        <Style x:Key="ModernButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border
+                            x:Name="Border"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="{StaticResource PrimaryHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="{StaticResource PrimaryHoverBrush}" />
+                                <Setter TargetName="Border" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.98" ScaleY="0.98" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Border" Property="Background" Value="#E0E0E0" />
+                                <Setter Property="Foreground" Value="#A0A0A0" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  讀取按鈕樣式  -->
+        <Style x:Key="ReadButtonStyle" TargetType="Button" BasedOn="{StaticResource ModernButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource ReadButtonBrush}" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <!--  寫入按鈕樣式  -->
+        <Style x:Key="WriteButtonStyle" TargetType="Button" BasedOn="{StaticResource ModernButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource WriteButtonBrush}" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <!--  現代化 TextBox 樣式  -->
+        <Style x:Key="ModernTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border
+                            x:Name="Border"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="3">
+                            <ScrollViewer x:Name="PART_ContentHost" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsFocused" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
+                                <Setter TargetName="Border" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsReadOnly" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#F5F5F5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!--  TreeView 項目樣式  -->
         <Style x:Key="TreeViewItemStyle" TargetType="TreeViewItem">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+            <Setter Property="Padding" Value="4,2" />
         </Style>
 
         <!--  Field CheckBox 樣式  -->
@@ -184,21 +309,21 @@
                     ItemsSource="{Binding AvailableChips}"
                     SelectedItem="{Binding SelectedChip, Mode=TwoWay}" />
                 <Button
-                    Padding="10,5"
                     Command="{Binding LoadSelectedChipCommand}"
-                    Content="重新載入" />
+                    Content="重新載入"
+                    Style="{StaticResource ModernButtonStyle}" />
 
-                <Separator />
+                <Separator Margin="8,4" />
 
                 <!--  讀寫操作  -->
                 <Button
-                    Padding="10,5"
                     Command="{Binding ReadAllCommand}"
-                    Content="讀取全部" />
+                    Content="讀取全部"
+                    Style="{StaticResource ModernButtonStyle}" />
                 <Button
-                    Padding="10,5"
                     Command="{Binding WriteAllCommand}"
-                    Content="寫入全部" />
+                    Content="寫入全部"
+                    Style="{StaticResource ModernButtonStyle}" />
 
                 <Separator />
 
@@ -239,12 +364,24 @@
             </Grid.ColumnDefinitions>
 
             <!--  TreeView 暫存器列表  -->
-            <TreeView
+            <Border
                 Grid.Column="0"
-                BorderBrush="#999999"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1"
-                ItemContainerStyle="{StaticResource TreeViewItemStyle}"
-                ItemsSource="{Binding RegisterTree}">
+                CornerRadius="4">
+                <Border.Effect>
+                    <DropShadowEffect
+                        BlurRadius="8"
+                        Direction="270"
+                        Opacity="0.1"
+                        ShadowDepth="2" />
+                </Border.Effect>
+                <TreeView
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ItemContainerStyle="{StaticResource TreeViewItemStyle}"
+                    ItemsSource="{Binding RegisterTree}">
                 <TreeView.Resources>
                     <!--  Peripheral 層級範本  -->
                     <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
@@ -276,18 +413,18 @@
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontWeight="Bold"
-                                    Foreground="#0080FF"
+                                    Foreground="{StaticResource PrimaryBrush}"
                                     Text="{Binding DisplayName}" />
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontSize="11"
-                                    Foreground="#666666"
+                                    Foreground="{StaticResource TextSecondaryBrush}"
                                     Text="{Binding AddressInfo}" />
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     FontSize="11"
                                     FontWeight="SemiBold"
-                                    Foreground="#FF8C00"
+                                    Foreground="{StaticResource AccentBrush}"
                                     Text="{Binding Peripheral.CrcHex}" />
                             </StackPanel>
 
@@ -307,31 +444,21 @@
                                     Width="40"
                                     Margin="0,0,10,0"
                                     FontSize="11"
-                                    Foreground="#666666"
+                                    Foreground="{StaticResource TextSecondaryBrush}"
                                     Text="{Binding AddressInfo}" />
                                 <!--  [R] 按鈕：讀取暫存器  -->
                                 <Button
-                                    Width="25"
-                                    Height="20"
                                     Margin="0,0,5,0"
-                                    Padding="2"
-                                    Background="#00D4FF"
                                     Command="{Binding ReadRegisterCommand}"
                                     Content="R"
-                                    FontSize="10"
-                                    FontWeight="Bold"
+                                    Style="{StaticResource ReadButtonStyle}"
                                     ToolTip="讀取此暫存器並比較值" />
                                 <!--  [W] 按鈕：寫入暫存器  -->
                                 <Button
-                                    Width="25"
-                                    Height="20"
                                     Margin="0,0,10,0"
-                                    Padding="2"
-                                    Background="LightPink"
                                     Command="{Binding WriteRegisterCommand}"
                                     Content="W"
-                                    FontSize="10"
-                                    FontWeight="Bold"
+                                    Style="{StaticResource WriteButtonStyle}"
                                     ToolTip="強制寫入此暫存器（不檢查 AutoWrite）" />
                                 <TextBox
                                     x:Name="RegisterTextBox"
@@ -424,43 +551,68 @@
                         </StackPanel>
                     </HierarchicalDataTemplate>
                 </TreeView.Resources>
-            </TreeView>
+                </TreeView>
+            </Border>
 
             <!--  右側資訊面板  -->
             <Border
                 Grid.Column="1"
-                Padding="10"
-                Background="#F0F8FF"
-                BorderBrush="#999999"
-                BorderThickness="1,1,1,1">
+                Margin="8,0,0,0"
+                Padding="16"
+                Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Border.Effect>
+                    <DropShadowEffect
+                        BlurRadius="8"
+                        Direction="270"
+                        Opacity="0.1"
+                        ShadowDepth="2" />
+                </Border.Effect>
                 <StackPanel>
                     <TextBlock
-                        Margin="0,0,0,10"
-                        FontSize="14"
+                        Margin="0,0,0,12"
+                        FontSize="16"
                         FontWeight="Bold"
+                        Foreground="{StaticResource TextPrimaryBrush}"
                         Text="暫存器資訊" />
-                    <TextBlock
-                        Foreground="Gray"
-                        Text="選擇一個暫存器或欄位以查看詳細資訊"
-                        TextWrapping="Wrap" />
 
-                    <!--  這裡可以加入更詳細的資訊顯示  -->
+                    <Border
+                        Padding="12"
+                        Background="{StaticResource BackgroundBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="3">
+                        <TextBlock
+                            Foreground="{StaticResource TextSecondaryBrush}"
+                            Text="選擇一個暫存器或欄位以查看詳細資訊"
+                            TextWrapping="Wrap" />
+                    </Border>
+
+                    <!--  未來可以在此處添加選中項目的詳細資訊  -->
+                    <!--  例如：名稱、地址、存取權限、描述等  -->
                 </StackPanel>
             </Border>
         </Grid>
 
         <!--  狀態列  -->
-        <StatusBar Grid.Row="3" Height="25">
+        <StatusBar
+            Grid.Row="3"
+            Height="28"
+            Background="{StaticResource BackgroundBrush}"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="0,1,0,0">
             <StatusBarItem>
-                <TextBlock Text="{Binding StatusMessage}" />
+                <TextBlock Foreground="{StaticResource TextPrimaryBrush}" Text="{Binding StatusMessage}" />
             </StatusBarItem>
-            <Separator />
+            <Separator Margin="8,4" />
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="協議: " />
+                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}" Text="協議: " />
                     <TextBlock
-                        FontWeight="Bold"
-                        Foreground="#0080FF"
+                        FontWeight="SemiBold"
+                        Foreground="{StaticResource PrimaryBrush}"
                         Text="{Binding CurrentProtocol}" />
                 </StackPanel>
             </StatusBarItem>
