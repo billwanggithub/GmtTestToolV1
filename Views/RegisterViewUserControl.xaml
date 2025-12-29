@@ -27,32 +27,152 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  工具列  -->
-        <ToolBarTray Grid.Row="0">
-            <ToolBar>
-                <Button
-                    Padding="10,5"
-                    Command="{Binding LoadFileCommand}"
-                    Content="載入檔案" />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding SaveToJsonCommand}"
-                    Content="儲存" />
-                <!--<TextBlock
-                    Margin="10,0,5,0"
-                    VerticalAlignment="Center"
-                    Text="目前檔案:" />
-                <TextBlock
-                    Margin="0,0,10,0"
-                    VerticalAlignment="Center"
-                    FontWeight="SemiBold"
-                    Foreground="Blue"
-                    Text="{Binding CurrentFileName}" />-->
+        <!--  選單列  -->
+        <Menu Grid.Row="0">
+            <!--  檔案選單  -->
+            <MenuItem Header="檔案(_F)">
+                <MenuItem Command="{Binding LoadFileCommand}" Header="載入檔案(_O)" />
+                <MenuItem Command="{Binding SaveToJsonCommand}" Header="儲存(_S)" />
                 <Separator />
+                <MenuItem Command="{Binding RefreshCommand}" Header="重新整理(_R)" />
+            </MenuItem>
+
+            <!--  檢視選單  -->
+            <MenuItem Header="檢視(_V)">
+                <MenuItem Header="周邊顯示(_P)" ItemsSource="{Binding RegisterTree}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem">
+                            <Setter Property="Header" Value="{Binding DisplayName}" />
+                            <Setter Property="IsCheckable" Value="True" />
+                            <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
+                            <Setter Property="StaysOpenOnClick" Value="True" />
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+            </MenuItem>
+
+            <!--  設定選單  -->
+            <MenuItem Header="設定(_S)">
+                <MenuItem Header="I2C 設定">
+                    <MenuItem Header="I2C 參數設定">
+                        <Grid Margin="10,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="80" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                Margin="0,0,10,5"
+                                VerticalAlignment="Center"
+                                Text="頁大小 (bytes):" />
+                            <TextBox
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Margin="0,0,0,5"
+                                Text="{Binding I2cBytesPerPage, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Margin="0,0,10,5"
+                                VerticalAlignment="Center"
+                                Text="讀延遲 (ms):" />
+                            <TextBox
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Margin="0,0,0,5"
+                                Text="{Binding I2cReadDelay, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock
+                                Grid.Row="2"
+                                Grid.Column="0"
+                                Margin="0,0,10,5"
+                                VerticalAlignment="Center"
+                                Text="寫延遲 (ms):" />
+                            <TextBox
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Text="{Binding I2cWriteDelay, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                    </MenuItem>
+                </MenuItem>
+
+                <MenuItem Header="UART 設定">
+                    <MenuItem Header="UART 參數設定">
+                        <Grid Margin="10,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="80" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                Margin="0,0,10,5"
+                                VerticalAlignment="Center"
+                                Text="讀延遲 (ms):" />
+                            <TextBox
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Margin="0,0,0,5"
+                                Text="{Binding UartReadDelay, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Margin="0,0,10,5"
+                                VerticalAlignment="Center"
+                                Text="寫延遲 (ms):" />
+                            <TextBox
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Text="{Binding UartWriteDelay, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                    </MenuItem>
+                </MenuItem>
+
+                <Separator />
+                <MenuItem
+                    Header="允許編輯唯讀暫存器(_E)"
+                    IsCheckable="True"
+                    IsChecked="{Binding AllowEditReadOnly}" />
+                <MenuItem
+                    Header="自動寫入(_W)"
+                    IsCheckable="True"
+                    IsChecked="{Binding AutoWrite}" />
+                <MenuItem
+                    Header="自動驗證(_V)"
+                    IsCheckable="True"
+                    IsChecked="{Binding AutoVerify}"
+                    IsEnabled="{Binding AutoWrite}" />
+            </MenuItem>
+
+            <!--  工具選單  -->
+            <MenuItem Header="工具(_T)">
+                <MenuItem Command="{Binding ResetVerificationErrorsCommand}" Header="重置驗證錯誤(_R)" />
+            </MenuItem>
+        </Menu>
+
+        <!--  工具列  -->
+        <ToolBarTray Grid.Row="1">
+            <ToolBar>
+                <!--  Chip 選擇  -->
                 <TextBlock
                     Margin="5,0,5,0"
                     VerticalAlignment="Center"
@@ -63,17 +183,14 @@
                     DisplayMemberPath="DisplayText"
                     ItemsSource="{Binding AvailableChips}"
                     SelectedItem="{Binding SelectedChip, Mode=TwoWay}" />
-                <Separator />
                 <Button
                     Padding="10,5"
                     Command="{Binding LoadSelectedChipCommand}"
                     Content="重新載入" />
+
                 <Separator />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding RefreshCommand}"
-                    Content="重新整理" />
-                <Separator />
+
+                <!--  讀寫操作  -->
                 <Button
                     Padding="10,5"
                     Command="{Binding ReadAllCommand}"
@@ -82,7 +199,10 @@
                     Padding="10,5"
                     Command="{Binding WriteAllCommand}"
                     Content="寫入全部" />
+
                 <Separator />
+
+                <!--  數值格式  -->
                 <TextBlock
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"
@@ -96,106 +216,14 @@
                     <ComboBoxItem Content="Hex" Tag="1" />
                     <ComboBoxItem Content="Decimal" Tag="2" />
                 </ComboBox>
+
                 <Separator />
-                <CheckBox
-                    Margin="10,0"
-                    Padding="5,0,0,0"
-                    VerticalAlignment="Center"
-                    Content="允許編輯唯讀暫存器"
-                    FontSize="12"
-                    IsChecked="{Binding AllowEditReadOnly}" />
-                <Separator />
-                <CheckBox
-                    Margin="10,0"
-                    Padding="5,0,0,0"
-                    VerticalAlignment="Center"
-                    Content="自動寫入"
-                    FontSize="12"
-                    IsChecked="{Binding AutoWrite}" />
-                <CheckBox
-                    Margin="10,0"
-                    Padding="5,0,0,0"
-                    VerticalAlignment="Center"
-                    Content="自動驗證"
-                    FontSize="12"
-                    IsChecked="{Binding AutoVerify}"
-                    IsEnabled="{Binding AutoWrite}" />
-                <Button
-                    Padding="10,5"
-                    Command="{Binding ResetVerificationErrorsCommand}"
-                    Content="重置驗證錯誤"
-                    ToolTip="清除所有暫存器的驗證錯誤標記（紅色顯示）" />
-                <Separator />
-                <Button
-                    x:Name="PeripheralVisibilityButton"
-                    Padding="10,5"
-                    Click="PeripheralVisibilityButton_Click"
-                    Content="周邊顯示">
-                    <Button.ContextMenu>
-                        <ContextMenu x:Name="PeripheralVisibilityMenu" ItemsSource="{Binding RegisterTree}">
-                            <ContextMenu.ItemContainerStyle>
-                                <Style TargetType="MenuItem">
-                                    <Setter Property="Header" Value="{Binding DisplayName}" />
-                                    <Setter Property="IsCheckable" Value="True" />
-                                    <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
-                                    <Setter Property="StaysOpenOnClick" Value="True" />
-                                </Style>
-                            </ContextMenu.ItemContainerStyle>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                </Button>
-                <Separator />
-                <!--  硬體通訊參數  -->
+
+                <!--  搜尋  -->
                 <TextBlock
-                    Margin="5,0"
+                    Margin="10,0,5,0"
                     VerticalAlignment="Center"
-                    Text="I2C:" />
-                <TextBlock VerticalAlignment="Center" Text="頁大小:" />
-                <TextBox
-                    Width="40"
-                    VerticalAlignment="Center"
-                    Text="{Binding I2cBytesPerPage, UpdateSourceTrigger=PropertyChanged}"
-                    ToolTip="I2C EEPROM 頁大小（bytes）" />
-                <TextBlock
-                    Margin="5,0,0,0"
-                    VerticalAlignment="Center"
-                    Text="讀延遲:" />
-                <TextBox
-                    Width="40"
-                    VerticalAlignment="Center"
-                    Text="{Binding I2cReadDelay, UpdateSourceTrigger=PropertyChanged}"
-                    ToolTip="I2C 讀取指令間隔延遲（ms）" />
-                <TextBlock
-                    Margin="5,0,0,0"
-                    VerticalAlignment="Center"
-                    Text="寫延遲:" />
-                <TextBox
-                    Width="40"
-                    VerticalAlignment="Center"
-                    Text="{Binding I2cWriteDelay, UpdateSourceTrigger=PropertyChanged}"
-                    ToolTip="I2C 寫入指令間隔延遲（ms）" />
-                <Separator />
-                <TextBlock
-                    Margin="5,0"
-                    VerticalAlignment="Center"
-                    Text="UART:" />
-                <TextBlock VerticalAlignment="Center" Text="讀延遲:" />
-                <TextBox
-                    Width="40"
-                    VerticalAlignment="Center"
-                    Text="{Binding UartReadDelay, UpdateSourceTrigger=PropertyChanged}"
-                    ToolTip="UART 讀取指令間隔延遲（ms）" />
-                <TextBlock
-                    Margin="5,0,0,0"
-                    VerticalAlignment="Center"
-                    Text="寫延遲:" />
-                <TextBox
-                    Width="40"
-                    VerticalAlignment="Center"
-                    Text="{Binding UartWriteDelay, UpdateSourceTrigger=PropertyChanged}"
-                    ToolTip="UART 寫入指令間隔延遲（ms）" />
-                <Separator />
-                <TextBlock VerticalAlignment="Center" Text="搜尋:" />
+                    Text="搜尋:" />
                 <TextBox
                     Width="200"
                     VerticalAlignment="Center"
@@ -204,7 +232,7 @@
         </ToolBarTray>
 
         <!--  主要內容區域  -->
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="300" />
@@ -233,7 +261,7 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <!-- 圖示已移除：避免載入不存在的資源導致 IOException -->
+                                <!--  圖示已移除：避免載入不存在的資源導致 IOException  -->
                                 <!--<Image
                                     Width="16"
                                     Height="16"
@@ -275,14 +303,8 @@
                                         </Style.Triggers>
                                     </Style>
                                 </StackPanel.Style>
-                                <TextBox
-                                    Width="120"
-                                    Margin="0,0,10,0"
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock
-                                    Width="80"
+                                    Width="40"
                                     Margin="0,0,10,0"
                                     FontSize="11"
                                     Foreground="Gray"
@@ -297,6 +319,7 @@
                                     Content="R"
                                     FontSize="10"
                                     FontWeight="Bold"
+                                    Background="LightGreen"
                                     ToolTip="讀取此暫存器並比較值" />
                                 <!--  [W] 按鈕：寫入暫存器  -->
                                 <Button
@@ -308,6 +331,7 @@
                                     Content="W"
                                     FontSize="10"
                                     FontWeight="Bold"
+                                    Background="HotPink"
                                     ToolTip="強制寫入此暫存器（不檢查 AutoWrite）" />
                                 <TextBox
                                     x:Name="RegisterTextBox"
@@ -318,6 +342,12 @@
                                     KeyDown="TextBox_KeyDown"
                                     Loaded="RegisterTextBox_Loaded"
                                     Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
+                                <TextBox
+                                    Width="120"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                             </StackPanel>
 
                             <!--  Field 節點  -->
@@ -423,7 +453,7 @@
         </Grid>
 
         <!--  狀態列  -->
-        <StatusBar Grid.Row="2" Height="25">
+        <StatusBar Grid.Row="3" Height="25">
             <StatusBarItem>
                 <TextBlock Text="{Binding StatusMessage}" />
             </StatusBarItem>
