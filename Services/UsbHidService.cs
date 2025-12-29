@@ -1,10 +1,12 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace GmtTestTool.Services
 {
     /// <summary>
     /// USB HID 硬體服務（向後兼容包裝）
-    /// 內部使用 UartProtocolService + UsbHidTransport 實現分層架構
+    /// 內部使用 UartProtocolService + UsbHidTransport 實現分層架構（完全異步）
     ///
     /// 新架構：
     /// UsbHidService (向後兼容層)
@@ -61,59 +63,59 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 讀取暫存器值（委託給 UART 協議層）
+        /// 異步讀取暫存器值（委託給 UART 協議層）
         /// </summary>
-        public uint ReadRegister(uint address)
+        public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
         {
-            return _uartProtocol.ReadRegister(address);
+            return await _uartProtocol.ReadRegisterAsync(address, cancellationToken);
         }
 
         /// <summary>
-        /// 寫入暫存器值（委託給 UART 協議層）
+        /// 異步寫入暫存器值（委託給 UART 協議層）
         /// </summary>
-        public void WriteRegister(uint address, uint value)
+        public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
         {
-            _uartProtocol.WriteRegister(address, value);
+            await _uartProtocol.WriteRegisterAsync(address, value, cancellationToken);
         }
 
         /// <summary>
-        /// 連接到硬體（委託給協議層）
+        /// 異步連接到硬體（委託給協議層）
         /// </summary>
-        public bool Connect()
+        public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
         {
-            return _uartProtocol.Connect();
+            return await _uartProtocol.ConnectAsync(cancellationToken);
         }
 
         /// <summary>
-        /// 斷開連接（委託給協議層）
+        /// 異步斷開連接（委託給協議層）
         /// </summary>
-        public void Disconnect()
+        public async Task DisconnectAsync(CancellationToken cancellationToken = default)
         {
-            _uartProtocol.Disconnect();
+            await _uartProtocol.DisconnectAsync(cancellationToken);
         }
 
         /// <summary>
-        /// 讀取多個暫存器（委託給協議層）
+        /// 異步讀取多個暫存器（委託給協議層）
         /// </summary>
-        public uint[] ReadMultipleRegisters(uint startAddress, int count)
+        public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
         {
-            return _uartProtocol.ReadMultipleRegisters(startAddress, count);
+            return await _uartProtocol.ReadMultipleRegistersAsync(startAddress, count, cancellationToken);
         }
 
         /// <summary>
-        /// 寫入多個暫存器（委託給協議層）
+        /// 異步寫入多個暫存器（委託給協議層）
         /// </summary>
-        public void WriteMultipleRegisters(uint startAddress, uint[] values)
+        public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
         {
-            _uartProtocol.WriteMultipleRegisters(startAddress, values);
+            await _uartProtocol.WriteMultipleRegistersAsync(startAddress, values, cancellationToken);
         }
 
         /// <summary>
-        /// 讀取位址範圍內的所有暫存器（委託給協議層）
+        /// 異步讀取位址範圍內的所有暫存器（委託給協議層）
         /// </summary>
-        public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+        public async Task<Dictionary<uint, uint>> ReadRegisterRangeAsync(uint startAddress, uint endAddress, CancellationToken cancellationToken = default)
         {
-            return _uartProtocol.ReadRegisterRange(startAddress, endAddress);
+            return await _uartProtocol.ReadRegisterRangeAsync(startAddress, endAddress, cancellationToken);
         }
 
         public void Dispose()

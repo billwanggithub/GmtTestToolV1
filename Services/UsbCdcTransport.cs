@@ -48,46 +48,52 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 連接到串列埠
+        /// 異步連接到串列埠
         /// </summary>
-        public bool Connect()
+        public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
         {
-            try
+            return await Task.Run(() =>
             {
-                _logger.Information($"嘗試連接到串列埠 {PortName}，鮑率 {BaudRate}");
-
-                _serialPort = new SerialPort(PortName, BaudRate)
+                try
                 {
-                    DataBits = 8,
-                    StopBits = StopBits.One,
-                    Parity = Parity.None,
-                    ReadTimeout = ReadTimeout,
-                    WriteTimeout = WriteTimeout
-                };
+                    _logger.Information($"嘗試連接到串列埠 {PortName}，鮑率 {BaudRate}");
 
-                _serialPort.Open();
-                _logger.Notice($"成功連接到串列埠 {PortName}");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"連接到串列埠 {PortName} 失敗：{ex.Message}");
-                return false;
-            }
+                    _serialPort = new SerialPort(PortName, BaudRate)
+                    {
+                        DataBits = 8,
+                        StopBits = StopBits.One,
+                        Parity = Parity.None,
+                        ReadTimeout = ReadTimeout,
+                        WriteTimeout = WriteTimeout
+                    };
+
+                    _serialPort.Open();
+                    _logger.Notice($"成功連接到串列埠 {PortName}");
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error($"連接到串列埠 {PortName} 失敗：{ex.Message}");
+                    return false;
+                }
+            }, cancellationToken);
         }
 
         /// <summary>
-        /// 斷開連接
+        /// 異步斷開連接
         /// </summary>
-        public void Disconnect()
+        public async Task DisconnectAsync(CancellationToken cancellationToken = default)
         {
-            if (_serialPort?.IsOpen == true)
+            await Task.Run(() =>
             {
-                _serialPort.Close();
-                _logger.Information($"已關閉串列埠 {PortName}");
-            }
-            _serialPort?.Dispose();
-            _serialPort = null;
+                if (_serialPort?.IsOpen == true)
+                {
+                    _serialPort.Close();
+                    _logger.Information($"已關閉串列埠 {PortName}");
+                }
+                _serialPort?.Dispose();
+                _serialPort = null;
+            }, cancellationToken);
         }
 
         /// <summary>
@@ -222,7 +228,7 @@ namespace GmtTestTool.Services
             if (_disposed)
                 return;
 
-            Disconnect();
+            DisconnectAsync().GetAwaiter().GetResult();
             _operationLock?.Dispose();
             _disposed = true;
         }

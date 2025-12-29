@@ -104,6 +104,8 @@ namespace GmtTestTool.Services
         private bool _enableBackgroundReading = false;
         private CancellationTokenSource? _backgroundReadCts;
         private Task? _backgroundReadTask;
+        private static int _backgroundReadLoopCounter = 0;
+        private int _currentLoopId = 0;
 
         public event EventHandler<HidConnectionState>? ConnectionStateChanged;
         public event EventHandler<string>? AuthenticationFailed;
@@ -114,6 +116,12 @@ namespace GmtTestTool.Services
         /// 提供原始報告資料（位元組陣列）和長度
         /// </summary>
         public event EventHandler<HidInputReceivedEventArgs>? HidInputReceived;
+
+        /// <summary>
+        /// HID 報告解析器
+        /// 自動解析所有接收的 HID 報告並將資料分類到不同的佇列
+        /// </summary>
+        public HidReportParser ReportParser { get; } = new HidReportParser();
 
         /// <summary>
         /// 當裝置已連接並認證時返回 true（可執行命令）
@@ -167,6 +175,9 @@ namespace GmtTestTool.Services
         public HidDeviceInstance(HidDeviceConfig config)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
+
+            // 訂閱 ReportParser 的除錯訊息事件，轉發到日誌系統
+            ReportParser.DebugBufferReceived += OnReportParserDebugMessage;
         }
 
         /// <summary>
@@ -373,6 +384,7 @@ namespace GmtTestTool.Services
         /// 用於不需要回覆的僅寫入操作
         /// 通過 semaphore 鎖實現執行緒安全
         /// </summary>
+        /// <param name="reportData">HID 報告資料（可以是 64 位元組或 65 位元組，包含 Report ID）</param>
         public async Task SendReportAsync(byte[] reportData, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
@@ -383,8 +395,9 @@ namespace GmtTestTool.Services
             if (!_isAuthenticated)
                 throw new InvalidOperationException("裝置未認證");
 
-            if (reportData == null || reportData.Length != _config.ReportSize)
-                throw new ArgumentException($"報告資料必須正好是 {_config.ReportSize} 位元組", nameof(reportData));
+            // 支援 64 位元組（不含 Report ID）或 65 位元組（含 Report ID）
+            if (reportData == null || (reportData.Length != _config.ReportSize && reportData.Length != _config.ReportSize + 1))
+                throw new ArgumentException($"報告資料必須是 {_config.ReportSize} 或 {_config.ReportSize + 1} 位元組", nameof(reportData));
 
             await _hidLock.WaitAsync(cancellationToken);
             try
@@ -725,14 +738,15 @@ namespace GmtTestTool.Services
 
             if (_backgroundReadTask != null)
             {
-                LogMessage("背景讀取已在執行");
+                LogMessage($"背景讀取已在執行（迴圈 ID: {_currentLoopId}）");
                 return;
             }
 
+            _currentLoopId = System.Threading.Interlocked.Increment(ref _backgroundReadLoopCounter);
             _enableBackgroundReading = true;
             _backgroundReadCts = new CancellationTokenSource();
             _backgroundReadTask = Task.Run(() => BackgroundReadLoopAsync(_backgroundReadCts.Token));
-            LogMessage("背景讀取已開始");
+            LogMessage($"背景讀取已開始（迴圈 ID: {_currentLoopId}）");
         }
 
         /// <summary>
@@ -741,35 +755,86 @@ namespace GmtTestTool.Services
         public async Task StopBackgroundReadingAsync()
         {
             if (_backgroundReadTask == null)
+            {
+                LogMessage("StopBackgroundReadingAsync：沒有運行中的背景讀取");
                 return;
+            }
+
+            int stoppingLoopId = _currentLoopId;
+            LogMessage($"正在停止背景讀取（迴圈 ID: {stoppingLoopId}）...");
 
             _enableBackgroundReading = false;
             _backgroundReadCts?.Cancel();
 
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                await _backgroundReadTask;
+                await _backgroundReadTask.ConfigureAwait(false);
+                stopwatch.Stop();
+                LogMessage($"背景讀取迴圈已停止（迴圈 ID: {stoppingLoopId}，等待時間: {stopwatch.ElapsedMilliseconds}ms）");
             }
             catch (OperationCanceledException)
             {
                 // 取消時預期的異常
+                stopwatch.Stop();
+                LogMessage($"背景讀取已取消（迴圈 ID: {stoppingLoopId}，等待時間: {stopwatch.ElapsedMilliseconds}ms）");
             }
             catch (Exception ex)
             {
-                LogMessage($"停止背景讀取時發生錯誤：{ex.Message}");
+                stopwatch.Stop();
+                LogMessage($"停止背景讀取時發生錯誤（迴圈 ID: {stoppingLoopId}）：{ex.Message}");
             }
             finally
             {
                 _backgroundReadCts?.Dispose();
                 _backgroundReadCts = null;
                 _backgroundReadTask = null;
-                LogMessage("背景讀取已停止");
+                LogMessage($"背景讀取資源已清理（迴圈 ID: {stoppingLoopId}）");
+            }
+        }
+
+        /// <summary>
+        /// 同步停止背景讀取（用於 Dispose）
+        /// 使用超時機制避免無限等待
+        /// </summary>
+        private void StopBackgroundReadingSync()
+        {
+            if (_backgroundReadTask == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _enableBackgroundReading = false;
+                _backgroundReadCts?.Cancel();
+
+                // 等待背景任務完成，但設置 3 秒超時避免死鎖
+                if (!_backgroundReadTask.Wait(TimeSpan.FromSeconds(3)))
+                {
+                    LogMessage("警告：停止背景讀取超時（3秒），強制繼續清理");
+                }
+            }
+            catch (AggregateException ex)
+            {
+                // 忽略取消異常
+                if (ex.InnerException is not OperationCanceledException)
+                {
+                    LogMessage($"停止背景讀取時發生錯誤：{ex.InnerException?.Message ?? ex.Message}");
+                }
+            }
+            finally
+            {
+                _backgroundReadCts?.Dispose();
+                _backgroundReadCts = null;
+                _backgroundReadTask = null;
             }
         }
 
         private async Task BackgroundReadLoopAsync(CancellationToken cancellationToken)
         {
-            LogMessage("背景讀取迴圈已開始");
+            int loopId = _currentLoopId;
+            LogMessage($"背景讀取迴圈已開始（迴圈 ID: {loopId}）");
 
             try
             {
@@ -804,7 +869,13 @@ namespace GmtTestTool.Services
 
                         if (bytesRead > 0)
                         {
-                            // 觸發收到資料的事件
+                            // 記錄哪個迴圈正在處理資料
+                            LogMessage($"[迴圈 {loopId}] 接收到 {bytesRead} 位元組 HID 報告");
+
+                            // 自動解析 HID 報告
+                            ReportParser.ParseHidReport(dataIn);
+
+                            // 觸發收到資料的事件（用於自訂處理）
                             HidInputReceived?.Invoke(this, new HidInputReceivedEventArgs(dataIn, bytesRead));
                         }
                     }
@@ -844,8 +915,17 @@ namespace GmtTestTool.Services
             }
             finally
             {
-                LogMessage("背景讀取迴圈已退出");
+                LogMessage($"背景讀取迴圈已退出（迴圈 ID: {loopId}）");
             }
+        }
+
+        /// <summary>
+        /// HID 報告解析器除錯訊息處理器
+        /// 將解析器的訊息轉發到日誌系統
+        /// </summary>
+        private void OnReportParserDebugMessage(object? sender, string message)
+        {
+            LogMessage($"[HID Parser] {message}");
         }
 
         private void LogMessage(string message)
@@ -864,11 +944,11 @@ namespace GmtTestTool.Services
             if (_disposed)
                 return;
 
-            // 停止背景讀取
-            if (_backgroundReadTask != null)
-            {
-                StopBackgroundReadingAsync().Wait();
-            }
+            // 停止背景讀取（使用同步版本避免死鎖）
+            StopBackgroundReadingSync();
+
+            // 取消訂閱 ReportParser 事件
+            ReportParser.DebugBufferReceived -= OnReportParserDebugMessage;
 
             StopMonitoring();
             Disconnect();

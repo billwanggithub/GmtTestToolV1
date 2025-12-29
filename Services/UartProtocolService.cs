@@ -205,11 +205,11 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 讀取暫存器
+        /// 異步讀取暫存器
         /// 使用 UART:setb 格式發送讀取命令（M8xxx 指令格式：R[Addr]）
         /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
         /// </summary>
-        public uint ReadRegister(uint address)
+        public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
         {
             if (!IsConnected)
             {
@@ -217,7 +217,7 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
-            _operationLock.Wait();
+            await _operationLock.WaitAsync(cancellationToken);
             try
             {
                 // 計算顯示位數（十六進位字元數）
@@ -230,10 +230,8 @@ namespace GmtTestTool.Services
 
                 _logger.Debug($"發送 UART 讀取命令：{m8xxxCommand}");
 
-                // 使用 UART:setb 格式發送命令並讀取回應
-                var queryTask = WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
-                queryTask.Wait();
-                byte[]? responseData = queryTask.Result;
+                // 使用 UART:setb 格式發送命令並讀取回應（完全異步）
+                byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
 
                 if (responseData == null || responseData.Length == 0)
                 {
@@ -259,11 +257,11 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 寫入暫存器
+        /// 異步寫入暫存器
         /// 使用 UART:setb 格式發送寫入命令（M8xxx 指令格式：A0[Addr][Data]）
         /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
         /// </summary>
-        public void WriteRegister(uint address, uint value)
+        public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
         {
             if (!IsConnected)
             {
@@ -271,7 +269,7 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
-            _operationLock.Wait();
+            await _operationLock.WaitAsync(cancellationToken);
             try
             {
                 // 計算顯示位數（十六進位字元數）
@@ -285,12 +283,11 @@ namespace GmtTestTool.Services
 
                 _logger.Debug($"發送 UART 寫入命令：{m8xxxCommand}");
 
-                // 使用 UART:setb 格式發送命令
-                var writeTask = WriteByteStringAsync(m8xxxCommand);
-                writeTask.Wait();
+                // 使用 UART:setb 格式發送命令（完全異步）
+                await WriteByteStringAsync(m8xxxCommand);
 
                 // 延遲以確保寫入完成
-                Task.Delay(DefaultWriteDelay).Wait();
+                await Task.Delay(DefaultWriteDelay, cancellationToken);
 
                 _logger.Debug($"UART 寫入成功：位址=0x{addressHex}, 值=0x{valueHex}");
             }
@@ -306,60 +303,69 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 連接到硬體（由傳輸層管理）
+        /// 異步連接到硬體（由傳輸層管理）
         /// </summary>
-        public bool Connect()
+        public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
         {
-            return _transport.Connect();
+            return await _transport.ConnectAsync(cancellationToken);
         }
 
         /// <summary>
-        /// 斷開連接（由傳輸層管理）
+        /// 異步斷開連接（由傳輸層管理）
         /// </summary>
-        public void Disconnect()
+        public async Task DisconnectAsync(CancellationToken cancellationToken = default)
         {
-            _transport.Disconnect();
+            await _transport.DisconnectAsync(cancellationToken);
         }
 
         /// <summary>
-        /// 讀取多個暫存器（循環調用單一讀取）
+        /// 異步讀取多個暫存器（使用 Task.WhenAll 並行讀取）
         /// </summary>
-        public uint[] ReadMultipleRegisters(uint startAddress, int count)
+        public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
         {
-            var values = new uint[count];
+            var tasks = Enumerable.Range(0, count)
+                .Select(i => ReadRegisterAsync(startAddress + (uint)i, cancellationToken));
 
-            for (int i = 0; i < count; i++)
-            {
-                values[i] = ReadRegister(startAddress + (uint)i);
-            }
+            var values = await Task.WhenAll(tasks);
 
             _logger.Debug($"UART 多位元組讀取：起始=0x{startAddress:X}, 數量={count}");
             return values;
         }
 
         /// <summary>
-        /// 寫入多個暫存器（循環調用單一寫入）
+        /// 異步寫入多個暫存器（使用 Task.WhenAll 並行寫入）
         /// </summary>
-        public void WriteMultipleRegisters(uint startAddress, uint[] values)
+        public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
         {
-            for (int i = 0; i < values.Length; i++)
-            {
-                WriteRegister(startAddress + (uint)i, values[i]);
-            }
+            var tasks = values.Select((value, i) =>
+                WriteRegisterAsync(startAddress + (uint)i, value, cancellationToken));
+
+            await Task.WhenAll(tasks);
 
             _logger.Debug($"UART 多位元組寫入：起始=0x{startAddress:X}, 數量={values.Length}");
         }
 
         /// <summary>
-        /// 讀取位址範圍內的所有暫存器
+        /// 異步讀取位址範圍內的所有暫存器
         /// </summary>
-        public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+        public async Task<Dictionary<uint, uint>> ReadRegisterRangeAsync(uint startAddress, uint endAddress, CancellationToken cancellationToken = default)
         {
             var result = new Dictionary<uint, uint>();
+            var addresses = Enumerable.Range(0, (int)(endAddress - startAddress + 1))
+                .Select(i => startAddress + (uint)i)
+                .ToList();
 
-            for (uint address = startAddress; address <= endAddress; address++)
+            var tasks = addresses.Select(async address =>
             {
-                result[address] = ReadRegister(address);
+                var value = await ReadRegisterAsync(address, cancellationToken);
+                return (address, value);
+            });
+
+            var results = await Task.WhenAll(tasks);
+
+            foreach (var (address, value) in results)
+            {
+                result[address] = value;
             }
 
             int count = (int)(endAddress - startAddress + 1);

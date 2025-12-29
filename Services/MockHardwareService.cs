@@ -1,7 +1,10 @@
+using System.Threading;
+using System.Threading.Tasks;
+
 namespace GmtTestTool.Services;
 
 /// <summary>
-/// 模擬硬體服務
+/// 模擬硬體服務（完全異步）
 /// 用於測試和展示功能，不實際連線到真實硬體
 /// </summary>
 public class MockHardwareService : IHardwareInterface
@@ -14,6 +17,9 @@ public class MockHardwareService : IHardwareInterface
 
     /// <summary>模擬驗證失敗的機率 (0-100)</summary>
     public int VerificationFailureRate { get; set; } = 30;
+
+    /// <summary>模擬 I/O 延遲時間（毫秒）</summary>
+    public int SimulatedDelayMs { get; set; } = 5;
 
     /// <summary>位址寬度（位元數）</summary>
     public uint AddressSize { get; set; } = 8;
@@ -32,9 +38,9 @@ public class MockHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 讀取暫存器（模擬）
+    /// 異步讀取暫存器（模擬）
     /// </summary>
-    public uint ReadRegister(uint address)
+    public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
     {
         if (!_isConnected)
         {
@@ -42,8 +48,11 @@ public class MockHardwareService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
+        // 模擬 I/O 延遲
+        await Task.Delay(SimulatedDelayMs, cancellationToken);
+
         // 使用信號量保護對 _registerValues 的訪問，避免與寫入操作競爭
-        _semaphore.Wait();
+        await _semaphore.WaitAsync(cancellationToken);
         try
         {
             // 取得顯示格式
@@ -80,9 +89,9 @@ public class MockHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 寫入暫存器（模擬）
+    /// 異步寫入暫存器（模擬）
     /// </summary>
-    public void WriteRegister(uint address, uint value)
+    public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
     {
         if (!_isConnected)
         {
@@ -90,8 +99,11 @@ public class MockHardwareService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
+        // 模擬 I/O 延遲
+        await Task.Delay(SimulatedDelayMs, cancellationToken);
+
         // 使用信號量保護對 _registerValues 的訪問，避免與讀取操作競爭
-        _semaphore.Wait();
+        await _semaphore.WaitAsync(cancellationToken);
         try
         {
             // 取得顯示格式
@@ -109,20 +121,22 @@ public class MockHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 連線（模擬）
+    /// 異步連線（模擬）
     /// </summary>
-    public bool Connect()
+    public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
     {
+        await Task.Delay(10, cancellationToken); // 模擬連線延遲
         _isConnected = true;
         _logger.Notice("[Mock] 模擬硬體已連線");
         return true;
     }
 
     /// <summary>
-    /// 斷線（模擬）
+    /// 異步斷線（模擬）
     /// </summary>
-    public void Disconnect()
+    public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
+        await Task.Delay(10, cancellationToken); // 模擬斷線延遲
         _isConnected = false;
         int count = _registerValues.Count;
         _registerValues.Clear();
@@ -130,9 +144,9 @@ public class MockHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 讀取多個暫存器（模擬）
+    /// 異步讀取多個暫存器（模擬，使用 Task.WhenAll 並行讀取）
     /// </summary>
-    public uint[] ReadMultipleRegisters(uint startAddress, int count)
+    public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
     {
         if (!_isConnected)
         {
@@ -140,38 +154,21 @@ public class MockHardwareService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
-        _semaphore.Wait();
-        try
-        {
-            var values = new uint[count];
-            string addressFormat = GetHexFormat(AddressSize);
-            string valueFormat = GetHexFormat(ValueSize);
+        // 使用並行讀取（模擬真實的並行 I/O）
+        var tasks = Enumerable.Range(0, count)
+            .Select(i => ReadRegisterAsync(startAddress + (uint)i, cancellationToken));
 
-            for (int i = 0; i < count; i++)
-            {
-                uint address = startAddress + (uint)i;
+        var values = await Task.WhenAll(tasks);
 
-                if (!_registerValues.ContainsKey(address))
-                {
-                    _registerValues[address] = (uint)_random.Next(0, 256);
-                }
-
-                values[i] = _registerValues[address];
-            }
-
-            _logger.Debug($"[Mock] 多位元組讀取：起始=0x{startAddress.ToString(addressFormat)}, 數量={count}");
-            return values;
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
+        string addressFormat = GetHexFormat(AddressSize);
+        _logger.Debug($"[Mock] 多位元組讀取：起始=0x{startAddress.ToString(addressFormat)}, 數量={count}");
+        return values;
     }
 
     /// <summary>
-    /// 寫入多個暫存器（模擬）
+    /// 異步寫入多個暫存器（模擬，使用 Task.WhenAll 並行寫入）
     /// </summary>
-    public void WriteMultipleRegisters(uint startAddress, uint[] values)
+    public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
     {
         if (!_isConnected)
         {
@@ -179,30 +176,20 @@ public class MockHardwareService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
-        _semaphore.Wait();
-        try
-        {
-            string addressFormat = GetHexFormat(AddressSize);
-            string valueFormat = GetHexFormat(ValueSize);
+        // 使用並行寫入（模擬真實的並行 I/O）
+        var tasks = values.Select((value, i) =>
+            WriteRegisterAsync(startAddress + (uint)i, value, cancellationToken));
 
-            for (int i = 0; i < values.Length; i++)
-            {
-                uint address = startAddress + (uint)i;
-                _registerValues[address] = values[i];
-            }
+        await Task.WhenAll(tasks);
 
-            _logger.Debug($"[Mock] 多位元組寫入：起始=0x{startAddress.ToString(addressFormat)}, 數量={values.Length}");
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
+        string addressFormat = GetHexFormat(AddressSize);
+        _logger.Debug($"[Mock] 多位元組寫入：起始=0x{startAddress.ToString(addressFormat)}, 數量={values.Length}");
     }
 
     /// <summary>
-    /// 讀取位址範圍內的所有暫存器（模擬）
+    /// 異步讀取位址範圍內的所有暫存器（模擬，使用 Task.WhenAll 並行讀取）
     /// </summary>
-    public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+    public async Task<Dictionary<uint, uint>> ReadRegisterRangeAsync(uint startAddress, uint endAddress, CancellationToken cancellationToken = default)
     {
         if (!_isConnected)
         {
@@ -210,31 +197,29 @@ public class MockHardwareService : IHardwareInterface
             throw new InvalidOperationException("尚未連線到硬體");
         }
 
-        _semaphore.Wait();
-        try
+        var result = new Dictionary<uint, uint>();
+        var addresses = Enumerable.Range(0, (int)(endAddress - startAddress + 1))
+            .Select(i => startAddress + (uint)i)
+            .ToList();
+
+        var tasks = addresses.Select(async address =>
         {
-            var result = new Dictionary<uint, uint>();
-            string addressFormat = GetHexFormat(AddressSize);
+            var value = await ReadRegisterAsync(address, cancellationToken);
+            return (address, value);
+        });
 
-            for (uint address = startAddress; address <= endAddress; address++)
-            {
-                if (!_registerValues.ContainsKey(address))
-                {
-                    _registerValues[address] = (uint)_random.Next(0, 256);
-                }
+        var results = await Task.WhenAll(tasks);
 
-                result[address] = _registerValues[address];
-            }
-
-            int count = (int)(endAddress - startAddress + 1);
-            _logger.Debug($"[Mock] 範圍讀取：0x{startAddress.ToString(addressFormat)}-0x{endAddress.ToString(addressFormat)}，共 {count} 個暫存器");
-
-            return result;
-        }
-        finally
+        foreach (var (address, value) in results)
         {
-            _semaphore.Release();
+            result[address] = value;
         }
+
+        int count = (int)(endAddress - startAddress + 1);
+        string addressFormat = GetHexFormat(AddressSize);
+        _logger.Debug($"[Mock] 範圍讀取：0x{startAddress.ToString(addressFormat)}-0x{endAddress.ToString(addressFormat)}，共 {count} 個暫存器");
+
+        return result;
     }
 
     /// <summary>
@@ -251,7 +236,7 @@ public class MockHardwareService : IHardwareInterface
     /// </summary>
     public void Dispose()
     {
-        Disconnect();
+        DisconnectAsync().GetAwaiter().GetResult();
         _semaphore?.Dispose();
     }
 }

@@ -292,7 +292,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 根據選中的 Chip 切換硬體協議
     /// </summary>
-    private void SwitchProtocol(ChipInfo chipInfo)
+    private async void SwitchProtocol(ChipInfo chipInfo)
     {
         try
         {
@@ -313,7 +313,7 @@ public partial class RegisterViewViewModel : ObservableObject
             if (wasConnected && _hardwareService != null)
             {
                 _logger.Debug("斷開舊連線");
-                _hardwareService.Disconnect();
+                await _hardwareService.DisconnectAsync();
                 IsConnected = false;
             }
 
@@ -342,7 +342,7 @@ public partial class RegisterViewViewModel : ObservableObject
             if (wasConnected && _hardwareService != null)
             {
                 _logger.Debug("嘗試自動重新連線");
-                bool reconnected = _hardwareService.Connect();
+                bool reconnected = await _hardwareService.ConnectAsync();
                 IsConnected = reconnected;
                 if (reconnected)
                 {
@@ -547,7 +547,7 @@ public partial class RegisterViewViewModel : ObservableObject
             uint addressSize = SelectedChip.AddressSize;
             foreach (var peripheral in peripherals)
             {
-                RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger));
+                RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger, ReadSingleRegister, WriteSingleRegister));
                 _logger.Debug($"載入周邊: {peripheral.Name} ({peripheral.Registers.Count} 個暫存器)");
             }
 
@@ -691,55 +691,49 @@ public partial class RegisterViewViewModel : ObservableObject
                 StatusMessage = message;
             });
 
-            // 在背景執行緒執行讀取操作，避免阻塞 UI
-            int count = await Task.Run(() =>
+            // 異步執行讀取操作（完全異步，無阻塞）
+            int readCount = 0;
+            int totalRegisters = 0;
+
+            // 計算總暫存器數量
+            foreach (var peripheralItem in RegisterTree)
             {
-                int readCount = 0;
-                int totalRegisters = 0;
-
-                // 計算總暫存器數量
-                foreach (var peripheralItem in RegisterTree)
+                if (peripheralItem.Peripheral != null)
                 {
-                    if (peripheralItem.Peripheral != null)
-                    {
-                        totalRegisters += peripheralItem.Children.Count;
-                    }
+                    totalRegisters += peripheralItem.Children.Count;
                 }
+            }
 
-                foreach (var peripheralItem in RegisterTree)
+            foreach (var peripheralItem in RegisterTree)
+            {
+                if (peripheralItem.Peripheral == null)
+                    continue;
+
+                foreach (var registerItem in peripheralItem.Children)
                 {
-                    if (peripheralItem.Peripheral == null)
+                    if (registerItem.Register == null)
                         continue;
 
-                    foreach (var registerItem in peripheralItem.Children)
+                    uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
+
+                    // 異步讀取硬體（完全異步，不阻塞）
+                    uint value = await _hardwareService.ReadRegisterAsync(address);
+
+                    // 直接在 UI 執行緒更新值（async 方法默認在原執行緒繼續）
+                    registerItem.Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
+
+                    _logger.Debug($"讀取 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+                    readCount++;
+
+                    // 每讀取 10 個暫存器更新一次進度
+                    if (readCount % 10 == 0)
                     {
-                        if (registerItem.Register == null)
-                            continue;
-
-                        uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
-
-                        // 在背景執行緒讀取硬體
-                        uint value = _hardwareService.ReadRegister(address);
-
-                        // 使用 Dispatcher 在 UI 執行緒更新值
-                        System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            registerItem.Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
-                        });
-
-                        _logger.Debug($"讀取 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
-                        readCount++;
-
-                        // 每讀取 10 個暫存器更新一次進度
-                        if (readCount % 10 == 0)
-                        {
-                            ((IProgress<string>)progress).Report($"正在讀取... ({readCount}/{totalRegisters})");
-                        }
+                        ((IProgress<string>)progress).Report($"正在讀取... ({readCount}/{totalRegisters})");
                     }
                 }
+            }
 
-                return readCount;
-            });
+            int count = readCount;
 
             StatusMessage = $"已重新整理 {count} 個暫存器";
             _logger.Notice($"成功讀取 {count} 個暫存器");
@@ -781,7 +775,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 寫入所有暫存器
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
-    private void WriteAll()
+    private async Task WriteAll()
     {
         if (_hardwareService == null)
             return;
@@ -807,7 +801,7 @@ public partial class RegisterViewViewModel : ObservableObject
                         continue;
 
                     uint address = peripheralItem.Peripheral.BaseAddress + registerItem.Register.AddressOffset;
-                    _hardwareService.WriteRegister(address, registerItem.Register.Value);
+                    await _hardwareService.WriteRegisterAsync(address, registerItem.Register.Value);
                     _logger.Debug($"寫入 0x{address.ToString(addressFormat)} = 0x{registerItem.Register.Value.ToString(valueFormat)}");
                     count++;
                 }
@@ -827,6 +821,132 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 判斷硬體命令是否可執行
     /// </summary>
     private bool CanExecuteHardwareCommands() => IsConnected;
+
+    /// <summary>
+    /// 讀取單一暫存器並比較值（用於 [R] 按鈕）
+    /// </summary>
+    public async Task ReadSingleRegister(RegisterItemViewModel registerItem)
+    {
+        if (_hardwareService == null || registerItem.Register == null)
+            return;
+
+        try
+        {
+            // 找到對應的 Peripheral
+            PeripheralModel? peripheral = FindPeripheralForRegister(registerItem);
+            if (peripheral == null)
+            {
+                _logger.Warning($"無法找到暫存器 {registerItem.Register.Name} 的 Peripheral");
+                return;
+            }
+
+            uint address = peripheral.BaseAddress + registerItem.Register.AddressOffset;
+
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
+            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+
+            // 讀取硬體值
+            uint hardwareValue = await _hardwareService.ReadRegisterAsync(address);
+            _logger.Information($"[R] 讀取 0x{address.ToString(addressFormat)} = 0x{hardwareValue.ToString(valueFormat)}");
+
+            // 儲存當前 GUI 值作為參考值
+            registerItem.SaveCurrentValueAsReference();
+
+            // 更新 GUI 值（使用 SetValueFromHardware 避免觸發 AutoWrite）
+            registerItem.Register.SetValueFromHardware(hardwareValue);
+
+            // 檢查值是否變更並標記
+            registerItem.CheckValueChange();
+
+            if (registerItem.IsValueChanged)
+            {
+                _logger.Notice($"[R] 暫存器 {registerItem.Register.Name} 值已變更（GUI 值與硬體值不同）");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Exception($"讀取暫存器失敗: {registerItem.Register.Name}", ex);
+            StatusMessage = $"讀取失敗: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// 寫入單一暫存器（用於 [W] 按鈕，強制寫入不檢查 AutoWrite）
+    /// </summary>
+    public async Task WriteSingleRegister(RegisterItemViewModel registerItem)
+    {
+        if (_hardwareService == null || registerItem.Register == null)
+            return;
+
+        // 檢查是否為唯讀暫存器
+        if (registerItem.Register.IsReadOnly && !AllowEditReadOnly)
+        {
+            _logger.Warning($"[W] 無法寫入唯讀暫存器: {registerItem.Register.Name}");
+            StatusMessage = $"無法寫入唯讀暫存器: {registerItem.Register.Name}";
+            return;
+        }
+
+        try
+        {
+            // 找到對應的 Peripheral
+            PeripheralModel? peripheral = FindPeripheralForRegister(registerItem);
+            if (peripheral == null)
+            {
+                _logger.Warning($"無法找到暫存器 {registerItem.Register.Name} 的 Peripheral");
+                return;
+            }
+
+            uint address = peripheral.BaseAddress + registerItem.Register.AddressOffset;
+            uint value = registerItem.Register.Value;
+
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
+            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+
+            // 強制寫入（不檢查 AutoWrite）
+            _logger.Information($"[W] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+            await _hardwareService.WriteRegisterAsync(address, value);
+
+            // 儲存當前值作為參考值（寫入成功後，不應標記為變更）
+            registerItem.SaveCurrentValueAsReference();
+
+            // 如果啟用 AutoVerify，寫入後讀取驗證
+            if (AutoVerify)
+            {
+                await Task.Delay(10); // 短暫延遲讓硬體穩定
+                await VerifyRegisterWrite(peripheral, registerItem.Register);
+            }
+
+            StatusMessage = $"已寫入: {registerItem.Register.Name}";
+        }
+        catch (Exception ex)
+        {
+            _logger.Exception($"寫入暫存器失敗: {registerItem.Register.Name}", ex);
+            StatusMessage = $"寫入失敗: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// 找到 RegisterItemViewModel 對應的 Peripheral
+    /// </summary>
+    private PeripheralModel? FindPeripheralForRegister(RegisterItemViewModel registerItem)
+    {
+        foreach (var peripheralItem in RegisterTree)
+        {
+            if (peripheralItem.Peripheral != null)
+            {
+                foreach (var regItem in peripheralItem.Children)
+                {
+                    if (regItem == registerItem)
+                    {
+                        return peripheralItem.Peripheral;
+                    }
+                }
+            }
+        }
+        return null;
+    }
 
     /// <summary>
     /// 根據位元大小計算十六進位顯示格式
@@ -1105,7 +1225,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 當 Register 值變更時的處理（自動寫入）
     /// </summary>
-    private void OnRegisterValueChanged(PeripheralModel peripheral, RegisterModel register)
+    private async void OnRegisterValueChanged(PeripheralModel peripheral, RegisterModel register)
     {
         // 檢查是否啟用自動寫入
         if (!AutoWrite)
@@ -1135,12 +1255,12 @@ public partial class RegisterViewViewModel : ObservableObject
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
             _logger.Debug($"[AutoWrite] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
-            _hardwareService.WriteRegister(address, value);
+            await _hardwareService.WriteRegisterAsync(address, value);
 
             // 如果啟用自動驗證，寫入後讀取驗證
             if (AutoVerify)
             {
-                VerifyRegisterWrite(peripheral, register);
+                await VerifyRegisterWrite(peripheral, register);
             }
         }
         catch (Exception ex)
@@ -1153,7 +1273,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 驗證寫入結果
     /// </summary>
-    private void VerifyRegisterWrite(PeripheralModel peripheral, RegisterModel register)
+    private async Task VerifyRegisterWrite(PeripheralModel peripheral, RegisterModel register)
     {
         try
         {
@@ -1168,7 +1288,7 @@ public partial class RegisterViewViewModel : ObservableObject
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
             _logger.Debug($"[AutoVerify] 讀取 0x{address.ToString(addressFormat)} 以驗證寫入");
-            uint readbackValue = _hardwareService.ReadRegister(address);
+            uint readbackValue = await _hardwareService.ReadRegisterAsync(address);
 
             if (readbackValue == writtenValue)
             {

@@ -58,3 +58,27 @@ public class VerificationErrorToBrushConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+/// <summary>
+/// 值變更狀態轉前景色轉換器
+/// 當值已變更時（IsValueChanged = true），返回紅色；否則返回黑色
+/// 用於標記 [R] 按鈕讀取後值不同的暫存器
+/// </summary>
+[ValueConversion(typeof(bool), typeof(Brush))]
+public class ValueChangedToBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is bool isChanged && isChanged)
+        {
+            return new SolidColorBrush(Colors.Red);
+        }
+
+        return new SolidColorBrush(Colors.Black);
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}

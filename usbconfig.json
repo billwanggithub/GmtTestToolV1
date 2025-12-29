@@ -8,12 +8,16 @@
     {
       "Vid": 1155,
       "Pid": 22352,
-      "Description": "Motor Test Device (0x0483:0x5750)"
+      "Description": "Motor Test Device (0x0483:0x5750)",
+      "AuthCommand": "*IDN?\n",
+      "AuthResponse": "HID_GMT"
     },
     {
       "Vid": 1155,
       "Pid": 22362,
-      "Description": "BootLoader(0x0483:0x575A)"
+      "Description": "BootLoader(0x0483:0x575A)",
+      "AuthCommand": "GMTboot:",
+      "AuthResponse": "F411CE"
     }
   ]
 }

@@ -25,6 +25,12 @@ namespace GmtTestTool.Services
         private bool _disposed;
 
         /// <summary>
+        /// 單次讀取的最大位元組數（避免超過 USB HID 64 bytes 限制）
+        /// 保留一些空間給 header 和 status
+        /// </summary>
+        private const int MaxBytesPerRead = 32;
+
+        /// <summary>
         /// I2C 設備地址（7位元）
         /// </summary>
         public byte DeviceAddress { get; set; } = 0x50;
@@ -148,11 +154,11 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 讀取暫存器
+        /// 異步讀取暫存器
         /// 協議格式：I2C:get?:dd:addr:count:delay\n
         /// 回應格式：byte[] + ACK/NAK 狀態
         /// </summary>
-        public uint ReadRegister(uint address)
+        public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
         {
             if (!IsConnected)
             {
@@ -160,7 +166,7 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
-            _operationLock.Wait();
+            await _operationLock.WaitAsync(cancellationToken);
             try
             {
                 // 計算位址格式
@@ -181,10 +187,8 @@ namespace GmtTestTool.Services
 
                 _logger.Debug($"發送 I2C 讀取命令：{command.TrimEnd()}");
 
-                // 發送命令並讀取回應
-                var readTask = ReadI2cDataAsync(command, byteCount);
-                readTask.Wait();
-                var (data, status) = readTask.Result;
+                // 發送命令並讀取回應（完全異步）
+                var (data, status) = await ReadI2cDataAsync(command, byteCount);
 
                 // 檢查狀態
                 if (status != "ACK" || data == null || data.Length == 0)
@@ -215,11 +219,11 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 寫入暫存器
+        /// 異步寫入暫存器
         /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]
         /// 回應格式：ACK/NAK
         /// </summary>
-        public void WriteRegister(uint address, uint value)
+        public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
         {
             if (!IsConnected)
             {
@@ -227,7 +231,7 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
-            _operationLock.Wait();
+            await _operationLock.WaitAsync(cancellationToken);
             try
             {
                 // 計算位址格式
@@ -251,10 +255,8 @@ namespace GmtTestTool.Services
 
                 _logger.Debug($"發送 I2C 寫入命令：{command.TrimEnd()}");
 
-                // 發送命令並寫入資料
-                var writeTask = WriteI2cDataAsync(command, dataBytes);
-                writeTask.Wait();
-                string? status = writeTask.Result;
+                // 發送命令並寫入資料（完全異步）
+                string? status = await WriteI2cDataAsync(command, dataBytes);
 
                 // 檢查狀態
                 if (status != "ACK")
@@ -282,60 +284,128 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 連接到硬體（由傳輸層管理）
+        /// 異步連接到硬體（由傳輸層管理）
         /// </summary>
-        public bool Connect()
+        public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
         {
-            return _transport.Connect();
+            return await _transport.ConnectAsync(cancellationToken);
         }
 
         /// <summary>
-        /// 斷開連接（由傳輸層管理）
+        /// 異步斷開連接（由傳輸層管理）
         /// </summary>
-        public void Disconnect()
+        public async Task DisconnectAsync(CancellationToken cancellationToken = default)
         {
-            _transport.Disconnect();
+            await _transport.DisconnectAsync(cancellationToken);
         }
 
         /// <summary>
-        /// 讀取多個暫存器（循環調用單一讀取）
+        /// 異步讀取多個暫存器（自動分批，避免超過 USB HID 限制）
         /// </summary>
-        public uint[] ReadMultipleRegisters(uint startAddress, int count)
+        public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
         {
-            var values = new uint[count];
+            if (count <= 0)
+                return Array.Empty<uint>();
 
-            for (int i = 0; i < count; i++)
+            // 計算每次可讀取的暫存器數量（根據 ValueSize）
+            int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
+            int registersPerBatch = Math.Max(1, MaxBytesPerRead / bytesPerRegister);
+
+            _logger.Debug($"I2C 批次讀取：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={count}, 每批={registersPerBatch}");
+
+            // 如果數量小於批次大小，直接並行讀取
+            if (count <= registersPerBatch)
             {
-                values[i] = ReadRegister(startAddress + (uint)i);
+                var tasks = Enumerable.Range(0, count)
+                    .Select(i => ReadRegisterAsync(startAddress + (uint)i, cancellationToken));
+
+                return await Task.WhenAll(tasks);
             }
 
-            _logger.Debug($"I2C 多位元組讀取：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={count}");
-            return values;
-        }
-
-        /// <summary>
-        /// 寫入多個暫存器（循環調用單一寫入）
-        /// </summary>
-        public void WriteMultipleRegisters(uint startAddress, uint[] values)
-        {
-            for (int i = 0; i < values.Length; i++)
+            // 分批讀取
+            var allValues = new List<uint>();
+            for (int offset = 0; offset < count; offset += registersPerBatch)
             {
-                WriteRegister(startAddress + (uint)i, values[i]);
+                int batchSize = Math.Min(registersPerBatch, count - offset);
+                uint batchStartAddress = startAddress + (uint)offset;
+
+                _logger.Debug($"讀取批次 {offset / registersPerBatch + 1}：位址 0x{batchStartAddress:X}，數量 {batchSize}");
+
+                var batchTasks = Enumerable.Range(0, batchSize)
+                    .Select(i => ReadRegisterAsync(batchStartAddress + (uint)i, cancellationToken));
+
+                var batchValues = await Task.WhenAll(batchTasks);
+                allValues.AddRange(batchValues);
             }
 
-            _logger.Debug($"I2C 多位元組寫入：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={values.Length}");
+            _logger.Information($"I2C 批次讀取完成：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 總數={count}");
+            return allValues.ToArray();
         }
 
         /// <summary>
-        /// 讀取位址範圍內的所有暫存器
+        /// 異步寫入多個暫存器（自動分批，避免超過 USB HID 限制）
         /// </summary>
-        public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+        public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
+        {
+            if (values == null || values.Length == 0)
+                return;
+
+            int count = values.Length;
+
+            // 計算每次可寫入的暫存器數量（根據 ValueSize）
+            int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
+            int registersPerBatch = Math.Max(1, MaxBytesPerRead / bytesPerRegister);
+
+            _logger.Debug($"I2C 批次寫入：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 數量={count}, 每批={registersPerBatch}");
+
+            // 如果數量小於批次大小，直接並行寫入
+            if (count <= registersPerBatch)
+            {
+                var tasks = values.Select((value, i) =>
+                    WriteRegisterAsync(startAddress + (uint)i, value, cancellationToken));
+
+                await Task.WhenAll(tasks);
+                return;
+            }
+
+            // 分批寫入
+            for (int offset = 0; offset < count; offset += registersPerBatch)
+            {
+                int batchSize = Math.Min(registersPerBatch, count - offset);
+                uint batchStartAddress = startAddress + (uint)offset;
+
+                _logger.Debug($"寫入批次 {offset / registersPerBatch + 1}：位址 0x{batchStartAddress:X}，數量 {batchSize}");
+
+                var batchTasks = Enumerable.Range(0, batchSize)
+                    .Select(i => WriteRegisterAsync(batchStartAddress + (uint)i, values[offset + i], cancellationToken));
+
+                await Task.WhenAll(batchTasks);
+            }
+
+            _logger.Information($"I2C 批次寫入完成：設備=0x{DeviceAddress:X2}, 起始=0x{startAddress:X}, 總數={count}");
+        }
+
+        /// <summary>
+        /// 異步讀取位址範圍內的所有暫存器
+        /// </summary>
+        public async Task<Dictionary<uint, uint>> ReadRegisterRangeAsync(uint startAddress, uint endAddress, CancellationToken cancellationToken = default)
         {
             var result = new Dictionary<uint, uint>();
+            var addresses = Enumerable.Range(0, (int)(endAddress - startAddress + 1))
+                .Select(i => startAddress + (uint)i)
+                .ToList();
 
-            for (uint address = startAddress; address <= endAddress; address++)
+            var tasks = addresses.Select(async address =>
             {
-                result[address] = ReadRegister(address);
+                var value = await ReadRegisterAsync(address, cancellationToken);
+                return (address, value);
+            });
+
+            var results = await Task.WhenAll(tasks);
+
+            foreach (var (address, value) in results)
+            {
+                result[address] = value;
             }
 
             int count = (int)(endAddress - startAddress + 1);

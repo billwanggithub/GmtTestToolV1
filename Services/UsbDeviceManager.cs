@@ -145,17 +145,17 @@ namespace GmtTestTool.Services
         /// <param name="authCommand">認證命令（可選）</param>
         /// <param name="authResponse">預期認證回應（可選）</param>
         /// <returns>是否成功連接</returns>
-        public bool Connect(int vid, int pid, string? authCommand = null, string? authResponse = null)
+        public async Task<bool> ConnectAsync(int vid, int pid, string? authCommand = null, string? authResponse = null)
         {
             ThrowIfDisposed();
 
             try
             {
-                // 如果已有裝置連接，先斷開
+                // 如果已有裝置連接，先斷開（等待完成以確保舊的背景讀取迴圈已停止）
                 if (_currentDevice != null)
                 {
                     _logger.Warning("已有裝置連接，先斷開現有連接");
-                    Disconnect();
+                    await DisconnectAsync();
                 }
 
                 // 建立裝置配置
@@ -173,6 +173,11 @@ namespace GmtTestTool.Services
                     OnDeviceConnected = async () =>
                     {
                         _logger.Information($"USB 裝置已連接並認證：VID=0x{vid:X4}, PID=0x{pid:X4}");
+
+                        // 啟動背景 HID 報告讀取（用於 parser 自動解析）
+                        _currentDevice?.StartBackgroundReading();
+                        _logger.Information("背景 HID 報告讀取已啟動");
+
                         DeviceConnected?.Invoke(this, $"VID:0x{vid:X4} PID:0x{pid:X4}");
                     },
                     OnDeviceRemoved = async () =>
@@ -196,7 +201,7 @@ namespace GmtTestTool.Services
                 if (!success)
                 {
                     _logger.Error("USB 裝置連接失敗");
-                    Disconnect();  // 清理資源
+                    await DisconnectAsync();  // 清理資源
                     return false;
                 }
 
@@ -213,10 +218,13 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 斷開與 USB 裝置的連接
         /// </summary>
-        public void Disconnect()
+        public async Task DisconnectAsync()
         {
             if (_currentDevice != null)
             {
+                // 停止背景讀取（等待完成以確保迴圈完全停止）
+                await _currentDevice.StopBackgroundReadingAsync().ConfigureAwait(false);
+
                 // 取消訂閱事件
                 _currentDevice.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
                 _currentDevice.AuthenticationFailed -= OnDeviceAuthenticationFailed;
@@ -228,6 +236,56 @@ namespace GmtTestTool.Services
                 _currentDevice = null;
 
                 _logger.Information("USB 裝置已斷開");
+            }
+        }
+
+        /// <summary>
+        /// 同步斷開連接（用於 Dispose）
+        /// 使用超時機制避免無限等待
+        /// </summary>
+        private void DisconnectSync()
+        {
+            if (_currentDevice != null)
+            {
+                try
+                {
+                    // 使用 Task.Run 和超時來避免死鎖
+                    var disconnectTask = Task.Run(async () => await DisconnectAsync());
+                    if (!disconnectTask.Wait(TimeSpan.FromSeconds(5)))
+                    {
+                        _logger.Warning("警告：斷開連接超時（5秒），強制繼續清理");
+
+                        // 超時後強制清理
+                        if (_currentDevice != null)
+                        {
+                            _currentDevice.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
+                            _currentDevice.AuthenticationFailed -= OnDeviceAuthenticationFailed;
+                            _currentDevice.LogMessageReceived -= OnDeviceLogMessageReceived;
+                            _currentDevice.Disconnect();
+                            _currentDevice.Dispose();
+                            _currentDevice = null;
+                        }
+                    }
+                }
+                catch (AggregateException ex)
+                {
+                    // 忽略取消異常
+                    if (ex.InnerException is not OperationCanceledException)
+                    {
+                        _logger.Error($"斷開連接時發生錯誤：{ex.InnerException?.Message ?? ex.Message}");
+                    }
+
+                    // 確保清理
+                    if (_currentDevice != null)
+                    {
+                        _currentDevice.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
+                        _currentDevice.AuthenticationFailed -= OnDeviceAuthenticationFailed;
+                        _currentDevice.LogMessageReceived -= OnDeviceLogMessageReceived;
+                        _currentDevice.Disconnect();
+                        _currentDevice.Dispose();
+                        _currentDevice = null;
+                    }
+                }
             }
         }
 
@@ -293,9 +351,8 @@ namespace GmtTestTool.Services
 
         private void OnDeviceLogMessageReceived(object? sender, string message)
         {
-            // 轉發日誌訊息
+            // 轉發日誌訊息到 ViewModel（由 ViewModel 負責記錄，避免重複）
             LogMessageReceived?.Invoke(this, message);
-            _logger.Debug($"[USB] {message}");
         }
 
         /// <summary>
@@ -332,6 +389,9 @@ namespace GmtTestTool.Services
             if (isDeviceAvailable && autoConnect && !IsConnected)
             {
                 _logger.Information($"裝置已存在，觸發插入事件以啟動自動偵測流程：VID=0x{vid:X4}, PID=0x{pid:X4}");
+
+                // 標記裝置已處理，避免定時器第一次執行時重複觸發
+                _lastDeviceAvailable = true;
 
                 // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗並執行自動偵測
                 // 使用 Task.Run 確保不阻塞當前執行緒
@@ -404,7 +464,8 @@ namespace GmtTestTool.Services
                 return;
 
             StopGlobalMonitoring();
-            Disconnect();
+            // 使用同步版本避免死鎖
+            DisconnectSync();
             _disposed = true;
         }
     }

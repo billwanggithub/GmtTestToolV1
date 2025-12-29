@@ -131,7 +131,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// 連接到選中的 USB 裝置
     /// </summary>
     [RelayCommand]
-    private void Connect()
+    private async Task ConnectAsync()
     {
         try
         {
@@ -153,8 +153,8 @@ public partial class UsbConnectionViewModel : ObservableObject
             string? authCmd = string.IsNullOrWhiteSpace(AuthCommand) ? null : AuthCommand;
             string? authResp = string.IsNullOrWhiteSpace(AuthResponse) ? null : AuthResponse;
 
-            // 連接裝置
-            bool success = _usbDeviceManager.Connect(vid, pid, authCmd, authResp);
+            // 連接裝置（異步，等待舊連接完全關閉）
+            bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp);
 
             if (success)
             {
@@ -183,12 +183,12 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// 斷開 USB 連接
     /// </summary>
     [RelayCommand]
-    private void Disconnect()
+    private async Task DisconnectAsync()
     {
         try
         {
             _usbDeviceManager.StopMonitoring();
-            _usbDeviceManager.Disconnect();
+            await _usbDeviceManager.DisconnectAsync();
 
             ConnectionStatus = "已斷開連接";
             _logger.Information("已斷開 USB 連接");
@@ -403,9 +403,9 @@ public partial class UsbConnectionViewModel : ObservableObject
             _logger.Information($"開始 USB 自動偵測：VID=0x{vid:X4}, PID=0x{pid:X4}，超時時間: 5 秒");
 
             // 嘗試連接到裝置（在背景執行緒上，故意不等待以避免阻塞 UI）
-            _ = Task.Run(() =>
+            _ = Task.Run(async () =>
             {
-                bool success = _usbDeviceManager.Connect(vid, pid, authCmd, authResp);
+                bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp);
                 if (success)
                 {
                     _logger.Notice($"USB 裝置連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");

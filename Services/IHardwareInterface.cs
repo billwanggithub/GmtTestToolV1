@@ -1,8 +1,11 @@
+using System.Threading;
+using System.Threading.Tasks;
+
 namespace GmtTestTool.Services;
 
 /// <summary>
 /// 硬體通訊介面
-/// 定義讀取和寫入暫存器的方法
+/// 定義讀取和寫入暫存器的方法（完全異步）
 /// </summary>
 public interface IHardwareInterface : IDisposable
 {
@@ -19,52 +22,59 @@ public interface IHardwareInterface : IDisposable
     uint ValueSize { get; set; }
 
     /// <summary>
-    /// 讀取指定位址的暫存器值
+    /// 異步讀取指定位址的暫存器值
     /// </summary>
     /// <param name="address">暫存器位址</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>暫存器值（32位元）</returns>
-    uint ReadRegister(uint address);
+    Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 寫入值到指定位址的暫存器
+    /// 異步寫入值到指定位址的暫存器
     /// </summary>
     /// <param name="address">暫存器位址</param>
     /// <param name="value">要寫入的值（32位元）</param>
-    void WriteRegister(uint address, uint value);
+    /// <param name="cancellationToken">取消令牌</param>
+    Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 從指定起始位址讀取多個暫存器
+    /// 從指定起始位址異步讀取多個暫存器
     /// </summary>
     /// <param name="startAddress">起始位址</param>
     /// <param name="count">要讀取的暫存器數量</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>暫存器值陣列（每個元素為 32位元）</returns>
-    uint[] ReadMultipleRegisters(uint startAddress, int count);
+    Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 從指定起始位址寫入多個暫存器
+    /// 從指定起始位址異步寫入多個暫存器
     /// </summary>
     /// <param name="startAddress">起始位址</param>
     /// <param name="values">要寫入的值陣列（每個元素為 32位元）</param>
-    void WriteMultipleRegisters(uint startAddress, uint[] values);
+    /// <param name="cancellationToken">取消令牌</param>
+    Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 讀取指定位址範圍內的所有暫存器
+    /// 異步讀取指定位址範圍內的所有暫存器
     /// </summary>
     /// <param name="startAddress">起始位址</param>
     /// <param name="endAddress">結束位址（包含）</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>位址與值的對應字典</returns>
-    Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress);
+    Task<Dictionary<uint, uint>> ReadRegisterRangeAsync(uint startAddress, uint endAddress, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 連線到硬體
+    /// 異步連線到硬體
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>是否成功連線</returns>
-    bool Connect();
+    Task<bool> ConnectAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 中斷與硬體的連線
+    /// 異步中斷與硬體的連線
     /// </summary>
-    void Disconnect();
+    /// <param name="cancellationToken">取消令牌</param>
+    Task DisconnectAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 檢查是否已連線

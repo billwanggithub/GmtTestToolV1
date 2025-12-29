@@ -89,7 +89,8 @@
       "Bash(del \"Converters\\HexConverter.cs\" \"Converters\\VerificationErrorToBrushConverter.cs\" \"Converters\\InverseBooleanConverter.cs\")",
       "Bash(cmd.exe /c:*)",
       "Bash(Select-String -Pattern \"error|warning\" -Context 0,2)",
-      "Bash(git mv system.json usbconfig.json)"
+      "Bash(git mv system.json usbconfig.json)",
+      "Bash(del:*)"
     ],
     "deny": [],
     "ask": []

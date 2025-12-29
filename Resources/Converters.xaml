@@ -19,6 +19,7 @@
 
     <!--  驗證與錯誤顯示轉換器  -->
     <conv:VerificationErrorToBrushConverter x:Key="VerificationErrorToBrushConverter" />
+    <conv:ValueChangedToBrushConverter x:Key="ValueChangedToBrushConverter" />
 
     <!--  項目列表顯示相關轉換器  -->
     <conv:HasItemsConverter x:Key="HasItemsConverter" />

@@ -1,5 +1,8 @@
+using System;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 
@@ -26,6 +29,13 @@ public partial class RegisterItemViewModel  : ObservableObject
     /// <summary>是否顯示此項目（用於過濾和顯示/隱藏控制）</summary>
     [ObservableProperty]
     private bool _isVisible = true;
+
+    /// <summary>值是否已變更（用於標記紅色顯示）</summary>
+    [ObservableProperty]
+    private bool _isValueChanged = false;
+
+    /// <summary>之前的值（用於比較）</summary>
+    private uint _previousValue;
 
     /// <summary>
     /// 項目類型（Peripheral、Register 或 Field）
@@ -78,6 +88,59 @@ public partial class RegisterItemViewModel  : ObservableObject
         }
     }
 
+    /// <summary>讀取暫存器的委派（由 RegisterViewViewModel 提供）</summary>
+    public Func<RegisterItemViewModel, Task>? ReadRegisterAction { get; set; }
+
+    /// <summary>寫入暫存器的委派（由 RegisterViewViewModel 提供）</summary>
+    public Func<RegisterItemViewModel, Task>? WriteRegisterAction { get; set; }
+
+    /// <summary>
+    /// 讀取暫存器命令（僅用於 Register 類型）
+    /// </summary>
+    [RelayCommand]
+    private async Task ReadRegister()
+    {
+        if (Type != ItemType.Register || ReadRegisterAction == null)
+            return;
+
+        await ReadRegisterAction(this);
+    }
+
+    /// <summary>
+    /// 寫入暫存器命令（僅用於 Register 類型）
+    /// </summary>
+    [RelayCommand]
+    private async Task WriteRegister()
+    {
+        if (Type != ItemType.Register || WriteRegisterAction == null)
+            return;
+
+        await WriteRegisterAction(this);
+    }
+
+    /// <summary>
+    /// 儲存當前值作為參考值（用於後續比較）
+    /// </summary>
+    public void SaveCurrentValueAsReference()
+    {
+        if (Register != null)
+        {
+            _previousValue = Register.Value;
+            IsValueChanged = false;
+        }
+    }
+
+    /// <summary>
+    /// 比較當前值與參考值，如果不同則標記為已變更
+    /// </summary>
+    public void CheckValueChange()
+    {
+        if (Register != null)
+        {
+            IsValueChanged = (Register.Value != _previousValue);
+        }
+    }
+
     /// <summary>
     /// 根據位元數取得十六進位格式字串
     /// </summary>
@@ -96,7 +159,11 @@ public partial class RegisterItemViewModel  : ObservableObject
     /// <param name="peripheral">周邊模組</param>
     /// <param name="addressSize">位址寬度（位元數）</param>
     /// <param name="logger">日誌服務</param>
-    public static RegisterItemViewModel FromPeripheral(PeripheralModel peripheral, uint addressSize, ILogger logger)
+    /// <param name="readRegisterAction">讀取暫存器的委派（可選）</param>
+    /// <param name="writeRegisterAction">寫入暫存器的委派（可選）</param>
+    public static RegisterItemViewModel FromPeripheral(PeripheralModel peripheral, uint addressSize, ILogger logger,
+        Func<RegisterItemViewModel, Task>? readRegisterAction = null,
+        Func<RegisterItemViewModel, Task>? writeRegisterAction = null)
     {
         var viewModel = new RegisterItemViewModel
         {
@@ -112,7 +179,7 @@ public partial class RegisterItemViewModel  : ObservableObject
         {
             // 設置反向引用
             register.ParentPeripheral = peripheral;
-            viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress, addressSize, logger));
+            viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress, addressSize, logger, readRegisterAction, writeRegisterAction));
         }
 
         // 初始化 CRC 值
@@ -140,7 +207,11 @@ public partial class RegisterItemViewModel  : ObservableObject
     /// <param name="baseAddress">基址</param>
     /// <param name="addressSize">位址寬度（位元數）</param>
     /// <param name="logger">日誌服務</param>
-    public static RegisterItemViewModel FromRegister(RegisterModel register, uint baseAddress, uint addressSize, ILogger logger)
+    /// <param name="readRegisterAction">讀取暫存器的委派（可選）</param>
+    /// <param name="writeRegisterAction">寫入暫存器的委派（可選）</param>
+    public static RegisterItemViewModel FromRegister(RegisterModel register, uint baseAddress, uint addressSize, ILogger logger,
+        Func<RegisterItemViewModel, Task>? readRegisterAction = null,
+        Func<RegisterItemViewModel, Task>? writeRegisterAction = null)
     {
         string addressFormat = GetHexFormat(addressSize);
         string valueFormat = GetHexFormat(register.Size);
@@ -153,7 +224,9 @@ public partial class RegisterItemViewModel  : ObservableObject
             Description = register.Description,
             AddressInfo = $"0x{address.ToString(addressFormat)}",
             ValueHex = register.ValueHex,
-            Register = register
+            Register = register,
+            ReadRegisterAction = readRegisterAction,
+            WriteRegisterAction = writeRegisterAction
         };
 
         // 追蹤暫存器的舊值
@@ -184,6 +257,9 @@ public partial class RegisterItemViewModel  : ObservableObject
         {
             viewModel.Children.Add(FromField(field, register, logger));
         }
+
+        // 初始化參考值
+        viewModel.SaveCurrentValueAsReference();
 
         return viewModel;
     }

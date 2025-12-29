@@ -6,7 +6,7 @@ namespace GmtTestTool.Services
 {
     /// <summary>
     /// 傳輸層介面
-    /// 抽象底層通訊方式（USB/HID、USB/CDC 等）
+    /// 抽象底層通訊方式（USB/HID、USB/CDC 等）（完全異步）
     /// </summary>
     public interface ITransportLayer : IDisposable
     {
@@ -16,15 +16,17 @@ namespace GmtTestTool.Services
         bool IsConnected { get; }
 
         /// <summary>
-        /// 連接到硬體
+        /// 異步連接到硬體
         /// </summary>
+        /// <param name="cancellationToken">取消令牌</param>
         /// <returns>是否成功連接</returns>
-        bool Connect();
+        Task<bool> ConnectAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// 斷開連接
+        /// 異步斷開連接
         /// </summary>
-        void Disconnect();
+        /// <param name="cancellationToken">取消令牌</param>
+        Task DisconnectAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 發送資料

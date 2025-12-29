@@ -27,26 +27,29 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 連接到硬體（由 UsbDeviceManager 統一管理）
+        /// 異步連接到硬體（由 UsbDeviceManager 統一管理）
         /// </summary>
-        public bool Connect()
+        public Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
         {
             // USB 連接由 UsbDeviceManager 統一管理
             // 此方法僅返回當前連接狀態
-            return IsConnected;
+            return Task.FromResult(IsConnected);
         }
 
         /// <summary>
-        /// 斷開連接（由 UsbDeviceManager 統一管理）
+        /// 異步斷開連接（由 UsbDeviceManager 統一管理）
         /// </summary>
-        public void Disconnect()
+        public Task DisconnectAsync(CancellationToken cancellationToken = default)
         {
             // USB 斷開由 UsbDeviceManager 統一管理
-            _logger.Debug("UsbHidTransport.Disconnect() 被呼叫，但連接由 UsbDeviceManager 統一管理");
+            _logger.Debug("UsbHidTransport.DisconnectAsync() 被呼叫，但連接由 UsbDeviceManager 統一管理");
+            return Task.CompletedTask;
         }
 
         /// <summary>
         /// 發送資料（原始位元組）
+        /// 使用與 SendCommandAsync 相同的格式封裝為 HID 報告
+        /// Header 永遠是 0xA1（發送命令時的標準格式）
         /// </summary>
         public async Task SendDataAsync(byte[] data, CancellationToken cancellationToken = default)
         {
@@ -56,14 +59,18 @@ namespace GmtTestTool.Services
             if (device == null)
                 throw new InvalidOperationException("USB 裝置實例為 null");
 
-            // 使用 HidDeviceInstance 的 SendReportAsync 發送原始報告
-            await device.SendReportAsync(data, cancellationToken);
+            // 直接調用 HidDeviceInstance.SendCommandAsync()
+            // 它會自動處理 HID 報告格式（Header=0xA1, Length, Reserved）
+            // 並使用 ISO-8859-1 編碼保留所有位元組值（0x00-0xFF）
+            var dataString = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(data);
+            await device.SendCommandAsync(dataString, cancellationToken);
 
-            _logger.Debug($"USB HID 已發送 {data.Length} 位元組");
+            _logger.Debug($"USB HID 已發送資料：Header=0xA1, Length={data.Length} 位元組");
         }
 
         /// <summary>
         /// 接收資料（原始位元組）
+        /// 從 I2C 資料佇列讀取（由 HidReportParser 自動解析）
         /// </summary>
         public async Task<byte[]> ReceiveDataAsync(CancellationToken cancellationToken = default)
         {
@@ -73,11 +80,26 @@ namespace GmtTestTool.Services
             if (device == null)
                 throw new InvalidOperationException("USB 裝置實例為 null");
 
-            // 使用 HidDeviceInstance 的 ReadReportAsync 接收原始報告
-            var data = await device.ReadReportAsync(cancellationToken);
+            // 從 I2C 資料佇列輪詢資料（背景讀取器會自動解析 HID 報告）
+            const int pollIntervalMs = 10;
+            const int timeoutMs = 5000;
+            int elapsedMs = 0;
 
-            _logger.Debug($"USB HID 已接收 {data.Length} 位元組");
-            return data;
+            while (elapsedMs < timeoutMs)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (device.ReportParser.I2cDataQueue.TryDequeue(out byte[]? data))
+                {
+                    _logger.Debug($"從 I2cDataQueue 讀取 {data.Length} 位元組");
+                    return data;
+                }
+
+                await Task.Delay(pollIntervalMs, cancellationToken);
+                elapsedMs += pollIntervalMs;
+            }
+
+            throw new TimeoutException($"接收 I2C 資料逾時（{timeoutMs}ms）");
         }
 
         /// <summary>
@@ -99,6 +121,7 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 接收回應字串
+        /// 從命令佇列讀取（由 HidReportParser 自動解析）
         /// </summary>
         public async Task<string> ReceiveResponseAsync(CancellationToken cancellationToken = default)
         {
@@ -108,28 +131,26 @@ namespace GmtTestTool.Services
             if (device == null)
                 throw new InvalidOperationException("USB 裝置實例為 null");
 
-            // 讀取原始 HID 報告
-            var reportData = await device.ReadReportAsync(cancellationToken);
+            // 從命令佇列輪詢回應（背景讀取器會自動解析 HID 報告）
+            const int pollIntervalMs = 10;
+            const int timeoutMs = 5000;
+            int elapsedMs = 0;
 
-            // 解析回應（格式：[Header][Length][Reserved][Data...]）
-            if (reportData.Length < 4)
-                throw new InvalidOperationException("USB 回應太短");
+            while (elapsedMs < timeoutMs)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
 
-            byte header = reportData[0];
-            byte length = reportData[1];
+                if (device.ReportParser.CommandQueue.TryDequeue(out string? response))
+                {
+                    _logger.Debug($"從 CommandQueue 讀取回應：{response}");
+                    return response;
+                }
 
-            if (length == 0 || length > 61)
-                throw new InvalidOperationException($"USB 回應長度無效：{length}");
+                await Task.Delay(pollIntervalMs, cancellationToken);
+                elapsedMs += pollIntervalMs;
+            }
 
-            // 提取資料部分（跳過 Header、Length、Reserved）
-            byte[] dataBytes = new byte[length];
-            Array.Copy(reportData, 3, dataBytes, 0, length);
-
-            // 轉換為字串
-            string response = Encoding.ASCII.GetString(dataBytes).TrimEnd('\0', '\r', '\n');
-
-            _logger.Debug($"USB HID 已接收回應：{response}");
-            return response;
+            throw new TimeoutException($"接收命令回應逾時（{timeoutMs}ms）");
         }
 
         private void ThrowIfNotConnected()

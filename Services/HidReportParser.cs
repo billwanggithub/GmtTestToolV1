@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Concurrent;
+using System.Linq;
+using System.Text;
+
+namespace GmtTestTool.Services
+{
+    /// <summary>
+    /// HID 報告解析器
+    /// 解析從裝置接收的 HID 報告，並根據命令類型提取資料
+    ///
+    /// 報告格式（HidSharp 包含 Report ID）：
+    /// buffer[0]: Report ID (0x00) - HidSharp 自動添加
+    /// buffer[1]: 資料格式/命令
+    ///            - 0xA0: FG data (Foreground data)
+    ///            - 0xA1: Command (命令回應 - ASCII 字串)
+    ///            - 0xA2: Flash data
+    ///            - 0xA3: UART data
+    ///            - 0xB0: I2C data
+    ///            - 0xAA: Measurement data
+    /// buffer[2]: 資料位元組計數
+    /// buffer[3]: 資料類型/檢查碼
+    /// buffer[4...]: 實際資料
+    /// </summary>
+    public class HidReportParser
+    {
+        /// <summary>
+        /// 前景資料佇列
+        /// </summary>
+        public ConcurrentQueue<byte> FgQueue { get; } = new ConcurrentQueue<byte>();
+
+        /// <summary>
+        /// 命令回應佇列（ASCII 字串）
+        /// </summary>
+        public ConcurrentQueue<string> CommandQueue { get; } = new ConcurrentQueue<string>();
+
+        /// <summary>
+        /// Flash 資料佇列
+        /// </summary>
+        public ConcurrentQueue<byte> FlashQueue { get; } = new ConcurrentQueue<byte>();
+
+        /// <summary>
+        /// UART 資料佇列（位元組陣列）
+        /// </summary>
+        public ConcurrentQueue<byte[]> UartDataQueue { get; } = new ConcurrentQueue<byte[]>();
+
+        /// <summary>
+        /// I2C 資料佇列（位元組陣列）
+        /// </summary>
+        public ConcurrentQueue<byte[]> I2cDataQueue { get; } = new ConcurrentQueue<byte[]>();
+
+        /// <summary>
+        /// 命令資料接收事件
+        /// </summary>
+        public event EventHandler<string>? CommandDataReceived;
+
+        /// <summary>
+        /// I2C 資料接收事件
+        /// </summary>
+        public event EventHandler<byte[]>? I2cDataReceived;
+
+        /// <summary>
+        /// UART 資料接收事件
+        /// </summary>
+        public event EventHandler<byte[]>? UartDataReceived;
+
+        /// <summary>
+        /// 除錯緩衝區接收事件（用於記錄原始緩衝區內容）
+        /// </summary>
+        public event EventHandler<string>? DebugBufferReceived;
+
+        private const int MaxCommandQueueSize = 100;
+        private const int MaxUartQueueSize = 1000;
+        private const int MaxI2cQueueSize = 100;
+
+        /// <summary>
+        /// 解析 HID 報告資料（基於命令類型）
+        /// 注意：HidSharp 在 buffer[0] 包含 Report ID (0x00)，實際 HID 報告從 buffer[1] 開始
+        /// </summary>
+        /// <param name="buffer">原始 HID 報告緩衝區（包含 Report ID）</param>
+        public void ParseHidReport(byte[] buffer)
+        {
+            if (buffer == null || buffer.Length < 4)
+                return;
+
+            // 除錯：記錄緩衝區前幾個位元組
+            string debugHex = string.Join(" ", buffer.Take(16).Select(b => b.ToString("X2")));
+            DebugBufferReceived?.Invoke(this, $"Buffer[0-15]: {debugHex}");
+
+            // HidSharp 在第一個位元組包含 Report ID (0x00)
+            // 實際 HID 報告格式從 buffer[1] 開始
+            byte command = buffer[1];      // 資料格式/命令
+            int byteCount = buffer[2];     // 位元組計數
+            byte dataType = buffer[3];     // 資料類型/檢查碼
+
+            switch (command)
+            {
+                case 0xA0: // FG data (Foreground data)
+                    ParseFgData(buffer, byteCount);
+                    break;
+
+                case 0xA1: // Command (命令回應)
+                    ParseCommandData(buffer, byteCount, dataType);
+                    break;
+
+                case 0xA2: // Flash data
+                    ParseFlashData(buffer, byteCount);
+                    break;
+
+                case 0xA3: // UART data
+                    ParseUartData(buffer, byteCount);
+                    break;
+
+                case 0xB0: // I2C data
+                    ParseI2cData(buffer, byteCount);
+                    break;
+
+                case 0xAA: // Measurement data
+                    // 測量資料需要特殊處理，目前未實作
+                    DebugBufferReceived?.Invoke(this, "[Parser] Measurement data (0xAA) - not implemented");
+                    break;
+
+                default:
+                    DebugBufferReceived?.Invoke(this, $"[Parser] Unknown command: 0x{command:X2}");
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// 解析前景資料
+        /// </summary>
+        private void ParseFgData(byte[] buffer, int byteCount)
+        {
+            int dataOffset = 3; // 跳過 Report ID, command, byteCount
+            for (int i = 0; i < byteCount && (i + dataOffset) < buffer.Length; i++)
+            {
+                FgQueue.Enqueue(buffer[i + dataOffset]);
+                DebugBufferReceived?.Invoke(this, $"[FgQueue] Enqueued byte: 0x{buffer[i + dataOffset]:X2}, Count: {FgQueue.Count}");
+            }
+        }
+
+        /// <summary>
+        /// 解析命令回應資料
+        /// </summary>
+        private void ParseCommandData(byte[] buffer, int byteCount, byte dataType)
+        {
+            if (dataType != 0x00)
+            {
+                // 目前僅處理 dataType == 0x00
+                return;
+            }
+
+            int dataOffset = 4; // 跳過 Report ID, command, byteCount, dataType
+            if (dataOffset + byteCount > buffer.Length)
+                return;
+
+            // 提取資料並轉換為 UTF-8 字串
+            byte[] rxBuffer = new byte[byteCount];
+            Array.Copy(buffer, dataOffset, rxBuffer, 0, byteCount);
+
+            // 將字串加入佇列
+            string commandData = Encoding.UTF8.GetString(rxBuffer).TrimEnd('\0', '\r', '\n');
+
+            // 過濾掉純十六進制字串（這些是 I2C/UART 資料的字串表示，非真正的命令回應）
+            // 例如："FF", "00", "AB" 等應該被忽略，只保留真正的命令回應如 "ACK", "NAK", "READY"
+            if (IsPureHexString(commandData))
+            {
+                DebugBufferReceived?.Invoke(this, $"[CommandQueue] Ignored hex data string: '{commandData}'");
+                return;
+            }
+
+            // 管理佇列大小
+            while (CommandQueue.Count >= MaxCommandQueueSize)
+            {
+                bool dequeueResult = CommandQueue.TryDequeue(out string? dequeuedData);
+                DebugBufferReceived?.Invoke(this, $"[CommandQueue] TryDequeue (limit exceeded): {dequeueResult}, Count after: {CommandQueue.Count}");
+            }
+
+            CommandQueue.Enqueue(commandData);
+            DebugBufferReceived?.Invoke(this, $"[CommandQueue] Enqueued: '{commandData}', Count: {CommandQueue.Count}");
+
+            // 觸發事件
+            CommandDataReceived?.Invoke(this, commandData);
+        }
+
+        /// <summary>
+        /// 檢查字串是否為純十六進制字串（用於過濾資料回應）
+        /// </summary>
+        private bool IsPureHexString(string str)
+        {
+            if (string.IsNullOrEmpty(str))
+                return false;
+
+            // 如果長度為偶數且所有字元都是十六進制字元，視為純十六進制字串
+            // 例如："FF", "00", "ABCD" 等
+            if (str.Length % 2 != 0)
+                return false;
+
+            foreach (char c in str)
+            {
+                if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')))
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 解析 Flash 資料
+        /// </summary>
+        private void ParseFlashData(byte[] buffer, int byteCount)
+        {
+            int dataOffset = 3; // 跳過 Report ID, command, byteCount
+            for (int i = 0; i < byteCount && (i + dataOffset) < buffer.Length; i++)
+            {
+                FlashQueue.Enqueue(buffer[i + dataOffset]);
+                DebugBufferReceived?.Invoke(this, $"[FlashQueue] Enqueued byte: 0x{buffer[i + dataOffset]:X2}, Count: {FlashQueue.Count}");
+            }
+        }
+
+        /// <summary>
+        /// 解析 UART 資料
+        /// </summary>
+        private void ParseUartData(byte[] buffer, int byteCount)
+        {
+            int dataOffset = 4; // 跳過 Report ID, command, byteCount, dataType
+            if (dataOffset + byteCount > buffer.Length)
+                return;
+
+            // 提取資料
+            byte[] rxBuffer = new byte[byteCount];
+            Array.Copy(buffer, dataOffset, rxBuffer, 0, byteCount);
+
+            // 管理佇列大小
+            while (UartDataQueue.Count >= MaxUartQueueSize)
+            {
+                bool dequeueResult = UartDataQueue.TryDequeue(out _);
+                DebugBufferReceived?.Invoke(this, $"[UartDataQueue] TryDequeue (limit exceeded): {dequeueResult}, Count after: {UartDataQueue.Count}");
+            }
+
+            // 複製陣列以防止意外修改
+            byte[] clonedBuffer = new byte[rxBuffer.Length];
+            Array.Copy(rxBuffer, clonedBuffer, rxBuffer.Length);
+
+            UartDataQueue.Enqueue(clonedBuffer);
+            string uartDataHex = string.Join(" ", clonedBuffer.Select(b => b.ToString("X2")));
+            DebugBufferReceived?.Invoke(this, $"[UartDataQueue] Enqueued {clonedBuffer.Length} bytes: {uartDataHex}, Count: {UartDataQueue.Count}");
+
+            // 觸發事件
+            UartDataReceived?.Invoke(this, clonedBuffer);
+        }
+
+        /// <summary>
+        /// 解析 I2C 資料
+        /// </summary>
+        private void ParseI2cData(byte[] buffer, int byteCount)
+        {
+            int dataOffset = 4; // 跳過 Report ID, command, byteCount, dataType
+            if (dataOffset + byteCount > buffer.Length)
+                return;
+
+            // 提取資料
+            byte[] rxBuffer = new byte[byteCount];
+            Array.Copy(buffer, dataOffset, rxBuffer, 0, byteCount);
+
+            // 管理佇列大小
+            while (I2cDataQueue.Count >= MaxI2cQueueSize)
+            {
+                bool dequeueResult = I2cDataQueue.TryDequeue(out _);
+                DebugBufferReceived?.Invoke(this, $"[I2cDataQueue] TryDequeue (limit exceeded): {dequeueResult}, Count after: {I2cDataQueue.Count}");
+            }
+
+            // 複製陣列以防止意外修改
+            byte[] clonedBuffer = new byte[rxBuffer.Length];
+            Array.Copy(rxBuffer, clonedBuffer, rxBuffer.Length);
+
+            I2cDataQueue.Enqueue(clonedBuffer);
+            string i2cDataHex = string.Join(" ", clonedBuffer.Select(b => b.ToString("X2")));
+            DebugBufferReceived?.Invoke(this, $"[I2cDataQueue] Enqueued {clonedBuffer.Length} bytes: {i2cDataHex}, Count: {I2cDataQueue.Count}");
+
+            // 觸發事件
+            I2cDataReceived?.Invoke(this, clonedBuffer);
+        }
+
+        /// <summary>
+        /// 清除所有佇列
+        /// </summary>
+        public void ClearAllQueues()
+        {
+            while (FgQueue.TryDequeue(out _)) { }
+            while (CommandQueue.TryDequeue(out _)) { }
+            while (FlashQueue.TryDequeue(out _)) { }
+            while (UartDataQueue.TryDequeue(out _)) { }
+            while (I2cDataQueue.TryDequeue(out _)) { }
+
+            DebugBufferReceived?.Invoke(this, "[Parser] All queues cleared");
+        }
+    }
+}

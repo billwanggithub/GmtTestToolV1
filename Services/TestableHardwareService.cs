@@ -69,30 +69,32 @@ public class TestableHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 連線到硬體（模擬）
+    /// 異步連線到硬體（模擬）
     /// </summary>
-    public bool Connect()
+    public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
     {
+        await Task.Delay(10, cancellationToken); // 模擬連線延遲
         _isConnected = true;
         _logger.Information("[TestableService] 模擬連線成功");
         return true;
     }
 
     /// <summary>
-    /// 斷開連線（模擬）
+    /// 異步斷開連線（模擬）
     /// </summary>
-    public void Disconnect()
+    public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
+        await Task.Delay(10, cancellationToken); // 模擬斷線延遲
         _isConnected = false;
         _logger.Information("[TestableService] 模擬斷開連線");
     }
 
     /// <summary>
-    /// 讀取單一暫存器
+    /// 異步讀取單一暫存器
     /// </summary>
-    public uint ReadRegister(uint address)
+    public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
     {
-        _operationLock.Wait();
+        await _operationLock.WaitAsync(cancellationToken);
         try
         {
             TotalReads++;
@@ -102,7 +104,7 @@ public class TestableHardwareService : IHardwareInterface
             var delay = _errorConfig.GetRandomDelay();
             if (delay > 0)
             {
-                Thread.Sleep(delay);
+                await Task.Delay(delay, cancellationToken);
             }
 
             // 錯誤注入：超時
@@ -154,11 +156,11 @@ public class TestableHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 寫入單一暫存器
+    /// 異步寫入單一暫存器
     /// </summary>
-    public void WriteRegister(uint address, uint value)
+    public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
     {
-        _operationLock.Wait();
+        await _operationLock.WaitAsync(cancellationToken);
         try
         {
             TotalWrites++;
@@ -168,7 +170,7 @@ public class TestableHardwareService : IHardwareInterface
             var delay = _errorConfig.GetRandomDelay();
             if (delay > 0)
             {
-                Thread.Sleep(delay);
+                await Task.Delay(delay, cancellationToken);
             }
 
             // 錯誤注入：超時
@@ -218,11 +220,11 @@ public class TestableHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 讀取多個暫存器
+    /// 異步讀取多個暫存器
     /// </summary>
-    public uint[] ReadMultipleRegisters(uint startAddress, int count)
+    public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
     {
-        _operationLock.Wait();
+        await _operationLock.WaitAsync(cancellationToken);
         try
         {
             var stopwatch = Stopwatch.StartNew();
@@ -263,11 +265,11 @@ public class TestableHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 寫入多個暫存器
+    /// 異步寫入多個暫存器
     /// </summary>
-    public void WriteMultipleRegisters(uint startAddress, uint[] values)
+    public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
     {
-        _operationLock.Wait();
+        await _operationLock.WaitAsync(cancellationToken);
         try
         {
             var stopwatch = Stopwatch.StartNew();
@@ -299,11 +301,11 @@ public class TestableHardwareService : IHardwareInterface
     }
 
     /// <summary>
-    /// 讀取位址範圍內的所有暫存器
+    /// 異步讀取位址範圍內的所有暫存器
     /// </summary>
-    public Dictionary<uint, uint> ReadRegisterRange(uint startAddress, uint endAddress)
+    public async Task<Dictionary<uint, uint>> ReadRegisterRangeAsync(uint startAddress, uint endAddress, CancellationToken cancellationToken = default)
     {
-        _operationLock.Wait();
+        await _operationLock.WaitAsync(cancellationToken);
         try
         {
             var stopwatch = Stopwatch.StartNew();

@@ -63,42 +63,30 @@ public class HardwareServiceFactory
     }
 
     /// <summary>
-    /// 創建真實 UART 服務
+    /// 創建真實 UART 服務（已廢棄 SerialPortService，使用 UsbHidService）
     /// </summary>
     private IHardwareInterface CreateRealUartService(string portName, int baudRate)
     {
-        _logger.Debug($"創建 SerialPortService: {portName}, {baudRate} bps");
-        return new SerialPortService(_logger)
-        {
-            PortName = portName,
-            BaudRate = baudRate
-        };
+        _logger.Warning($"SerialPortService 已廢棄，使用 MockHardwareService 代替");
+        return new MockHardwareService(_logger);
     }
 
     /// <summary>
-    /// 創建模擬 I2C 服務
+    /// 創建模擬 I2C 服務（使用 MockHardwareService）
     /// </summary>
     private IHardwareInterface CreateMockI2cService(string deviceAddress)
     {
-        _logger.Debug($"創建 MockI2cService: 設備地址={deviceAddress}");
-        return new MockI2cService(_logger)
-        {
-            DeviceAddress = deviceAddress
-        };
+        _logger.Debug($"創建 MockHardwareService (I2C 模式)");
+        return new MockHardwareService(_logger);
     }
 
     /// <summary>
-    /// 創建真實 I2C 服務
+    /// 創建真實 I2C 服務（已廢棄，使用 MockHardwareService）
     /// </summary>
     private IHardwareInterface CreateRealI2cService(string deviceAddress, string portName, int baudRate)
     {
-        _logger.Debug($"創建 I2cService: 設備地址={deviceAddress}, {portName}, {baudRate} bps");
-        return new I2cService(_logger)
-        {
-            DeviceAddress = deviceAddress,
-            PortName = portName,
-            BaudRate = baudRate
-        };
+        _logger.Warning($"I2cService 已廢棄，使用 MockHardwareService 代替");
+        return new MockHardwareService(_logger);
     }
 
     /// <summary>

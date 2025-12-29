@@ -237,12 +237,34 @@
                                     FontSize="11"
                                     Foreground="Gray"
                                     Text="{Binding AddressInfo}" />
+                                <!--  [R] 按鈕：讀取暫存器  -->
+                                <Button
+                                    Width="25"
+                                    Height="20"
+                                    Margin="0,0,5,0"
+                                    Padding="2"
+                                    Command="{Binding ReadRegisterCommand}"
+                                    Content="R"
+                                    FontSize="10"
+                                    FontWeight="Bold"
+                                    ToolTip="讀取此暫存器並比較值" />
+                                <!--  [W] 按鈕：寫入暫存器  -->
+                                <Button
+                                    Width="25"
+                                    Height="20"
+                                    Margin="0,0,10,0"
+                                    Padding="2"
+                                    Command="{Binding WriteRegisterCommand}"
+                                    Content="W"
+                                    FontSize="10"
+                                    FontWeight="Bold"
+                                    ToolTip="強制寫入此暫存器（不檢查 AutoWrite）" />
                                 <TextBox
                                     x:Name="RegisterTextBox"
                                     Width="100"
                                     Background="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=ReadOnly}"
                                     FontFamily="Consolas"
-                                    Foreground="{Binding Register.HasVerificationError, Converter={StaticResource VerificationErrorToBrushConverter}}"
+                                    Foreground="{Binding IsValueChanged, Converter={StaticResource ValueChangedToBrushConverter}}"
                                     KeyDown="TextBox_KeyDown"
                                     Loaded="RegisterTextBox_Loaded"
                                     Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
