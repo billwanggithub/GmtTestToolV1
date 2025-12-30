@@ -23,14 +23,20 @@ namespace GmtTestTool.ViewModels
         private I2cProtocolService? _i2cService;
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
+        private readonly I2cConfigService _i2cConfigService;
+        private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
         private const string ConfigFilePath = "i2cconfig.json";
 
-        public I2cTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
+        public I2cTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, I2cConfigService i2cConfigService)
         {
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _i2cConfigService = i2cConfigService ?? throw new ArgumentNullException(nameof(i2cConfigService));
 
-            // 載入配置
+            // 訂閱 I2C 配置變更事件（實現與 Register View 的雙向同步）
+            _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
+
+            // 載入配置（從 I2C 配置服務）
             LoadConfig();
 
             // 初始化位址長度選項
@@ -79,6 +85,11 @@ namespace GmtTestTool.ViewModels
 
         partial void OnClockChanged(uint value)
         {
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateClock(value, this);
+            }
             _logger.Information($"I2C 時鐘速度設定為 {value} Hz");
         }
 
@@ -87,8 +98,15 @@ namespace GmtTestTool.ViewModels
 
         partial void OnDeviceAddressChanged(byte value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.DeviceAddress = value;
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateDeviceAddress(value, this);
+            }
         }
 
         [ObservableProperty]
@@ -96,9 +114,21 @@ namespace GmtTestTool.ViewModels
 
         partial void OnAddressSizeChanged(uint value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.AddressSize = value;
-            AddressLengthIndex = value == 16 ? 1 : 0;
+
+            // 更新 UI（避免循環）
+            if (!_isUpdatingFromService)
+            {
+                AddressLengthIndex = value == 16 ? 1 : 0;
+            }
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateAddressSize(value, this);
+            }
         }
 
         [ObservableProperty]
@@ -106,8 +136,15 @@ namespace GmtTestTool.ViewModels
 
         partial void OnValueSizeChanged(uint value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.ValueSize = value;
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateValueSize(value, this);
+            }
         }
 
         [ObservableProperty]
@@ -115,8 +152,15 @@ namespace GmtTestTool.ViewModels
 
         partial void OnWriteDelayChanged(int value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.DefaultWriteDelay = value;
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateWriteDelay(value, this);
+            }
             _logger.Information($"I2C 寫入延遲設定為 {value} ms");
         }
 
@@ -125,8 +169,15 @@ namespace GmtTestTool.ViewModels
 
         partial void OnReadTimeoutChanged(int value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.DefaultReadTimeout = value;
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateReadTimeout(value, this);
+            }
             _logger.Information($"I2C 讀取超時設定為 {value} ms");
         }
 
@@ -135,8 +186,15 @@ namespace GmtTestTool.ViewModels
 
         partial void OnReadDelayChanged(int value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.DefaultReadDelay = value;
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateReadDelay(value, this);
+            }
             _logger.Information($"I2C 讀取延遲設定為 {value} ms");
         }
 
@@ -145,8 +203,15 @@ namespace GmtTestTool.ViewModels
 
         partial void OnWriteTimeoutChanged(int value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.DefaultWriteTimeout = value;
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateWriteTimeout(value, this);
+            }
             _logger.Information($"I2C 寫入超時設定為 {value} ms");
         }
 
@@ -155,8 +220,15 @@ namespace GmtTestTool.ViewModels
 
         partial void OnBytesPerPageChanged(int value)
         {
+            // 同步到硬體服務
             if (_i2cService != null)
                 _i2cService.BytesPerPage = value;
+
+            // 更新共享配置服務（避免循環通知）
+            if (!_isUpdatingFromService)
+            {
+                _i2cConfigService.UpdateBytesPerPage(value, this);
+            }
             _logger.Information($"EEPROM 頁大小設定為 {value} bytes");
         }
 
@@ -175,6 +247,33 @@ namespace GmtTestTool.ViewModels
         partial void OnAddressLengthIndexChanged(int value)
         {
             AddressSize = value == 1 ? 16u : 8u;
+        }
+
+        /// <summary>
+        /// 當 I2C 配置服務的配置變更時（實現與 Register View 的雙向同步）
+        /// </summary>
+        private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
+        {
+            // 如果變更來自本 ViewModel，則不需要更新（避免循環）
+            if (sender == this)
+                return;
+
+            // 從其他 ViewModel 收到配置變更通知，更新本地屬性
+            _isUpdatingFromService = true;
+
+            Clock = e.Config.Clock;
+            DeviceAddress = e.Config.DeviceAddress;
+            AddressSize = e.Config.AddressSize;
+            ValueSize = e.Config.ValueSize;
+            WriteDelay = e.Config.WriteDelay;
+            ReadTimeout = e.Config.ReadTimeout;
+            ReadDelay = e.Config.ReadDelay;
+            WriteTimeout = e.Config.WriteTimeout;
+            BytesPerPage = e.Config.BytesPerPage;
+
+            _isUpdatingFromService = false;
+
+            _logger.Debug($"已同步 I2C 配置變更（來源: {sender?.GetType().Name ?? "Unknown"}，變更屬性: {e.ChangedProperty}）");
         }
 
         #endregion
@@ -520,7 +619,10 @@ namespace GmtTestTool.ViewModels
         {
             try
             {
-                var config = I2cConfig.LoadFromFile(ConfigFilePath);
+                // 從 I2C 配置服務載入配置（避免循環通知）
+                _isUpdatingFromService = true;
+
+                var config = _i2cConfigService.GetConfig();
 
                 Clock = config.Clock;
                 DeviceAddress = config.DeviceAddress;
@@ -534,11 +636,14 @@ namespace GmtTestTool.ViewModels
                 RegisterAddress = config.RegisterAddress;
                 DataLength = config.DataLength;
 
-                _logger.Information($"已載入 I2C 配置：{ConfigFilePath}");
+                _isUpdatingFromService = false;
+
+                _logger.Information($"已載入 I2C 配置（從共享服務）");
                 UpdateStatus("配置載入成功", Brushes.Green);
             }
             catch (Exception ex)
             {
+                _isUpdatingFromService = false;
                 _logger.Warning($"載入配置失敗（使用預設值）：{ex.Message}");
             }
         }

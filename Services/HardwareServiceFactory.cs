@@ -1,3 +1,5 @@
+using GmtTestTool.Models;
+
 namespace GmtTestTool.Services;
 
 /// <summary>
@@ -154,14 +156,57 @@ public class HardwareServiceFactory
         // 創建 I2C 協議層
         var i2cService = new I2cProtocolService(transport, _logger);
 
-        // 解析並設定 I2C 設備地址
-        if (deviceAddress.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+        // 載入並應用 I2C 配置
+        try
         {
-            i2cService.DeviceAddress = Convert.ToByte(deviceAddress, 16);
+            var config = I2cConfig.LoadFromFile("i2cconfig.json");
+
+            // 應用配置參數到服務
+            i2cService.AddressSize = config.AddressSize;
+            i2cService.ValueSize = config.ValueSize;
+            i2cService.DefaultReadDelay = config.ReadDelay;
+            i2cService.DefaultReadTimeout = config.ReadTimeout;
+            i2cService.DefaultWriteDelay = config.WriteDelay;
+            i2cService.DefaultWriteTimeout = config.WriteTimeout;
+            i2cService.BytesPerPage = config.BytesPerPage;
+
+            // 設定 I2C 設備地址（參數優先，若為預設值則使用配置）
+            if (deviceAddress != "0x00")
+            {
+                // 參數有提供非預設值，使用參數
+                if (deviceAddress.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                {
+                    i2cService.DeviceAddress = Convert.ToByte(deviceAddress, 16);
+                }
+                else
+                {
+                    i2cService.DeviceAddress = byte.Parse(deviceAddress);
+                }
+            }
+            else
+            {
+                // 使用配置檔案中的設備地址
+                i2cService.DeviceAddress = config.DeviceAddress;
+            }
+
+            _logger.Debug($"已套用 I2C 配置: AddressSize={config.AddressSize}, ValueSize={config.ValueSize}, " +
+                         $"ReadDelay={config.ReadDelay}ms, ReadTimeout={config.ReadTimeout}ms, " +
+                         $"WriteDelay={config.WriteDelay}ms, WriteTimeout={config.WriteTimeout}ms, " +
+                         $"BytesPerPage={config.BytesPerPage}, DeviceAddress=0x{i2cService.DeviceAddress:X2}");
         }
-        else
+        catch (Exception ex)
         {
-            i2cService.DeviceAddress = byte.Parse(deviceAddress);
+            _logger.Warning($"載入 i2cconfig.json 失敗，使用預設值: {ex.Message}");
+
+            // 至少要設定設備地址（從參數）
+            if (deviceAddress.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+            {
+                i2cService.DeviceAddress = Convert.ToByte(deviceAddress, 16);
+            }
+            else
+            {
+                i2cService.DeviceAddress = byte.Parse(deviceAddress);
+            }
         }
 
         return i2cService;

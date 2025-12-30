@@ -27,6 +27,9 @@ public static class ServiceCollectionExtensions
         // 註冊硬體服務工廠（Singleton - 用於動態建立硬體服務）
         services.AddSingleton<HardwareServiceFactory>();
 
+        // 註冊 I2C 配置共享服務（Singleton - 實現視圖間參數同步）
+        services.AddSingleton<I2cConfigService>();
+
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();

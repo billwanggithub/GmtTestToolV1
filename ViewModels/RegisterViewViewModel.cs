@@ -23,9 +23,11 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly HardwareServiceFactory _hardwareFactory;
     private readonly UsbDeviceManager _usbDeviceManager;
     private readonly IServiceProvider _serviceProvider;
+    private readonly I2cConfigService _i2cConfigService;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
+    private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
 
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
@@ -97,6 +99,26 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private int _i2cWriteDelay = 10;
 
+    /// <summary>I2C 讀取超時時間（毫秒）</summary>
+    [ObservableProperty]
+    private int _i2cReadTimeout = 100;
+
+    /// <summary>I2C 寫入超時時間（毫秒）</summary>
+    [ObservableProperty]
+    private int _i2cWriteTimeout = 1000;
+
+    /// <summary>I2C 暫存器位址寬度（8 或 16 位元）</summary>
+    [ObservableProperty]
+    private uint _i2cAddressSize = 8;
+
+    /// <summary>I2C 數值寬度（位元數）</summary>
+    [ObservableProperty]
+    private uint _i2cValueSize = 8;
+
+    /// <summary>I2C 設備地址（7 位元地址，最高位為 R/W）</summary>
+    [ObservableProperty]
+    private byte _i2cDeviceAddress = 0xA0;
+
     /// <summary>UART 讀取指令間隔延遲（毫秒）</summary>
     [ObservableProperty]
     private int _uartReadDelay = 10;
@@ -108,14 +130,24 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
-    public RegisterViewViewModel(ILogger logger, JsonParser jsonParser, ConsoleViewModel consoleViewModel, UsbDeviceManager usbDeviceManager, IServiceProvider serviceProvider)
+    public RegisterViewViewModel(
+        ILogger logger,
+        JsonParser jsonParser,
+        ConsoleViewModel consoleViewModel,
+        UsbDeviceManager usbDeviceManager,
+        IServiceProvider serviceProvider,
+        I2cConfigService i2cConfigService)
     {
         _logger = logger;
         _jsonParser = jsonParser;
         _consoleViewModel = consoleViewModel;
         _usbDeviceManager = usbDeviceManager;
         _serviceProvider = serviceProvider;
+        _i2cConfigService = i2cConfigService;
         _hardwareFactory = new HardwareServiceFactory(_logger);
+
+        // 訂閱 I2C 配置變更事件（實現與 I2C Test View 的雙向同步）
+        _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
 
         // 初始化硬體服務（預設 UART）
         _currentProtocol = ProtocolType.UART;
@@ -132,7 +164,7 @@ public partial class RegisterViewViewModel : ObservableObject
         IsConnected = _usbDeviceManager.IsConnected;
         _logger.Debug($"RegisterViewViewModel 初始連接狀態: {IsConnected}");
 
-        // 載入硬體通訊參數（從 i2cconfig.json 和 uartconfig.json）
+        // 載入硬體通訊參數（從 I2C 配置服務和 uartconfig.json）
         LoadHardwareSettings();
 
         // 設定初始狀態訊息
@@ -143,17 +175,26 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 從 i2cconfig.json 和 uartconfig.json 載入硬體通訊參數
+    /// 從 I2C 配置服務和 uartconfig.json 載入硬體通訊參數
     /// </summary>
     private void LoadHardwareSettings()
     {
         try
         {
-            // 載入 I2C 配置
-            var i2cConfig = I2cConfig.LoadFromFile("i2cconfig.json");
+            // 從 I2C 配置服務載入配置（避免循環通知）
+            _isUpdatingFromService = true;
+
+            var i2cConfig = _i2cConfigService.GetConfig();
             I2cBytesPerPage = i2cConfig.BytesPerPage;
-            I2cReadDelay = i2cConfig.ReadTimeout;
+            I2cReadDelay = i2cConfig.ReadDelay;
             I2cWriteDelay = i2cConfig.WriteDelay;
+            I2cReadTimeout = i2cConfig.ReadTimeout;
+            I2cWriteTimeout = i2cConfig.WriteTimeout;
+            I2cAddressSize = i2cConfig.AddressSize;
+            I2cValueSize = i2cConfig.ValueSize;
+            I2cDeviceAddress = i2cConfig.DeviceAddress;
+
+            _isUpdatingFromService = false;
 
             // 載入 UART 配置
             var uartConfig = UartConfig.LoadFromFile("uartconfig.json");
@@ -163,7 +204,9 @@ public partial class RegisterViewViewModel : ObservableObject
             // 同步到硬體服務
             SyncSettingsToHardwareService();
 
-            _logger.Information($"已載入硬體通訊參數：I2C(頁大小={I2cBytesPerPage}, 讀={I2cReadDelay}ms, 寫={I2cWriteDelay}ms), UART(讀={UartReadDelay}ms, 寫={UartWriteDelay}ms)");
+            _logger.Information($"已載入硬體通訊參數：I2C(設備地址=0x{I2cDeviceAddress:X2}, 位址寬度={I2cAddressSize}bit, 數值寬度={I2cValueSize}bit, " +
+                               $"頁大小={I2cBytesPerPage}bytes, 讀延遲={I2cReadDelay}ms, 讀超時={I2cReadTimeout}ms, 寫延遲={I2cWriteDelay}ms, 寫超時={I2cWriteTimeout}ms), " +
+                               $"UART(讀={UartReadDelay}ms, 寫={UartWriteDelay}ms)");
         }
         catch (Exception ex)
         {
@@ -185,6 +228,11 @@ public partial class RegisterViewViewModel : ObservableObject
             i2cService.DefaultReadDelay = I2cReadDelay;
             i2cService.DefaultWriteDelay = I2cWriteDelay;
             i2cService.BytesPerPage = I2cBytesPerPage;
+            i2cService.DefaultReadTimeout = I2cReadTimeout;       // 新增：讀取超時
+            i2cService.DefaultWriteTimeout = I2cWriteTimeout;     // 新增：寫入超時
+            i2cService.AddressSize = I2cAddressSize;              // 新增：位址寬度
+            i2cService.ValueSize = I2cValueSize;                  // 新增：數值寬度
+            i2cService.DeviceAddress = I2cDeviceAddress;          // 新增：設備地址
         }
         else if (_hardwareService is UartProtocolService uartService)
         {
@@ -198,31 +246,129 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>I2C 頁大小變更時</summary>
     partial void OnI2cBytesPerPageChanged(int value)
     {
+        // 同步到硬體服務
         if (_hardwareService is I2cProtocolService i2cService)
         {
             i2cService.BytesPerPage = value;
         }
-        SaveI2cSettings();
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateBytesPerPage(value, this);
+        }
     }
 
     /// <summary>I2C 讀取延遲變更時</summary>
     partial void OnI2cReadDelayChanged(int value)
     {
+        // 同步到硬體服務
         if (_hardwareService is I2cProtocolService i2cService)
         {
             i2cService.DefaultReadDelay = value;
         }
-        SaveI2cSettings();
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateReadDelay(value, this);
+        }
     }
 
     /// <summary>I2C 寫入延遲變更時</summary>
     partial void OnI2cWriteDelayChanged(int value)
     {
+        // 同步到硬體服務
         if (_hardwareService is I2cProtocolService i2cService)
         {
             i2cService.DefaultWriteDelay = value;
         }
-        SaveI2cSettings();
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateWriteDelay(value, this);
+        }
+    }
+
+    /// <summary>I2C 讀取超時變更時</summary>
+    partial void OnI2cReadTimeoutChanged(int value)
+    {
+        // 同步到硬體服務
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.DefaultReadTimeout = value;
+        }
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateReadTimeout(value, this);
+        }
+    }
+
+    /// <summary>I2C 寫入超時變更時</summary>
+    partial void OnI2cWriteTimeoutChanged(int value)
+    {
+        // 同步到硬體服務
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.DefaultWriteTimeout = value;
+        }
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateWriteTimeout(value, this);
+        }
+    }
+
+    /// <summary>I2C 位址寬度變更時</summary>
+    partial void OnI2cAddressSizeChanged(uint value)
+    {
+        // 同步到硬體服務
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.AddressSize = value;
+        }
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateAddressSize(value, this);
+        }
+    }
+
+    /// <summary>I2C 數值寬度變更時</summary>
+    partial void OnI2cValueSizeChanged(uint value)
+    {
+        // 同步到硬體服務
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.ValueSize = value;
+        }
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateValueSize(value, this);
+        }
+    }
+
+    /// <summary>I2C 設備地址變更時</summary>
+    partial void OnI2cDeviceAddressChanged(byte value)
+    {
+        // 同步到硬體服務
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.DeviceAddress = value;
+        }
+
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _i2cConfigService.UpdateDeviceAddress(value, this);
+        }
     }
 
     /// <summary>UART 讀取延遲變更時</summary>
@@ -246,24 +392,32 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 儲存 I2C 設定到 i2cconfig.json
+    /// 當 I2C 配置服務的配置變更時（實現與 I2C Test View 的雙向同步）
     /// </summary>
-    private void SaveI2cSettings()
+    private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
     {
-        try
-        {
-            var config = I2cConfig.LoadFromFile("i2cconfig.json");
-            config.BytesPerPage = I2cBytesPerPage;
-            config.ReadTimeout = I2cReadDelay;
-            config.WriteDelay = I2cWriteDelay;
-            config.SaveToFile("i2cconfig.json");
+        // 如果變更來自本 ViewModel，則不需要更新（避免循環）
+        if (sender == this)
+            return;
 
-            _logger.Debug($"已儲存 I2C 配置：頁大小={I2cBytesPerPage}, 讀取延遲={I2cReadDelay}ms, 寫入延遲={I2cWriteDelay}ms");
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"儲存 I2C 配置失敗：{ex.Message}");
-        }
+        // 從其他 ViewModel 收到配置變更通知，更新本地屬性
+        _isUpdatingFromService = true;
+
+        I2cBytesPerPage = e.Config.BytesPerPage;
+        I2cReadDelay = e.Config.ReadDelay;
+        I2cWriteDelay = e.Config.WriteDelay;
+        I2cReadTimeout = e.Config.ReadTimeout;
+        I2cWriteTimeout = e.Config.WriteTimeout;
+        I2cAddressSize = e.Config.AddressSize;
+        I2cValueSize = e.Config.ValueSize;
+        I2cDeviceAddress = e.Config.DeviceAddress;
+
+        _isUpdatingFromService = false;
+
+        // 同步到硬體服務
+        SyncSettingsToHardwareService();
+
+        _logger.Debug($"已同步 I2C 配置變更（來源: {sender?.GetType().Name ?? "Unknown"}，變更屬性: {e.ChangedProperty}）");
     }
 
     /// <summary>
@@ -443,6 +597,9 @@ public partial class RegisterViewViewModel : ObservableObject
             if (IsConnected)
             {
                 UpdateAutoWriteAndVerifyForI2c();
+
+                // 如果是 I2C 協定，自動初始化時鐘頻率
+                _ = InitializeI2cClockAsync();
             }
         });
     }
@@ -474,6 +631,28 @@ public partial class RegisterViewViewModel : ObservableObject
                 AutoWrite = true;
                 AutoVerify = true;
                 _logger.Notice("I2C 協定已連接，自動啟用 AutoWrite 和 AutoVerify");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 當使用 I2C 協定且連接成功時，自動初始化 I2C 時鐘頻率
+    /// </summary>
+    private async Task InitializeI2cClockAsync()
+    {
+        // 檢查當前協定是否為 I2C 且服務可用
+        if (_currentProtocol == ProtocolType.I2C && _hardwareService is I2cProtocolService i2cService)
+        {
+            try
+            {
+                // 從配置檔案載入時鐘頻率
+                var config = I2cConfig.LoadFromFile("i2cconfig.json");
+                await i2cService.SetClockAsync(config.Clock);
+                _logger.Information($"已自動初始化 I2C 時鐘頻率: {config.Clock} Hz");
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning($"自動初始化 I2C 時鐘失敗: {ex.Message}");
             }
         }
     }
@@ -764,6 +943,42 @@ public partial class RegisterViewViewModel : ObservableObject
                 _hardwareService.AddressSize = SelectedChip.AddressSize;
                 _hardwareService.ValueSize = SelectedChip.ValueSize;
                 _logger.Debug($"已設定硬體服務格式: AddressSize={SelectedChip.AddressSize}, ValueSize={SelectedChip.ValueSize}");
+            }
+
+            // 如果是 I2C 協議，從 chip JSON 載入 I2C 配置參數（chip 配置優先）
+            if (SelectedChip.Protocol.Equals("i2c", StringComparison.OrdinalIgnoreCase))
+            {
+                byte? deviceAddress = null;
+
+                // 解析設備地址（如果有提供）
+                if (!string.IsNullOrEmpty(SelectedChip.Address))
+                {
+                    try
+                    {
+                        if (SelectedChip.Address.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                        {
+                            deviceAddress = Convert.ToByte(SelectedChip.Address, 16);
+                        }
+                        else
+                        {
+                            deviceAddress = byte.Parse(SelectedChip.Address);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning($"無法解析 chip 的設備地址 '{SelectedChip.Address}': {ex.Message}");
+                    }
+                }
+
+                // 應用 chip 配置到 I2C 配置服務（批次更新以減少事件觸發）
+                _i2cConfigService.UpdateMultiple(
+                    deviceAddress: deviceAddress,
+                    addressSize: SelectedChip.AddressSize,
+                    valueSize: SelectedChip.ValueSize,
+                    sender: this
+                );
+
+                _logger.Information($"已從 chip JSON 載入 I2C 配置: Address={SelectedChip.Address}, AddressSize={SelectedChip.AddressSize}bit, ValueSize={SelectedChip.ValueSize}bit");
             }
 
             var totalRegisters = peripherals.Sum(p => p.Registers.Count);
