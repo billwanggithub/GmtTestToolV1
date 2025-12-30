@@ -3,20 +3,76 @@
                     xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
                     x:Class="GmtTestTool.Resources.RegisterTemplates">
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Resources/Converters.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <Style x:Key="RegisterReadButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#00D4FF"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Padding" Value="0"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Opacity" Value="0.8"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="LightGray"/>
+                <Setter Property="Foreground" Value="DarkGray"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="RegisterWriteButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#FF6B9D"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Padding" Value="0"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Opacity" Value="0.8"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Background" Value="LightGray"/>
+                <Setter Property="Foreground" Value="DarkGray"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- DataTemplate for the Register -->
     <DataTemplate x:Key="RegisterTemplate">
         <Grid Margin="0,5">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" Grid.Column="0" Margin="0,0,10,0">
+                <Button Content="R" 
+                        Style="{StaticResource RegisterReadButtonStyle}"
+                        Margin="0,0,2,0"
+                        Command="{Binding ReadRegisterCommand}"
+                        ToolTip="Read Register"/>
+                <Button Content="W" 
+                        Style="{StaticResource RegisterWriteButtonStyle}"
+                        Command="{Binding WriteRegisterCommand}"
+                        ToolTip="Write Register"
+                        IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBoolConverter}}"/>
+            </StackPanel>
 
             <TextBox Width="120"
                      Margin="0,0,10,0"
                      VerticalAlignment="Center"
                      FontWeight="SemiBold"
                      Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     Grid.Column="0" ToolTip="{Binding Description}"/>
+                     Grid.Column="1" ToolTip="{Binding Description}"/>
 
             <TextBox x:Name="RegisterTextBox"
                      Width="100"
@@ -28,7 +84,7 @@
                      KeyDown="TextBox_KeyDown"
                      Loaded="RegisterTextBox_Loaded"
                      Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}"
-                     Grid.Column="1"/>
+                     Grid.Column="2"/>
         </Grid>
     </DataTemplate>
 
@@ -48,7 +104,7 @@
                 <CheckBox
                     VerticalAlignment="Center" Margin="0,0,10,0"
                     IsChecked="{Binding Field.Value, Mode=TwoWay}"
-                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBoolConverter}}">
                     <CheckBox.Visibility>
                         <MultiBinding Converter="{StaticResource CheckBoxVisibilityConverter}">
                             <Binding Path="Field.ComboBoxList" />
@@ -78,7 +134,7 @@
                 <ComboBox
                     Width="180" VerticalAlignment="Center" Margin="0,0,10,0"
                     DisplayMemberPath="Value"
-                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBoolConverter}}"
                     ItemsSource="{Binding Field.ComboBoxList}"
                     SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
                     SelectedValuePath="Index"
@@ -87,7 +143,7 @@
                 <!--  ComboBox for ItemList (順序列表)  -->
                 <ComboBox
                     Width="180" VerticalAlignment="Center" Margin="0,0,10,0"
-                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBoolConverter}}"
                     ItemsSource="{Binding Field.ItemList}"
                     SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
                     <ComboBox.Visibility>

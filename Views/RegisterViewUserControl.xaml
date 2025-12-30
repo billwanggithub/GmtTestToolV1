@@ -526,17 +526,17 @@
                                             </Style.Triggers>
                                         </Style>
                                     </StackPanel.Style>
+                                    <TextBlock
+                                        Width="40"
+                                        Margin="0,0,10,0"
+                                        FontSize="10"
+                                        Text="{Binding AddressInfo}" />
                                     <TextBox
                                         MinWidth="200"
                                         Margin="5,0,10,0"
                                         VerticalAlignment="Center"
                                         Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
                                         Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                                    <TextBlock
-                                        Width="40"
-                                        Margin="0,0,10,0"
-                                        FontSize="10"
-                                        Text="{Binding AddressInfo}" />
 
                                     <!--  CheckBox: 僅在 BitWidth = 1 且無選項列表時顯示  -->
                                     <CheckBox
