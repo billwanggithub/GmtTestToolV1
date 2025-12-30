@@ -281,7 +281,7 @@ public partial class RegisterItemViewModel  : ObservableObject
             Type = ItemType.Field,
             DisplayName = field.Name,
             Description = field.Description,
-            AddressInfo = $"[{field.BitOffset:D2}:{field.BitOffset + field.BitWidth - 1:D2}]",
+            AddressInfo = $"[{field.BitOffset + field.BitWidth - 1:D2}:{field.BitOffset:D2}]",
             Field = field,
             Register = parentRegister
         };
@@ -296,7 +296,7 @@ public partial class RegisterItemViewModel  : ObservableObject
             }
             else if (e.PropertyName == nameof(FieldModel.NumericValue))
             {
-                logger.Information($"欄位 [{field.Name}] 數值變更: {field.FormattedValue} (位元範圍: [{field.BitOffset}:{field.BitOffset + field.BitWidth - 1}])");
+                logger.Information($"欄位 [{field.Name}] 數值變更: {field.FormattedValue} (位元範圍: [{field.BitOffset + field.BitWidth - 1}:{field.BitOffset}])");
             }
 
             // 當 Field 值改變時（無論是 Value 還是 NumericValue），通知 Register 更新

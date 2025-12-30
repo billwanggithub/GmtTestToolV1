@@ -248,7 +248,7 @@ public partial class ChipTreeItemViewModel : ObservableObject
             Type = ItemType.Field,
             DisplayName = field.Name,
             Description = field.Description,
-            AddressInfo = $"[{field.BitOffset}:{field.BitOffset + field.BitWidth - 1}]",
+            AddressInfo = $"[{field.BitOffset + field.BitWidth - 1}:{field.BitOffset}]",
             Field = field
         };
 
@@ -265,7 +265,7 @@ public partial class ChipTreeItemViewModel : ObservableObject
             }
             else if (e.PropertyName == nameof(FieldModel.BitOffset) || e.PropertyName == nameof(FieldModel.BitWidth))
             {
-                viewModel.AddressInfo = $"[{field.BitOffset}:{field.BitOffset + field.BitWidth - 1}]";
+                viewModel.AddressInfo = $"[{field.BitOffset + field.BitWidth - 1}:{field.BitOffset}]";
             }
         };
 
