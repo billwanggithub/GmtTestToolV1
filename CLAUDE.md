@@ -169,8 +169,9 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
     - Properties: `Vid`, `Pid`, `EnableAutoConnect`, `ScanDevices`
     - `SystemConfigLoader.Load()/Save()`: Load/save USB configuration
   - `I2cConfig.cs`: I2C protocol configuration (from `i2cconfig.json`)
-    - Properties: `Clock`, `DeviceAddress`, `AddressSize`, `ValueSize`, `BytesPerPage`, `WriteDelay`, `ReadTimeout`
+    - Properties: `Clock`, `DeviceAddress`, `AddressSize`, `ValueSize`, `BytesPerPage`, `WriteDelay`, `WriteTimeout`, `ReadDelay`, `ReadTimeout`
     - `LoadFromFile()/SaveToFile()`: Load/save I2C settings
+    - **NOTE**: Prefer using `I2cConfigService` for runtime access to ensure cross-view synchronization
   - `UartConfig.cs`: UART protocol configuration (from `uartconfig.json`)
     - Properties: `ReadDelay`, `WriteDelay`
     - `LoadFromFile()/SaveToFile()`: Load/save UART settings
@@ -181,6 +182,14 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `SelectedChip`: Triggers reload via `OnSelectedChipChanged()`
   - Hardware commands use `CanExecute = nameof(CanExecuteHardwareCommands)`
   - `ShowConsoleCommand`: Opens console window for log viewing
+- `RegisterViewViewModel.cs`: Register view logic (Singleton)
+  - Manages register tree display and hardware communication
+  - Subscribes to `I2cConfigService.ConfigChanged` for parameter synchronization
+  - Loads I2C config from chip JSON when loading I2C chips
+- `I2cTestViewModel.cs`: I2C test tool logic (Transient)
+  - Provides I2C read/write testing functionality
+  - Subscribes to `I2cConfigService.ConfigChanged` for parameter synchronization
+  - Changes to parameters auto-sync to RegisterViewViewModel and vice versa
 - `RegisterItemViewModel.cs`: TreeView node representation
   - Three types: `Peripheral`, `Register`, `Field`
   - `FromPeripheral()`, `FromRegister()`, `FromField()` factory methods
@@ -259,6 +268,23 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `LoggerService`: Implements `ILogger`, wraps Serilog's global `Log` class
   - `Logger`: Static global logger (legacy approach, prefer DI via `ILogger`)
 
+- **I2C Configuration Synchronization**:
+  - `I2cConfigService`: Singleton service for cross-view I2C parameter synchronization
+    - Manages all I2C configuration (Clock, DeviceAddress, AddressSize, ValueSize, delays, timeouts, BytesPerPage)
+    - Provides `ConfigChanged` event for real-time synchronization between views
+    - Thread-safe with lock mechanism
+    - Auto-saves to `i2cconfig.json`
+    - Supports batch updates via `UpdateMultiple()` to reduce event triggering
+  - **Two-way synchronization**: Register View ↔ I2cConfigService ↔ I2C Test View
+    - Changes in either view automatically sync to the other
+    - Uses `_isUpdatingFromService` flag to prevent circular notifications
+    - Sender information included in events to avoid self-updates
+  - **Chip JSON Integration**: When loading an I2C chip, configuration from chip JSON takes priority
+    - `address` → I2C device address
+    - `addressSize` → Register address width
+    - `valueSize` → Value width
+    - Chip config overrides `i2cconfig.json` settings
+
 - **Dependency Injection**:
   - `ServiceCollectionExtensions`: Centralizes DI registration via `AddApplicationServices()`
 
@@ -302,6 +328,28 @@ When a field CheckBox changes:
 1. App starts → `LoadAvailableChips()` → populates ComboBox
 2. Select first chip by default → triggers `OnSelectedChipChanged()`
 3. User changes selection → auto-reloads via `LoadSelectedChip()`
+4. **I2C chip auto-configuration**: If chip protocol is I2C, load I2C settings from chip JSON and apply to I2cConfigService
+
+**I2C Parameter Synchronization Workflow**
+```
+User modifies I2C parameter in Register View
+    ↓
+Property change handler triggered
+    ↓
+I2cConfigService.UpdateXxx(value, sender: this)
+    ↓
+Service saves to i2cconfig.json
+    ↓
+ConfigChanged event fired
+    ↓
+I2C Test View receives event
+    ↓
+Check sender != this (avoid circular update)
+    ↓
+Update local properties (_isUpdatingFromService = true)
+    ↓
+Sync complete (reverse direction works identically)
+```
 
 **USB Auto-Connect and Hot-Plug Monitoring Workflow**
 ```
