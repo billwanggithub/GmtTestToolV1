@@ -79,7 +79,10 @@
         </Style>
 
         <!--  讀取按鈕樣式  -->
-        <Style x:Key="ReadButtonStyle" TargetType="Button" BasedOn="{StaticResource ModernButtonStyle}">
+        <Style
+            x:Key="ReadButtonStyle"
+            BasedOn="{StaticResource ModernButtonStyle}"
+            TargetType="Button">
             <Setter Property="Background" Value="{StaticResource ReadButtonBrush}" />
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="22" />
@@ -89,7 +92,10 @@
         </Style>
 
         <!--  寫入按鈕樣式  -->
-        <Style x:Key="WriteButtonStyle" TargetType="Button" BasedOn="{StaticResource ModernButtonStyle}">
+        <Style
+            x:Key="WriteButtonStyle"
+            BasedOn="{StaticResource ModernButtonStyle}"
+            TargetType="Button">
             <Setter Property="Background" Value="{StaticResource WriteButtonBrush}" />
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="22" />
@@ -382,175 +388,175 @@
                     BorderThickness="0"
                     ItemContainerStyle="{StaticResource TreeViewItemStyle}"
                     ItemsSource="{Binding RegisterTree}">
-                <TreeView.Resources>
-                    <!--  Peripheral 層級範本  -->
-                    <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
-                        <StackPanel Margin="2" Orientation="Horizontal">
-                            <!--  Peripheral 節點  -->
-                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Type}" Value="Peripheral">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <!--  圖示已移除：避免載入不存在的資源導致 IOException  -->
-                                <!--<Image
+                    <TreeView.Resources>
+                        <!--  Peripheral 層級範本  -->
+                        <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
+                            <StackPanel Margin="2" Orientation="Horizontal">
+                                <!--  Peripheral 節點  -->
+                                <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Type}" Value="Peripheral">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <!--  圖示已移除：避免載入不存在的資源導致 IOException  -->
+                                    <!--<Image
                                     Width="16"
                                     Height="16"
                                     Margin="0,0,5,0"
                                     RenderOptions.BitmapScalingMode="HighQuality"
                                     Source="pack://application:,,,/Resources/peripheral.png"
                                     Visibility="Collapsed" />-->
-                                <CheckBox
-                                    Margin="0,0,5,0"
-                                    VerticalAlignment="Center"
-                                    IsChecked="{Binding IsFieldsExpanded, Mode=TwoWay}" />
-                                <TextBlock
-                                    Margin="0,0,10,0"
-                                    FontWeight="Bold"
-                                    Foreground="{StaticResource PrimaryBrush}"
-                                    Text="{Binding DisplayName}" />
-                                <TextBlock
-                                    Margin="0,0,10,0"
-                                    FontSize="11"
-                                    Foreground="{StaticResource TextSecondaryBrush}"
-                                    Text="{Binding AddressInfo}" />
-                                <TextBlock
-                                    Margin="0,0,10,0"
-                                    FontSize="11"
-                                    FontWeight="SemiBold"
-                                    Foreground="{StaticResource AccentBrush}"
-                                    Text="{Binding Peripheral.CrcHex}" />
+                                    <CheckBox
+                                        Margin="0,0,5,0"
+                                        VerticalAlignment="Center"
+                                        IsChecked="{Binding IsFieldsExpanded, Mode=TwoWay}" />
+                                    <TextBlock
+                                        Margin="0,0,10,0"
+                                        FontWeight="Bold"
+                                        Foreground="{StaticResource PrimaryBrush}"
+                                        Text="{Binding DisplayName}" />
+                                    <TextBlock
+                                        Margin="0,0,10,0"
+                                        FontSize="11"
+                                        Foreground="{StaticResource TextSecondaryBrush}"
+                                        Text="{Binding AddressInfo}" />
+                                    <TextBlock
+                                        Margin="0,0,10,0"
+                                        FontSize="11"
+                                        FontWeight="SemiBold"
+                                        Foreground="{StaticResource AccentBrush}"
+                                        Text="{Binding Peripheral.CrcHex}" />
+                                </StackPanel>
+
+                                <!--  Register 節點  -->
+                                <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Type}" Value="Register">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock
+                                        Width="40"
+                                        Margin="0,0,10,0"
+                                        FontSize="11"
+                                        Foreground="{StaticResource TextSecondaryBrush}"
+                                        Text="{Binding AddressInfo}" />
+                                    <!--  [R] 按鈕：讀取暫存器  -->
+                                    <Button
+                                        Margin="0,0,5,0"
+                                        Command="{Binding ReadRegisterCommand}"
+                                        Content="R"
+                                        Style="{StaticResource ReadButtonStyle}"
+                                        ToolTip="讀取此暫存器並比較值" />
+                                    <!--  [W] 按鈕：寫入暫存器  -->
+                                    <Button
+                                        Margin="0,0,10,0"
+                                        Command="{Binding WriteRegisterCommand}"
+                                        Content="W"
+                                        Style="{StaticResource WriteButtonStyle}"
+                                        ToolTip="強制寫入此暫存器（不檢查 AutoWrite）" />
+                                    <TextBox
+                                        x:Name="RegisterTextBox"
+                                        Width="100"
+                                        Background="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=ReadOnly}"
+                                        FontFamily="Consolas"
+                                        Foreground="{Binding Register.ValueColor}"
+                                        KeyDown="TextBox_KeyDown"
+                                        Loaded="RegisterTextBox_Loaded"
+                                        Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBox
+                                        Width="120"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        FontWeight="SemiBold"
+                                        Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                </StackPanel>
+
+                                <!--  Field 節點  -->
+                                <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Type}" Value="Field">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBox
+                                        MinWidth="200"
+                                        Margin="5,0,10,0"
+                                        VerticalAlignment="Center"
+                                        Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
+                                        Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock
+                                        Width="40"
+                                        Margin="0,0,10,0"
+                                        FontSize="10"
+                                        Text="{Binding AddressInfo}" />
+
+                                    <!--  CheckBox: 始終顯示於 BitWidth = 1  -->
+                                    <CheckBox
+                                        Margin="0,0,10,0"
+                                        IsChecked="{Binding Field.Value, Mode=TwoWay}"
+                                        IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                                        Style="{StaticResource FieldCheckBoxStyle}"
+                                        Visibility="{Binding Field.BitWidth, Converter={StaticResource ItemTypeToVisibilityConverter}, ConverterParameter=1}" />
+
+                                    <!--  TextBox: 始終顯示於 BitWidth > 1  -->
+                                    <TextBox
+                                        Width="100"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        FontFamily="Consolas"
+                                        IsReadOnly="{Binding IsReadOnly}"
+                                        KeyDown="TextBox_KeyDown"
+                                        Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                        Visibility="{Binding Field.BitWidth, Converter={StaticResource BitWidthGreaterThanOneConverter}}" />
+
+                                    <!--  ComboBox for ComboBoxList (非順序映射) - 額外顯示  -->
+                                    <ComboBox
+                                        Width="180"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        DisplayMemberPath="Value"
+                                        IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                                        ItemsSource="{Binding Field.ComboBoxList}"
+                                        SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
+                                        SelectedValuePath="Index"
+                                        Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}" />
+
+                                    <!--  ComboBox for ItemList (順序列表) - 額外顯示  -->
+                                    <ComboBox
+                                        Width="180"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                                        ItemsSource="{Binding Field.ItemList}"
+                                        SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
+                                        <ComboBox.Visibility>
+                                            <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
+                                                <Binding Path="Field.ComboBoxList" />
+                                                <Binding Path="Field.ItemList" />
+                                            </MultiBinding>
+                                        </ComboBox.Visibility>
+                                    </ComboBox>
+                                </StackPanel>
                             </StackPanel>
-
-                            <!--  Register 節點  -->
-                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Type}" Value="Register">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock
-                                    Width="40"
-                                    Margin="0,0,10,0"
-                                    FontSize="11"
-                                    Foreground="{StaticResource TextSecondaryBrush}"
-                                    Text="{Binding AddressInfo}" />
-                                <!--  [R] 按鈕：讀取暫存器  -->
-                                <Button
-                                    Margin="0,0,5,0"
-                                    Command="{Binding ReadRegisterCommand}"
-                                    Content="R"
-                                    Style="{StaticResource ReadButtonStyle}"
-                                    ToolTip="讀取此暫存器並比較值" />
-                                <!--  [W] 按鈕：寫入暫存器  -->
-                                <Button
-                                    Margin="0,0,10,0"
-                                    Command="{Binding WriteRegisterCommand}"
-                                    Content="W"
-                                    Style="{StaticResource WriteButtonStyle}"
-                                    ToolTip="強制寫入此暫存器（不檢查 AutoWrite）" />
-                                <TextBox
-                                    x:Name="RegisterTextBox"
-                                    Width="100"
-                                    Background="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=ReadOnly}"
-                                    FontFamily="Consolas"
-                                    Foreground="{Binding Register.ValueColor}"
-                                    KeyDown="TextBox_KeyDown"
-                                    Loaded="RegisterTextBox_Loaded"
-                                    Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}" />
-                                <TextBox
-                                    Width="120"
-                                    Margin="0,0,10,0"
-                                    VerticalAlignment="Center"
-                                    FontWeight="SemiBold"
-                                    Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                            </StackPanel>
-
-                            <!--  Field 節點  -->
-                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Type}" Value="Field">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBox
-                                    MinWidth="200"
-                                    Margin="5,0,10,0"
-                                    VerticalAlignment="Center"
-                                    Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
-                                    Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                                <TextBlock
-                                    Width="40"
-                                    Margin="0,0,10,0"
-                                    FontSize="10"
-                                    Text="{Binding AddressInfo}" />
-
-                                <!--  CheckBox: 始終顯示於 BitWidth = 1  -->
-                                <CheckBox
-                                    Margin="0,0,10,0"
-                                    IsChecked="{Binding Field.Value, Mode=TwoWay}"
-                                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
-                                    Style="{StaticResource FieldCheckBoxStyle}"
-                                    Visibility="{Binding Field.BitWidth, Converter={StaticResource ItemTypeToVisibilityConverter}, ConverterParameter=1}" />
-
-                                <!--  TextBox: 始終顯示於 BitWidth > 1  -->
-                                <TextBox
-                                    Width="100"
-                                    Margin="0,0,10,0"
-                                    VerticalAlignment="Center"
-                                    FontFamily="Consolas"
-                                    IsReadOnly="{Binding IsReadOnly}"
-                                    KeyDown="TextBox_KeyDown"
-                                    Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                    Visibility="{Binding Field.BitWidth, Converter={StaticResource BitWidthGreaterThanOneConverter}}" />
-
-                                <!--  ComboBox for ComboBoxList (非順序映射) - 額外顯示  -->
-                                <ComboBox
-                                    Width="180"
-                                    Margin="0,0,10,0"
-                                    VerticalAlignment="Center"
-                                    DisplayMemberPath="Value"
-                                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
-                                    ItemsSource="{Binding Field.ComboBoxList}"
-                                    SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
-                                    SelectedValuePath="Index"
-                                    Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}" />
-
-                                <!--  ComboBox for ItemList (順序列表) - 額外顯示  -->
-                                <ComboBox
-                                    Width="180"
-                                    Margin="0,0,10,0"
-                                    VerticalAlignment="Center"
-                                    IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
-                                    ItemsSource="{Binding Field.ItemList}"
-                                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
-                                    <ComboBox.Visibility>
-                                        <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
-                                            <Binding Path="Field.ComboBoxList" />
-                                            <Binding Path="Field.ItemList" />
-                                        </MultiBinding>
-                                    </ComboBox.Visibility>
-                                </ComboBox>
-                            </StackPanel>
-                        </StackPanel>
-                    </HierarchicalDataTemplate>
-                </TreeView.Resources>
+                        </HierarchicalDataTemplate>
+                    </TreeView.Resources>
                 </TreeView>
             </Border>
 

@@ -396,6 +396,31 @@ Continue global monitoring, auto-reconnect on re-insertion
 4. **Hot-Plug Support**: Automatically reconnects when device is re-plugged
 5. **Configurable**: Controlled by `usbconfig.json` (`enableAutoConnect` flag)
 
+**Window Management and Lifecycle**
+- **Child windows DO NOT set Owner property** - All child windows (ConsoleWindow, ChipsEditorWindow, UsbConnectionWindow, I2cTestWindow) are created without setting `Owner = MainWindow`
+- **Why**: Setting Owner causes child windows to be constrained by MainWindow's z-order and Topmost settings, preventing proper window layering
+- **Explicit cleanup**: `MainViewModel.CloseAllChildWindows()` is called in `MainWindow.Closing` event to ensure all child windows are properly closed
+- **Pattern**:
+  ```csharp
+  // DO NOT do this (causes window layering issues)
+  _childWindow.Owner = Application.Current.MainWindow;
+
+  // CORRECT: No Owner, rely on explicit cleanup
+  _childWindow = _serviceProvider.GetRequiredService<ChildWindow>();
+  _childWindow.Closed += (s, e) => { _childWindow = null; };
+  _childWindow.Show();
+  ```
+- **MainWindow.Closing handler**:
+  ```csharp
+  private void MainWindow_Closing(object? sender, CancelEventArgs e)
+  {
+      if (DataContext is MainViewModel viewModel)
+      {
+          viewModel.CloseAllChildWindows();
+      }
+  }
+  ```
+
 ### Important Implementation Notes
 
 **CommunityToolkit.Mvvm Source Generator Requirements**
