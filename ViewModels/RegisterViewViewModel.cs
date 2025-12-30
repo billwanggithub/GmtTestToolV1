@@ -24,10 +24,16 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly UsbDeviceManager _usbDeviceManager;
     private readonly IServiceProvider _serviceProvider;
     private readonly I2cConfigService _i2cConfigService;
+    private readonly RegisterTestViewModel _registerTestViewModel;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
     private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
+
+    /// <summary>
+    /// 主視窗 ViewModel，由 MainWindow 注入
+    /// </summary>
+    public MainViewModel? MainViewModel { get; set; }
 
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
@@ -136,7 +142,8 @@ public partial class RegisterViewViewModel : ObservableObject
         ConsoleViewModel consoleViewModel,
         UsbDeviceManager usbDeviceManager,
         IServiceProvider serviceProvider,
-        I2cConfigService i2cConfigService)
+        I2cConfigService i2cConfigService,
+        RegisterTestViewModel registerTestViewModel)
     {
         _logger = logger;
         _jsonParser = jsonParser;
@@ -144,6 +151,7 @@ public partial class RegisterViewViewModel : ObservableObject
         _usbDeviceManager = usbDeviceManager;
         _serviceProvider = serviceProvider;
         _i2cConfigService = i2cConfigService;
+        _registerTestViewModel = registerTestViewModel;
         _hardwareFactory = new HardwareServiceFactory(_logger);
 
         // 訂閱 I2C 配置變更事件（實現與 I2C Test View 的雙向同步）
@@ -1939,5 +1947,19 @@ public partial class RegisterViewViewModel : ObservableObject
 
         StatusMessage = count > 0 ? $"已重置 {count} 個暫存器的驗證錯誤標記" : "沒有需要重置的驗證錯誤";
         _logger.Information($"重置驗證錯誤: 共 {count} 個暫存器");
+    }
+
+    [RelayCommand]
+    private void AddToTestView(RegisterItemViewModel? item)
+    {
+        if (item == null)
+        {
+            _logger.Warning("AddToTestView: item is null.");
+            return;
+        }
+
+        _registerTestViewModel.AddTestItem(item);
+        _logger.Information($"Added '{item.DisplayName}' to Test View.");
+        StatusMessage = $"已加入 '{item.DisplayName}' 到測試視窗";
     }
 }

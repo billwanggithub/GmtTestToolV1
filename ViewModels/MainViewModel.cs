@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
+using GmtTestTool.Models;
 
 namespace GmtTestTool.ViewModels;
 
@@ -20,6 +21,7 @@ public partial class MainViewModel : ObservableObject
     private ChipsEditorWindow? _chipsEditorWindow;
     private UsbConnectionWindow? _usbConnectionWindow;
     private I2cTestWindow? _i2cTestWindow;
+    private RegisterTestWindow? _registerTestWindow;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -102,6 +104,7 @@ public partial class MainViewModel : ObservableObject
         _chipsEditorWindow?.Close();
         _usbConnectionWindow?.Close();
         _i2cTestWindow?.Close();
+        _registerTestWindow?.Close();
     }
 
     /// <summary>
@@ -179,6 +182,29 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _i2cTestWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開註冊表測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void ShowRegisterTestWindow()
+    {
+        if (_registerTestWindow == null || !_registerTestWindow.IsLoaded)
+        {
+            _registerTestWindow = _serviceProvider.GetRequiredService<RegisterTestWindow>();
+            _registerTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("Register Test window has been closed");
+                _registerTestWindow = null;
+            };
+            _registerTestWindow.Show();
+            _logger.Information("Register Test window has been opened");
+        }
+        else
+        {
+            _registerTestWindow.Activate();
         }
     }
 

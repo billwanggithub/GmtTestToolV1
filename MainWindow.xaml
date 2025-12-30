@@ -32,6 +32,7 @@
                     <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
                     <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
                     <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
+                    <MenuItem Command="{Binding ShowRegisterTestWindowCommand}" Header="暫存器測試視窗" />
                 </MenuItem>
             </Menu>
         </StackPanel>

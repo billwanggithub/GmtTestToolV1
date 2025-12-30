@@ -6,9 +6,14 @@
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
-    mc:Ignorable="d">
+    xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
+    mc:Ignorable="d"
+    x:Name="self">
 
     <UserControl.Resources>
+        <!--  Binding Proxy for ContextMenu  -->
+        <helpers:BindingProxy x:Key="BindingProxy" Data="{Binding}" />
+
         <!--  顏色資源  -->
         <Color x:Key="PrimaryColor">#0078D4</Color>
         <Color x:Key="PrimaryHoverColor">#106EBE</Color>
@@ -146,6 +151,29 @@
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
             <Setter Property="Padding" Value="4,2" />
+            <Setter Property="ContextMenu">
+                <Setter.Value>
+                    <ContextMenu>
+                        <MenuItem Header="Add to Test View"
+                                  Command="{Binding Data.AddToTestViewCommand, Source={StaticResource BindingProxy}}"
+                                  CommandParameter="{Binding}">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="IsEnabled" Value="False"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Type}" Value="Register">
+                                            <Setter Property="IsEnabled" Value="True"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Type}" Value="Field">
+                                            <Setter Property="IsEnabled" Value="True"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
+                    </ContextMenu>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!--  Field CheckBox 樣式  -->
@@ -384,6 +412,7 @@
                         ShadowDepth="2" />
                 </Border.Effect>
                 <TreeView
+                    x:Name="MyTreeView"
                     Background="Transparent"
                     BorderThickness="0"
                     ItemContainerStyle="{StaticResource TreeViewItemStyle}"
@@ -507,15 +536,22 @@
                                         FontSize="10"
                                         Text="{Binding AddressInfo}" />
 
-                                    <!--  CheckBox: 始終顯示於 BitWidth = 1  -->
+                                    <!--  CheckBox: 僅在 BitWidth = 1 且無選項列表時顯示  -->
                                     <CheckBox
                                         Margin="0,0,10,0"
                                         IsChecked="{Binding Field.Value, Mode=TwoWay}"
                                         IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
-                                        Style="{StaticResource FieldCheckBoxStyle}"
-                                        Visibility="{Binding Field.BitWidth, Converter={StaticResource ItemTypeToVisibilityConverter}, ConverterParameter=1}" />
+                                        Style="{StaticResource FieldCheckBoxStyle}">
+                                        <CheckBox.Visibility>
+                                            <MultiBinding Converter="{StaticResource CheckBoxVisibilityConverter}">
+                                                <Binding Path="Field.ComboBoxList" />
+                                                <Binding Path="Field.ItemList" />
+                                                <Binding Path="Field.BitWidth" />
+                                            </MultiBinding>
+                                        </CheckBox.Visibility>
+                                    </CheckBox>
 
-                                    <!--  TextBox: 始終顯示於 BitWidth > 1  -->
+                                    <!--  TextBox: 僅在 BitWidth > 1 且無選項列表時顯示  -->
                                     <TextBox
                                         Width="100"
                                         Margin="0,0,10,0"
@@ -523,8 +559,15 @@
                                         FontFamily="Consolas"
                                         IsReadOnly="{Binding IsReadOnly}"
                                         KeyDown="TextBox_KeyDown"
-                                        Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                        Visibility="{Binding Field.BitWidth, Converter={StaticResource BitWidthGreaterThanOneConverter}}" />
+                                        Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
+                                        <TextBox.Visibility>
+                                            <MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}">
+                                                <Binding Path="Field.ComboBoxList" />
+                                                <Binding Path="Field.ItemList" />
+                                                <Binding Path="Field.BitWidth" />
+                                            </MultiBinding>
+                                        </TextBox.Visibility>
+                                    </TextBox>
 
                                     <!--  ComboBox for ComboBoxList (非順序映射) - 額外顯示  -->
                                     <ComboBox

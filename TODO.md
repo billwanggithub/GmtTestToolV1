@@ -1,12 +1,5 @@
 # TODO
 
-## [ ] Register and Field object display on GUI
-
-1.how to get one of the register object of the loaded registers from selectd chip  and display on the GUI?
-2.how to get one of the field object of the specific register from selectd chip  and display on the GUI?
-3.make a usercontrol for test 
-
-
 ## [ ]System.Windows.MessageBox
 
 - refer this project:D:\github\Motor_Test_APP\GmtTestTool\GmtTestTool to make a custom message box
@@ -20,6 +13,10 @@
 
 ## [ ]UserMode, BackDoorMode, EngineeringMode
 
+## [ ]避免程式重複執行
+
+## [ ] Log unexpect exception to consoleWindow
+
 ## [X] HID report monitoring
 
 - don't use polling to read the data from HID report
@@ -29,3 +26,9 @@
 
 - when open a child window from mainwindow, make child window on top 
 - if mainwindow is clicked, make mainwindow on top most, activate and focused
+
+## [X] Register and Field object display on GUI
+
+1.how to get one of the register object of the loaded registers from selectd chip  and display on the GUI?
+2.how to get one of the field object of the specific register from selectd chip  and display on the GUI?
+3.make a usercontrol for test 

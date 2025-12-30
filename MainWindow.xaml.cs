@@ -31,6 +31,9 @@ public partial class MainWindow : Window
         // RegisterViewUserControl 使用 RegisterViewViewModel
         RegisterView.ViewModel = registerViewViewModel;
 
+        // 將 MainViewModel 傳遞給 RegisterViewViewModel
+        _registerViewViewModel.MainViewModel = mainViewModel;
+
         // 視窗載入後自動打開控制台
         Loaded += MainWindow_Loaded;
 

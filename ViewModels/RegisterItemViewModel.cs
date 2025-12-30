@@ -65,6 +65,9 @@ public partial class RegisterItemViewModel  : ObservableObject
     /// <summary>子項目集合</summary>
     public ObservableCollection<RegisterItemViewModel> Children { get; set; } = new();
 
+    /// <summary>父項目</summary>
+    public RegisterItemViewModel? Parent { get; set; }
+
     /// <summary>關聯的 Peripheral 模型</summary>
     public PeripheralModel? Peripheral { get; set; }
 
@@ -179,7 +182,9 @@ public partial class RegisterItemViewModel  : ObservableObject
         {
             // 設置反向引用
             register.ParentPeripheral = peripheral;
-            viewModel.Children.Add(FromRegister(register, peripheral.BaseAddress, addressSize, logger, readRegisterAction, writeRegisterAction));
+            var registerViewModel = FromRegister(register, peripheral.BaseAddress, addressSize, logger, readRegisterAction, writeRegisterAction);
+            registerViewModel.Parent = viewModel;
+            viewModel.Children.Add(registerViewModel);
         }
 
         // 初始化 CRC 值
@@ -255,7 +260,9 @@ public partial class RegisterItemViewModel  : ObservableObject
         // 建立 Field 子項目
         foreach (var field in register.Fields)
         {
-            viewModel.Children.Add(FromField(field, register, logger));
+            var fieldViewModel = FromField(field, register, logger);
+            fieldViewModel.Parent = viewModel;
+            viewModel.Children.Add(fieldViewModel);
         }
 
         // 初始化參考值

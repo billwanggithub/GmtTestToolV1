@@ -1,0 +1,129 @@
+<UserControl x:Class="GmtTestTool.Views.RegisterTestView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:GmtTestTool.Views"
+             xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+             xmlns:converters="clr-namespace:GmtTestTool.Converters"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance viewModels:RegisterTestViewModel, IsDesignTimeCreatable=False}"
+             d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/Converters.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- DataTemplate for the Register -->
+            <DataTemplate x:Key="RegisterTemplate">
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBox Width="120"
+                             Margin="0,0,10,0"
+                             VerticalAlignment="Center"
+                             FontWeight="SemiBold"
+                             Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                             Grid.Column="0" ToolTip="{Binding Description}"/>
+
+                    <TextBox x:Name="RegisterTextBox"
+                             Width="100"
+                             VerticalAlignment="Center"
+                             HorizontalAlignment="Left"
+                             Background="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=ReadOnly}"
+                             FontFamily="Consolas"
+                             Foreground="{Binding Register.ValueColor}"
+                             KeyDown="TextBox_KeyDown"
+                             Loaded="RegisterTextBox_Loaded"
+                             Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}"
+                             Grid.Column="1"/>
+                </Grid>
+            </DataTemplate>
+
+            <!-- DataTemplate for Fields -->
+            <DataTemplate x:Key="FieldTemplate">
+                <Grid Margin="5,5,0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" Margin="0,0,10,0" Grid.Column="0"
+                               Background="LightGreen" Padding="5,2" ToolTip="{Binding Description}"/>
+
+                    <StackPanel Orientation="Horizontal" Grid.Column="1">
+                        <!--  CheckBox: 僅在 BitWidth = 1 且無選項列表時顯示  -->
+                        <CheckBox
+                            VerticalAlignment="Center" Margin="0,0,10,0"
+                            IsChecked="{Binding Field.Value, Mode=TwoWay}"
+                            IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                            <CheckBox.Visibility>
+                                <MultiBinding Converter="{StaticResource CheckBoxVisibilityConverter}">
+                                    <Binding Path="Field.ComboBoxList" />
+                                    <Binding Path="Field.ItemList" />
+                                    <Binding Path="Field.BitWidth" />
+                                </MultiBinding>
+                            </CheckBox.Visibility>
+                        </CheckBox>
+
+                        <!--  TextBox: 僅在 BitWidth > 1 且無選項列表時顯示  -->
+                        <TextBox
+                            Width="120" VerticalAlignment="Center" Margin="0,0,10,0"
+                            FontFamily="Consolas"
+                            IsReadOnly="{Binding IsReadOnly}"
+                            Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
+                            <TextBox.Visibility>
+                                <MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}">
+                                    <Binding Path="Field.ComboBoxList" />
+                                    <Binding Path="Field.ItemList" />
+                                    <Binding Path="Field.BitWidth" />
+                                </MultiBinding>
+                            </TextBox.Visibility>
+                        </TextBox>
+
+                        <!--  ComboBox for ComboBoxList (非順序映射)  -->
+                        <ComboBox
+                            Width="180" VerticalAlignment="Center" Margin="0,0,10,0"
+                            DisplayMemberPath="Value"
+                            IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                            ItemsSource="{Binding Field.ComboBoxList}"
+                            SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
+                            SelectedValuePath="Index"
+                            Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}" />
+
+                        <!--  ComboBox for ItemList (順序列表)  -->
+                        <ComboBox
+                            Width="180" VerticalAlignment="Center" Margin="0,0,10,0"
+                            IsEnabled="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"
+                            ItemsSource="{Binding Field.ItemList}"
+                            SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
+                            <ComboBox.Visibility>
+                                <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
+                                    <Binding Path="Field.ComboBoxList" />
+                                    <Binding Path="Field.ItemList" />
+                                </MultiBinding>
+                            </ComboBox.Visibility>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+
+            <local:TestItemTemplateSelector x:Key="TestItemSelector"
+                                              RegisterTemplate="{StaticResource RegisterTemplate}"
+                                              FieldTemplate="{StaticResource FieldTemplate}" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="{Binding TestItems.Count, StringFormat='Total Items: {0}'}" Margin="10,5" FontWeight="Bold"/>
+            <ItemsControl ItemsSource="{Binding TestItems}"
+                          ItemTemplateSelector="{StaticResource TestItemSelector}"
+                          Margin="10"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
