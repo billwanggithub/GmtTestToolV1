@@ -17,6 +17,8 @@
 
 ## [ ] Log unexpect exception to consoleWindow
 
+## [ ]根據chip 選擇要load 哪一個json file
+
 ## [X] HID report monitoring
 
 - don't use polling to read the data from HID report
