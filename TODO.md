@@ -6,15 +6,6 @@
 2.how to get one of the field object of the specific register from selectd chip  and display on the GUI?
 3.make a usercontrol for test 
 
-## [X] HID report monitoring
-
-- don't use polling to read the data from HID report
-- use event driven method to read the data from HID report
-
-## [X]mainwindow behavior
-
-- when open a child window from mainwindow, make child window on top 
-- if mainwindow is clicked, make mainwindow on top most, activate and focused
 
 ## [ ]System.Windows.MessageBox
 
@@ -28,3 +19,13 @@
 ## [ ]HotKey implement
 
 ## [ ]UserMode, BackDoorMode, EngineeringMode
+
+## [X] HID report monitoring
+
+- don't use polling to read the data from HID report
+- use event driven method to read the data from HID report
+
+## [X]mainwindow behavior
+
+- when open a child window from mainwindow, make child window on top 
+- if mainwindow is clicked, make mainwindow on top most, activate and focused
