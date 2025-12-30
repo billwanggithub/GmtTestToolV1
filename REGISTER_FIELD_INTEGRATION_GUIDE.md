@@ -117,3 +117,65 @@ xmlns:views="clr-namespace:GmtTestTool.Views"
 - **數值進制轉換**: 顯示暫存器位址或數值時，請務必使用 `Resources/Converters.xaml` 中定義的 `HexConverter`。
 - **欄位遮罩 (Masking)**: 修改 `FieldModel` 時，系統會自動根據 `Offset` 和 `Size` 處理位元運算，您不需手動撰寫 `&` 或 `|` 運算。
 - **執行緒安全**: 若從背景執行緒（如硬體讀取回調）更新數值，請確保使用 `App.Current.Dispatcher.Invoke()` 或在 ViewModel 中使用 `RelayCommand` 的非同步機制。
+
+## 7. 進階操作：程式化存取 (Programmatic Access)
+
+當您需要透過程式碼查找特定的暫存器或欄位時，建議使用專案中提供的 `RegisterLookupHelper` 靜態類別。
+
+### A. 檢查是否已載入晶片定義
+在存取暫存器樹之前，應先檢查是否有選中晶片。
+
+```csharp
+// 在 ViewModel 中檢查
+if (registerViewViewModel.SelectedChip == null || registerViewViewModel.RegisterTree.Count == 0)
+{
+    // 尚未載入晶片定義
+    return;
+}
+```
+
+### B. 使用 RegisterLookupHelper (推薦)
+
+`RegisterLookupHelper` 封裝了遍歷樹狀結構的邏輯，讓代碼更簡潔。
+
+#### 1. 透過位址查找暫存器
+```csharp
+using GmtTestTool.Helpers;
+
+uint targetAddr = 0x0014; // 絕對位址
+var tree = registerViewViewModel.RegisterTree;
+
+RegisterModel? register = RegisterLookupHelper.FindRegisterByAddress(tree, targetAddr);
+
+if (register != null)
+{
+    // 取得暫存器成功
+}
+```
+
+#### 2. 透過位址與索引/名稱查找欄位
+```csharp
+// 方式一：透過索引 (例如第 0 個欄位)
+FieldModel? fieldByIndex = RegisterLookupHelper.FindFieldByAddressAndIndex(tree, targetAddr, 0);
+
+// 方式二：透過名稱 (不區分大小寫)
+FieldModel? fieldByName = RegisterLookupHelper.FindFieldByAddressAndName(tree, targetAddr, "ENABLE");
+
+if (fieldByName != null)
+{
+    fieldByName.Value = true; // 修改欄位，暫存器數值會同步更新
+}
+```
+
+#### 3. 取得 UI ViewModel 項目
+如果您需要控制 UI 行為（例如選中某個節點或展開它）：
+```csharp
+RegisterItemViewModel? itemVM = RegisterLookupHelper.FindRegisterViewModelByAddress(tree, targetAddr);
+if (itemVM != null)
+{
+    itemVM.IsSelected = true;
+    itemVM.IsExpanded = true;
+}
+```
+
+
