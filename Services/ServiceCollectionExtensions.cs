@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ChipsEditorViewModel>();
         services.AddSingleton<UsbConnectionViewModel>();  // USB 連線管理 ViewModel
         services.AddSingleton<RegisterTestViewModel>(); // 測試視窗 ViewModel
+        services.AddSingleton<RegisterAccessDemoViewModel>(); // 程式化存取示範 ViewModel
 
         // 註冊 ViewModels（Transient - 每次建立新實例）
         services.AddTransient<ProgressViewModel>();  // 進度視窗 ViewModel
@@ -51,6 +52,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ProgressWindow>();  // 進度視窗
         services.AddTransient<I2cTestWindow>();  // I2C 測試視窗
         services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
+        services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗
 
         return services;
     }

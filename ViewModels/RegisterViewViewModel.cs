@@ -29,6 +29,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
     private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
+    private RegisterAccessDemoWindow? _accessDemoWindow; // 程式化存取示範視窗
 
     /// <summary>
     /// 主視窗 ViewModel，由 MainWindow 注入
@@ -1961,5 +1962,28 @@ public partial class RegisterViewViewModel : ObservableObject
         _registerTestViewModel.AddTestItem(item);
         _logger.Information($"Added '{item.DisplayName}' to Test View.");
         StatusMessage = $"已加入 '{item.DisplayName}' 到測試視窗";
+    }
+
+    /// <summary>
+    /// 開啟程式化存取示範視窗
+    /// </summary>
+    [RelayCommand]
+    private void OpenAccessDemo()
+    {
+        if (_accessDemoWindow == null || !_accessDemoWindow.IsLoaded)
+        {
+            _accessDemoWindow = _serviceProvider.GetRequiredService<RegisterAccessDemoWindow>();
+            _accessDemoWindow.Closed += (s, e) => 
+            {
+                _accessDemoWindow = null;
+                _logger.Information("Access Demo window closed");
+            };
+            _accessDemoWindow.Show();
+            _logger.Information("Opened Access Demo window");
+        }
+        else
+        {
+            _accessDemoWindow.Activate();
+        }
     }
 }
