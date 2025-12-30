@@ -134,81 +134,83 @@
 
     <!-- Field Node Template -->
     <DataTemplate x:Key="FieldNodeTemplate">
-        <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
-            <TextBlock Width="40" Margin="0,0,10,0" FontSize="10" Text="{Binding AddressInfo}" />
-            <TextBox MinWidth="200" Margin="5,0,10,0" VerticalAlignment="Center"
+        <DockPanel LastChildFill="True" ToolTip="{Binding Description}">
+            <TextBlock DockPanel.Dock="Left" Width="40" Margin="0,0,10,0" FontSize="10" Text="{Binding AddressInfo}" VerticalAlignment="Center" />
+            
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- ComboBox for ComboBoxList -->
+                <ComboBox Width="180" Margin="0,0,5,0" VerticalAlignment="Center" DisplayMemberPath="Value"
+                          ItemsSource="{Binding Field.ComboBoxList}"
+                          SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
+                          SelectedValuePath="Index"
+                          Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}">
+                     <ComboBox.IsEnabled>
+                        <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
+                            <Binding Path="IsReadOnly" />
+                            <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+                        </MultiBinding>
+                     </ComboBox.IsEnabled>
+                </ComboBox>
+
+                <!-- ComboBox for ItemList -->
+                <ComboBox Width="180" Margin="0,0,5,0" VerticalAlignment="Center"
+                          ItemsSource="{Binding Field.ItemList}"
+                          SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
+                     <ComboBox.IsEnabled>
+                        <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
+                            <Binding Path="IsReadOnly" />
+                            <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+                        </MultiBinding>
+                     </ComboBox.IsEnabled>
+                    <ComboBox.Visibility>
+                        <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
+                            <Binding Path="Field.ComboBoxList" />
+                            <Binding Path="Field.ItemList" />
+                        </MultiBinding>
+                    </ComboBox.Visibility>
+                </ComboBox>
+
+                <!-- TextBox (Value) - Visible if bitwidth > 1 and no lists -->
+                <TextBox Width="100" Margin="0,0,5,0" VerticalAlignment="Center" FontFamily="Consolas"
+                         KeyDown="TextBox_KeyDown"
+                         Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                         Style="{StaticResource RegisterTextBoxStyle}">
+                     <TextBox.IsReadOnly>
+                        <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}">
+                            <Binding Path="IsReadOnly" />
+                            <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+                        </MultiBinding>
+                    </TextBox.IsReadOnly>
+                    <TextBox.Visibility>
+                        <MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}">
+                            <Binding Path="Field.ComboBoxList" />
+                            <Binding Path="Field.ItemList" />
+                            <Binding Path="Field.BitWidth" />
+                        </MultiBinding>
+                    </TextBox.Visibility>
+                </TextBox>
+                
+                <!-- CheckBox (bitwidth == 1) - Visible if bitwidth == 1 and no lists -->
+                <CheckBox Margin="0,0,5,0" IsChecked="{Binding Field.Value, Mode=TwoWay}" Style="{StaticResource FieldCheckBoxStyle}">
+                     <CheckBox.IsEnabled>
+                        <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
+                            <Binding Path="IsReadOnly" />
+                            <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+                        </MultiBinding>
+                     </CheckBox.IsEnabled>
+                     <CheckBox.Visibility>
+                         <MultiBinding Converter="{StaticResource CheckBoxVisibilityConverter}">
+                             <Binding Path="Field.ComboBoxList" />
+                             <Binding Path="Field.ItemList" />
+                             <Binding Path="Field.BitWidth" />
+                         </MultiBinding>
+                     </CheckBox.Visibility>
+                </CheckBox>
+            </StackPanel>
+
+            <TextBox Margin="5,0,10,0" VerticalAlignment="Center"
                      Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
                      Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            
-            <!-- CheckBox -->
-            <CheckBox Margin="0,0,10,0" IsChecked="{Binding Field.Value, Mode=TwoWay}" Style="{StaticResource FieldCheckBoxStyle}">
-                 <CheckBox.IsEnabled>
-                    <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
-                        <Binding Path="IsReadOnly" />
-                        <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
-                    </MultiBinding>
-                 </CheckBox.IsEnabled>
-                 <CheckBox.Visibility>
-                     <MultiBinding Converter="{StaticResource CheckBoxVisibilityConverter}">
-                         <Binding Path="Field.ComboBoxList" />
-                         <Binding Path="Field.ItemList" />
-                         <Binding Path="Field.BitWidth" />
-                     </MultiBinding>
-                 </CheckBox.Visibility>
-            </CheckBox>
-
-            <!-- TextBox -->
-            <TextBox Width="100" Margin="0,0,10,0" VerticalAlignment="Center" FontFamily="Consolas"
-                     KeyDown="TextBox_KeyDown"
-                     Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                     Style="{StaticResource RegisterTextBoxStyle}">
-                 <TextBox.IsReadOnly>
-                    <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}">
-                        <Binding Path="IsReadOnly" />
-                        <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
-                    </MultiBinding>
-                </TextBox.IsReadOnly>
-                <TextBox.Visibility>
-                    <MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}">
-                        <Binding Path="Field.ComboBoxList" />
-                        <Binding Path="Field.ItemList" />
-                        <Binding Path="Field.BitWidth" />
-                    </MultiBinding>
-                </TextBox.Visibility>
-            </TextBox>
-
-             <!-- ComboBox for ComboBoxList -->
-            <ComboBox Width="180" Margin="0,0,10,0" VerticalAlignment="Center" DisplayMemberPath="Value"
-                      ItemsSource="{Binding Field.ComboBoxList}"
-                      SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
-                      SelectedValuePath="Index"
-                      Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}">
-                 <ComboBox.IsEnabled>
-                    <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
-                        <Binding Path="IsReadOnly" />
-                        <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
-                    </MultiBinding>
-                 </ComboBox.IsEnabled>
-            </ComboBox>
-
-            <!-- ComboBox for ItemList -->
-            <ComboBox Width="180" Margin="0,0,10,0" VerticalAlignment="Center"
-                      ItemsSource="{Binding Field.ItemList}"
-                      SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
-                 <ComboBox.IsEnabled>
-                    <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
-                        <Binding Path="IsReadOnly" />
-                        <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
-                    </MultiBinding>
-                 </ComboBox.IsEnabled>
-                <ComboBox.Visibility>
-                    <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
-                        <Binding Path="Field.ComboBoxList" />
-                        <Binding Path="Field.ItemList" />
-                    </MultiBinding>
-                </ComboBox.Visibility>
-            </ComboBox>
-            
-        </StackPanel>
+        </DockPanel>
     </DataTemplate>
 </ResourceDictionary>
