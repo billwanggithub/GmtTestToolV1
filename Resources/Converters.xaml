@@ -11,6 +11,10 @@
     <conv:InverseBooleanConverter x:Key="InverseBoolConverter" />
     <conv:ReadOnlyMultiConverter x:Key="ReadOnlyMultiConverter" />
 
+    <!--  Null 檢查與可見性轉換器  -->
+    <conv:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />
+    <conv:NotNullToVisibilityConverter x:Key="NotNullToVisibilityConverter" />
+
     <!--  項目類型與可見性轉換器  -->
     <conv:ItemTypeToVisibilityConverter x:Key="ItemTypeToVisibilityConverter" />
 

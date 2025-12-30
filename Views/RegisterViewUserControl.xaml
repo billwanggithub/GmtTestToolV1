@@ -419,7 +419,8 @@
                     Background="Transparent"
                     BorderThickness="0"
                     ItemContainerStyle="{StaticResource TreeViewItemStyle}"
-                    ItemsSource="{Binding RegisterTree}">
+                    ItemsSource="{Binding RegisterTree}"
+                    SelectedItemChanged="TreeView_SelectedItemChanged">
                     <TreeView.Resources>
                         <!--  使用全域模板  -->
                         <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
@@ -461,29 +462,262 @@
                         Opacity="0.1"
                         ShadowDepth="2" />
                 </Border.Effect>
-                <StackPanel>
-                    <TextBlock
-                        Margin="0,0,0,12"
-                        FontSize="16"
-                        FontWeight="Bold"
-                        Foreground="{StaticResource TextPrimaryBrush}"
-                        Text="暫存器資訊" />
-
-                    <Border
-                        Padding="12"
-                        Background="{StaticResource BackgroundBrush}"
-                        BorderBrush="{StaticResource BorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="3">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
                         <TextBlock
-                            Foreground="{StaticResource TextSecondaryBrush}"
-                            Text="選擇一個暫存器或欄位以查看詳細資訊"
-                            TextWrapping="Wrap" />
-                    </Border>
+                            Margin="0,0,0,12"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Foreground="{StaticResource TextPrimaryBrush}"
+                            Text="暫存器資訊" />
 
-                    <!--  未來可以在此處添加選中項目的詳細資訊  -->
-                    <!--  例如：名稱、地址、存取權限、描述等  -->
-                </StackPanel>
+                        <!--  未選中任何項目時顯示提示  -->
+                        <Border
+                            Padding="12"
+                            Background="{StaticResource BackgroundBrush}"
+                            BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            Visibility="{Binding SelectedTreeItem, Converter={StaticResource NullToVisibilityConverter}}">
+                            <TextBlock
+                                Foreground="{StaticResource TextSecondaryBrush}"
+                                Text="選擇一個暫存器或欄位以查看詳細資訊"
+                                TextWrapping="Wrap" />
+                        </Border>
+
+                        <!--  選中項目的詳細資訊  -->
+                        <StackPanel Visibility="{Binding SelectedTreeItem, Converter={StaticResource NotNullToVisibilityConverter}}">
+                            <!--  項目名稱  -->
+                            <TextBlock
+                                Margin="0,0,0,8"
+                                FontSize="14"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource TextPrimaryBrush}"
+                                Text="{Binding SelectedTreeItem.DisplayName}"
+                                TextWrapping="Wrap" />
+
+                            <!--  項目類型  -->
+                            <StackPanel Margin="0,0,0,12" Orientation="Horizontal">
+                                <TextBlock
+                                    Foreground="{StaticResource TextSecondaryBrush}"
+                                    Text="類型: " />
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource PrimaryBrush}"
+                                    Text="{Binding SelectedTreeItem.Type}" />
+                            </StackPanel>
+
+                            <!--  Peripheral 特定資訊  -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}" Value="Peripheral">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource TextPrimaryBrush}"
+                                    Text="周邊資訊" />
+
+                                <Border
+                                    Margin="0,0,0,8"
+                                    Padding="8"
+                                    Background="{StaticResource BackgroundBrush}"
+                                    BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3">
+                                    <StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="基底位址:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.BaseAddress, StringFormat=0x\{0:X8\}}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="群組:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.GroupName}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="暫存器數:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.Registers.Count}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!--  Register 特定資訊  -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}" Value="Register">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource TextPrimaryBrush}"
+                                    Text="暫存器資訊" />
+
+                                <Border
+                                    Margin="0,0,0,8"
+                                    Padding="8"
+                                    Background="{StaticResource BackgroundBrush}"
+                                    BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3">
+                                    <StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="位址:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.AddressInfo}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="當前值:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.FormattedValue}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="重置值:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.ResetValue, StringFormat=0x\{0:X8\}}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="存取權限:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Access}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="大小:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Size, StringFormat=\{0\} bits}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="欄位數:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Fields.Count}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!--  Field 特定資訊  -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}" Value="Field">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource TextPrimaryBrush}"
+                                    Text="欄位資訊" />
+
+                                <Border
+                                    Margin="0,0,0,8"
+                                    Padding="8"
+                                    Background="{StaticResource BackgroundBrush}"
+                                    BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3">
+                                    <StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="位元範圍:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitRange}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="位元偏移:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitOffset}" />
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="位元寬度:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitWidth}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock
+                                                Width="80"
+                                                Foreground="{StaticResource TextSecondaryBrush}"
+                                                Text="當前值:" />
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.FormattedValue}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!--  描述  -->
+                            <StackPanel Visibility="{Binding SelectedTreeItem.Description, Converter={StaticResource NotNullToVisibilityConverter}}">
+                                <TextBlock
+                                    Margin="0,0,0,8"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource TextPrimaryBrush}"
+                                    Text="描述" />
+
+                                <Border
+                                    Padding="8"
+                                    Background="{StaticResource BackgroundBrush}"
+                                    BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="3">
+                                    <TextBlock
+                                        Foreground="{StaticResource TextSecondaryBrush}"
+                                        Text="{Binding SelectedTreeItem.Description}"
+                                        TextWrapping="Wrap" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 

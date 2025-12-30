@@ -131,4 +131,15 @@ public partial class RegisterViewUserControl : UserControl
         }
     }
 
+    /// <summary>
+    /// TreeView 選中項目變更事件
+    /// </summary>
+    private void TreeView_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+    {
+        if (_viewModel != null && e.NewValue is RegisterItemViewModel selectedItem)
+        {
+            _viewModel.SelectedTreeItem = selectedItem;
+        }
+    }
+
 }

@@ -59,6 +59,10 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>暫存器樹狀結構的根項目</summary>
     public ObservableCollection<RegisterItemViewModel> RegisterTree { get; set; } = new();
 
+    /// <summary>樹狀檢視中選中的項目</summary>
+    [ObservableProperty]
+    private RegisterItemViewModel? _selectedTreeItem;
+
     /// <summary>連線狀態文字</summary>
     public string ConnectionStatus => IsConnected ? "已連線" : "未連線";
 
