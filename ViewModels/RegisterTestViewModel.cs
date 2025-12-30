@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GmtTestTool.Helpers;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 
@@ -43,6 +45,32 @@ namespace GmtTestTool.ViewModels
             {
                 TestItems.Add(item);
                 _logger.Information($"Added item to TestItems: {item.DisplayName}. Count: {TestItems.Count}");
+            }
+        }
+
+        public void AddTestItemByAddress(IEnumerable<RegisterItemViewModel> registerTree, uint address)
+        {
+            var item = RegisterLookupHelper.FindRegisterViewModelByAddress(registerTree, address);
+            if (item != null)
+            {
+                AddTestItem(item);
+            }
+            else
+            {
+                _logger.Warning($"AddTestItemByAddress: Register not found at address 0x{address:X8}");
+            }
+        }
+
+        public void AddTestFieldByAddressAndName(IEnumerable<RegisterItemViewModel> registerTree, uint address, string fieldName)
+        {
+            var item = RegisterLookupHelper.FindFieldViewModelByAddressAndName(registerTree, address, fieldName);
+            if (item != null)
+            {
+                AddTestItem(item);
+            }
+            else
+            {
+                _logger.Warning($"AddTestFieldByAddressAndName: Field '{fieldName}' not found in register at address 0x{address:X8}");
             }
         }
     }

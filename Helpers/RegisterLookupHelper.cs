@@ -114,4 +114,19 @@ public static class RegisterLookupHelper
 
         return null;
     }
+
+    /// <summary>
+    /// 透過暫存器位址與欄位名稱查找欄位對應的 UI ViewModel 項目 (RegisterItemViewModel)
+    /// </summary>
+    public static RegisterItemViewModel? FindFieldViewModelByAddressAndName(IEnumerable<RegisterItemViewModel> registerTree, uint targetAddress, string fieldName)
+    {
+        var registerItem = FindRegisterViewModelByAddress(registerTree, targetAddress);
+        if (registerItem == null) return null;
+
+        // 查找子項中的欄位
+        return registerItem.Children.FirstOrDefault(c => 
+            c.Type == RegisterItemViewModel.ItemType.Field && 
+            c.Field != null && 
+            c.Field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase));
+    }
 }

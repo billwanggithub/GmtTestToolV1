@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
+using GmtTestTool.Helpers;
 
 namespace GmtTestTool.ViewModels;
 
@@ -1555,6 +1556,31 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 找到 Field 項目所屬的周邊與暫存器資訊
+    /// </summary>
+    private (PeripheralModel? Peripheral, RegisterModel? Register) FindRegisterInfoForField(RegisterItemViewModel fieldItem)
+    {
+        foreach (var peripheralItem in RegisterTree)
+        {
+            if (peripheralItem.Peripheral == null) continue;
+
+            foreach (var registerItem in peripheralItem.Children)
+            {
+                if (registerItem.Register == null) continue;
+
+                foreach (var child in registerItem.Children)
+                {
+                    if (child == fieldItem)
+                    {
+                        return (peripheralItem.Peripheral, registerItem.Register);
+                    }
+                }
+            }
+        }
+        return (null, null);
+    }
+
+    /// <summary>
     /// 根據位元大小計算十六進位顯示格式
     /// </summary>
     /// <param name="sizeInBits">位元數</param>
@@ -1959,6 +1985,32 @@ public partial class RegisterViewViewModel : ObservableObject
             return;
         }
 
+        // 如果是暫存器
+        if (item.Type == RegisterItemViewModel.ItemType.Register && item.Register != null)
+        {
+            var peripheral = FindPeripheralForRegister(item);
+            if (peripheral != null)
+            {
+                uint address = peripheral.BaseAddress + item.Register.AddressOffset;
+                _registerTestViewModel.AddTestItemByAddress(RegisterTree, address);
+                StatusMessage = $"已加入暫存器 '{item.DisplayName}' 到測試視窗";
+                return;
+            }
+        }
+        // 如果是欄位
+        else if (item.Type == RegisterItemViewModel.ItemType.Field && item.Field != null)
+        {
+            var (peripheral, register) = FindRegisterInfoForField(item);
+            if (peripheral != null && register != null)
+            {
+                uint address = peripheral.BaseAddress + register.AddressOffset;
+                _registerTestViewModel.AddTestFieldByAddressAndName(RegisterTree, address, item.Field.Name);
+                StatusMessage = $"已加入欄位 '{item.DisplayName}' 到測試視窗";
+                return;
+            }
+        }
+
+        // 其他情況直接加入
         _registerTestViewModel.AddTestItem(item);
         _logger.Information($"Added '{item.DisplayName}' to Test View.");
         StatusMessage = $"已加入 '{item.DisplayName}' 到測試視窗";
