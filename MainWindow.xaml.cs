@@ -53,14 +53,10 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        // 取得 MainViewModel 並關閉控制台窗口
+        // 關閉所有子視窗
         if (DataContext is MainViewModel viewModel)
         {
-            var consoleWindow = viewModel.GetConsoleWindow();
-            if (consoleWindow != null && consoleWindow.IsLoaded)
-            {
-                consoleWindow.Close();
-            }
+            viewModel.CloseAllChildWindows();
         }
     }
 }

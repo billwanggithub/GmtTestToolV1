@@ -67,9 +67,6 @@ public partial class MainViewModel : ObservableObject
             // 從 DI 容器獲取 ConsoleWindow
             _consoleWindow = _serviceProvider.GetRequiredService<ConsoleWindow>();
 
-            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉控制台窗口
-            _consoleWindow.Owner = System.Windows.Application.Current.MainWindow;
-
             _consoleWindow.Closed += (s, e) =>
             {
                 _logger.UnregisterConsole();
@@ -97,6 +94,17 @@ public partial class MainViewModel : ObservableObject
     public ConsoleWindow? GetConsoleWindow() => _consoleWindow;
 
     /// <summary>
+    /// 關閉所有子視窗（主視窗關閉時呼叫）
+    /// </summary>
+    public void CloseAllChildWindows()
+    {
+        _consoleWindow?.Close();
+        _chipsEditorWindow?.Close();
+        _usbConnectionWindow?.Close();
+        _i2cTestWindow?.Close();
+    }
+
+    /// <summary>
     /// 打開晶片編輯器窗口
     /// </summary>
     [RelayCommand]
@@ -106,9 +114,6 @@ public partial class MainViewModel : ObservableObject
         {
             // 從 DI 容器獲取 ChipsEditorWindow
             _chipsEditorWindow = _serviceProvider.GetRequiredService<ChipsEditorWindow>();
-
-            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉編輯器窗口
-            _chipsEditorWindow.Owner = System.Windows.Application.Current.MainWindow;
 
             _chipsEditorWindow.Closed += (s, e) =>
             {
@@ -136,9 +141,6 @@ public partial class MainViewModel : ObservableObject
             // 從 DI 容器獲取 UsbConnectionWindow
             _usbConnectionWindow = _serviceProvider.GetRequiredService<UsbConnectionWindow>();
 
-            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉 USB 窗口
-            _usbConnectionWindow.Owner = System.Windows.Application.Current.MainWindow;
-
             _usbConnectionWindow.Closed += (s, e) =>
             {
                 _logger.Information("USB 連接管理窗口已關閉");
@@ -164,9 +166,6 @@ public partial class MainViewModel : ObservableObject
         {
             // 從 DI 容器獲取 I2cTestWindow
             _i2cTestWindow = _serviceProvider.GetRequiredService<I2cTestWindow>();
-
-            // 設置主窗口為 Owner，這樣主窗口關閉時會自動關閉 I2C 測試窗口
-            _i2cTestWindow.Owner = System.Windows.Application.Current.MainWindow;
 
             _i2cTestWindow.Closed += (s, e) =>
             {

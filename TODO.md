@@ -11,7 +11,7 @@
 - don't use polling to read the data from HID report
 - use event driven method to read the data from HID report
 
-## alway make mainwindow top most from other child windows
+## mainwindow behavior
 
 - when open a child window from mainwindow, make child window on top 
 - if mainwindow is clicked, make mainwindow on top most, activate and focused
