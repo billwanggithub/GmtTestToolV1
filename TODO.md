@@ -10,3 +10,5 @@
 
 - don't use polling to read the data from HID report
 - use event driven method to read the data from HID report
+
+## alway make mainwindow top most from other child windows

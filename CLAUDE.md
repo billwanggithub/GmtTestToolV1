@@ -251,7 +251,16 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
     - Auto-connects when target device is detected (based on VID/PID from `usbconfig.json`)
     - Works even if device is not initially plugged in
     - Automatically reconnects when device is re-plugged after removal
-  - `HidDeviceInstance`: Low-level HID operations using HidSharp (report I/O, state monitoring, reconnection)
+  - `HidDeviceInstance`: Low-level HID operations using HidSharp with **event-driven architecture**
+    - **Event-Driven HID Reading**: Uses BeginRead/EndRead pattern with infinite timeout (no polling)
+    - **HidReportParser**: Automatically parses incoming HID reports and distributes to queues (implements IDisposable)
+      - Command queue (0xA1): ASCII command responses
+      - I2C data queue (0xB0): I2C read responses
+      - UART data queue (0xA3): UART data packets
+      - Uses SemaphoreSlim for event-driven queue access (WaitForCommandAsync, WaitForI2cDataAsync)
+      - **IMPORTANT**: Must dispose semaphores in Dispose() to prevent resource leaks
+    - **Zero CPU polling**: Entire stack is event-driven from USB driver to application layer
+    - Report I/O, state monitoring, and automatic reconnection on device removal
 
 - **Configuration Files**:
   - `usbconfig.json`: USB device settings (VID/PID, auto-connect, scan devices)
@@ -399,6 +408,18 @@ Continue global monitoring, auto-reconnect on re-insertion
 - All hardware operations check `IsConnected` state
 - Commands with hardware dependency: `[RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]`
 - Address calculation: `address = peripheral.BaseAddress + register.AddressOffset` (but BaseAddress is 0)
+
+**Event-Driven HID Communication (Critical)**
+- **DO NOT** use polling loops to read from HID queues
+- **DO** use `HidReportParser.WaitForCommandAsync()` and `WaitForI2cDataAsync()` for event-driven reads
+- **DO NOT** modify `HidDeviceInstance.BackgroundReadLoopInitiate()` - it uses BeginRead/EndRead callbacks
+- HID reading flow:
+  1. `HidStream.BeginRead()` initiates async read with infinite timeout
+  2. When data arrives, `ReadCallback()` is invoked by I/O completion port
+  3. `HidReportParser.ParseHidReport()` parses and enqueues data
+  4. `SemaphoreSlim.Release()` notifies waiting consumers
+  5. `WaitForXxxAsync()` immediately returns with data (no polling delay)
+- This architecture achieves **zero CPU usage** when idle and **instant response** when data arrives
 
 **JSON Parsing Specifics**
 - Supports both complete device format `{ devices: [...] }` and single chip format

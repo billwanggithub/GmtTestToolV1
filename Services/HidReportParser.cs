@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace GmtTestTool.Services
 {
@@ -26,7 +28,7 @@ namespace GmtTestTool.Services
     /// 簡單格式（UseReportHeader = false）：
     ///   buffer[0...]: 直接為原始資料（命令回應或數據）
     /// </summary>
-    public class HidReportParser
+    public class HidReportParser : IDisposable
     {
         /// <summary>
         /// 是否使用 HID 報告標頭格式 (預設: true)
@@ -34,6 +36,12 @@ namespace GmtTestTool.Services
         /// false: 直接將整個 buffer 視為數據
         /// </summary>
         public bool UseReportHeader { get; set; } = true;
+
+        // 事件驅動：信號量用於通知數據到達
+        private readonly SemaphoreSlim _commandDataAvailable = new SemaphoreSlim(0);
+        private readonly SemaphoreSlim _i2cDataAvailable = new SemaphoreSlim(0);
+        private readonly SemaphoreSlim _uartDataAvailable = new SemaphoreSlim(0);
+        private bool _disposed = false;
         /// <summary>
         /// 前景資料佇列
         /// </summary>
@@ -113,6 +121,9 @@ namespace GmtTestTool.Services
 
                     CommandQueue.Enqueue(commandData);
                     DebugBufferReceived?.Invoke(this, $"[CommandQueue] (Simple mode) Enqueued: '{commandData}', Count: {CommandQueue.Count}");
+
+                    // 釋放信號量，通知有新的命令數據到達（事件驅動）
+                    _commandDataAvailable.Release();
 
                     // 觸發事件
                     CommandDataReceived?.Invoke(this, commandData);
@@ -216,6 +227,9 @@ namespace GmtTestTool.Services
             CommandQueue.Enqueue(commandData);
             DebugBufferReceived?.Invoke(this, $"[CommandQueue] Enqueued: '{commandData}', Count: {CommandQueue.Count}");
 
+            // 釋放信號量，通知有新的命令數據到達（事件驅動）
+            _commandDataAvailable.Release();
+
             // 觸發事件
             CommandDataReceived?.Invoke(this, commandData);
         }
@@ -283,6 +297,9 @@ namespace GmtTestTool.Services
             string uartDataHex = string.Join(" ", clonedBuffer.Select(b => b.ToString("X2")));
             DebugBufferReceived?.Invoke(this, $"[UartDataQueue] Enqueued {clonedBuffer.Length} bytes: {uartDataHex}, Count: {UartDataQueue.Count}");
 
+            // 釋放信號量，通知有新的 UART 數據到達（事件驅動）
+            _uartDataAvailable.Release();
+
             // 觸發事件
             UartDataReceived?.Invoke(this, clonedBuffer);
         }
@@ -315,6 +332,9 @@ namespace GmtTestTool.Services
             string i2cDataHex = string.Join(" ", clonedBuffer.Select(b => b.ToString("X2")));
             DebugBufferReceived?.Invoke(this, $"[I2cDataQueue] Enqueued {clonedBuffer.Length} bytes: {i2cDataHex}, Count: {I2cDataQueue.Count}");
 
+            // 釋放信號量，通知有新的 I2C 數據到達（事件驅動）
+            _i2cDataAvailable.Release();
+
             // 觸發事件
             I2cDataReceived?.Invoke(this, clonedBuffer);
         }
@@ -331,6 +351,80 @@ namespace GmtTestTool.Services
             while (I2cDataQueue.TryDequeue(out _)) { }
 
             DebugBufferReceived?.Invoke(this, "[Parser] All queues cleared");
+        }
+
+        /// <summary>
+        /// 等待命令數據到達（事件驅動，無輪詢）
+        /// </summary>
+        /// <param name="cancellationToken">取消標記</param>
+        /// <returns>命令字串，如果佇列為空則等待直到有數據到達</returns>
+        public async Task<string> WaitForCommandAsync(CancellationToken cancellationToken = default)
+        {
+            while (true)
+            {
+                // 先檢查佇列中是否已有數據
+                if (CommandQueue.TryDequeue(out string? command))
+                {
+                    return command;
+                }
+
+                // 等待信號量（事件驅動，無 CPU 輪詢）
+                await _commandDataAvailable.WaitAsync(cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// 等待 I2C 數據到達（事件驅動，無輪詢）
+        /// </summary>
+        /// <param name="cancellationToken">取消標記</param>
+        /// <returns>I2C 數據位元組陣列，如果佇列為空則等待直到有數據到達</returns>
+        public async Task<byte[]> WaitForI2cDataAsync(CancellationToken cancellationToken = default)
+        {
+            while (true)
+            {
+                // 先檢查佇列中是否已有數據
+                if (I2cDataQueue.TryDequeue(out byte[]? data))
+                {
+                    return data;
+                }
+
+                // 等待信號量（事件驅動，無 CPU 輪詢）
+                await _i2cDataAvailable.WaitAsync(cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// 等待 UART 數據到達（事件驅動，無輪詢）
+        /// </summary>
+        /// <param name="cancellationToken">取消標記</param>
+        /// <returns>UART 數據位元組陣列，如果佇列為空則等待直到有數據到達</returns>
+        public async Task<byte[]> WaitForUartDataAsync(CancellationToken cancellationToken = default)
+        {
+            while (true)
+            {
+                // 先檢查佇列中是否已有數據
+                if (UartDataQueue.TryDequeue(out byte[]? data))
+                {
+                    return data;
+                }
+
+                // 等待信號量（事件驅動，無 CPU 輪詢）
+                await _uartDataAvailable.WaitAsync(cancellationToken);
+            }
+        }
+
+        /// <summary>
+        /// 釋放資源
+        /// </summary>
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+
+            _commandDataAvailable?.Dispose();
+            _i2cDataAvailable?.Dispose();
+            _uartDataAvailable?.Dispose();
+            _disposed = true;
         }
     }
 }

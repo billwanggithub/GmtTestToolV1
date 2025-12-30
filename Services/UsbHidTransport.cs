@@ -76,6 +76,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 接收資料（原始位元組）
         /// 從 I2C 資料佇列讀取（由 HidReportParser 自動解析）
+        /// 使用事件驅動等待，無 CPU 輪詢
         /// </summary>
         public async Task<byte[]> ReceiveDataAsync(CancellationToken cancellationToken = default)
         {
@@ -85,26 +86,21 @@ namespace GmtTestTool.Services
             if (device == null)
                 throw new InvalidOperationException("USB 裝置實例為 null");
 
-            // 從 I2C 資料佇列輪詢資料（背景讀取器會自動解析 HID 報告）
-            const int pollIntervalMs = 10;
-            const int timeoutMs = 5000;
-            int elapsedMs = 0;
+            // 事件驅動：等待 I2C 資料到達（無 CPU 輪詢）
+            // 使用 5 秒超時作為安全措施
+            using var timeoutCts = new CancellationTokenSource(5000);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
-            while (elapsedMs < timeoutMs)
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (device.ReportParser.I2cDataQueue.TryDequeue(out byte[]? data))
-                {
-                    _logger.Debug($"從 I2cDataQueue 讀取 {data.Length} 位元組");
-                    return data;
-                }
-
-                await Task.Delay(pollIntervalMs, cancellationToken);
-                elapsedMs += pollIntervalMs;
+                byte[] data = await device.ReportParser.WaitForI2cDataAsync(linkedCts.Token);
+                _logger.Debug($"從 I2cDataQueue 讀取 {data.Length} 位元組");
+                return data;
             }
-
-            throw new TimeoutException($"接收 I2C 資料逾時（{timeoutMs}ms）");
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+            {
+                throw new TimeoutException("接收 I2C 資料逾時（5000ms）");
+            }
         }
 
         /// <summary>
@@ -127,6 +123,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 接收回應字串
         /// 從命令佇列讀取（由 HidReportParser 自動解析）
+        /// 使用事件驅動等待，無 CPU 輪詢
         /// </summary>
         public async Task<string> ReceiveResponseAsync(CancellationToken cancellationToken = default)
         {
@@ -136,26 +133,21 @@ namespace GmtTestTool.Services
             if (device == null)
                 throw new InvalidOperationException("USB 裝置實例為 null");
 
-            // 從命令佇列輪詢回應（背景讀取器會自動解析 HID 報告）
-            const int pollIntervalMs = 10;
-            const int timeoutMs = 5000;
-            int elapsedMs = 0;
+            // 事件驅動：等待命令回應到達（無 CPU 輪詢）
+            // 使用 5 秒超時作為安全措施
+            using var timeoutCts = new CancellationTokenSource(5000);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
-            while (elapsedMs < timeoutMs)
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (device.ReportParser.CommandQueue.TryDequeue(out string? response))
-                {
-                    _logger.Debug($"從 CommandQueue 讀取回應：{response}");
-                    return response;
-                }
-
-                await Task.Delay(pollIntervalMs, cancellationToken);
-                elapsedMs += pollIntervalMs;
+                string response = await device.ReportParser.WaitForCommandAsync(linkedCts.Token);
+                _logger.Debug($"從 CommandQueue 讀取回應：{response}");
+                return response;
             }
-
-            throw new TimeoutException($"接收命令回應逾時（{timeoutMs}ms）");
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+            {
+                throw new TimeoutException("接收命令回應逾時（5000ms）");
+            }
         }
 
         private void ThrowIfNotConnected()

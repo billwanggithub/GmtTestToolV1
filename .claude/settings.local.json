@@ -90,7 +90,11 @@
       "Bash(cmd.exe /c:*)",
       "Bash(Select-String -Pattern \"error|warning\" -Context 0,2)",
       "Bash(git mv system.json usbconfig.json)",
-      "Bash(del:*)"
+      "Bash(del:*)",
+      "WebSearch",
+      "WebFetch(domain:swforum.seekye.com)",
+      "WebFetch(domain:docs.zer7.com)",
+      "WebFetch(domain:documentation.help)"
     ],
     "deny": [],
     "ask": []
