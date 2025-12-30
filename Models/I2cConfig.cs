@@ -46,10 +46,27 @@ namespace GmtTestTool.Models
 
         /// <summary>
         /// 讀取超時時間（毫秒）
+        /// I2C 讀取命令中的超時參數（發送給 MCU）
         /// 預設：100ms
         /// </summary>
         [JsonProperty("readTimeout")]
         public int ReadTimeout { get; set; } = 100;
+
+        /// <summary>
+        /// 讀取延遲時間（毫秒）
+        /// 兩次讀取操作之間的間隔延遲
+        /// 預設：100ms
+        /// </summary>
+        [JsonProperty("readDelay")]
+        public int ReadDelay { get; set; } = 100;
+
+        /// <summary>
+        /// 寫入超時時間（毫秒）
+        /// I2C 寫入操作等待 ACK 的超時時間
+        /// 預設：1000ms
+        /// </summary>
+        [JsonProperty("writeTimeout")]
+        public int WriteTimeout { get; set; } = 1000;
 
         /// <summary>
         /// EEPROM 頁大小（bytes）

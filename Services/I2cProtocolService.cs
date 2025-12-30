@@ -12,9 +12,9 @@ namespace GmtTestTool.Services
     ///
     /// 協議格式：
     /// - 初始化時鐘: I2C:init:{clock}\n
-    /// - 寫入（Binary）: I2C:setb:dd:addr:count:delay\n[Binary Data]
-    /// - 寫入（String）: I2C:sets:dd:addr:count:delay\nHEXSTRING\n
-    /// - 讀取: I2C:get?:dd:addr:count:delay\n
+    /// - 寫入（Binary）: I2C:setb:dd:addr:count:timeout\n[Binary Data]
+    /// - 寫入（String）: I2C:sets:dd:addr:count:timeout\nHEXSTRING\n
+    /// - 讀取: I2C:get?:dd:addr:count:timeout\n
     /// - 狀態檢查: I2C:ready?:rw:dd\n
     /// </summary>
     public class I2cProtocolService : IHardwareInterface
@@ -48,13 +48,27 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 預設讀取延遲時間（毫秒）
+        /// 兩次讀取操作之間的間隔延遲
         /// </summary>
         public int DefaultReadDelay { get; set; } = 100;
 
         /// <summary>
+        /// 預設讀取超時時間（毫秒）
+        /// I2C 讀取命令中的超時參數（發送給 MCU）
+        /// </summary>
+        public int DefaultReadTimeout { get; set; } = 100;
+
+        /// <summary>
         /// 預設寫入延遲時間（毫秒）
+        /// 寫入完成後的延遲間隔
         /// </summary>
         public int DefaultWriteDelay { get; set; } = 100;
+
+        /// <summary>
+        /// 預設寫入超時時間（毫秒）
+        /// I2C 寫入操作等待 ACK 的超時時間
+        /// </summary>
+        public int DefaultWriteTimeout { get; set; } = 1000;
 
         /// <summary>
         /// EEPROM 頁大小（bytes，用於頁寫入分割，預設 16）
@@ -174,7 +188,7 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 異步寫入單一暫存器
-        /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]
+        /// 協議格式：I2C:setb:dd:addr:count:timeout\n[Binary Data]
         /// 回應格式：ACK/NAK
         /// </summary>
         public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
@@ -201,7 +215,7 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 異步讀取多個暫存器（使用真正的批次讀取，單次命令讀取多個暫存器）
-        /// 協議格式：I2C:get?:dd:addr:count:delay\n（count 為總字節數）
+        /// 協議格式：I2C:get?:dd:addr:count:timeout\n（count 為總字節數）
         /// 自動分批以避免超過 USB HID 64 bytes 限制
         /// </summary>
         public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
@@ -294,8 +308,8 @@ namespace GmtTestTool.Services
             // 暫存器位址（8-bit: XX, 16-bit: XXXX）
             string regAddrHex = startAddress.ToString($"X{addressHexDigits}");
 
-            // 組合命令：I2C:get?:dd:addr:count:delay\n（count 為總字節數）
-            string command = $"I2C:get?:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultReadDelay}\n";
+            // 組合命令：I2C:get?:dd:addr:count:timeout\n（count 為總字節數，timeout 為讀取超時）
+            string command = $"I2C:get?:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultReadTimeout}\n";
 
             _logger.Debug($"發送 I2C 批次讀取命令：{command.TrimEnd()} (暫存器數={count})");
 
@@ -349,7 +363,7 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 異步寫入多個暫存器（使用真正的批次寫入，單次命令寫入多個暫存器）
-        /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]（count 為總字節數）
+        /// 協議格式：I2C:setb:dd:addr:count:timeout\n[Binary Data]（count 為總字節數）
         /// 自動分批以避免超過 USB HID 64 bytes 限制，並遵守 EEPROM 頁邊界
         /// </summary>
         public async Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
@@ -465,8 +479,8 @@ namespace GmtTestTool.Services
                 _logger.Debug($"  [批次寫入] 0x{addrHex} = 0x{valHex}");
             }
 
-            // 組合命令：I2C:setb:dd:addr:count:delay\n（count 為總字節數）
-            string command = $"I2C:setb:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultWriteDelay}\n";
+            // 組合命令：I2C:setb:dd:addr:count:timeout\n（count 為總字節數，timeout 為寫入超時）
+            string command = $"I2C:setb:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultWriteTimeout}\n";
 
             _logger.Debug($"發送 I2C 批次寫入命令：{command.TrimEnd()} (暫存器數={count})");
 
@@ -515,7 +529,7 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 讀取 I2C 資料（發送讀取命令並接收資料）
-        /// 協議格式：I2C:get?:dd:addr:count:delay\n
+        /// 協議格式：I2C:get?:dd:addr:count:timeout\n
         /// 回應格式：byte[] + ACK/NAK 狀態
         /// </summary>
         private async Task<(byte[]?, string?)> ReadI2cDataAsync(string command, int expectedByteCount)
@@ -542,7 +556,7 @@ namespace GmtTestTool.Services
                 await _transport.SendCommandAsync(command);
 
                 // 等待資料回應（使用較長的超時時間）
-                using var cts = new CancellationTokenSource(DefaultReadDelay + 2000);
+                using var cts = new CancellationTokenSource(DefaultReadTimeout + 2000);
 
                 // 接收資料（假設 transport 實作會返回 byte 陣列）
                 var dataTask = _transport.ReceiveDataAsync();
@@ -577,7 +591,7 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 寫入 I2C 資料（發送寫入命令和資料）
-        /// 協議格式：I2C:setb:dd:addr:count:delay\n[Binary Data]
+        /// 協議格式：I2C:setb:dd:addr:count:timeout\n[Binary Data]
         /// 回應格式：ACK/NAK
         /// </summary>
         private async Task<string?> WriteI2cDataAsync(string command, byte[] data)

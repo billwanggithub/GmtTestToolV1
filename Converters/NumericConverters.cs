@@ -6,8 +6,10 @@ namespace GmtTestTool.Converters;
 /// <summary>
 /// 十六進位值轉換器
 /// 用於在 UI 和資料模型之間轉換十六進位字串
+/// 支援 uint 和 byte 類型
 /// </summary>
 [ValueConversion(typeof(uint), typeof(string))]
+[ValueConversion(typeof(byte), typeof(string))]
 public class HexConverter : IValueConverter
 {
     /// <summary>
@@ -19,7 +21,11 @@ public class HexConverter : IValueConverter
         {
             return $"0x{uintValue:X8}";
         }
-        return "0x00000000";
+        else if (value is byte byteValue)
+        {
+            return $"0x{byteValue:X2}";
+        }
+        return "0x00";
     }
 
     /// <summary>
@@ -31,11 +37,24 @@ public class HexConverter : IValueConverter
         {
             strValue = strValue.Trim().Replace("0x", "").Replace("0X", "");
 
-            if (uint.TryParse(strValue, NumberStyles.HexNumber, null, out uint result))
+            // 根據目標類型轉換
+            if (targetType == typeof(byte))
             {
-                return result;
+                if (byte.TryParse(strValue, NumberStyles.HexNumber, null, out byte byteResult))
+                {
+                    return byteResult;
+                }
+                return (byte)0;
+            }
+            else if (targetType == typeof(uint))
+            {
+                if (uint.TryParse(strValue, NumberStyles.HexNumber, null, out uint uintResult))
+                {
+                    return uintResult;
+                }
+                return 0u;
             }
         }
-        return 0u;
+        return targetType == typeof(byte) ? (byte)0 : 0u;
     }
 }

@@ -131,16 +131,9 @@
 
                                     <!--  設備位址  -->
                                     <TextBlock Margin="0,5" Text="設備位址 (8-bit Hex)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}">
-                                        <TextBox.Text>
-                                            <Binding
-                                                ConverterCulture="en-US"
-                                                Mode="TwoWay"
-                                                Path="DeviceAddress"
-                                                StringFormat="X2"
-                                                UpdateSourceTrigger="LostFocus" />
-                                        </TextBox.Text>
-                                    </TextBox>
+                                    <TextBox
+                                        Style="{StaticResource InputTextBoxStyle}"
+                                        Text="{Binding DeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" />
 
                                     <!--  設定按鈕  -->
                                     <Button
@@ -216,6 +209,14 @@
                                     <!--  讀取超時  -->
                                     <TextBlock Margin="0,5" Text="讀取超時 (ms)" />
                                     <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding ReadTimeout, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+
+                                    <!--  讀取延遲  -->
+                                    <TextBlock Margin="0,5" Text="讀取延遲 (ms)" />
+                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding ReadDelay, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+
+                                    <!--  寫入超時  -->
+                                    <TextBlock Margin="0,5" Text="寫入超時 (ms)" />
+                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding WriteTimeout, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
 
                                     <!--  頁大小  -->
                                     <TextBlock Margin="0,5" Text="EEPROM 頁大小 (bytes)" />

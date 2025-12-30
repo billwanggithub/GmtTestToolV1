@@ -59,7 +59,9 @@ namespace GmtTestTool.ViewModels
                 _i2cService.AddressSize = AddressSize;
                 _i2cService.ValueSize = ValueSize;
                 _i2cService.DefaultWriteDelay = WriteDelay;
-                _i2cService.DefaultReadDelay = ReadTimeout;
+                _i2cService.DefaultReadTimeout = ReadTimeout;
+                _i2cService.DefaultReadDelay = ReadDelay;
+                _i2cService.DefaultWriteTimeout = WriteTimeout;
                 _i2cService.BytesPerPage = BytesPerPage;
 
                 _logger.Debug("I2C 服務已初始化");
@@ -124,8 +126,28 @@ namespace GmtTestTool.ViewModels
         partial void OnReadTimeoutChanged(int value)
         {
             if (_i2cService != null)
-                _i2cService.DefaultReadDelay = value;
+                _i2cService.DefaultReadTimeout = value;
             _logger.Information($"I2C 讀取超時設定為 {value} ms");
+        }
+
+        [ObservableProperty]
+        private int _readDelay = 100;
+
+        partial void OnReadDelayChanged(int value)
+        {
+            if (_i2cService != null)
+                _i2cService.DefaultReadDelay = value;
+            _logger.Information($"I2C 讀取延遲設定為 {value} ms");
+        }
+
+        [ObservableProperty]
+        private int _writeTimeout = 1000;
+
+        partial void OnWriteTimeoutChanged(int value)
+        {
+            if (_i2cService != null)
+                _i2cService.DefaultWriteTimeout = value;
+            _logger.Information($"I2C 寫入超時設定為 {value} ms");
         }
 
         [ObservableProperty]
@@ -506,6 +528,8 @@ namespace GmtTestTool.ViewModels
                 ValueSize = config.ValueSize;
                 WriteDelay = config.WriteDelay;
                 ReadTimeout = config.ReadTimeout;
+                ReadDelay = config.ReadDelay;
+                WriteTimeout = config.WriteTimeout;
                 BytesPerPage = config.BytesPerPage;
                 RegisterAddress = config.RegisterAddress;
                 DataLength = config.DataLength;
@@ -535,6 +559,8 @@ namespace GmtTestTool.ViewModels
                     ValueSize = ValueSize,
                     WriteDelay = WriteDelay,
                     ReadTimeout = ReadTimeout,
+                    ReadDelay = ReadDelay,
+                    WriteTimeout = WriteTimeout,
                     BytesPerPage = BytesPerPage,
                     RegisterAddress = RegisterAddress,
                     DataLength = DataLength

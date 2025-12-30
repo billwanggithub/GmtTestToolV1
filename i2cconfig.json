@@ -3,8 +3,10 @@
   "deviceAddress": 160,
   "addressSize": 8,
   "valueSize": 8,
+  "writeTimeout": 10,
   "writeDelay": 10,
   "readTimeout": 10,
+  "readDelay": 10,
   "bytesPerPage": 8,
   "registerAddress": 0,
   "dataLength": 1
