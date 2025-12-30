@@ -1,7 +1,0 @@
-{
-  "Vid": 1155,
-  "Pid": 22288,
-  "EnableAutoConnect": true,
-  "AuthCommand": "*IDN?\n",
-  "AuthResponse": "HID_GMT"
-}

@@ -461,10 +461,12 @@ Continue global monitoring, auto-reconnect on re-insertion
 **Technical Documentation**
 - `WPF_DI_DataContext綁定機制.md`: In-depth DI architecture, service registration, and DataContext binding
 - `CommunityToolkit_重構說明.md`: CommunityToolkit.Mvvm refactoring notes and Source Generator usage
+- `REGISTER_ITEM_VIEWMODEL_GUIDE.md` / `_ZH.md`: Detailed architecture of the tree view model, bit-field synchronization, and JSON loading flow
 - `專案摘要.md`: Project summary with complete feature checklist (Traditional Chinese)
 
 **When to Consult Each Document**
 - For **DI and startup flow details**: See `WPF_DI_DataContext綁定機制.md`
+- For **Register TreeView architecture**: See `REGISTER_ITEM_VIEWMODEL_GUIDE.md`
 - For **MVVM patterns and Source Generators**: See `CommunityToolkit_重構說明.md`
 - For **JSON file format**: See this document's "File Format" section above
 - For **hardware communication protocol**: See `README.md`
