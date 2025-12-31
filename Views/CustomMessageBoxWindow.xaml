@@ -84,8 +84,12 @@
                 </Viewbox>
 
                 <!-- Message Area -->
-                <TextBlock Grid.Column="1" Text="{Binding Message}" FontSize="14" Foreground="#212121" 
-                           TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20"/>
+                <TextBox Grid.Column="1" Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}" 
+                         FontSize="14" Foreground="#212121" 
+                         TextWrapping="Wrap" VerticalAlignment="Center" 
+                         Background="Transparent" BorderThickness="0"
+                         AcceptsReturn="True" IsReadOnly="False"
+                         VerticalContentAlignment="Center"/>
             </Grid>
 
             <!-- Buttons -->

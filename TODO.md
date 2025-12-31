@@ -17,6 +17,9 @@
 - custom message box can set to be modeless or modal
 - no more System.Windows.MessageBox in the project
 - CustomMessageBox will positioned on the middle of MainWindow when popup
+- message is editable
+
+## [ ] make consolewindow text editable
 
 ## [X] avoid system sleep or enter screen saver after APP started
 

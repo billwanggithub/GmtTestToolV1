@@ -11,7 +11,7 @@ public partial class CustomMessageBoxWindow : Window, INotifyPropertyChanged
 {
     public MsgBoxResult Result { get; private set; } = MsgBoxResult.None;
 
-    public string Message { get; }
+    public string Message { get; set; }
     public new string Title { get; }
     public string IconData { get; private set; } = "";
     public Brush IconColor { get; private set; } = Brushes.Transparent;
