@@ -15,8 +15,8 @@
           "valueSize": 8,
           "peripherals": [
             {
-              "name": "EEPROM Memory",
-              "tag": "MEMORY",
+              "name": "General",
+              "tag": "General",
               "description": "256-byte EEPROM memory array",
               "groupName": "Memory",
               "baseAddress": 0,
@@ -2324,7 +2324,16 @@
                       "bitWidth": 8
                     }
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "name": "BackDoor",
+              "tag": "BackDoor",
+              "description": "256-byte EEPROM memory array",
+              "groupName": "Memory",
+              "baseAddress": 0,
+              "registers": [
                 {
                   "name": "ADDR_0x80",
                   "tag": "ADDR_0x80",
