@@ -105,13 +105,15 @@ public static class CustomMessageBox
             WindowStartupLocation = WindowStartupLocation.CenterScreen
         };
 
-        // 如果目前有主視窗，則設定 Owner
-        if (Application.Current != null && Application.Current.MainWindow != null && Application.Current.MainWindow != window)
+        // 如果目前有主視窗，則設定 Owner 以便置中
+        if (Application.Current != null && 
+            Application.Current.MainWindow != null && 
+            Application.Current.MainWindow != window &&
+            Application.Current.MainWindow.IsVisible &&
+            Application.Current.MainWindow.WindowState != WindowState.Minimized)
         {
-            // 注意：根據計畫，我們儘量不設定 Owner 以避免 z-order 限制，
-            // 但對於 Modal 視窗，設定 Owner 通常是必要的。
-            // 這裡我們遵循專案目前的 Window Management 策略 (不設定 Owner)
-            // window.Owner = Application.Current.MainWindow;
+            window.Owner = Application.Current.MainWindow;
+            window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         }
 
         if (modal)
