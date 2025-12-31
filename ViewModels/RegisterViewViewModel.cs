@@ -1617,19 +1617,19 @@ public partial class RegisterViewViewModel : ObservableObject
             }
 
             // 詢問使用者要儲存的範圍
-            var saveChoice = System.Windows.MessageBox.Show(
+            var saveChoice = CustomMessageBox.Show(
                 $"請選擇儲存範圍：\n\n" +
                 $"• 點擊「是」：儲存所有 devices 和 chips（完整格式）\n" +
                 $"• 點擊「否」：只儲存當前晶片 '{SelectedChip.Name}'（單一晶片格式）\n\n" +
                 $"建議：如果您要保留多個晶片的定義，請選擇「是」",
                 "選擇儲存範圍",
-                System.Windows.MessageBoxButton.YesNoCancel,
-                System.Windows.MessageBoxImage.Question);
+                MsgBoxButton.YesNoCancel,
+                MsgBoxImage.Question);
 
-            if (saveChoice == System.Windows.MessageBoxResult.Cancel)
+            if (saveChoice == MsgBoxResult.Cancel)
                 return;
 
-            bool saveAllDevices = (saveChoice == System.Windows.MessageBoxResult.Yes);
+            bool saveAllDevices = (saveChoice == MsgBoxResult.Yes);
 
             // 選擇輸出的 JSON 檔案
             var saveFileDialog = new SaveFileDialog
@@ -1661,11 +1661,11 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             StatusMessage = $"儲存 JSON 失敗: {ex.Message}";
             _logger.Exception("儲存 JSON 失敗", ex);
-            System.Windows.MessageBox.Show(
+            CustomMessageBox.Show(
                 $"儲存失敗：{ex.Message}",
                 "錯誤",
-                System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Error);
+                MsgBoxButton.OK,
+                MsgBoxImage.Error);
         }
     }
 

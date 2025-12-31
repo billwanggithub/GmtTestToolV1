@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using GmtTestTool.ViewModels;
+using GmtTestTool.Services;
 
 namespace GmtTestTool.Views.Dialogs;
 
@@ -54,8 +55,8 @@ public partial class FieldEditDialog : Window
     {
         if (!ViewModel.IsValid)
         {
-            MessageBox.Show("請填寫所有必填欄位並確保格式正確！\n\n注意：\n- 位元偏移必須在 0-31 之間\n- 位元寬度必須在 1-32 之間\n- 位元偏移 + 位元寬度不能超過 32",
-                "驗證錯誤", MessageBoxButton.OK, MessageBoxImage.Warning);
+            CustomMessageBox.Show("請填寫所有必填欄位並確保格式正確！\n\n注意：\n- 位元偏移必須在 0-31 之間\n- 位元寬度必須在 1-32 之間\n- 位元偏移 + 位元寬度不能超過 32",
+                "驗證錯誤", MsgBoxButton.OK, MsgBoxImage.Warning);
             return;
         }
 

@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using GmtTestTool.ViewModels;
+using GmtTestTool.Services;
 
 namespace GmtTestTool.Views.Dialogs;
 
@@ -57,7 +58,7 @@ public partial class ChipEditDialog : Window
     {
         if (!ViewModel.IsValid)
         {
-            MessageBox.Show("請填寫所有必填欄位！", "驗證錯誤", MessageBoxButton.OK, MessageBoxImage.Warning);
+            CustomMessageBox.Show("請填寫所有必填欄位！", "驗證錯誤", MsgBoxButton.OK, MsgBoxImage.Warning);
             return;
         }
 

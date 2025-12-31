@@ -32,7 +32,7 @@ namespace GmtTestTool
             if (!createdNew)
             {
                 // 已有實體在執行，顯示提示並關閉
-                MessageBox.Show("應用程式已經在執行中！", "GmtTestTool", MessageBoxButton.OK, MessageBoxImage.Information);
+                CustomMessageBox.Show("應用程式已經在執行中！", "GmtTestTool", MsgBoxButton.OK, MsgBoxImage.Information);
                 Application.Current.Shutdown();
                 return;
             }
@@ -106,13 +106,13 @@ namespace GmtTestTool
                 else
                 {
                     // 如果 DI 容器還沒準備好，則顯示 MessageBox
-                    MessageBox.Show($"{context}:\n{ex.Message}\n\n{ex.StackTrace}", "系統錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+                    CustomMessageBox.Show($"{context}:\n{ex.Message}\n\n{ex.StackTrace}", "系統錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
                 }
             }
             catch
             {
                 // 最後的防線：如果記錄過程也失敗，則安靜地顯示 MessageBox
-                MessageBox.Show($"{context}:\n{ex.Message}", "關鍵錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+                CustomMessageBox.Show($"{context}:\n{ex.Message}", "關鍵錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
             }
         }
 

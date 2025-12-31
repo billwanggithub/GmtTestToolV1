@@ -1,11 +1,10 @@
-using System;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Text;
 using System.Windows;
+using System.Text;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Models;
+using GmtTestTool.Services;
 
 namespace GmtTestTool.ViewModels;
 
@@ -130,7 +129,7 @@ public partial class ConsoleViewModel : ObservableObject
     {
         if (Messages.Count == 0)
         {
-            MessageBox.Show("沒有訊息可複製", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+            CustomMessageBox.Show("沒有訊息可複製", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
             return;
         }
 
@@ -141,7 +140,7 @@ public partial class ConsoleViewModel : ObservableObject
         }
 
         Clipboard.SetText(sb.ToString());
-        MessageBox.Show($"已複製 {Messages.Count} 行訊息到剪貼簿", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+        CustomMessageBox.Show($"已複製 {Messages.Count} 行訊息到剪貼簿", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
     }
 
     /// <summary>

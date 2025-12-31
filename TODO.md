@@ -1,25 +1,27 @@
 # TODO
 
-## [ ]System.Windows.MessageBox
+## [ ] System.Windows.MessageBox
 
-- refer this project:D:\github\Motor_Test_APP\GmtTestTool\GmtTestTool to make a custom message box
+- refer this project: @D:\github\Motor_Test_APP\GmtTestTool\GmtTestTool to make a custom message box
 - make a custom message box to replace System.Windows.MessageBox
 - custom message box can set font size, font color, background color, window size, window position etc.
 - custom message box can set to be always on top
 - custom message box can set to be modeless or modal
 - no more System.Windows.MessageBox in the project
 
+## [ ] 根據chip 選擇要load 哪一個json file
+
+## [ ] HotKey implement
+
+## [ ] UserMode, BackDoorMode, EngineeringMode
+
+## [ ] Don't use [ObservableProperty] for variables if not binding to GUI or xaml
+
 ## [X] avoid system sleep or enter screen saver after APP started
-
-## [ ]HotKey implement
-
-## [ ]UserMode, BackDoorMode, EngineeringMode
 
 ## [X]避免程式重複執行
 
 ## [X] Log unexpected exception message to consoleWindow
-
-## [ ]根據chip 選擇要load 哪一個json file
 
 ## [X] HID report monitoring
 
