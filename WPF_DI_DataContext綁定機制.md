@@ -1,8 +1,8 @@
 # WPF 應用中的 DI 與 DataContext 綁定機制
 
 **作者**: Bill Wang
-**日期**: 2025-12-24
-**專案**: GmtTestTool - STM32 暫存器檢視器
+**日期**: 2025-12-31
+**專案**: GmtTestTool - 微控制器暫存器檢視器
 
 ---
 
@@ -454,7 +454,7 @@ sequenceDiagram
 
 ```xaml
 <TextBlock Text="{Binding StatusMessage}" />
-<Button Command="{Binding LoadSvdFileCommand}" Content="載入 SVD 檔案" />
+<Button Command="{Binding LoadFileCommand}" Content="載入晶片定義" />
 ```
 
 ### Q3: 如果需要替換 MockHardwareService 為 SerialPortService，該怎麼做？

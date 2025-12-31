@@ -45,14 +45,14 @@ private bool _value;
 
 #### 改進前（手動實作）
 ```csharp
-public ICommand LoadSvdCommand { get; }
+public ICommand LoadSelectedChipCommand { get; }
 
 public MainViewModel()
 {
-    LoadSvdCommand = new RelayCommand(_ => LoadSvdFile());
+    LoadSelectedChipCommand = new RelayCommand(_ => LoadSelectedChip());
 }
 
-private void LoadSvdFile()
+private void LoadSelectedChip()
 {
     // 實作邏輯
 }
@@ -61,15 +61,15 @@ private void LoadSvdFile()
 #### 改進後（使用 RelayCommand 特性）
 ```csharp
 [RelayCommand]
-private void LoadSvdFile()
+private void LoadSelectedChip()
 {
     // 實作邏輯
 }
-// 自動生成 LoadSvdFileCommand 屬性！
+// 自動生成 LoadSelectedChipCommand 屬性！
 ```
 
 **自動生成內容**:
-- `LoadSvdFileCommand` 屬性（ICommand 類型）
+- `LoadSelectedChipCommand` 屬性（ICommand 類型）
 - 命令執行邏輯
 - 命令狀態管理
 
@@ -195,7 +195,7 @@ public string SearchText
 
 | 方法名稱 | 生成的命令屬性 |
 |----------|---------------|
-| `LoadSvdFile()` | `LoadSvdFileCommand` |
+| `LoadSelectedChip()` | `LoadSelectedChipCommand` |
 | `Refresh()` | `RefreshCommand` |
 | `ToggleConnection()` | `ToggleConnectionCommand` |
 | `ReadAll()` | `ReadAllCommand` |
@@ -442,6 +442,6 @@ partial void OnSearchTextChanging(string value)
 
 ---
 
-**重構日期**: 2025-12-23
+**重構日期**: 2025-12-31
 **工具版本**: CommunityToolkit.Mvvm 8.3.2
 **狀態**: ✅ 完成並通過編譯測試
