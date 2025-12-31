@@ -117,28 +117,23 @@
             Background="#1E1E1E"
             BorderBrush="#3F3F46"
             BorderThickness="0">
-            <ScrollViewer
-                x:Name="MessageScrollViewer"
+            <RichTextBox
+                x:Name="ConsoleRichTextBox"
                 Padding="8"
+                Background="Transparent"
+                BorderThickness="0"
+                FontFamily="{Binding DefaultFontFamily}"
+                FontSize="{Binding DefaultFontSize}"
+                Foreground="White"
                 HorizontalScrollBarVisibility="Auto"
+                IsReadOnly="False"
                 VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Messages}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBox
-                                Margin="0,1"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                FontFamily="{Binding FontFamily}"
-                                FontSize="{Binding FontSize}"
-                                Foreground="{Binding Foreground}"
-                                IsReadOnly="False"
-                                Text="{Binding DisplayText, Mode=OneWay}"
-                                TextWrapping="NoWrap" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+                <RichTextBox.Resources>
+                    <Style TargetType="{x:Type Paragraph}">
+                        <Setter Property="Margin" Value="0" />
+                    </Style>
+                </RichTextBox.Resources>
+            </RichTextBox>
         </Border>
 
         <!--  狀態列  -->

@@ -1,5 +1,11 @@
 using System;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Media;
+using GmtTestTool.Models;
 using GmtTestTool.ViewModels;
 
 namespace GmtTestTool.Views;
@@ -23,6 +29,8 @@ public partial class ConsoleUserControl : UserControl
             {
                 // 取消訂閱舊的 ViewModel
                 _viewModel.ScrollToEndRequested -= OnScrollToEndRequested;
+                _viewModel.Messages.CollectionChanged -= OnMessagesCollectionChanged;
+                _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             }
 
             _viewModel = value;
@@ -32,6 +40,9 @@ public partial class ConsoleUserControl : UserControl
             {
                 // 訂閱新的 ViewModel
                 _viewModel.ScrollToEndRequested += OnScrollToEndRequested;
+                _viewModel.Messages.CollectionChanged += OnMessagesCollectionChanged;
+                _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+                ReloadConsole();
             }
         }
     }
@@ -56,9 +67,85 @@ public partial class ConsoleUserControl : UserControl
             // 在執行滾動前再次檢查 AutoScroll 設定，避免用戶取消勾選後仍執行排隊中的滾動操作
             if (ViewModel?.AutoScroll == true)
             {
-                MessageScrollViewer.ScrollToEnd();
+                ConsoleRichTextBox.ScrollToEnd();
             }
         }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ConsoleViewModel.ShowTimestamp))
+        {
+            ReloadConsole();
+        }
+    }
+
+    private void OnMessagesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        switch (e.Action)
+        {
+            case NotifyCollectionChangedAction.Add:
+                if (e.NewItems != null)
+                {
+                    foreach (ConsoleMessage message in e.NewItems)
+                    {
+                        AppendMessage(message);
+                    }
+                }
+                break;
+            case NotifyCollectionChangedAction.Remove:
+                if (e.OldItems != null)
+                {
+                    // 由於是 Log，通常是從頭部移除（超出 MaxLineCount）
+                    for (int i = 0; i < e.OldItems.Count; i++)
+                    {
+                        if (ConsoleRichTextBox.Document.Blocks.Count > 0)
+                        {
+                            ConsoleRichTextBox.Document.Blocks.Remove(ConsoleRichTextBox.Document.Blocks.FirstBlock);
+                        }
+                    }
+                }
+                break;
+            case NotifyCollectionChangedAction.Reset:
+                ConsoleRichTextBox.Document.Blocks.Clear();
+                break;
+        }
+    }
+
+    private void ReloadConsole()
+    {
+        ConsoleRichTextBox.Document.Blocks.Clear();
+        if (ViewModel != null)
+        {
+            foreach (var message in ViewModel.Messages)
+            {
+                AppendMessage(message);
+            }
+        }
+    }
+
+    private void AppendMessage(ConsoleMessage message)
+    {
+        var run = new Run();
+        
+        // 綁定文字內容
+        Binding textBinding = new Binding(nameof(ConsoleMessage.DisplayText))
+        {
+            Source = message,
+            Mode = BindingMode.OneWay
+        };
+        BindingOperations.SetBinding(run, Run.TextProperty, textBinding);
+
+        // 綁定顏色
+        Binding foregroundBinding = new Binding(nameof(ConsoleMessage.Foreground))
+        {
+            Source = message,
+            Mode = BindingMode.OneWay
+        };
+        BindingOperations.SetBinding(run, TextElement.ForegroundProperty, foregroundBinding);
+
+        var paragraph = new Paragraph(run);
+        ConsoleRichTextBox.Document.Blocks.Add(paragraph);
     }
 
     /// <summary>
