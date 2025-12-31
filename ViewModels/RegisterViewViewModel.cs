@@ -1054,7 +1054,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
         // 檢查當前項目是否符合搜尋條件
         if (item.DisplayName.ToLower().Contains(searchText) ||
-            item.Description.ToLower().Contains(searchText))
+            (item.Description != null && item.Description.ToLower().Contains(searchText)))
         {
             isVisible = true;
         }
@@ -1069,6 +1069,7 @@ public partial class RegisterViewViewModel : ObservableObject
             }
         }
 
+        item.IsVisible = isVisible;
         return isVisible;
     }
 
@@ -1077,6 +1078,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// </summary>
     private void SetVisibility(RegisterItemViewModel item, bool isVisible)
     {
+        item.IsVisible = isVisible;
         foreach (var child in item.Children)
         {
             SetVisibility(child, isVisible);
