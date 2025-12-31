@@ -4,9 +4,18 @@
 
 ## [ ] HotKey implement
 
+- Add Hot key [CTRL+SHIFT+ALT]F11, [CTRL+SHIFT+ALT]F1
+- There ar three operation modes:UserMode, BackDoorMode, EngineeringMode
+- [CTRL+SHIFT+ALT]F11: switch to BackDoorMode
+- [CTRL+SHIFT+ALT]F1: switch to EngineeringMode
+- toggle [CTRL+SHIFT+ALT]F11 or [CTRL+SHIFT+ALT]F1 again will switch to UserMode
+- the default mode is UserMode
+- the mode will memorize in user's registry
+- show the operation mode at MainWindow status bar if the Mode is BackDoorMode or EngineeringMode
+
 ## [ ] UserMode, BackDoorMode, EngineeringMode
 
-## [ ] Don't use [ObservableProperty] for variables if not binding to GUI or xaml. Use {get;set;} instead
+## [X] Don't use [ObservableProperty] for variables if not binding to GUI or xaml. Use {get;set;} instead
 
 ## [X] System.Windows.MessageBox
 

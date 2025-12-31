@@ -30,6 +30,9 @@ public static class ServiceCollectionExtensions
         // 註冊 I2C 配置共享服務（Singleton - 實現視圖間參數同步）
         services.AddSingleton<I2cConfigService>();
 
+        // 註冊操作模式服務 (Singleton - 全域存取)
+        services.AddSingleton<IOperationModeService, OperationModeService>();
+
         // 註冊系統電源管理服務（Singleton - 用於防止系統休眠）
         services.AddSingleton<ISystemPowerService, SystemPowerService>();
 

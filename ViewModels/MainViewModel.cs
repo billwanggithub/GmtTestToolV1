@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
 using GmtTestTool.Models;
+using Microsoft.Win32;
 
 namespace GmtTestTool.ViewModels;
 
@@ -17,6 +18,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IServiceProvider _serviceProvider;
     private readonly RegisterViewViewModel _registerViewViewModel;
     private readonly UsbConnectionViewModel _usbConnectionViewModel;
+    private readonly IOperationModeService _operationModeService;
     private ConsoleWindow? _consoleWindow;
     private ChipsEditorWindow? _chipsEditorWindow;
     private UsbConnectionWindow? _usbConnectionWindow;
@@ -27,12 +29,26 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
-    public MainViewModel(ILogger logger, IServiceProvider serviceProvider, RegisterViewViewModel registerViewViewModel, UsbConnectionViewModel usbConnectionViewModel)
+    public MainViewModel(ILogger logger, 
+                        IServiceProvider serviceProvider, 
+                        RegisterViewViewModel registerViewViewModel, 
+                        UsbConnectionViewModel usbConnectionViewModel,
+                        IOperationModeService operationModeService)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
         _registerViewViewModel = registerViewViewModel;
         _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
+        _operationModeService = operationModeService;
+
+        // 訂閱操作模式變更，以便更新 UI 文字
+        _operationModeService.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+            {
+                OnPropertyChanged(nameof(OperationModeStatusText));
+            }
+        };
 
         // 訂閱 USB 連接狀態變更事件，以便更新狀態列顯示
         _usbConnectionViewModel.PropertyChanged += (s, e) =>
@@ -49,6 +65,34 @@ public partial class MainViewModel : ObservableObject
 
         _logger.Information("MainViewModel 已啟動");
     }
+
+    [RelayCommand]
+    private void ToggleBackDoorMode()
+    {
+        if (_operationModeService.CurrentMode == OperationMode.BackDoorMode)
+        {
+            _operationModeService.CurrentMode = OperationMode.UserMode;
+        }
+        else
+        {
+            _operationModeService.CurrentMode = OperationMode.BackDoorMode;
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleEngineeringMode()
+    {
+        if (_operationModeService.CurrentMode == OperationMode.EngineeringMode)
+        {
+            _operationModeService.CurrentMode = OperationMode.UserMode;
+        }
+        else
+        {
+            _operationModeService.CurrentMode = OperationMode.EngineeringMode;
+        }
+    }
+
+    public string OperationModeStatusText => _operationModeService.ModeStatusText;
 
     /// <summary>
     /// 載入檔案（轉發到 RegisterViewViewModel）

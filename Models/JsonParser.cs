@@ -288,7 +288,9 @@ public class JsonParser
                         else if (fData.Options != null && fData.Options.Length > 0)
                         {
                             // 使用順序選項列表
-                            field.ItemList = fData.Options.Cast<object?>().ToList();
+#pragma warning disable CS8601
+                            field.ItemList = new List<object?>(fData.Options!);
+#pragma warning restore CS8601
                         }
 
                         register.Fields.Add(field);
@@ -530,7 +532,9 @@ public class JsonParser
                             else if (fData.Options != null && fData.Options.Length > 0)
                             {
                                 // 使用順序選項列表
-                                field.ItemList = fData.Options.Cast<object?>().ToList();
+#pragma warning disable CS8601
+                                field.ItemList = new List<object?>(fData.Options!);
+#pragma warning restore CS8601
                             }
 
                             register.Fields.Add(field);

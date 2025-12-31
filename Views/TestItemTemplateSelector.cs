@@ -6,8 +6,8 @@ namespace GmtTestTool.Views
 {
     public class TestItemTemplateSelector : DataTemplateSelector
     {
-        public DataTemplate RegisterTemplate { get; set; }
-        public DataTemplate FieldTemplate { get; set; }
+        public required DataTemplate RegisterTemplate { get; set; }
+        public required DataTemplate FieldTemplate { get; set; }
 
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
         {

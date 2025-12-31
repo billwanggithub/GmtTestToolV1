@@ -1225,15 +1225,16 @@ public partial class RegisterViewViewModel : ObservableObject
                         // 逐一更新到 GUI 並比對值
                         for (int i = 0; i < group.Count; i++)
                         {
-                            uint address = baseAddress + group[i].Register!.AddressOffset;
-                            uint oldValue = group[i].Register.Value; // 保存舊值
+                            var reg = group[i].Register!; // 確保非 null
+                            uint address = baseAddress + reg.AddressOffset;
+                            uint oldValue = reg.Value; // 保存舊值
 
-                            group[i].Register.SetValueFromHardware(values[i]); // 使用 SetValueFromHardware 避免觸發 AutoWrite
+                            reg.SetValueFromHardware(values[i]); // 使用 SetValueFromHardware 避免觸發 AutoWrite
 
                             // 比對舊值和新值
                             if (oldValue != values[i])
                             {
-                                group[i].Register.ValueColor = "Red"; // 不匹配，標記為紅色
+                                reg.ValueColor = "Red"; // 不匹配，標記為紅色
                                 mismatchCount++;
                                 _logger.Warning($"  [批次] 0x{address.ToString(addressFormat)}: 舊值=0x{oldValue.ToString(valueFormat)}, 新值=0x{values[i].ToString(valueFormat)} (不匹配)");
                             }
@@ -1251,16 +1252,17 @@ public partial class RegisterViewViewModel : ObservableObject
                     }
                     else // 單個暫存器，使用單次讀取
                     {
-                        uint address = baseAddress + group[0].Register!.AddressOffset;
-                        uint oldValue = group[0].Register.Value; // 保存舊值
+                        var reg = group[0].Register!; // 確保非 null
+                        uint address = baseAddress + reg.AddressOffset;
+                        uint oldValue = reg.Value; // 保存舊值
                         uint value = await _hardwareService.ReadRegisterAsync(address);
 
-                        group[0].Register.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
+                        reg.SetValueFromHardware(value); // 使用 SetValueFromHardware 避免觸發 AutoWrite
 
                         // 比對舊值和新值
                         if (oldValue != value)
                         {
-                            group[0].Register.ValueColor = "Red"; // 不匹配，標記為紅色
+                            reg.ValueColor = "Red"; // 不匹配，標記為紅色
                             mismatchCount++;
                             _logger.Warning($"單次讀取: 0x{address.ToString(addressFormat)}: 舊值=0x{oldValue.ToString(valueFormat)}, 新值=0x{value.ToString(valueFormat)} (不匹配)");
                         }

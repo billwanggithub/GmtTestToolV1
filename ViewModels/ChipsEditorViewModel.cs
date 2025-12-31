@@ -862,7 +862,7 @@ public partial class ChipsEditorViewModel : ObservableObject
         {
             foreach (var chip in device.Chips)
             {
-                if (chip.Peripherals.Contains(item.Peripheral))
+                if (item.Peripheral != null && chip.Peripherals.Contains(item.Peripheral))
                 {
                     return chip;
                 }
@@ -882,7 +882,7 @@ public partial class ChipsEditorViewModel : ObservableObject
             {
                 foreach (var peripheral in chip.Peripherals)
                 {
-                    if (peripheral.Registers.Contains(item.Register))
+                    if (item.Register != null && peripheral.Registers.Contains(item.Register))
                     {
                         return peripheral;
                     }

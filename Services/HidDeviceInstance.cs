@@ -515,7 +515,7 @@ namespace GmtTestTool.Services
 
                 try
                 {
-                    await _stream.ReadAsync(dataIn, 0, dataIn.Length, linkedCts.Token);
+                    await _stream.ReadAtLeastAsync(dataIn, dataIn.Length, false, linkedCts.Token);
                 }
                 catch (OperationCanceledException)
                 {
@@ -658,7 +658,7 @@ namespace GmtTestTool.Services
 
                 try
                 {
-                    await _stream.ReadAsync(dataIn, 0, dataIn.Length, timeoutCts.Token);
+                    await _stream.ReadAtLeastAsync(dataIn, dataIn.Length, false, timeoutCts.Token);
                 }
                 catch (OperationCanceledException)
                 {
