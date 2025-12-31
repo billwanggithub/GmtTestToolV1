@@ -21,7 +21,7 @@ public partial class RegisterAccessDemoViewModel : ObservableObject
     private string _targetAddressHex = "0x0000";
 
     [ObservableProperty]
-    private int _targetFieldIndex = 0;
+    private int _targetBitOffset = 0;
 
     [ObservableProperty]
     private string _targetFieldName = "ENABLE";
@@ -108,28 +108,28 @@ public partial class RegisterAccessDemoViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void FindFieldByIndex()
+    private void FindFieldByBitOffset()
     {
         if (!CheckDataLoaded()) return;
         if (!TryParseAddress(out uint address)) return;
 
-        StatusMessage = $"正在查找位址 0x{address:X4}, 索引 {TargetFieldIndex}...";
+        StatusMessage = $"正在查找位址 0x{address:X4}, 位元位移 {TargetBitOffset}...";
 
         // 使用 Helper 查找
-        var field = RegisterLookupHelper.FindFieldByAddressAndIndex(_registerViewViewModel.RegisterTree, address, TargetFieldIndex);
+        var field = RegisterLookupHelper.FindFieldByAddressAndBitOffset(_registerViewViewModel.RegisterTree, address, TargetBitOffset);
 
         if (field != null)
         {
             FoundField = field;
             FoundRegister = null; // 清除
             StatusMessage = $"找到欄位: {field.Name}";
-            ResultText = $"成功找到欄位 (索引 {TargetFieldIndex})!\n名稱: {field.Name}\n位元範圍: {field.BitOffset} (寬度 {field.BitWidth})\n數值: {field.FormattedValue}";
+            ResultText = $"成功找到欄位 (位元位移 {TargetBitOffset})!\n名稱: {field.Name}\n位元範圍: {field.BitOffset} (寬度 {field.BitWidth})\n數值: {field.FormattedValue}";
         }
         else
         {
             FoundField = null;
             StatusMessage = "未找到欄位";
-            ResultText = $"在位址 0x{address:X4} 的索引 {TargetFieldIndex} 找不到欄位。";
+            ResultText = $"在位址 0x{address:X4} 的位元位移 {TargetBitOffset} 找不到欄位。";
         }
     }
 

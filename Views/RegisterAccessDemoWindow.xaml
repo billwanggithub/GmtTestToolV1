@@ -71,12 +71,12 @@
                             Grid.Row="1"
                             Grid.Column="0"
                             VerticalAlignment="Center"
-                            Text="欄位索引 (Index):" />
+                            Text="欄位位元位移 (Bit Offset):" />
                         <TextBox
                             Grid.Row="1"
                             Grid.Column="1"
                             Margin="0,0,0,5"
-                            Text="{Binding TargetFieldIndex}" />
+                            Text="{Binding TargetBitOffset}" />
 
                         <TextBlock
                             Grid.Row="2"
@@ -94,7 +94,7 @@
                 <GroupBox Header="2. 執行操作 (使用 RegisterLookupHelper)">
                     <WrapPanel>
                         <Button Command="{Binding FindRegisterCommand}" Content="查找暫存器 (By Address)" />
-                        <Button Command="{Binding FindFieldByIndexCommand}" Content="查找欄位 (By Index)" />
+                        <Button Command="{Binding FindFieldByBitOffsetCommand}" Content="查找欄位 (By Bit Offset)" />
                         <Button Command="{Binding FindFieldByNameCommand}" Content="查找欄位 (By Name)" />
                         <Button Command="{Binding SelectInTreeCommand}" Content="在樹狀圖中選中 (Select UI)" />
                     </WrapPanel>

@@ -49,23 +49,18 @@ public static class RegisterLookupHelper
     }
 
     /// <summary>
-    /// 透過暫存器位址與欄位索引查找欄位模型 (FieldModel)
+    /// 透過暫存器位址與欄位位元位移查找欄位模型 (FieldModel)
     /// </summary>
     /// <param name="registerTree">暫存器樹狀結構</param>
     /// <param name="registerAddress">暫存器絕對位址</param>
-    /// <param name="fieldIndex">欄位索引 (0-based)</param>
+    /// <param name="bitOffset">欄位位元位移</param>
     /// <returns>找到的 FieldModel，若無則回傳 null</returns>
-    public static FieldModel? FindFieldByAddressAndIndex(IEnumerable<RegisterItemViewModel> registerTree, uint registerAddress, int fieldIndex)
+    public static FieldModel? FindFieldByAddressAndBitOffset(IEnumerable<RegisterItemViewModel> registerTree, uint registerAddress, int bitOffset)
     {
         var register = FindRegisterByAddress(registerTree, registerAddress);
         if (register == null) return null;
 
-        if (fieldIndex >= 0 && fieldIndex < register.Fields.Count)
-        {
-            return register.Fields[fieldIndex];
-        }
-
-        return null;
+        return register.Fields.FirstOrDefault(f => f.BitOffset == bitOffset);
     }
 
     /// <summary>

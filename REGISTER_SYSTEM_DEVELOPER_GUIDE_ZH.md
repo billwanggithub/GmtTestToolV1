@@ -223,8 +223,8 @@ RegisterModel? register = RegisterLookupHelper.FindRegisterByAddress(tree, targe
 
 #### 透過位址與索引/名稱查找欄位
 ```csharp
-// 方式一：透過索引
-FieldModel? fieldByIndex = RegisterLookupHelper.FindFieldByAddressAndIndex(tree, targetAddr, 0);
+// 方式一：透過位元位移 (Bit Offset)
+FieldModel? fieldByOffset = RegisterLookupHelper.FindFieldByAddressAndBitOffset(tree, targetAddr, 0);
 
 // 方式二：透過名稱 (不區分大小寫)
 FieldModel? fieldByName = RegisterLookupHelper.FindFieldByAddressAndName(tree, targetAddr, "ENABLE");
