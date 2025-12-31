@@ -1,6 +1,14 @@
 # TODO
 
-## [ ] System.Windows.MessageBox
+## [ ] 根據chip 選擇要load 哪一個json file
+
+## [ ] HotKey implement
+
+## [ ] UserMode, BackDoorMode, EngineeringMode
+
+## [ ] Don't use [ObservableProperty] for variables if not binding to GUI or xaml
+
+## [X] System.Windows.MessageBox
 
 - refer this project: @D:\github\Motor_Test_APP\GmtTestTool\GmtTestTool to make a custom message box
 - make a custom message box to replace System.Windows.MessageBox
@@ -9,14 +17,6 @@
 - custom message box can set to be modeless or modal
 - no more System.Windows.MessageBox in the project
 - CustomMessageBox will positioned on the middle of MainWindow when popup
-
-## [ ] 根據chip 選擇要load 哪一個json file
-
-## [ ] HotKey implement
-
-## [ ] UserMode, BackDoorMode, EngineeringMode
-
-## [ ] Don't use [ObservableProperty] for variables if not binding to GUI or xaml
 
 ## [X] avoid system sleep or enter screen saver after APP started
 
