@@ -1,40 +1,31 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-
 namespace GmtTestTool.Models;
 
 /// <summary>
 /// 錯誤注入配置
 /// 用於測試環境模擬各種錯誤情況
 /// </summary>
-public partial class ErrorInjectionConfig : ObservableObject
+public class ErrorInjectionConfig
 {
     /// <summary>讀取錯誤率（0-100）</summary>
-    [ObservableProperty]
-    private int _readErrorRate = 0;
+    public int ReadErrorRate { get; set; } = 0;
 
     /// <summary>寫入錯誤率（0-100）</summary>
-    [ObservableProperty]
-    private int _writeErrorRate = 0;
+    public int WriteErrorRate { get; set; } = 0;
 
     /// <summary>驗證錯誤率（0-100）</summary>
-    [ObservableProperty]
-    private int _verifyErrorRate = 0;
+    public int VerifyErrorRate { get; set; } = 0;
 
     /// <summary>超時錯誤率（0-100）</summary>
-    [ObservableProperty]
-    private int _timeoutRate = 0;
+    public int TimeoutRate { get; set; } = 0;
 
     /// <summary>最小延遲時間（毫秒）</summary>
-    [ObservableProperty]
-    private int _minDelayMs = 0;
+    public int MinDelayMs { get; set; } = 0;
 
     /// <summary>最大延遲時間（毫秒）</summary>
-    [ObservableProperty]
-    private int _maxDelayMs = 10;
+    public int MaxDelayMs { get; set; } = 10;
 
     /// <summary>是否啟用錯誤注入</summary>
-    [ObservableProperty]
-    private bool _enabled = false;
+    public bool Enabled { get; set; } = false;
 
     /// <summary>
     /// 根據機率判斷是否應該注入讀取錯誤
