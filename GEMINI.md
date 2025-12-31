@@ -333,6 +333,13 @@ When a field CheckBox changes:
 - Since `BaseAddress` is always 0, display `addressOffset` directly
 - Format: "0x{addressOffset:X8}" in TreeView
 
+**Tree View Filtering and Search**
+- Filtering is implemented in `RegisterViewViewModel` via `FilterRegisters()`, which uses recursive `FilterItem` and `SetVisibility` methods.
+- Search criteria: Matches `DisplayName` or `Description` (case-insensitive).
+- UI Update: The `IsVisible` property of `RegisterItemViewModel` is explicitly set to control visibility in the `TreeView`.
+- Behavior: Automatically expands parent nodes (`IsExpanded = true`) to show search results.
+- Null Safety: Includes null checks for descriptions to prevent parsing errors during search.
+
 **Chip Selection Workflow**
 1. App starts → `LoadAvailableChips()` → populates ComboBox
 2. Select first chip by default → triggers `OnSelectedChipChanged()`
