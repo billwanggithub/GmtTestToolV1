@@ -232,7 +232,7 @@ public partial class ChipTreeItemViewModel : ObservableObject
         // 建立 Field 子項目
         foreach (var field in register.Fields)
         {
-            viewModel.Children.Add(FromField(field));
+            viewModel.Children.Add(FromField(field, register));
         }
 
         return viewModel;
@@ -241,7 +241,7 @@ public partial class ChipTreeItemViewModel : ObservableObject
     /// <summary>
     /// 從 Field 建立 ViewModel
     /// </summary>
-    public static ChipTreeItemViewModel FromField(FieldModel field)
+    public static ChipTreeItemViewModel FromField(FieldModel field, RegisterModel register)
     {
         var viewModel = new ChipTreeItemViewModel
         {
@@ -249,7 +249,8 @@ public partial class ChipTreeItemViewModel : ObservableObject
             DisplayName = field.Name,
             Description = field.Description,
             AddressInfo = $"[{field.BitOffset + field.BitWidth - 1}:{field.BitOffset}]",
-            Field = field
+            Field = field,
+            Register = register
         };
 
         // 訂閱 Field 屬性變更

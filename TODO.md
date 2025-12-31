@@ -6,7 +6,7 @@
 
 ## [ ] UserMode, BackDoorMode, EngineeringMode
 
-## [ ] Don't use [ObservableProperty] for variables if not binding to GUI or xaml
+## [ ] Don't use [ObservableProperty] for variables if not binding to GUI or xaml. Use {get;set;} instead
 
 ## [X] System.Windows.MessageBox
 
@@ -19,7 +19,7 @@
 - CustomMessageBox will positioned on the middle of MainWindow when popup
 - message is editable
 
-## [ ] make consolewindow text editable
+## [X] make consolewindow text editable
 
 ## [X] avoid system sleep or enter screen saver after APP started
 
