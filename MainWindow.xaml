@@ -11,6 +11,11 @@
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
 
+    <Window.InputBindings>
+        <KeyBinding Key="F11" Modifiers="Control+Shift+Alt" Command="{Binding ToggleBackDoorModeCommand}" />
+        <KeyBinding Key="F1" Modifiers="Control+Shift+Alt" Command="{Binding ToggleEngineeringModeCommand}" />
+    </Window.InputBindings>
+
     <DockPanel>
         <!--  MainWindow 工具列 - 停靠在頂部  -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
@@ -76,6 +81,15 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </StackPanel>
+            </StatusBarItem>
+            
+            <Separator />
+            
+            <!-- Operation Mode Status -->
+            <StatusBarItem>
+                 <TextBlock Text="{Binding OperationModeStatusText}" 
+                            Foreground="Blue" 
+                            FontWeight="Bold" />
             </StatusBarItem>
         </StatusBar>
 
