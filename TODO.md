@@ -9,13 +9,15 @@
 - custom message box can set to be modeless or modal
 - no more System.Windows.MessageBox in the project
 
+## [X] avoid system sleep or enter screen saver after APP started
+
 ## [ ]HotKey implement
 
 ## [ ]UserMode, BackDoorMode, EngineeringMode
 
-## [ ]避免程式重複執行
+## [X]避免程式重複執行
 
-## [ ] Log unexpect exception to consoleWindow
+## [X] Log unexpected exception message to consoleWindow
 
 ## [ ]根據chip 選擇要load 哪一個json file
 

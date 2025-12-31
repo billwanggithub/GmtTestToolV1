@@ -51,6 +51,10 @@ namespace GmtTestTool
             // 建立服務提供者
             ServiceProvider = services.BuildServiceProvider();
 
+            // 防止系統休眠
+            var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
+            powerService.PreventSleep();
+
             // 從 DI 容器解析並顯示主窗口
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
@@ -117,6 +121,13 @@ namespace GmtTestTool
         /// </summary>
         protected override void OnExit(ExitEventArgs e)
         {
+            // 恢復系統休眠設定
+            if (ServiceProvider != null)
+            {
+                var powerService = ServiceProvider.GetService<ISystemPowerService>();
+                powerService?.RestoreSleep();
+            }
+
             // 釋放 Mutex
             if (_mutex != null)
             {
