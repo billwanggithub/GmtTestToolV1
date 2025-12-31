@@ -9,21 +9,6 @@ namespace GmtTestTool.Services;
 public interface ILogger
 {
     /// <summary>
-    /// 檢查控制台是否已註冊
-    /// </summary>
-    bool IsConsoleRegistered { get; }
-
-    /// <summary>
-    /// 註冊控制台 ViewModel（內部使用）
-    /// </summary>
-    void RegisterConsole(ConsoleViewModel console);
-
-    /// <summary>
-    /// 取消註冊控制台
-    /// </summary>
-    void UnregisterConsole();
-
-    /// <summary>
     /// 寫入資訊訊息（藍色）
     /// </summary>
     void Information(string message);

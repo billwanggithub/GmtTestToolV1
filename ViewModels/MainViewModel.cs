@@ -72,14 +72,10 @@ public partial class MainViewModel : ObservableObject
 
             _consoleWindow.Closed += (s, e) =>
             {
-                _logger.UnregisterConsole();
                 _logger.Information("控制台窗口已關閉");
                 _consoleWindow = null;
             };
             _consoleWindow.Show();
-
-            // 註冊日誌服務
-            _logger.RegisterConsole(_consoleWindow.ViewModel);
 
             // 測試訊息
             _logger.Notice("控制台已啟動");

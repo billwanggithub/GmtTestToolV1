@@ -3,6 +3,7 @@ using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
+using GmtTestTool.ViewModels;
 
 namespace GmtTestTool
 {
@@ -36,6 +37,9 @@ namespace GmtTestTool
                 return;
             }
 
+            // 訂閱全域例外事件
+            SetupGlobalExceptionHandling();
+
             base.OnStartup(e);
 
             // 建立 DI 容器
@@ -50,6 +54,62 @@ namespace GmtTestTool
             // 從 DI 容器解析並顯示主窗口
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
+        }
+
+        private void SetupGlobalExceptionHandling()
+        {
+            // UI 執行緒例外
+            this.DispatcherUnhandledException += (s, e) =>
+            {
+                HandleException(e.Exception, "UI 執行緒發生未處理例外");
+                e.Handled = true; // 標記為已處理，避免程式直接崩潰
+            };
+
+            // 非 UI 執行緒例外 (AppDomain)
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                if (e.ExceptionObject is Exception ex)
+                {
+                    HandleException(ex, "AppDomain 發生未處理例外");
+                }
+            };
+
+            // Task 異步任務例外
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, e) =>
+            {
+                HandleException(e.Exception, "TaskScheduler 發生未處理例外");
+                e.SetObserved(); // 標記為已處理
+            };
+        }
+
+        private void HandleException(Exception ex, string context)
+        {
+            try
+            {
+                // 嘗試從 DI 容器取得 Logger 服務
+                if (ServiceProvider != null)
+                {
+                    var logger = ServiceProvider.GetRequiredService<ILogger>();
+                    logger.Exception(context, ex);
+
+                    // 自動開啟控制台
+                    var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
+                    if (mainViewModel.OpenConsoleCommand.CanExecute(null))
+                    {
+                        mainViewModel.OpenConsoleCommand.Execute(null);
+                    }
+                }
+                else
+                {
+                    // 如果 DI 容器還沒準備好，則顯示 MessageBox
+                    MessageBox.Show($"{context}:\n{ex.Message}\n\n{ex.StackTrace}", "系統錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            catch
+            {
+                // 最後的防線：如果記錄過程也失敗，則安靜地顯示 MessageBox
+                MessageBox.Show($"{context}:\n{ex.Message}", "關鍵錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         /// <summary>

@@ -10,14 +10,16 @@ namespace GmtTestTool.Services;
 /// </summary>
 public class LoggerService : ILogger
 {
-    private ConsoleViewModel? _consoleViewModel;
+    private readonly ConsoleViewModel _consoleViewModel;
     private readonly Serilog.ILogger _serilogLogger;
 
     /// <summary>
-    /// 建構函式：初始化 Serilog
+    /// 建構函式：初始化 Serilog 並注入 ConsoleViewModel
     /// </summary>
-    public LoggerService()
+    public LoggerService(ConsoleViewModel consoleViewModel)
     {
+        _consoleViewModel = consoleViewModel;
+
         // 設置 Serilog 輸出到檔案（停用 Debug 視窗輸出）
         _serilogLogger = new LoggerConfiguration()
             .MinimumLevel.Debug()
@@ -32,33 +34,11 @@ public class LoggerService : ILogger
     }
 
     /// <summary>
-    /// 檢查控制台是否已註冊
-    /// </summary>
-    public bool IsConsoleRegistered => _consoleViewModel != null;
-
-    /// <summary>
-    /// 註冊控制台 ViewModel
-    /// </summary>
-    public void RegisterConsole(ConsoleViewModel console)
-    {
-        _consoleViewModel = console;
-        Information("日誌服務已啟動");
-    }
-
-    /// <summary>
-    /// 取消註冊控制台
-    /// </summary>
-    public void UnregisterConsole()
-    {
-        _consoleViewModel = null;
-    }
-
-    /// <summary>
     /// 寫入資訊訊息（藍色）
     /// </summary>
     public void Information(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Information);
+        _consoleViewModel.WriteLine(message, LogLevel.Information);
         _serilogLogger.Information(message);
     }
 
@@ -67,7 +47,7 @@ public class LoggerService : ILogger
     /// </summary>
     public void Notice(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Notice);
+        _consoleViewModel.WriteLine(message, LogLevel.Notice);
         _serilogLogger.Information("[NOTICE] {Message}", message);
     }
 
@@ -76,7 +56,7 @@ public class LoggerService : ILogger
     /// </summary>
     public void Warning(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Warning);
+        _consoleViewModel.WriteLine(message, LogLevel.Warning);
         _serilogLogger.Warning(message);
     }
 
@@ -85,7 +65,7 @@ public class LoggerService : ILogger
     /// </summary>
     public void Error(string message)
     {
-        _consoleViewModel?.WriteLine(message, LogLevel.Error);
+        _consoleViewModel.WriteLine(message, LogLevel.Error);
         _serilogLogger.Error(message);
     }
 
@@ -95,7 +75,7 @@ public class LoggerService : ILogger
     public void Exception(string message, System.Exception ex)
     {
         var fullMessage = $"{message}: {ex.Message}";
-        _consoleViewModel?.WriteLine(fullMessage, LogLevel.Error);
+        _consoleViewModel.WriteLine(fullMessage, LogLevel.Error);
         _serilogLogger.Error(ex, message);
     }
 
@@ -105,7 +85,7 @@ public class LoggerService : ILogger
     public void Debug(string message)
     {
 #if DEBUG
-        _consoleViewModel?.WriteLine($"[DEBUG] {message}", LogLevel.Information);
+        _consoleViewModel.WriteLine($"[DEBUG] {message}", LogLevel.Information);
         _serilogLogger.Debug(message);
 #endif
     }
