@@ -1,8 +1,12 @@
-# CLAUDE.md
+# GEMINI.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides context and guidance for Gemini when working on the **GmtTestTool** project.
 
-## Build and Run Commands
+## Project Overview
+
+**GmtTestTool** is a WPF application designed for visualizing, editing, and interacting with microcontroller registers. It acts as a universal register tool that loads definitions from JSON files (supporting multiple chips/devices) and communicates with hardware via USB (HID/CDC) or Serial Port.
+
+## Build and Run
 
 ```bash
 # Restore packages
@@ -15,466 +19,98 @@ dotnet build
 dotnet run
 ```
 
-## Cleanup After Conversation
-
-**IMPORTANT**: Always run the cleanup script at the end of each conversation to remove Windows reserved files (NUL, CON, PRN, etc.):
-
-```bash
-powershell -ExecutionPolicy Bypass -File "D:\github\Motor_Test_APP\GmtTestToolV1\DeleteReservedFiles.ps1"
-```
-
-This script scans and removes reserved filenames that may have been accidentally created during development.
-
 ## Dependencies
 
-**Target Framework**
-- **.NET 9.0 Windows** - Target framework
+-   **Target Framework**: .NET 9.0 Windows
+-   **Core Libraries**:
+    -   `CommunityToolkit.Mvvm` (8.4.0): MVVM architecture (Source Generators).
+    -   `Microsoft.Extensions.DependencyInjection` (10.0.1): DI container.
+    -   `Newtonsoft.Json` (13.0.4): JSON parsing/serialization.
+    -   `Serilog` (4.3.0): Structured logging (File + Debug sinks).
+    -   `System.IO.Ports` (9.0.0): Serial communication.
+    -   `HidSharp` (2.1.0): USB HID communication.
 
-**NuGet Packages**
-- **CommunityToolkit.Mvvm 8.4.0** - MVVM source generators (`[ObservableProperty]`, `[RelayCommand]`)
-- **Microsoft.Extensions.DependencyInjection 10.0.1** - Dependency injection container
-- **Microsoft.Extensions.DependencyInjection.Abstractions 10.0.1** - DI abstractions
-- **Newtonsoft.Json 13.0.4** - JSON serialization for register data parsing
-- **Serilog 4.3.0** - Structured logging framework
-- **Serilog.Sinks.Debug 3.0.0** - Debug output sink for Serilog
-- **Serilog.Sinks.File 7.0.0** - File output sink for Serilog
-- **System.IO.Ports 9.0.0** - Serial port communication with hardware
-- **HidSharp 2.1.0** - USB HID device communication library
+## Architecture & Design Patterns
 
-## Architecture Overview
+### 1. MVVM & Dependency Injection (DI)
 
-This is a WPF application for visualizing and editing microcontroller registers using MVVM architecture with CommunityToolkit.Mvvm.
+-   **DI Setup**: `App.xaml.cs` initializes `ServiceCollection`. `ServiceCollectionExtensions.AddApplicationServices()` registers all services and ViewModels.
+-   **Binding**: `MainWindow` receives `MainViewModel` via constructor injection.
+-   **View Creation**: Child windows (e.g., `ConsoleWindow`, `ChipsEditorWindow`) are resolved via `IServiceProvider` (Transient) to ensure clean state and proper DI. **Never set `Owner` on child windows** to avoid z-order issues; use explicit cleanup instead.
+-   **Source Generators**: Extensive use of `[ObservableProperty]` and `[RelayCommand]` to reduce boilerplate.
 
-**Supported Devices**: Originally designed for STM32F411, now supports multiple MCU families (M8322, M8421, etc.) using JSON format for register definitions.
+### 2. Data Flow & JSON Structure
 
-### Dependency Injection & Application Startup
+-   **Source**: `MXXXX.json` (or similar) defines devices, chips, peripherals, registers, and fields.
+-   **Parser**: `JsonParser` reads definitions into `ChipInfo` and `PeripheralModel`.
+-   **Visualization**: `RegisterViewViewModel` maps models to `RegisterItemViewModel` (TreeView nodes).
+-   **Editing**: `ChipsEditorViewModel` allows GUI-based editing of the JSON structure (CRUD operations on devices/chips/registers).
 
-**DI Container Configuration**
-- Uses `Microsoft.Extensions.DependencyInjection` for service management
-- Configuration in `App.xaml.cs::OnStartup()` method
-- Service registration via `ServiceCollectionExtensions.AddApplicationServices()`
+### 3. Hardware Communication Stack
 
-**Application Startup Flow**
-```
-App.OnStartup()
-  ↓
-ServiceCollection created
-  ↓
-AddApplicationServices() registers:
-  ├─ ILogger → LoggerService (Singleton)
-  ├─ MainViewModel (Singleton)
-  ├─ ConsoleViewModel (Singleton)
-  ├─ MainWindow (Transient)
-  └─ ConsoleWindow (Transient)
-  ↓
-ServiceProvider.GetRequiredService<MainWindow>()
-  ↓
-MainWindow constructor receives MainViewModel via DI
-  ↓
-DataContext = viewModel (set in constructor)
-  ↓
-MainWindow.Show()
-```
+The system uses a layered architecture to support multiple protocols and transports:
 
-**Service Lifetimes**
-- **Singleton**: `ILogger`, `MainViewModel`, `ConsoleViewModel` - Single instance shared across app
-- **Transient**: `MainWindow`, `ConsoleWindow` - New instance each time requested
+1.  **Application Layer**: `RegisterItemViewModel` calls `ReadRegister/WriteRegister`.
+2.  **Interface Layer**: `IHardwareInterface` defines the contract.
+3.  **Protocol Layer**:
+    -   `UartProtocolService`: Formats commands (e.g., `ADDR:VALUE`).
+    -   `I2cProtocolService`: Handles I2C-specific commands (`I2C_READ:...`).
+4.  **Transport Layer** (`ITransportLayer`):
+    -   `UsbHidTransport`: Uses `HidSharp`. **Event-driven (Async/Await)** with `SemaphoreSlim` and `HidReportParser`. **NO POLLING**.
+    -   `UsbCdcTransport`: Uses `SerialPort` (Virtual COM).
 
-**Key Implementation**
-- `ServiceCollectionExtensions.AddApplicationServices()` centralizes all DI registrations
-- ViewModels are injected into Window constructors, eliminating manual instantiation
-- See `WPF_DI_DataContext綁定機制.md` for detailed DI architecture documentation
+### 4. Event-Driven HID Architecture (Critical)
 
-### Core Architecture Patterns
+-   **Zero CPU Polling**: The HID implementation waits for USB interrupts asynchronously.
+-   **Flow**: `HidStream.BeginRead` -> Callback -> `HidReportParser` parses -> Enqueues data -> Releases Semaphore -> `WaitForXxxAsync` returns.
+-   **Queues**: Separate queues for Commands (`0xA1`), I2C Data (`0xB0`), and UART Data (`0xA3`).
 
-**MVVM with Source Generators**
-- All ViewModels inherit from `ObservableObject` and use `[ObservableProperty]` attribute for property generation
-- Commands use `[RelayCommand]` attribute which auto-generates `{MethodName}Command` properties
-- Example: `[RelayCommand] private void LoadSelectedChip()` generates `LoadSelectedChipCommand`
+## Key Features & ViewModels
 
-**Multi-Chip JSON Format Support**
-- JSON structure: `{ devices: [ { name, chips: [ { name, peripherals: [...] } ] } ] }`
-- Parser supports multiple chips per device (e.g., M8322AB, M8322CA, M8421AB, M8421CA)
-- No `baseAddress` is used - `addressOffset` is treated as absolute address
-- `PeripheralModel.BaseAddress` is always set to 0
+### Main Interface
+-   **`MainViewModel`**: Orchestrates the app, manages chip selection (`AvailableChips`), and handles window navigation.
+-   **`RegisterViewViewModel`**: Manages the main register tree, search/filtering, and hardware interaction logic.
+-   **`RegisterItemViewModel`**: Represents a node in the tree (Peripheral/Register/Field). Handles bit manipulation and sync logic.
 
-**Data Flow**
-```
-MXXXX.json → JsonParser.GetAvailableChips() → ChipInfo[]
-                                            ↓
-MXXXX.json + chipName → JsonParser.ParseJsonFile() → PeripheralModel[]
-                                                    ↓
-                                             RegisterItemViewModel (TreeView)
-```
+### Tools & Editors
+-   **`ChipsEditorViewModel`** (`ChipsEditorWindow`): A full JSON editor. Allows users to create/edit chip definitions from scratch without writing raw JSON. Supports reordering and deep editing of register fields.
+-   **`RegisterTestViewModel`** (`RegisterTestWindow`): A "Test Bench" feature. Users can add specific registers to a list for batch or focused testing.
+-   **`I2cTestViewModel`** (`I2cTestWindow`): A low-level tool for sending raw I2C commands and configuring I2C parameters (Clock, Address, Timeouts). Syncs parameters with `RegisterViewViewModel` via `I2cConfigService`.
 
-**File Format**
-- **JSON Format** (Primary): Complete device structure `{ devices[] }` or single chip format
-  - Complete device: `{ devices: [ { name, chips: [...] } ] }` - supports multiple devices and chips
-  - Single chip: `{ name, hardwareVersion, peripherals: [...] }` - focused single chip export
-  - Uses Newtonsoft.Json with camelCase property names and indented formatting
+### Utilities
+-   **`ConsoleViewModel`**: Displays application logs via `Serilog` integration.
+-   **`RegisterAccessDemoViewModel`**: A developer demo showing how to programmatically find and manipulate registers using `RegisterLookupHelper`.
 
-**Global Numeric Format**
-- `NumericFormat` enum: Hex, Decimal, Binary, Octal
-- `GlobalFormat` property in MainViewModel controls all register value displays
-- `UpdateAllFieldsFormat()` recursively updates entire tree when format changes
+## File Structure Highlights
 
-### Logging System
+-   **`MXXXX.json`**: Primary register definition file.
+-   **`usbconfig.json`**: VID/PID and auto-connect settings.
+-   **`i2cconfig.json`**: I2C protocol parameters (auto-saved).
+-   **`Services/`**: Core logic (Hardware, Logging, Power).
+-   **`ViewModels/`**: All UI logic.
+-   **`Views/Dialogs/`**: Edit dialogs for the Chips Editor.
+-   **`Helpers/`**: `RegisterLookupHelper`, `CrcHelper`.
 
-**Serilog Integration**
-- Uses Serilog 4.3.0 for structured logging
-- Configured in `App.xaml.cs::OnStartup()` with two sinks:
-  - `Debug` sink: Outputs to debug console
-  - `File` sink: Writes to `logs/app.log` with daily rolling files
+## Conventions
 
-**Logger Services**
-- `ILogger` interface: Abstract logging contract
-- `LoggerService` class: Implements `ILogger`, wraps Serilog's global `Log` class
-- `Logger` static class: Global access point (legacy, prefer DI)
+-   **Async/Await**: Use for all I/O bound operations (Hardware, File).
+-   **Naming**: PascalCase for public properties, camelCase with `_` for private fields.
+-   **Error Handling**: Log errors via `ILogger` (Serilog). Display user-friendly messages via `StatusMessage` properties in ViewModels.
+-   **Testing**: Use `MockHardwareService` for UI testing without hardware.
 
-**Console Window Integration**
-- `ConsoleViewModel` manages log message display
-- `ConsoleWindow` provides real-time log viewing
-- `ConsoleMessage` model: Timestamp, log level, and message content
-- MainViewModel can show/hide console via `ShowConsoleCommand`
+## Critical Workflows
 
-**Usage Pattern**
-```csharp
-// Via DI (preferred)
-private readonly ILogger _logger;
-public MyClass(ILogger logger) => _logger = logger;
+### 1. Register Value Update (UI <-> Hardware)
+-   **Write**: User checks box -> `Field.Value` changes -> `Register.UpdateValueFromField` -> `WriteRegisterCommand` -> Protocol Service -> Transport -> Hardware.
+-   **Read**: User clicks Read -> Command sent -> Response parsed -> `Register.Value` updated -> `UpdateFieldsFromValue` -> UI updates.
 
-// Log messages
-_logger.Information("Operation completed");
-_logger.Error("Error occurred: {ErrorMessage}", ex.Message);
-```
+### 2. USB Auto-Connect
+-   `UsbDeviceManager` runs a background monitor (500ms interval).
+-   Detects VID/PID defined in `usbconfig.json`.
+-   Auto-connects if `EnableAutoConnect` is true.
+-   Handles hot-plugging (reconnects on insertion).
 
-### Key Components
-
-**Models/** - Pure data models with CommunityToolkit.Mvvm
-- `RegisterModel.cs`: Contains `FieldModel`, `RegisterModel`, `PeripheralModel` classes
-  - All inherit from `ObservableObject`
-  - Use `[ObservableProperty]` for all UI-bound properties
-  - Bit manipulation in `UpdateValueFromField()` and `UpdateFieldsFromValue()`
-- `ChipInfo.cs`: Chip metadata for ComboBox selection
-- `ConsoleMessage.cs`: Log message model for console window
-  - Properties: `Timestamp`, `Level`, `Message`
-  - Used by `ConsoleViewModel` to display logs
-- `JsonParser.cs`: JSON parser with two main methods:
-  - `GetAvailableChips(jsonPath)`: Returns all chips from all devices
-  - `ParseJsonFile(jsonPath, chipName)`: Parses specific chip's registers
-- `JsonModels.cs`: Data transfer objects for JSON serialization
-  - `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
-- **Configuration Models**:
-  - `SystemConfig.cs`: USB device configuration (from `usbconfig.json`)
-    - Properties: `Vid`, `Pid`, `EnableAutoConnect`, `ScanDevices`
-    - `SystemConfigLoader.Load()/Save()`: Load/save USB configuration
-  - `I2cConfig.cs`: I2C protocol configuration (from `i2cconfig.json`)
-    - Properties: `Clock`, `DeviceAddress`, `AddressSize`, `ValueSize`, `BytesPerPage`, `WriteDelay`, `WriteTimeout`, `ReadDelay`, `ReadTimeout`
-    - `LoadFromFile()/SaveToFile()`: Load/save I2C settings
-    - **NOTE**: Prefer using `I2cConfigService` for runtime access to ensure cross-view synchronization
-  - `UartConfig.cs`: UART protocol configuration (from `uartconfig.json`)
-    - Properties: `ReadDelay`, `WriteDelay`
-    - `LoadFromFile()/SaveToFile()`: Load/save UART settings
-
-**ViewModels/** - MVVM view models
-- `MainViewModel.cs`: Main window logic
-  - `AvailableChips`: ObservableCollection for ComboBox
-  - `SelectedChip`: Triggers reload via `OnSelectedChipChanged()`
-  - Hardware commands use `CanExecute = nameof(CanExecuteHardwareCommands)`
-  - `ShowConsoleCommand`: Opens console window for log viewing
-- `RegisterViewViewModel.cs`: Register view logic (Singleton)
-  - Manages register tree display and hardware communication
-  - Subscribes to `I2cConfigService.ConfigChanged` for parameter synchronization
-  - Loads I2C config from chip JSON when loading I2C chips
-- `I2cTestViewModel.cs`: I2C test tool logic (Transient)
-  - Provides I2C read/write testing functionality
-  - Subscribes to `I2cConfigService.ConfigChanged` for parameter synchronization
-  - Changes to parameters auto-sync to RegisterViewViewModel and vice versa
-- `RegisterItemViewModel.cs`: TreeView node representation
-  - Three types: `Peripheral`, `Register`, `Field`
-  - `FromPeripheral()`, `FromRegister()`, `FromField()` factory methods
-- `ConsoleViewModel.cs`: Console window logic
-  - `Messages`: ObservableCollection of `ConsoleMessage` for log display
-  - `ClearCommand`: Clears all console messages
-  - Receives log messages from `LoggerService`
-
-**Services/** - Hardware communication, logging, and utilities
-
-- **Layered Hardware Communication Architecture**:
-  ```
-  Application Layer
-      ↓
-  IHardwareInterface (ReadRegister/WriteRegister)
-      ↓
-  Protocol Layer (UART, I2C)
-      ↓
-  ITransportLayer (Send/Receive data and commands)
-      ↓
-  Transport Layer (USB/HID, USB/CDC)
-      ↓
-  Low-level Implementation (HidDeviceInstance, SerialPort)
-  ```
-
-- **Application Layer**:
-  - `IHardwareInterface`: Common interface for all hardware services (ReadRegister/WriteRegister)
-  - `MockHardwareService`: In-memory simulation with random values for testing
-  - `UsbHidService`: Backward compatibility wrapper using UartProtocolService + UsbHidTransport
-  - `SerialPortService`: Legacy UART service (may be refactored to use UartProtocolService + UsbCdcTransport)
-
-- **Protocol Layer** (implements IHardwareInterface):
-  - `UartProtocolService`: UART protocol implementation (R:ADDR\n, W:ADDR:VALUE\n)
-    - Read response formats: ADDR:VALUE (USB/HID) or V:VALUE (USB/CDC)
-    - Write: No response expected
-    - Uses ITransportLayer for actual communication
-  - `I2cProtocolService`: I2C protocol implementation (I2C_READ/I2C_WRITE commands)
-    - Read: I2C_READ:DEVICE_ADDR:REG_ADDR\n → VALUE
-    - Write: I2C_WRITE:DEVICE_ADDR:REG_ADDR:VALUE\n → OK
-    - Includes DeviceAddress property for I2C device addressing
-
-- **Transport Layer Interface**:
-  - `ITransportLayer`: Abstract transport interface with methods:
-    - `SendDataAsync(byte[])`, `ReceiveDataAsync()`: Raw byte I/O
-    - `SendCommandAsync(string)`, `ReceiveResponseAsync()`: String I/O
-    - `Connect()`, `Disconnect()`, `IsConnected`
-
-- **Transport Layer Implementations**:
-  - `UsbHidTransport`: USB/HID transport wrapping UsbDeviceManager
-    - Delegates to HidDeviceInstance for low-level HID operations
-    - Handles HID report format: [Report ID][Header][Length][Data...]
-  - `UsbCdcTransport`: USB/CDC (virtual COM port) transport wrapping SerialPort
-    - Properties: PortName, BaudRate, ReadTimeout, WriteTimeout
-    - Implements async read line functionality
-
-- **USB Device Management**:
-  - `UsbDeviceManager`: Singleton USB device manager with **global monitoring** and **auto-connect** features
-    - `StartGlobalMonitoring()`: Monitors USB plug/unplug events continuously (500ms polling)
-    - Auto-connects when target device is detected (based on VID/PID from `usbconfig.json`)
-    - Works even if device is not initially plugged in
-    - Automatically reconnects when device is re-plugged after removal
-  - `HidDeviceInstance`: Low-level HID operations using HidSharp with **event-driven architecture**
-    - **Event-Driven HID Reading**: Uses BeginRead/EndRead pattern with infinite timeout (no polling)
-    - **HidReportParser**: Automatically parses incoming HID reports and distributes to queues (implements IDisposable)
-      - Command queue (0xA1): ASCII command responses
-      - I2C data queue (0xB0): I2C read responses
-      - UART data queue (0xA3): UART data packets
-      - Uses SemaphoreSlim for event-driven queue access (WaitForCommandAsync, WaitForI2cDataAsync)
-      - **IMPORTANT**: Must dispose semaphores in Dispose() to prevent resource leaks
-    - **Zero CPU polling**: Entire stack is event-driven from USB driver to application layer
-    - Report I/O, state monitoring, and automatic reconnection on device removal
-
-- **Configuration Files**:
-  - `usbconfig.json`: USB device settings (VID/PID, auto-connect, scan devices)
-  - `i2cconfig.json`: I2C protocol settings (clock, delays, page size, device address)
-  - `uartconfig.json`: UART protocol settings (read/write delays)
-
-- **Supported Protocol/Transport Combinations**:
-  - UART over USB/HID: `UartProtocolService` + `UsbHidTransport`
-  - I2C over USB/HID: `I2cProtocolService` + `UsbHidTransport`
-  - UART over USB/CDC: `UartProtocolService` + `UsbCdcTransport` (virtual COM port)
-
-- **Logging**:
-  - `ILogger`: Logging interface with methods (Information, Warning, Error, etc.)
-  - `LoggerService`: Implements `ILogger`, wraps Serilog's global `Log` class
-  - `Logger`: Static global logger (legacy approach, prefer DI via `ILogger`)
-
-- **I2C Configuration Synchronization**:
-  - `I2cConfigService`: Singleton service for cross-view I2C parameter synchronization
-    - Manages all I2C configuration (Clock, DeviceAddress, AddressSize, ValueSize, delays, timeouts, BytesPerPage)
-    - Provides `ConfigChanged` event for real-time synchronization between views
-    - Thread-safe with lock mechanism
-    - Auto-saves to `i2cconfig.json`
-    - Supports batch updates via `UpdateMultiple()` to reduce event triggering
-  - **Two-way synchronization**: Register View ↔ I2cConfigService ↔ I2C Test View
-    - Changes in either view automatically sync to the other
-    - Uses `_isUpdatingFromService` flag to prevent circular notifications
-    - Sender information included in events to avoid self-updates
-  - **Chip JSON Integration**: When loading an I2C chip, configuration from chip JSON takes priority
-    - `address` → I2C device address
-    - `addressSize` → Register address width
-    - `valueSize` → Value width
-    - Chip config overrides `i2cconfig.json` settings
-
-- **Dependency Injection**:
-  - `ServiceCollectionExtensions`: Centralizes DI registration via `AddApplicationServices()`
-
-**Converters/** - WPF value converters
-- `HexConverter`: Bidirectional uint ↔ "0x{0:X8}" conversion
-- `BoolToVisibilityConverter`, `ItemTypeToVisibilityConverter`
-
-**Helpers/** - Utility helper classes
-- `CrcHelper.cs`: CRC checksum calculation utilities for data integrity verification
-
-**Resources/** - XAML resources
-- `Converters.xaml`: Centralized resource dictionary for WPF value converters
-
-**Views/** - WPF windows and user controls
-- **Windows**:
-  - `MainWindow.xaml/cs`: Main application window
-    - Uses `MainViewModel` via DI injection in constructor
-    - Displays register tree, chip selection, and hardware controls
-  - `ConsoleWindow.xaml/cs`: Console/log viewer window
-    - Uses `ConsoleViewModel` via DI injection in constructor
-    - Shows real-time log messages in scrollable list
-- **User Controls**:
-  - `ConsoleUserControl.xaml/cs`: Reusable console display control
-  - `RegisterViewUserControl.xaml`: TreeView for register visualization (if exists)
-
-### Critical Design Decisions
-
-**Bit Field Synchronization**
-When a field CheckBox changes:
-1. `Field.Value` updates
-2. Fires `PropertyChanged`
-3. `RegisterItemViewModel` calls `Register.UpdateValueFromField(field)`
-4. Bit mask operation: `Value = (Value & ~mask) | ((fieldValue << offset) & mask)`
-5. UI auto-updates via binding
-
-**Register Address Display**
-- Since `BaseAddress` is always 0, display `addressOffset` directly
-- Format: "0x{addressOffset:X8}" in TreeView
-
-**Tree View Filtering and Search**
-- Filtering is implemented in `RegisterViewViewModel` via `FilterRegisters()`, which uses recursive `FilterItem` and `SetVisibility` methods.
-- Search criteria: Matches `DisplayName` or `Description` (case-insensitive).
-- UI Update: The `IsVisible` property of `RegisterItemViewModel` is explicitly set to control visibility in the `TreeView`.
-- Behavior: Automatically expands parent nodes (`IsExpanded = true`) to show search results.
-- Null Safety: Includes null checks for descriptions to prevent parsing errors during search.
-
-**Chip Selection Workflow**
-1. App starts → `LoadAvailableChips()` → populates ComboBox
-2. Select first chip by default → triggers `OnSelectedChipChanged()`
-3. User changes selection → auto-reloads via `LoadSelectedChip()`
-4. **I2C chip auto-configuration**: If chip protocol is I2C, load I2C settings from chip JSON and apply to I2cConfigService
-
-**I2C Parameter Synchronization Workflow**
-```
-User modifies I2C parameter in Register View
-    ↓
-Property change handler triggered
-    ↓
-I2cConfigService.UpdateXxx(value, sender: this)
-    ↓
-Service saves to i2cconfig.json
-    ↓
-ConfigChanged event fired
-    ↓
-I2C Test View receives event
-    ↓
-Check sender != this (avoid circular update)
-    ↓
-Update local properties (_isUpdatingFromService = true)
-    ↓
-Sync complete (reverse direction works identically)
-```
-
-**USB Auto-Connect and Hot-Plug Monitoring Workflow**
-```
-Application Startup
-    ↓
-Load usbconfig.json (VID/PID, EnableAutoConnect)
-    ↓
-Scan USB devices
-    ↓
-Start global monitoring (500ms polling)
-    ↓
-┌─────────────────────────────────────┐
-│ Device already plugged in?          │
-│  YES → Immediately attempt connect  │
-│  NO  → Wait for device insertion    │
-└─────────────────────────────────────┘
-    ↓
-Monitor detects state change
-    ↓
-Device plugged in → Auto-connect
-    ↓
-Connection success?
-    ├─ YES → Start device-level monitoring (detect removal)
-    └─ NO  → Continue global monitoring, retry on next insertion
-    ↓
-Device unplugged → Detect removal
-    ↓
-Continue global monitoring, auto-reconnect on re-insertion
-```
-
-**Key Features**:
-1. **Global Monitoring**: Always active, monitors VID/PID availability every 500ms
-2. **Auto-Connect**: Automatically connects when configured device is detected
-3. **Initial Connection**: If device is already plugged in at startup, connects immediately
-4. **Hot-Plug Support**: Automatically reconnects when device is re-plugged
-5. **Configurable**: Controlled by `usbconfig.json` (`enableAutoConnect` flag)
-
-**Window Management and Lifecycle**
-- **Child windows DO NOT set Owner property** - All child windows (ConsoleWindow, ChipsEditorWindow, UsbConnectionWindow, I2cTestWindow) are created without setting `Owner = MainWindow`
-- **Why**: Setting Owner causes child windows to be constrained by MainWindow's z-order and Topmost settings, preventing proper window layering
-- **Explicit cleanup**: `MainViewModel.CloseAllChildWindows()` is called in `MainWindow.Closing` event to ensure all child windows are properly closed
-- **Pattern**:
-  ```csharp
-  // DO NOT do this (causes window layering issues)
-  _childWindow.Owner = Application.Current.MainWindow;
-
-  // CORRECT: No Owner, rely on explicit cleanup
-  _childWindow = _serviceProvider.GetRequiredService<ChildWindow>();
-  _childWindow.Closed += (s, e) => { _childWindow = null; };
-  _childWindow.Show();
-  ```
-- **MainWindow.Closing handler**:
-  ```csharp
-  private void MainWindow_Closing(object? sender, CancelEventArgs e)
-  {
-      if (DataContext is MainViewModel viewModel)
-      {
-          viewModel.CloseAllChildWindows();
-      }
-  }
-  ```
-
-### Important Implementation Notes
-
-**CommunityToolkit.Mvvm Source Generator Requirements**
-- ViewModels must be `partial class`
-- Private fields must use camelCase with underscore prefix (`_fieldName`)
-- Generated properties are PascalCase (`FieldName`)
-- Use `partial void OnPropertyChanged(Type value)` for property change hooks
-
-**Hardware Communication Pattern**
-- All hardware operations check `IsConnected` state
-- Commands with hardware dependency: `[RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]`
-- Address calculation: `address = peripheral.BaseAddress + register.AddressOffset` (but BaseAddress is 0)
-
-**Event-Driven HID Communication (Critical)**
-- **DO NOT** use polling loops to read from HID queues
-- **DO** use `HidReportParser.WaitForCommandAsync()` and `WaitForI2cDataAsync()` for event-driven reads
-- **DO NOT** modify `HidDeviceInstance.BackgroundReadLoopInitiate()` - it uses BeginRead/EndRead callbacks
-- HID reading flow:
-  1. `HidStream.BeginRead()` initiates async read with infinite timeout
-  2. When data arrives, `ReadCallback()` is invoked by I/O completion port
-  3. `HidReportParser.ParseHidReport()` parses and enqueues data
-  4. `SemaphoreSlim.Release()` notifies waiting consumers
-  5. `WaitForXxxAsync()` immediately returns with data (no polling delay)
-- This architecture achieves **zero CPU usage** when idle and **instant response** when data arrives
-
-**JSON Parsing Specifics**
-- Supports both complete device format `{ devices: [...] }` and single chip format
-- `displayName` is ignored when identical to `name`
-- Default `size` is 0x20 (32 bits) if not specified
-- All descriptions are trimmed with `.Trim()`
-- Uses Newtonsoft.Json with camelCase naming convention
-
-## Additional Documentation
-
-**User Guides**
-- `README.md`: Complete user guide with feature descriptions, hardware protocol, and usage instructions
-
-**Technical Documentation**
-- `WPF_DI_DataContext綁定機制.md`: In-depth DI architecture, service registration, and DataContext binding
-- `CommunityToolkit_重構說明.md`: CommunityToolkit.Mvvm refactoring notes and Source Generator usage
-- `REGISTER_ITEM_VIEWMODEL_GUIDE.md` / `_ZH.md`: Detailed architecture of the tree view model, bit-field synchronization, and JSON loading flow
-- `專案摘要.md`: Project summary with complete feature checklist (Traditional Chinese)
-
-**When to Consult Each Document**
-- For **DI and startup flow details**: See `WPF_DI_DataContext綁定機制.md`
-- For **Register TreeView architecture**: See `REGISTER_ITEM_VIEWMODEL_GUIDE.md`
-- For **MVVM patterns and Source Generators**: See `CommunityToolkit_重構說明.md`
-- For **JSON file format**: See this document's "File Format" section above
-- For **hardware communication protocol**: See `README.md`
-- For **feature checklist and statistics**: See `專案摘要.md`
+### 3. I2C Config Sync
+-   `I2cConfigService` acts as the source of truth.
+-   When `RegisterView` or `I2cTestView` changes a setting -> updates Service -> Service fires `ConfigChanged` -> Other views update.
+-   Prevents circular updates using sender checks.
