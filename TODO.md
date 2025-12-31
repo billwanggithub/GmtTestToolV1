@@ -8,6 +8,7 @@
 - custom message box can set to be always on top
 - custom message box can set to be modeless or modal
 - no more System.Windows.MessageBox in the project
+- CustomMessageBox will positioned on the middle of MainWindow when popup
 
 ## [ ] 根據chip 選擇要load 哪一個json file
 
