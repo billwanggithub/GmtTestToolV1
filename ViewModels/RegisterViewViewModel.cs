@@ -1137,19 +1137,35 @@ public partial class RegisterViewViewModel : ObservableObject
 
         try
         {
+            // 決定要讀取的周邊範圍
+            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
+            string progressTitle;
+
+            if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
+            {
+                peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
+                progressTitle = $"正在讀取 {SelectedTreeItem.DisplayName}...";
+            }
+            else
+            {
+                // 讀取所有「可見」的周邊
+                peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
+                progressTitle = "正在讀取暫存器...";
+            }
+
             // 建立進度視窗
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
             progressWindow.Owner = System.Windows.Application.Current.MainWindow;
 
             // 設定為滾動進度模式
-            progressWindow.ViewModel.SetRollingMode("正在讀取暫存器...");
+            progressWindow.ViewModel.SetRollingMode(progressTitle);
             progressWindow.Show();
 
-            StatusMessage = "正在重新整理...";
-            _logger.Information("開始讀取所有暫存器值（使用批次讀取優化）");
+            StatusMessage = progressTitle;
+            _logger.Information($"開始讀取暫存器值（使用批次讀取優化），目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
 
-            // 步驟 1: 將所有暫存器值標記為黑色（重置驗證狀態）
-            foreach (var peripheralItem in RegisterTree)
+            // 步驟 1: 將目標周邊的暫存器值標記為黑色（重置驗證狀態）
+            foreach (var peripheralItem in peripheralsToProcess)
             {
                 if (peripheralItem.Peripheral == null)
                     continue;
@@ -1163,7 +1179,7 @@ public partial class RegisterViewViewModel : ObservableObject
                 }
             }
 
-            _logger.Debug("已將所有暫存器值顏色重置為黑色");
+            _logger.Debug("已將目標暫存器值顏色重置為黑色");
 
             // 取得顯示格式
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
@@ -1183,7 +1199,7 @@ public partial class RegisterViewViewModel : ObservableObject
             int mismatchCount = 0; // 不匹配計數
 
             // 計算總暫存器數量
-            foreach (var peripheralItem in RegisterTree)
+            foreach (var peripheralItem in peripheralsToProcess)
             {
                 if (peripheralItem.Peripheral != null)
                 {
@@ -1192,7 +1208,7 @@ public partial class RegisterViewViewModel : ObservableObject
             }
 
             // 對每個 Peripheral 分別處理（因為不同 Peripheral 的 BaseAddress 可能不同）
-            foreach (var peripheralItem in RegisterTree)
+            foreach (var peripheralItem in peripheralsToProcess)
             {
                 if (peripheralItem.Peripheral == null)
                     continue;
@@ -1383,8 +1399,24 @@ public partial class RegisterViewViewModel : ObservableObject
 
         try
         {
-            StatusMessage = "正在批次寫入暫存器...";
-            _logger.Information("開始批次寫入所有暫存器值");
+            // 決定要寫入的周邊範圍
+            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
+            string statusTitle;
+
+            if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
+            {
+                peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
+                statusTitle = $"正在寫入周邊 {SelectedTreeItem.DisplayName}...";
+            }
+            else
+            {
+                // 寫入所有「可見」的周邊
+                peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
+                statusTitle = "正在批次寫入暫存器...";
+            }
+
+            StatusMessage = statusTitle;
+            _logger.Information($"開始批次寫入暫存器值，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
 
             // 取得顯示格式
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
@@ -1394,7 +1426,7 @@ public partial class RegisterViewViewModel : ObservableObject
             int batchCount = 0;
             int singleCount = 0;
 
-            foreach (var peripheralItem in RegisterTree)
+            foreach (var peripheralItem in peripheralsToProcess)
             {
                 if (peripheralItem.Peripheral == null)
                     continue;
