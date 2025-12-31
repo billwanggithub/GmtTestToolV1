@@ -22,6 +22,7 @@ public partial class MainViewModel : ObservableObject
     private UsbConnectionWindow? _usbConnectionWindow;
     private I2cTestWindow? _i2cTestWindow;
     private RegisterTestWindow? _registerTestWindow;
+    private RegisterAccessDemoWindow? _registerAccessDemoWindow;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -105,6 +106,7 @@ public partial class MainViewModel : ObservableObject
         _usbConnectionWindow?.Close();
         _i2cTestWindow?.Close();
         _registerTestWindow?.Close();
+        _registerAccessDemoWindow?.Close();
     }
 
     /// <summary>
@@ -205,6 +207,29 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _registerTestWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開程式化存取示範窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenRegisterAccessDemo()
+    {
+        if (_registerAccessDemoWindow == null || !_registerAccessDemoWindow.IsLoaded)
+        {
+            _registerAccessDemoWindow = _serviceProvider.GetRequiredService<RegisterAccessDemoWindow>();
+            _registerAccessDemoWindow.Closed += (s, e) =>
+            {
+                _logger.Information("程式化存取示範窗口已關閉");
+                _registerAccessDemoWindow = null;
+            };
+            _registerAccessDemoWindow.Show();
+            _logger.Information("程式化存取示範窗口已開啟");
+        }
+        else
+        {
+            _registerAccessDemoWindow.Activate();
         }
     }
 
