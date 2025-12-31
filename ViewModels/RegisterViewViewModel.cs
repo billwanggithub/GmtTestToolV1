@@ -671,6 +671,14 @@ public partial class RegisterViewViewModel : ObservableObject
                 await i2cService.SetClockAsync(config.Clock);
                 _logger.Information($"已自動初始化 I2C 時鐘頻率: {config.Clock} Hz");
             }
+            catch (ObjectDisposedException)
+            {
+                _logger.Debug("自動初始化 I2C 時鐘取消: 服務已釋放");
+            }
+            catch (OperationCanceledException)
+            {
+                _logger.Debug("自動初始化 I2C 時鐘取消: 操作已取消");
+            }
             catch (Exception ex)
             {
                 _logger.Warning($"自動初始化 I2C 時鐘失敗: {ex.Message}");

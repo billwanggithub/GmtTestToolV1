@@ -778,7 +778,7 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 開始背景 HID 報告讀取
-        /// 使用事件驅動的 BeginRead/EndRead 模式，零 CPU 輪詢
+        /// 使用 async/await 模式
         /// </summary>
         public void StartBackgroundReading()
         {
@@ -790,7 +790,7 @@ namespace GmtTestTool.Services
                 return;
             }
 
-            if (_backgroundReadTask != null)
+            if (_backgroundReadTask != null && !_backgroundReadTask.IsCompleted)
             {
                 LogMessage($"背景讀取已在執行（迴圈 ID: {_currentLoopId}）");
                 return;
@@ -803,9 +803,9 @@ namespace GmtTestTool.Services
             // 設置無限超時，事件驅動模式不需要輪詢
             _stream!.ReadTimeout = System.Threading.Timeout.Infinite;
 
-            // 啟動事件驅動的讀取循環
-            _backgroundReadTask = Task.Run(() => BackgroundReadLoopInitiate(_backgroundReadCts.Token));
-            LogMessage($"背景讀取已開始（事件驅動模式，迴圈 ID: {_currentLoopId}）");
+            // 啟動異步讀取循環
+            _backgroundReadTask = Task.Run(async () => await BackgroundReadLoopAsync(_backgroundReadCts.Token));
+            LogMessage($"背景讀取已開始（Async 模式，迴圈 ID: {_currentLoopId}）");
         }
 
         /// <summary>
@@ -815,7 +815,6 @@ namespace GmtTestTool.Services
         {
             if (_backgroundReadTask == null)
             {
-                LogMessage("StopBackgroundReadingAsync：沒有運行中的背景讀取");
                 return;
             }
 
@@ -828,6 +827,7 @@ namespace GmtTestTool.Services
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
+                // 等待任務完成
                 await _backgroundReadTask.ConfigureAwait(false);
                 stopwatch.Stop();
                 LogMessage($"背景讀取迴圈已停止（迴圈 ID: {stoppingLoopId}，等待時間: {stopwatch.ElapsedMilliseconds}ms）");
@@ -836,7 +836,6 @@ namespace GmtTestTool.Services
             {
                 // 取消時預期的異常
                 stopwatch.Stop();
-                LogMessage($"背景讀取已取消（迴圈 ID: {stoppingLoopId}，等待時間: {stopwatch.ElapsedMilliseconds}ms）");
             }
             catch (Exception ex)
             {
@@ -848,7 +847,6 @@ namespace GmtTestTool.Services
                 _backgroundReadCts?.Dispose();
                 _backgroundReadCts = null;
                 _backgroundReadTask = null;
-                LogMessage($"背景讀取資源已清理（迴圈 ID: {stoppingLoopId}）");
             }
         }
 
@@ -882,6 +880,10 @@ namespace GmtTestTool.Services
                     LogMessage($"停止背景讀取時發生錯誤：{ex.InnerException?.Message ?? ex.Message}");
                 }
             }
+            catch (Exception ex)
+            {
+                 LogMessage($"停止背景讀取時發生錯誤：{ex.Message}");
+            }
             finally
             {
                 _backgroundReadCts?.Dispose();
@@ -891,114 +893,67 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 初始化事件驅動的背景讀取循環（使用 BeginRead/EndRead）
+        /// 背景讀取異步循環
         /// </summary>
-        private void BackgroundReadLoopInitiate(CancellationToken cancellationToken)
+        private async Task BackgroundReadLoopAsync(CancellationToken cancellationToken)
         {
             int loopId = _currentLoopId;
-            LogMessage($"背景讀取迴圈已開始（事件驅動，迴圈 ID: {loopId}）");
-
-            // 註冊取消事件
-            cancellationToken.Register(() =>
-            {
-                _enableBackgroundReading = false;
-                LogMessage($"背景讀取迴圈收到取消請求（迴圈 ID: {loopId}）");
-            });
-
-            // 啟動第一次異步讀取
-            BeginReadCycle(loopId);
-        }
-
-        /// <summary>
-        /// 開始一次異步 HID 讀取循環
-        /// </summary>
-        private void BeginReadCycle(int loopId)
-        {
-            // 檢查是否應該停止
-            if (!_enableBackgroundReading || _stream == null || !IsConnected)
-            {
-                LogMessage($"背景讀取迴圈已退出（迴圈 ID: {loopId}）");
-                return;
-            }
+            byte[] buffer = new byte[_config.ReportSize];
 
             try
             {
-                var dataIn = new byte[_config.ReportSize];
-
-                // 開始異步讀取，完成時會調用 ReadCallback
-                _stream.BeginRead(dataIn, 0, dataIn.Length, ar => ReadCallback(ar, dataIn, loopId), null);
-            }
-            catch (ObjectDisposedException)
-            {
-                // 串流已關閉
-                LogMessage($"BeginRead 錯誤（迴圈 ID: {loopId}）：串流已關閉");
-                _enableBackgroundReading = false;
-            }
-            catch (Exception ex)
-            {
-                // 開始讀取時發生錯誤
-                LogMessage($"BeginRead 錯誤（迴圈 ID: {loopId}）：{ex.Message}");
-                _enableBackgroundReading = false;
-            }
-        }
-
-        /// <summary>
-        /// HID 讀取完成的回呼函式（事件驅動）
-        /// </summary>
-        private void ReadCallback(IAsyncResult ar, byte[] dataIn, int loopId)
-        {
-            // 檢查是否應該停止
-            if (!_enableBackgroundReading || _stream == null)
-            {
-                return;
-            }
-
-            try
-            {
-                // 完成異步讀取並取得讀取的位元組數
-                int bytesRead = _stream.EndRead(ar);
-
-                if (bytesRead > 0)
+                while (!cancellationToken.IsCancellationRequested && _enableBackgroundReading && _stream != null)
                 {
-                    // 記錄哪個迴圈正在處理資料
-                    LogMessage($"[迴圈 {loopId}] 接收到 {bytesRead} 位元組 HID 報告");
+                    try
+                    {
+                        // 使用 ReadAsync 進行讀取
+                        // 注意：如果底層驅動不支援取消，這可能會一直等待直到資料到達或串流關閉
+                        int bytesRead = await _stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
 
-                    // 自動解析 HID 報告（事件驅動：解析後會釋放信號量通知等待者）
-                    ReportParser.ParseHidReport(dataIn);
+                        if (bytesRead > 0)
+                        {
+                            // 複製資料
+                            byte[] dataReceived = new byte[bytesRead];
+                            Array.Copy(buffer, dataReceived, bytesRead);
 
-                    // 觸發收到資料的事件（用於自訂處理）
-                    HidInputReceived?.Invoke(this, new HidInputReceivedEventArgs(dataIn, bytesRead));
+                            LogMessage($"[迴圈 {loopId}] 接收到 {bytesRead} 位元組 HID 報告");
+
+                            // 解析 HID 報告
+                            ReportParser.ParseHidReport(dataReceived);
+
+                            // 觸發事件
+                            HidInputReceived?.Invoke(this, new HidInputReceivedEventArgs(dataReceived, bytesRead));
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        break;
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        LogMessage($"背景讀取迴圈停止：串流已關閉 (ID: {loopId})");
+                        break;
+                    }
+                    catch (System.IO.IOException ex)
+                    {
+                         LogMessage($"背景讀取 IO 錯誤（ID: {loopId}）：{ex.Message}");
+                         // 可能是裝置拔除
+                         break;
+                    }
+                    catch (Exception ex)
+                    {
+                        LogMessage($"背景讀取錯誤（ID: {loopId}）：{ex.Message}");
+                        // 發生錯誤後延遲重試，避免無窮迴圈
+                        try {
+                            await Task.Delay(100, cancellationToken);
+                        } catch (OperationCanceledException) { break; }
+                    }
                 }
-
-                // 繼續下一次讀取循環
-                BeginReadCycle(loopId);
             }
-            catch (IOException)
+            finally
             {
-                // 裝置斷線或串流關閉
-                LogMessage($"背景讀取錯誤（迴圈 ID: {loopId}）：裝置斷線");
+                LogMessage($"背景讀取迴圈已退出 (ID: {loopId})");
                 _enableBackgroundReading = false;
-            }
-            catch (ObjectDisposedException)
-            {
-                // 串流已被釋放
-                LogMessage($"背景讀取錯誤（迴圈 ID: {loopId}）：串流已關閉");
-                _enableBackgroundReading = false;
-            }
-            catch (Exception ex)
-            {
-                // 其他未預期的錯誤
-                LogMessage($"背景讀取錯誤（迴圈 ID: {loopId}）：{ex.Message}");
-
-                // 發生錯誤後延遲重試
-                if (_enableBackgroundReading && IsConnected)
-                {
-                    Task.Delay(100).ContinueWith(_ => BeginReadCycle(loopId));
-                }
-                else
-                {
-                    _enableBackgroundReading = false;
-                }
             }
         }
 
@@ -1083,6 +1038,7 @@ namespace GmtTestTool.Services
 
             // 取消訂閱 ReportParser 事件
             ReportParser.DebugBufferReceived -= OnReportParserDebugMessage;
+            ReportParser.Dispose();
 
             StopMonitoring();
             Disconnect();

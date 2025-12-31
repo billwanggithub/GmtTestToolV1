@@ -2,7 +2,9 @@
 
 ## [ ] 根據chip 選擇要load 哪一個json file
 
-## [ ] HotKey implement
+## [ ] implement rolling plot using SchottPlot 5
+
+## [X] HotKey implement
 
 - Add Hot key [CTRL+SHIFT+ALT]F11, [CTRL+SHIFT+ALT]F1
 - There ar three operation modes:UserMode, BackDoorMode, EngineeringMode
@@ -12,8 +14,6 @@
 - the default mode is UserMode
 - the mode will memorize in user's registry
 - show the operation mode at MainWindow status bar if the Mode is BackDoorMode or EngineeringMode
-
-## [ ] UserMode, BackDoorMode, EngineeringMode
 
 ## [X] Don't use [ObservableProperty] for variables if not binding to GUI or xaml. Use {get;set;} instead
 

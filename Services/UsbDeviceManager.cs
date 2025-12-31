@@ -416,7 +416,14 @@ namespace GmtTestTool.Services
                 var deviceToConnect = availableDevice;
                 System.Threading.Tasks.Task.Run(() =>
                 {
-                    DevicePluggedIn?.Invoke(this, (deviceToConnect.Vid, deviceToConnect.Pid, deviceToConnect.Name, deviceToConnect.AuthCommand, deviceToConnect.AuthResponse, deviceToConnect.UseReportHeader));
+                    try
+                    {
+                        DevicePluggedIn?.Invoke(this, (deviceToConnect.Vid, deviceToConnect.Pid, deviceToConnect.Name, deviceToConnect.AuthCommand, deviceToConnect.AuthResponse, deviceToConnect.UseReportHeader));
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug($"觸發裝置插入事件時發生錯誤（可能因程式關閉）：{ex.Message}");
+                    }
                 });
             }
         }

@@ -362,14 +362,23 @@ namespace GmtTestTool.Services
         {
             while (true)
             {
+                if (_disposed) throw new ObjectDisposedException(nameof(HidReportParser));
+
                 // 先檢查佇列中是否已有數據
                 if (CommandQueue.TryDequeue(out string? command))
                 {
                     return command;
                 }
 
-                // 等待信號量（事件驅動，無 CPU 輪詢）
-                await _commandDataAvailable.WaitAsync(cancellationToken);
+                try
+                {
+                    // 等待信號量（事件驅動，無 CPU 輪詢）
+                    await _commandDataAvailable.WaitAsync(cancellationToken);
+                }
+                catch (ObjectDisposedException)
+                {
+                    throw new OperationCanceledException("Parser was disposed while waiting.");
+                }
             }
         }
 
@@ -382,14 +391,23 @@ namespace GmtTestTool.Services
         {
             while (true)
             {
+                if (_disposed) throw new ObjectDisposedException(nameof(HidReportParser));
+
                 // 先檢查佇列中是否已有數據
                 if (I2cDataQueue.TryDequeue(out byte[]? data))
                 {
                     return data;
                 }
 
-                // 等待信號量（事件驅動，無 CPU 輪詢）
-                await _i2cDataAvailable.WaitAsync(cancellationToken);
+                try
+                {
+                    // 等待信號量（事件驅動，無 CPU 輪詢）
+                    await _i2cDataAvailable.WaitAsync(cancellationToken);
+                }
+                catch (ObjectDisposedException)
+                {
+                    throw new OperationCanceledException("Parser was disposed while waiting.");
+                }
             }
         }
 
@@ -402,14 +420,23 @@ namespace GmtTestTool.Services
         {
             while (true)
             {
+                if (_disposed) throw new ObjectDisposedException(nameof(HidReportParser));
+
                 // 先檢查佇列中是否已有數據
                 if (UartDataQueue.TryDequeue(out byte[]? data))
                 {
                     return data;
                 }
 
-                // 等待信號量（事件驅動，無 CPU 輪詢）
-                await _uartDataAvailable.WaitAsync(cancellationToken);
+                try
+                {
+                    // 等待信號量（事件驅動，無 CPU 輪詢）
+                    await _uartDataAvailable.WaitAsync(cancellationToken);
+                }
+                catch (ObjectDisposedException)
+                {
+                    throw new OperationCanceledException("Parser was disposed while waiting.");
+                }
             }
         }
 
