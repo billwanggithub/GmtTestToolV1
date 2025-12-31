@@ -125,12 +125,15 @@
                 <ItemsControl ItemsSource="{Binding Messages}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock
+                            <TextBox
                                 Margin="0,1"
+                                Background="Transparent"
+                                BorderThickness="0"
                                 FontFamily="{Binding FontFamily}"
                                 FontSize="{Binding FontSize}"
                                 Foreground="{Binding Foreground}"
-                                Text="{Binding DisplayText}"
+                                IsReadOnly="False"
+                                Text="{Binding DisplayText, Mode=OneWay}"
                                 TextWrapping="NoWrap" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
