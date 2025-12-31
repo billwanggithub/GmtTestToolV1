@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -26,6 +27,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly IServiceProvider _serviceProvider;
     private readonly I2cConfigService _i2cConfigService;
     private readonly RegisterTestViewModel _registerTestViewModel;
+    private readonly IOperationModeService _operationModeService;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -149,7 +151,8 @@ public partial class RegisterViewViewModel : ObservableObject
         UsbDeviceManager usbDeviceManager,
         IServiceProvider serviceProvider,
         I2cConfigService i2cConfigService,
-        RegisterTestViewModel registerTestViewModel)
+        RegisterTestViewModel registerTestViewModel,
+        IOperationModeService operationModeService)
     {
         _logger = logger;
         _jsonParser = jsonParser;
@@ -158,7 +161,11 @@ public partial class RegisterViewViewModel : ObservableObject
         _serviceProvider = serviceProvider;
         _i2cConfigService = i2cConfigService;
         _registerTestViewModel = registerTestViewModel;
+        _operationModeService = operationModeService;
         _hardwareFactory = new HardwareServiceFactory(_logger);
+
+        // 訂閱操作模式變更事件
+        _operationModeService.PropertyChanged += OnOperationModeChanged;
 
         // 訂閱 I2C 配置變更事件（實現與 I2C Test View 的雙向同步）
         _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
@@ -951,6 +958,9 @@ public partial class RegisterViewViewModel : ObservableObject
             // 設定默認展開狀態：展開 Peripheral 和 Register，但折疊 Field
             SetDefaultExpandState();
 
+            // 應用過濾規則（隱藏 UserMode 下的 backdoor）
+            FilterRegisters();
+
             // 設定硬體服務的格式資訊
             if (_hardwareService != null)
             {
@@ -1022,25 +1032,53 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 過濾暫存器（依搜尋文字）
+    /// 當操作模式變更時觸發
+    /// </summary>
+    private void OnOperationModeChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+        {
+            // 重新應用過濾邏輯
+            FilterRegisters();
+        }
+    }
+
+    /// <summary>
+    /// 檢查是否為 Backdoor 周邊
+    /// </summary>
+    private bool IsBackdoorPeripheral(RegisterItemViewModel item)
+    {
+        return item.Type == RegisterItemViewModel.ItemType.Peripheral &&
+               item.DisplayName.Equals("backdoor", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 過濾暫存器（依搜尋文字和操作模式）
     /// </summary>
     private void FilterRegisters()
     {
-        if (string.IsNullOrWhiteSpace(SearchText))
+        bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
+        bool isSearching = !string.IsNullOrWhiteSpace(SearchText);
+        string searchLower = isSearching ? SearchText.ToLower() : string.Empty;
+
+        foreach (var item in RegisterTree)
         {
-            // 顯示全部
-            foreach (var item in RegisterTree)
+            // 如果是 UserMode 且是 backdoor 周邊，強制隱藏
+            if (isUserMode && IsBackdoorPeripheral(item))
             {
-                SetVisibility(item, true);
+                SetVisibility(item, false);
+                continue;
             }
-        }
-        else
-        {
-            // 過濾搜尋
-            string searchLower = SearchText.ToLower();
-            foreach (var item in RegisterTree)
+
+            if (isSearching)
             {
+                // 過濾搜尋
                 FilterItem(item, searchLower);
+            }
+            else
+            {
+                // 顯示全部（除了被強制隱藏的）
+                SetVisibility(item, true);
             }
         }
     }
