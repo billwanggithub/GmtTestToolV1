@@ -104,6 +104,35 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 接收 UART 資料（原始位元組）
+        /// 從 UART 資料佇列讀取（由 HidReportParser 自動解析）
+        /// </summary>
+        public async Task<byte[]> ReceiveUartDataAsync(CancellationToken cancellationToken = default)
+        {
+            ThrowIfNotConnected();
+
+            var device = _deviceManager.CurrentDevice;
+            if (device == null)
+                throw new InvalidOperationException("USB 裝置實例為 null");
+
+            // 事件驅動：等待 UART 資料到達（無 CPU 輪詢）
+            // 使用 5 秒超時作為安全措施
+            using var timeoutCts = new CancellationTokenSource(5000);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+
+            try
+            {
+                byte[] data = await device.ReportParser.WaitForUartDataAsync(linkedCts.Token);
+                _logger.Debug($"從 UartDataQueue 讀取 {data.Length} 位元組");
+                return data;
+            }
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+            {
+                throw new TimeoutException("接收 UART 資料逾時（5000ms）");
+            }
+        }
+
+        /// <summary>
         /// 發送命令字串
         /// </summary>
         public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)

@@ -519,17 +519,32 @@ namespace GmtTestTool.Services
 
                 // 從傳輸層接收資料
                 // 注意：這裡假設傳輸層有資料佇列機制，實際實作需要根據傳輸層API調整
-                using var cts = new CancellationTokenSource(delayMs + 1000);
-                var dataTask = _transport.ReceiveDataAsync();
-                var completedTask = await Task.WhenAny(dataTask, Task.Delay(-1, cts.Token));
-
-                if (completedTask == dataTask)
+                using var cts = new CancellationTokenSource(delayMs + 2000); // 增加一些緩衝時間
+                
+                try 
                 {
+                    Task<byte[]> dataTask;
+                    if (_transport is UsbHidTransport hidTransport)
+                    {
+                         // 如果是 HID 傳輸，明確使用 UART 資料接收方法
+                         dataTask = hidTransport.ReceiveUartDataAsync(cts.Token);
+                    }
+                    else
+                    {
+                         // 其他傳輸方式（如 CDC）直接使用標準接收
+                         dataTask = _transport.ReceiveDataAsync(cts.Token);
+                    }
+
                     return await dataTask;
                 }
-                else
+                catch (OperationCanceledException)
                 {
-                    _logger.Warning("UART 查詢操作超時");
+                    _logger.Warning("UART 查詢操作超時 (Cancelled)");
+                    return null;
+                }
+                catch (TimeoutException ex)
+                {
+                    _logger.Warning($"UART 查詢操作超時 (Transport Timeout): {ex.Message}");
                     return null;
                 }
             }

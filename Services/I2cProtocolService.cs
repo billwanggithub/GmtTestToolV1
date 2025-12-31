@@ -558,29 +558,42 @@ namespace GmtTestTool.Services
                 // 等待資料回應（使用較長的超時時間）
                 using var cts = new CancellationTokenSource(DefaultReadTimeout + 2000);
 
-                // 接收資料（假設 transport 實作會返回 byte 陣列）
-                var dataTask = _transport.ReceiveDataAsync();
-                var completedTask = await Task.WhenAny(dataTask, Task.Delay(-1, cts.Token));
-
-                if (completedTask != dataTask)
+                try
                 {
-                    _logger.Warning("讀取 I2C 資料超時");
+                    // 接收資料（直接傳遞 token，避免 UnobservedTaskException）
+                    byte[] receivedData = await _transport.ReceiveDataAsync(cts.Token);
+
+                    // 接收狀態（ACK/NAK）
+                    // 使用短超時等待狀態
+                    using var statusCts = new CancellationTokenSource(1000);
+                    string status = "ACK";
+                    try
+                    {
+                        string response = await _transport.ReceiveResponseAsync(statusCts.Token);
+                        status = response.Trim();
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // 狀態回應超時，但資料已收到，假設為 ACK 或忽略
+                        _logger.Warning("等待 I2C 讀取狀態回應超時，假設為 ACK");
+                    }
+                    catch (TimeoutException)
+                    {
+                        _logger.Warning("等待 I2C 讀取狀態回應 (Transport) 超時");
+                    }
+
+                    return (receivedData, status);
+                }
+                catch (OperationCanceledException)
+                {
+                    _logger.Warning("讀取 I2C 資料超時 (Cancelled)");
                     return (null, "TIMEOUT");
                 }
-
-                byte[] receivedData = await dataTask;
-
-                // 接收狀態（ACK/NAK）
-                var statusTask = _transport.ReceiveResponseAsync();
-                var statusCompleted = await Task.WhenAny(statusTask, Task.Delay(1000));
-
-                string? status = "ACK"; // 預設為 ACK
-                if (statusCompleted == statusTask)
+                catch (TimeoutException ex)
                 {
-                    status = (await statusTask).Trim();
+                    _logger.Warning($"讀取 I2C 資料超時 (Transport Timeout): {ex.Message}");
+                    return (null, "TIMEOUT");
                 }
-
-                return (receivedData, status);
             }
             catch (Exception ex)
             {
@@ -626,17 +639,21 @@ namespace GmtTestTool.Services
 
                 // 等待確認回應
                 using var cts = new CancellationTokenSource(DefaultWriteDelay + 2000);
-                var responseTask = _transport.ReceiveResponseAsync();
-                var completedTask = await Task.WhenAny(responseTask, Task.Delay(-1, cts.Token));
 
-                if (completedTask == responseTask)
+                try
                 {
-                    string response = await responseTask;
+                    // 接收回應（直接傳遞 token，避免 UnobservedTaskException）
+                    string response = await _transport.ReceiveResponseAsync(cts.Token);
                     return response.Trim();
                 }
-                else
+                catch (OperationCanceledException)
                 {
-                    _logger.Warning("等待 I2C 寫入確認超時");
+                    _logger.Warning("等待 I2C 寫入確認超時 (Cancelled)");
+                    return "TIMEOUT";
+                }
+                catch (TimeoutException ex)
+                {
+                    _logger.Warning($"等待 I2C 寫入確認超時 (Transport Timeout): {ex.Message}");
                     return "TIMEOUT";
                 }
             }
