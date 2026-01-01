@@ -1,14 +1,15 @@
-<Window x:Class="GmtTestTool.Views.TaggedFieldsDemoWindow"
+<Window x:Class="GmtTestTool.TaggedFieldsDemo.TaggedFieldsDemoWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+        xmlns:demo="clr-namespace:GmtTestTool.TaggedFieldsDemo"
         xmlns:views="clr-namespace:GmtTestTool.Views"
         mc:Ignorable="d"
         Title="Tagged Fields Demo" Height="450" Width="400"
         WindowStartupLocation="CenterOwner"
-        d:DataContext="{d:DesignInstance Type=viewModels:TaggedFieldsDemoViewModel}">
+        d:DataContext="{d:DesignInstance Type=demo:TaggedFieldsDemoViewModel}">
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

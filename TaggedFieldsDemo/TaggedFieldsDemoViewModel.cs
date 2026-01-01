@@ -7,8 +7,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
+using GmtTestTool.ViewModels;
 
-namespace GmtTestTool.ViewModels;
+namespace GmtTestTool.TaggedFieldsDemo;
 
 public partial class TaggedFieldsDemoViewModel : ObservableObject
 {

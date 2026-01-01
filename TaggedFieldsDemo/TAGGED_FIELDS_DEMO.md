@@ -29,8 +29,8 @@
 提供靜態查找方法：
 *   **`FindFieldViewModelsByTag`**: 遞迴遍歷暫存器樹狀結構 (Peripheral -> Register -> Field)，尋找 `Tag` 屬性符合目標字串的欄位項目。
 
-### 2.4 `TaggedFieldsDemoViewModel` (ViewModels/TaggedFieldsDemoViewModel.cs)
-這是 Demo 視窗的 ViewModel，負責演示流程：
+### 2.4 `TaggedFieldsDemoViewModel` (TaggedFieldsDemo/TaggedFieldsDemoViewModel.cs)
+这是 Demo 視窗的 ViewModel，負責演示流程：
 *   **`InitializeAsync`**: 確保暫存器資料已載入 (若未載入則嘗試載入 `MXXXX.json`)。
 *   **`RandomizeFieldsCommand`**: 
     1. 掃描整個暫存器樹，收集所有非空的 Tag。
