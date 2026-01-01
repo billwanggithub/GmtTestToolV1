@@ -18,10 +18,37 @@
 
     <Grid>
         <GroupBox Header="監控欄位" Margin="5">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding MonitoredFields}"
-                              ItemTemplate="{StaticResource SimpleFieldNodeTemplate}" />
-            </ScrollViewer>
+            <StackPanel>
+                <!-- 第 1 個欄位：左上角 -->
+                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <ContentPresenter Content="{Binding MonitoredFields[0]}"
+                                      ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </StackPanel>
+
+                <!-- 第 2 個欄位：中上 -->
+                <StackPanel  VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <ContentPresenter Content="{Binding MonitoredFields[1]}"
+                                      ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </StackPanel>
+
+                <!-- 第 3 個欄位：右上 -->
+                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <ContentPresenter Content="{Binding MonitoredFields[2]}"
+                                      ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </StackPanel>
+
+                <!-- 第 4 個欄位：左下 -->
+                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <ContentPresenter Content="{Binding MonitoredFields[3]}"
+                                      ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </StackPanel>
+
+                <!-- 第 5 個欄位：中下 -->
+                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Left">
+                    <ContentPresenter Content="{Binding MonitoredFields[4]}"
+                                      ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </StackPanel>
+            </StackPanel>
         </GroupBox>
     </Grid>
 </UserControl>
