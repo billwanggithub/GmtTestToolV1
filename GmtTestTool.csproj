@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9497.251</AssemblyVersion>
-    <FileVersion>1.0.9497.251</FileVersion>
+    <AssemblyVersion>1.0.9497.256</AssemblyVersion>
+    <FileVersion>1.0.9497.256</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -31,6 +31,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <!-- JSON.NET -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <!-- Roslyn Scripting for dynamic C# expression evaluation -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.12.0" />
   </ItemGroup>
 
   <ItemGroup>
