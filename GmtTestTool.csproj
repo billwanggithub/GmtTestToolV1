@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9497.246</AssemblyVersion>
-    <FileVersion>1.0.9497.246</FileVersion>
+    <AssemblyVersion>1.0.9497.251</AssemblyVersion>
+    <FileVersion>1.0.9497.251</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,6 +35,9 @@
 
   <ItemGroup>
     <None Update="AT24C02.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="GXXXX.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="i2cconfig.json">
