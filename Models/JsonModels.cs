@@ -141,6 +141,12 @@ public class OptionMapItem
 public class OptionsFormulaData
 {
     /// <summary>
+    /// C# 表達式字串（優先使用，若設定則忽略其他屬性）
+    /// 範例: "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i < 128 ? i : i - 256)}°C\").ToList()"
+    /// </summary>
+    public string? Expression { get; set; }
+
+    /// <summary>
     /// 起始索引（通常為 0）
     /// </summary>
     public int Start { get; set; } = 0;

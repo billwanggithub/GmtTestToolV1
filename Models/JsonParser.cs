@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using GmtTestTool.Services;
+using Microsoft.CodeAnalysis.CSharp.Scripting;
+using Microsoft.CodeAnalysis.Scripting;
 
 namespace GmtTestTool.Models;
 
@@ -321,6 +323,13 @@ public class JsonParser
     /// <returns>生成的選項列表</returns>
     private List<object?> GenerateOptionsFromFormula(OptionsFormulaData formula)
     {
+        // 優先使用 C# 表達式
+        if (!string.IsNullOrWhiteSpace(formula.Expression))
+        {
+            return EvaluateExpressionFormula(formula.Expression);
+        }
+
+        // 使用傳統公式生成
         var options = new List<object?>();
 
         for (int i = formula.Start; i < formula.Start + formula.Count; i++)
@@ -335,6 +344,48 @@ public class JsonParser
         }
 
         return options;
+    }
+
+    /// <summary>
+    /// 快取的 ScriptOptions，避免重複建立
+    /// </summary>
+    private static readonly ScriptOptions _scriptOptions = ScriptOptions.Default
+        .AddReferences(typeof(object).Assembly)
+        .AddReferences(typeof(Enumerable).Assembly)
+        .AddReferences(typeof(List<>).Assembly)
+        .AddImports("System", "System.Linq", "System.Collections.Generic");
+
+    /// <summary>
+    /// 使用 Roslyn 評估 C# 表達式生成選項列表
+    /// </summary>
+    /// <param name="expression">C# 表達式字串</param>
+    /// <returns>生成的選項列表</returns>
+    private List<object?> EvaluateExpressionFormula(string expression)
+    {
+        try
+        {
+            // 同步執行表達式評估
+            var task = CSharpScript.EvaluateAsync<List<object?>>(expression, _scriptOptions);
+            var result = task.GetAwaiter().GetResult();
+            
+            if (result != null)
+            {
+                return result;
+            }
+            
+            _logger.Warning($"Expression returned null: {expression}");
+            return new List<object?>();
+        }
+        catch (CompilationErrorException ex)
+        {
+            _logger.Error($"Expression compilation error: {string.Join(Environment.NewLine, ex.Diagnostics)}");
+            throw new Exception($"C# 表達式編譯錯誤: {string.Join(", ", ex.Diagnostics.Select(d => d.GetMessage()))}", ex);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Expression evaluation error: {ex.Message}");
+            throw new Exception($"C# 表達式執行錯誤: {ex.Message}", ex);
+        }
     }
 
     /// <summary>
