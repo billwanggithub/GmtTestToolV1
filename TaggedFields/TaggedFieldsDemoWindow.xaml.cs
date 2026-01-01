@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using GmtTestTool.ViewModels;
 
-namespace GmtTestTool.TaggedFieldsDemo;
+namespace GmtTestTool.TaggedFields;
 
 public partial class TaggedFieldsDemoWindow : Window
 {

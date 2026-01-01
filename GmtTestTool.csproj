@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9497.243</AssemblyVersion>
-    <FileVersion>1.0.9497.243</FileVersion>
+    <AssemblyVersion>1.0.9497.246</AssemblyVersion>
+    <FileVersion>1.0.9497.246</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>

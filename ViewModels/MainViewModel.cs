@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
-using GmtTestTool.TaggedFieldsDemo;
+using GmtTestTool.TaggedFields;
 
 namespace GmtTestTool.ViewModels;
 

@@ -9,7 +9,7 @@ using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.ViewModels;
 
-namespace GmtTestTool.TaggedFieldsDemo;
+namespace GmtTestTool.TaggedFields;
 
 public partial class TaggedFieldsDemoViewModel : ObservableObject
 {
