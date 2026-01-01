@@ -805,10 +805,18 @@ public partial class RegisterViewViewModel : ObservableObject
 
         if (openFileDialog.ShowDialog() == true)
         {
-            _currentFilePath = openFileDialog.FileName;
-            CurrentFileName = Path.GetFileName(_currentFilePath);
-            await LoadAvailableChipsAsync();
+            await LoadFile(openFileDialog.FileName);
         }
+    }
+
+    /// <summary>
+    /// 程式化載入指定檔案
+    /// </summary>
+    public async Task LoadFile(string filePath)
+    {
+        _currentFilePath = filePath;
+        CurrentFileName = Path.GetFileName(_currentFilePath);
+        await LoadAvailableChipsAsync();
     }
 
     /// <summary>

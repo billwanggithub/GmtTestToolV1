@@ -124,4 +124,66 @@ public static class RegisterLookupHelper
             c.Field != null && 
             c.Field.Name.Equals(fieldName, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// 透過 Tag 查找所有符合的欄位模型 (FieldModel)
+    /// </summary>
+    /// <param name="registerTree">暫存器樹狀結構</param>
+    /// <param name="tag">目標 Tag (不區分大小寫)</param>
+    /// <returns>符合條件的 FieldModel 集合</returns>
+    public static IEnumerable<FieldModel> FindFieldsByTag(IEnumerable<RegisterItemViewModel> registerTree, string tag)
+    {
+        if (registerTree == null) yield break;
+
+        foreach (var peripheralItem in registerTree)
+        {
+            // 確保是 Peripheral 節點
+            if (peripheralItem.Type != RegisterItemViewModel.ItemType.Peripheral) continue;
+
+            foreach (var registerItem in peripheralItem.Children)
+            {
+                // 確保是 Register 節點
+                if (registerItem.Type != RegisterItemViewModel.ItemType.Register || registerItem.Register == null) continue;
+
+                foreach (var field in registerItem.Register.Fields)
+                {
+                    if (string.Equals(field.Tag, tag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        yield return field;
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 透過 Tag 查找所有符合的欄位 ViewModel (RegisterItemViewModel)
+    /// </summary>
+    /// <param name="registerTree">暫存器樹狀結構</param>
+    /// <param name="tag">目標 Tag (不區分大小寫)</param>
+    /// <returns>符合條件的 RegisterItemViewModel 集合</returns>
+    public static IEnumerable<RegisterItemViewModel> FindFieldViewModelsByTag(IEnumerable<RegisterItemViewModel> registerTree, string tag)
+    {
+        if (registerTree == null) yield break;
+
+        foreach (var peripheralItem in registerTree)
+        {
+            if (peripheralItem.Type != RegisterItemViewModel.ItemType.Peripheral) continue;
+
+            foreach (var registerItem in peripheralItem.Children)
+            {
+                if (registerItem.Type != RegisterItemViewModel.ItemType.Register) continue;
+
+                foreach (var fieldItem in registerItem.Children)
+                {
+                    if (fieldItem.Type == RegisterItemViewModel.ItemType.Field && 
+                        fieldItem.Field != null && 
+                        string.Equals(fieldItem.Field.Tag, tag, StringComparison.OrdinalIgnoreCase))
+                    {
+                        yield return fieldItem;
+                    }
+                }
+            }
+        }
+    }
 }

@@ -4,6 +4,13 @@
 
 ## [ ] implement rolling plot using SchottPlot 5
 
+## [ ] handle Field value Change
+
+- I want to get some of the fields as objects from some registers on spectfic ViewModel and displayed on the correspondening UserControl View.
+- The field objects may come from different registers
+- If these field values changes, I want to do specific task for each field object
+- identidy these field objects by their tag
+
 ## [X] HotKey implement
 
 - Add Hot key [CTRL+SHIFT+ALT]F11, [CTRL+SHIFT+ALT]F1

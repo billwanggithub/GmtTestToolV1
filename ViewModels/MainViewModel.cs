@@ -25,6 +25,7 @@ public partial class MainViewModel : ObservableObject
     private I2cTestWindow? _i2cTestWindow;
     private RegisterTestWindow? _registerTestWindow;
     private RegisterAccessDemoWindow? _registerAccessDemoWindow;
+    private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -147,6 +148,7 @@ public partial class MainViewModel : ObservableObject
         _i2cTestWindow?.Close();
         _registerTestWindow?.Close();
         _registerAccessDemoWindow?.Close();
+        _taggedFieldsDemoWindow?.Close();
     }
 
     /// <summary>
@@ -270,6 +272,29 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _registerAccessDemoWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開 Tagged Fields Demo 窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenTaggedFieldsDemo()
+    {
+        if (_taggedFieldsDemoWindow == null || !_taggedFieldsDemoWindow.IsLoaded)
+        {
+            _taggedFieldsDemoWindow = _serviceProvider.GetRequiredService<TaggedFieldsDemoWindow>();
+            _taggedFieldsDemoWindow.Closed += (s, e) =>
+            {
+                _logger.Information("Tagged Fields Demo 窗口已關閉");
+                _taggedFieldsDemoWindow = null;
+            };
+            _taggedFieldsDemoWindow.Show();
+            _logger.Information("Tagged Fields Demo 窗口已開啟");
+        }
+        else
+        {
+            _taggedFieldsDemoWindow.Activate();
         }
     }
 

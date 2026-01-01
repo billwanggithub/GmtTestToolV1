@@ -48,6 +48,8 @@ public static class ServiceCollectionExtensions
         // 註冊 ViewModels（Transient - 每次建立新實例）
         services.AddTransient<ProgressViewModel>();  // 進度視窗 ViewModel
         services.AddTransient<I2cTestViewModel>();  // I2C 測試 ViewModel
+        services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
+        services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
 
         // 註冊 Windows（Transient - 按需創建）
         services.AddTransient<MainWindow>();
@@ -59,6 +61,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<I2cTestWindow>();  // I2C 測試視窗
         services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
         services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗
+        services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
 
         return services;
     }
