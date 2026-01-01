@@ -447,11 +447,7 @@
                       "bitOffset": 0,
                       "bitWidth": 4,
                       "optionsFormula": {
-                        "start": 0,
-                        "count": 16,
-                        "step": 3.128,
-                        "offset": 53.08,
-                        "format": "F3"
+                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)$\"{i * 3.128 + 53.08:F3}\").ToList()"
                       }
                     }
                   ]
@@ -483,7 +479,10 @@
                       "tag": "YP1(%)",
                       "description": "0.782% / step",
                       "bitOffset": 0,
-                      "bitWidth": 6
+                      "bitWidth": 6,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)$\"{i * 0.782:F3}\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -516,11 +515,7 @@
                       "bitOffset": 0,
                       "bitWidth": 6,
                       "optionsFormula": {
-                        "start": 0,
-                        "count": 64,
-                        "step": 0.782,
-                        "offset": 50.734,
-                        "format": "F3"
+                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)$\"{i * 0.782 + 50.734:F3}\").ToList()"
                       }
                     }
                   ]
@@ -891,7 +886,10 @@
                       "tag": "WatchDog Timer",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 0.125}\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -1517,11 +1515,7 @@
                       "bitOffset": 0,
                       "bitWidth": 5,
                       "optionsFormula": {
-                        "start": 0,
-                        "count": 32,
-                        "step": 1,
-                        "offset": 0,
-                        "format": "F0"
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)i).ToList()"
                       }
                     }
                   ]
@@ -1701,11 +1695,7 @@
                       "bitOffset": 0,
                       "bitWidth": 6,
                       "optionsFormula": {
-                        "start": 0,
-                        "count": 64,
-                        "step": 1,
-                        "offset": 0,
-                        "format": "F0"
+                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)i).ToList()"
                       }
                     }
                   ]
@@ -1932,7 +1922,10 @@
                       "tag": "PGM Timeout",
                       "description": "time out時間韌體可以調整,第一次預設值為1s,resolution是0.125s",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)(i * 0.125)).ToList()"
+                      }
                     }
                   ]
                 },
@@ -1986,7 +1979,10 @@
                       "tag": "duty",
                       "description": "duty input under program mode",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)Math.Round(i * 100m / 255m, 3)).ToList()"
+                      }
                     }
                   ]
                 },
@@ -2170,6 +2166,1022 @@
                       "description": "version_reg : record register table update",
                       "bitOffset": 0,
                       "bitWidth": 8
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "M8314",
+      "chips": [
+        {
+          "name": "M8314AA",
+          "protocol": "i2c",
+          "chainId": 0,
+          "address": "0x00",
+          "hardwareVersion": "AA",
+          "registerVersion": "0",
+          "description": "M8314AA",
+          "addressSize": 8,
+          "valueSize": 8,
+          "peripherals": [
+            {
+              "name": "General",
+              "tag": "General",
+              "description": "common registers",
+              "groupName": "General",
+              "baseAddress": 0,
+              "registers": [
+                {
+                  "name": "REG01",
+                  "tag": "REG01",
+                  "displayName": "REG01",
+                  "description": "REG01",
+                  "addressOffset": 0,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "triangle freq sel of floating zone for low duty",
+                      "tag": "floating zone freq low duty",
+                      "description": "0: default(32MHz) ; 1: d2",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "default(32MHz)",
+                        "d2"
+                      ]
+                    },
+                    {
+                      "name": "option_sawtooth of floating zone for low duty",
+                      "tag": "sawtooth floating low duty",
+                      "description": "0: triangle ; 1: sawtooth",
+                      "bitOffset": 1,
+                      "bitWidth": 1,
+                      "options": [
+                        "triangle",
+                        "sawtooth"
+                      ]
+                    },
+                    {
+                      "name": "triangle freq sel of floating zone for high duty",
+                      "tag": "floating zone freq high duty",
+                      "description": "0: default(32MHz) ; 1: d2",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "default(32MHz)",
+                        "d2"
+                      ]
+                    },
+                    {
+                      "name": "option_sawtooth of floating zone for high duty",
+                      "tag": "sawtooth floating high duty",
+                      "description": "0: triangle ; 1: sawtooth",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "triangle",
+                        "sawtooth"
+                      ]
+                    },
+                    {
+                      "name": "triangle freq sel of SS zone for low duty",
+                      "tag": "SS zone freq low duty",
+                      "description": "0: default(32MHz) ; 1: d2",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "default(32MHz)",
+                        "d2"
+                      ]
+                    },
+                    {
+                      "name": "option_sawtooth of SS zone for low duty",
+                      "tag": "sawtooth SS low duty",
+                      "description": "0: triangle ; 1: sawtooth",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "triangle",
+                        "sawtooth"
+                      ]
+                    },
+                    {
+                      "name": "triangle freq sel of SS zone for high duty",
+                      "tag": "SS zone freq high duty",
+                      "description": "0: default(32MHz) ; 1: d2",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "default(32MHz)",
+                        "d2"
+                      ]
+                    },
+                    {
+                      "name": "option_sawtooth of SS zone for high duty",
+                      "tag": "sawtooth SS high duty",
+                      "description": "0: triangle ; 1: sawtooth",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "triangle",
+                        "sawtooth"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG00",
+                  "tag": "REG00",
+                  "displayName": "REG00",
+                  "description": "REG00",
+                  "addressOffset": 1,
+                  "access": "read-write",
+                  "resetValue": 4,
+                  "fields": [
+                    {
+                      "name": "auto_mode_sel",
+                      "tag": "auto_mode_sel",
+                      "description": "0: auto LA ; 1: non-auto",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "auto LA",
+                        "non-auto"
+                      ]
+                    },
+                    {
+                      "name": "LA_sel",
+                      "tag": "LA_sel",
+                      "description": "00: 9.5 degree ; 01: 16 degree ; 10: 22.5 degree ; 11: 29 degree",
+                      "bitOffset": 1,
+                      "bitWidth": 2,
+                      "options": [
+                        "9.5 degree",
+                        "16 degree",
+                        "22.5 degree",
+                        "29 degree"
+                      ]
+                    },
+                    {
+                      "name": "Floating option",
+                      "tag": "Floating option",
+                      "description": "00: 10 degree ; 01: 15 degree ; 10: 22.5 degree ; 11: 30 degree",
+                      "bitOffset": 3,
+                      "bitWidth": 2,
+                      "options": [
+                        "10 degree",
+                        "15 degree",
+                        "22.5 degree",
+                        "30 degree"
+                      ]
+                    },
+                    {
+                      "name": "For bank select",
+                      "tag": "Bank select",
+                      "description": "1: Programmed",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "OLT mode",
+                      "tag": "OLT mode",
+                      "description": "0: normal ; 1: OLT mode",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "normal",
+                        "OLT mode"
+                      ]
+                    },
+                    {
+                      "name": "INV Yes/No (PWM)",
+                      "tag": "INV PWM",
+                      "description": "0: normal ; 1: INV",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "normal",
+                        "INV"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG02",
+                  "tag": "REG02",
+                  "displayName": "REG02",
+                  "description": "REG02",
+                  "addressOffset": 2,
+                  "access": "read-write",
+                  "resetValue": 16,
+                  "fields": [
+                    {
+                      "name": "SS time 0.5/1/2/4 sec",
+                      "tag": "SS time",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "0.5S",
+                        "1S",
+                        "2S",
+                        "4S"
+                      ]
+                    },
+                    {
+                      "name": "FG follow sine pattern",
+                      "tag": "FG follow sine pattern",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "Enable",
+                        "Disable"
+                      ]
+                    },
+                    {
+                      "name": "AS speed per step 12/16/20/24/28/32/36/40",
+                      "tag": "AS speed per step",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 3,
+                      "options": [
+                        "12",
+                        "16",
+                        "20",
+                        "24",
+                        "28",
+                        "32",
+                        "36",
+                        "40"
+                      ]
+                    },
+                    {
+                      "name": "Align Current 400/250 mAmp",
+                      "tag": "Align Current",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "400mA",
+                        "250mA"
+                      ]
+                    },
+                    {
+                      "name": "pattern sel for low duty[0]",
+                      "tag": "pattern sel low duty 0",
+                      "description": "Combined with bit 7 of REG05: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG03",
+                  "tag": "REG03",
+                  "displayName": "REG03",
+                  "description": "REG03",
+                  "addressOffset": 3,
+                  "access": "read-write",
+                  "resetValue": 40,
+                  "fields": [
+                    {
+                      "name": "SO 4/6/8/10/12/2(64MHz)/4(64MHz)/8(64MHz)",
+                      "tag": "SO value",
+                      "description": "000: 4 ; 001: 6 ; 010: 8 ; 011: 10 ; 100: 12 ; 101: 2 (64MHz) ; 110: 4 (64MHz) ; 111: 8 (64MHz)",
+                      "bitOffset": 0,
+                      "bitWidth": 3,
+                      "options": [
+                        "4",
+                        "6",
+                        "8",
+                        "10",
+                        "12",
+                        "2 (64MHz)",
+                        "4 (64MHz)",
+                        "8 (64MHz)"
+                      ]
+                    },
+                    {
+                      "name": "XP1(%)",
+                      "tag": "XP1",
+                      "description": "XP1(0~31) => = value*1.564%",
+                      "bitOffset": 3,
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)Math.Round(i * 1.564, 3)).ToList()"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "REG04",
+                  "tag": "REG04",
+                  "displayName": "REG04",
+                  "description": "REG04",
+                  "addressOffset": 4,
+                  "access": "read-write",
+                  "resetValue": 62,
+                  "fields": [
+                    {
+                      "name": "Speed Curve",
+                      "tag": "SpeedCurve",
+                      "description": "input 0~xp1/xp1~xp2/xp2~100% COO/CCO/OOO/CCC(step, SD duty 6.3%)",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "COO",
+                        "CCO",
+                        "OOO",
+                        "CCC"
+                      ]
+                    },
+                    {
+                      "name": "XP2(%)",
+                      "tag": "XP2",
+                      "description": "XP2(0~15) => = value*3.128+53.08%",
+                      "bitOffset": 2,
+                      "bitWidth": 4,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)Math.Round(53.08 + i * 3.128, 3)).ToList()"
+                      }
+                    },
+                    {
+                      "name": "XP1 Shutdown / min fan curve",
+                      "tag": "XP1 Shutdown",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "shutdown",
+                        "min fan curve"
+                      ]
+                    },
+                    {
+                      "name": "Dead time補償",
+                      "tag": "Dead time compensation",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG05",
+                  "tag": "REG05",
+                  "displayName": "REG05",
+                  "description": "REG05",
+                  "addressOffset": 5,
+                  "access": "read-write",
+                  "resetValue": 5,
+                  "fields": [
+                    {
+                      "name": "YP1(%)",
+                      "tag": "YP1",
+                      "description": "YP1(0~31) => = value*1.564%",
+                      "bitOffset": 0,
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)Math.Round(i * 1.564, 3)).ToList()"
+                      }
+                    },
+                    {
+                      "name": "start duty sel",
+                      "tag": "start duty sel",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "50%",
+                        "25%"
+                      ]
+                    },
+                    {
+                      "name": "option_start_duty",
+                      "tag": "option_start_duty",
+                      "description": "Closed loop: 0: Y axis when closed loop start-up ; 1: start duty. Open loop: 0: default ; 1: start duty",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "default",
+                        "start duty"
+                      ]
+                    },
+                    {
+                      "name": "pattern sel for low duty[1]",
+                      "tag": "pattern sel low duty 1",
+                      "description": "Combined with bit 7 of REG02: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG06",
+                  "tag": "REG06",
+                  "displayName": "REG06",
+                  "description": "REG06",
+                  "addressOffset": 6,
+                  "access": "read-write",
+                  "resetValue": 5,
+                  "fields": [
+                    {
+                      "name": "YP2(%)",
+                      "tag": "YP2",
+                      "description": "YP2(0~31) => = value*1.564+51.516%",
+                      "bitOffset": 0,
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)Math.Round(51.516 + i * 1.564, 3)).ToList()"
+                      }
+                    },
+                    {
+                      "name": "step cnt ratio of start-up",
+                      "tag": "step cnt ratio",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 3,
+                      "options": [
+                        "1 (8 cycle)",
+                        "1.5",
+                        "2",
+                        "2.5",
+                        "3",
+                        "3.5",
+                        "4",
+                        "4.5"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG07",
+                  "tag": "REG07",
+                  "displayName": "REG07",
+                  "description": "REG07",
+                  "addressOffset": 7,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "RP1(%)",
+                      "tag": "RP1",
+                      "description": "RP1(0~63) => = value*0.782%",
+                      "bitOffset": 0,
+                      "bitWidth": 6,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)Math.Round(i * 0.782, 3)).ToList()"
+                      }
+                    },
+                    {
+                      "name": "FR UVW/VUW",
+                      "tag": "FR Rotation",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "VUW",
+                        "UVW"
+                      ]
+                    },
+                    {
+                      "name": "boost mode",
+                      "tag": "boost mode",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG08",
+                  "tag": "REG08",
+                  "displayName": "REG08",
+                  "description": "REG08",
+                  "addressOffset": 8,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "RP2(%)",
+                      "tag": "RP2",
+                      "description": "RP2(0~62) => = value*0.782+50.734%",
+                      "bitOffset": 0,
+                      "bitWidth": 6,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 63).Select(i => (object?)Math.Round(50.734 + i * 0.782, 3)).ToList()"
+                      }
+                    },
+                    {
+                      "name": "XP1 Shutdown mode 平台0%/3.125%/6.25%/9.375%",
+                      "tag": "XP1 Shutdown mode",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "0%",
+                        "3.125%",
+                        "6.25%",
+                        "9.375%"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG09",
+                  "tag": "REG09",
+                  "displayName": "REG09",
+                  "description": "REG09",
+                  "addressOffset": 9,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "FG_ratio[5:0]",
+                      "tag": "FG_ratio",
+                      "description": "x/31 or 1/x, refer to FG_ratio sheet",
+                      "bitOffset": 0,
+                      "bitWidth": 6
+                    },
+                    {
+                      "name": "PWM pull high 20uA/0uA",
+                      "tag": "PWM pull high",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "20uA",
+                        "0uA"
+                      ]
+                    },
+                    {
+                      "name": "Windmill disable",
+                      "tag": "Windmill",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Enable",
+                        "Disable"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0A",
+                  "tag": "REG0A",
+                  "displayName": "REG0A",
+                  "description": "REG0A",
+                  "addressOffset": 10,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "low duty switch point",
+                      "tag": "low duty switch point",
+                      "description": "18.125% ~ 40%, 3.125% per step, (46 ~ 102)/255",
+                      "bitOffset": 0,
+                      "bitWidth": 3,
+                      "options": [
+                        "18.125%",
+                        "21.25%",
+                        "24.375%",
+                        "27.5%",
+                        "30.625%",
+                        "33.75%",
+                        "36.875%",
+                        "40%"
+                      ]
+                    },
+                    {
+                      "name": "low duty compensation",
+                      "tag": "low duty compensation",
+                      "description": "decrease, 0% ~ 1.5%, 0.1% per step, (0 ~ 15)/1023",
+                      "bitOffset": 3,
+                      "bitWidth": 4,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)Math.Round(i * 0.1, 1)).ToList()"
+                      }
+                    },
+                    {
+                      "name": "pattern sel for high duty[0]",
+                      "tag": "pattern sel high duty 0",
+                      "description": "Combined with bit 7 of REG0B: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0B",
+                  "tag": "REG0B",
+                  "displayName": "REG0B",
+                  "description": "REG0B",
+                  "addressOffset": 11,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "high duty switch point",
+                      "tag": "high duty switch point",
+                      "description": "58.125% ~ 80%, 3.125% per step, (148 ~ 204)/255",
+                      "bitOffset": 0,
+                      "bitWidth": 3,
+                      "options": [
+                        "58.125%",
+                        "61.25%",
+                        "64.375%",
+                        "67.5%",
+                        "70.625%",
+                        "73.75%",
+                        "76.875%",
+                        "80%"
+                      ]
+                    },
+                    {
+                      "name": "high duty compensation",
+                      "tag": "high duty compensation",
+                      "description": "increase, 0% and 8% ~ 13.5%, 0.4% per step, (82 ~ 138)/1023",
+                      "bitOffset": 3,
+                      "bitWidth": 4,
+                      "options": [
+                        "0%",
+                        "8%",
+                        "8.4%",
+                        "8.8%",
+                        "9.2%",
+                        "9.6%",
+                        "10%",
+                        "10.4%",
+                        "10.8%",
+                        "11.2%",
+                        "11.6%",
+                        "12%",
+                        "12.4%",
+                        "12.7%",
+                        "13.1%",
+                        "13.5%"
+                      ]
+                    },
+                    {
+                      "name": "pattern sel for high duty[1]",
+                      "tag": "pattern sel high duty 1",
+                      "description": "Combined with bit 7 of REG0A: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "BackDoor",
+              "tag": "BackDoor",
+              "description": "backdoor registers",
+              "groupName": "BackDoor",
+              "baseAddress": 0,
+              "registers": [
+                {
+                  "name": "REG7E",
+                  "tag": "REG7E",
+                  "displayName": "REG7E",
+                  "description": "REG7E",
+                  "addressOffset": 126,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "Clock trim 6bit",
+                      "tag": "Clock trim",
+                      "description": "6bit: +21.7% ~ -22.4% ; step= 0.7%",
+                      "bitOffset": 0,
+                      "bitWidth": 6
+                    },
+                    {
+                      "name": "reserved for trim bit",
+                      "tag": "reserved trim",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "name": "REG7F",
+                  "tag": "REG7F",
+                  "displayName": "REG7F",
+                  "description": "REG7F",
+                  "addressOffset": 127,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "reserved for trim bit",
+                      "tag": "reserved trim bits",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "CHIP ID",
+                  "tag": "CHIP ID",
+                  "displayName": "CHIP ID",
+                  "description": "CHIP ID",
+                  "addressOffset": 128,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "Chip ID",
+                      "tag": "Chip ID",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "Version",
+                  "tag": "Version",
+                  "displayName": "Version",
+                  "description": "Version",
+                  "addressOffset": 129,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "Version",
+                      "tag": "Version",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "TM[7:0]",
+                  "tag": "TM[7:0]",
+                  "displayName": "TM[7:0]",
+                  "description": "TM[7:0]",
+                  "addressOffset": 130,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "TM[7:0]",
+                      "tag": "TM[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "ATPG MODE",
+                  "tag": "ATPG MODE",
+                  "displayName": "ATPG MODE",
+                  "description": "ATPG MODE",
+                  "addressOffset": 131,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "ATPG MODE",
+                      "tag": "ATPG MODE",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "PGM Timeout",
+                  "tag": "PGM Timeout",
+                  "displayName": "PGM Timeout",
+                  "description": "PGM Timeout",
+                  "addressOffset": 132,
+                  "access": "read-write",
+                  "resetValue": 80,
+                  "fields": [
+                    {
+                      "name": "WatchDog Timer",
+                      "tag": "WatchDog Timer",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)Math.Round(i * 0.125, 3)).ToList()"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "Write Enable",
+                  "tag": "Write Enable",
+                  "displayName": "Write Enable",
+                  "description": "Write Enable",
+                  "addressOffset": 133,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "Write Enable",
+                      "tag": "Write Enable",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "On line mode",
+                  "tag": "On line mode",
+                  "displayName": "On line mode",
+                  "description": "On line mode",
+                  "addressOffset": 134,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "On line mode",
+                      "tag": "On line mode",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "duty",
+                  "tag": "duty",
+                  "displayName": "duty",
+                  "description": "duty",
+                  "addressOffset": 135,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "duty",
+                      "tag": "duty",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)Math.Round(i * 100m / 255m, 3)).ToList()"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "name": "RPM1[7:0]",
+                  "tag": "RPM1[7:0]",
+                  "displayName": "RPM1[7:0]",
+                  "description": "RPM1[7:0]",
+                  "addressOffset": 136,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "RPM1[7:0]",
+                      "tag": "RPM1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 4
+                    }
+                  ]
+                },
+                {
+                  "name": "IPD POS/RPM1[15:8]",
+                  "tag": "IPD POS/RPM1[15:8]",
+                  "displayName": "IPD POS/RPM1[15:8]",
+                  "description": "IPD POS/RPM1[15:8]",
+                  "addressOffset": 137,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "RPM1[15:8]",
+                      "tag": "RPM1[15:8]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 4
+                    }
+                  ]
+                },
+                {
+                  "name": "/Auto Reload",
+                  "tag": "/Auto Reload",
+                  "displayName": "/Auto Reload",
+                  "description": "/Auto Reload",
+                  "addressOffset": 138,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "/Auto Reload",
+                      "tag": "/Auto Reload",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "On",
+                        "Off"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "Adc Duty",
+                  "tag": "Adc Duty",
+                  "displayName": "Adc Duty",
+                  "description": "Adc Duty",
+                  "addressOffset": 139,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "ADC Duty[5:0]",
+                      "tag": "ADC Duty[5:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 6
+                    }
+                  ]
+                },
+                {
+                  "name": "Thermal",
+                  "tag": "Thermal",
+                  "displayName": "Thermal",
+                  "description": "Thermal",
+                  "addressOffset": 140,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "Thermal Voltage[5:0]",
+                      "tag": "Thermal Voltage[5:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 6
+                    }
+                  ]
+                },
+                {
+                  "name": "DAC",
+                  "tag": "DAC",
+                  "displayName": "DAC",
+                  "description": "DAC",
+                  "addressOffset": 141,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "DAC[5:0]",
+                      "tag": "DAC[5:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 6
+                    }
+                  ]
+                },
+                {
+                  "name": "Bank",
+                  "tag": "Bank",
+                  "displayName": "Bank",
+                  "description": "Bank",
+                  "addressOffset": 142,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "Bank Select",
+                      "tag": "Bank Select",
+                      "description": "",
+                      "bitOffset": 4,
+                      "bitWidth": 2
+                    },
+                    {
+                      "name": "Bank Reg",
+                      "tag": "Bank Reg",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 2
                     }
                   ]
                 }
