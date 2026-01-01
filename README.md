@@ -1,167 +1,110 @@
-# 微控制器暫存器視覺化與編輯工具
+# GmtTestTool - 微控制器暫存器通用測試工具
 
-這是一個基於 WPF 的多晶片暫存器視覺化和編輯工具，支援透過 JSON 格式定義暫存器結構，可用於多種 MCU 系列（如 M8322, M8421, AT24C02 等）。
+這是一個基於 WPF (.NET 9.0) 的通用微控制器暫存器視覺化、編輯與測試工具。它透過 JSON 檔案定義暫存器結構，支援多種 MCU 系列，並提供 USB (HID/CDC) 與 Serial Port 等硬體通訊介面。
 
-## 功能特色
+## 核心功能
 
-### ✅ 已實現功能
+### 1. 暫存器視覺化與操作
+*   **動態樹狀結構**：根據 JSON 定義檔自動生成 Peripheral → Register → Field 的三層結構。
+*   **即時讀寫**：支援單一暫存器或整批周邊模組的讀取與寫入。
+*   **位元欄位 (Field) 解析**：自動將暫存器數值解析為具體的位元欄位，並提供 CheckBox 方便開關/設定。
+*   **數值變更高亮**：
+    *   **紅色**：當前數值與參考基準值不同時自動變色。
+    *   **重置顏色**：可設定當前數值為新的基準（變回黑色），方便追蹤後續變化。
 
-1. **JSON 檔案解析**
-   - 支援完整的裝置與晶片階層定義
-   - 支援多晶片定義（例如：M8322AB, M8322CA, M8421AB, M8421CA）
-   - 自動載入預設 JSON 檔案
-   - 支援周邊模組、暫存器、以及位元欄位的階層解析
+### 2. 晶片定義編輯器 (Chips Editor)
+*   **No-Code JSON 編輯**：內建完整的 GUI 編輯器，無需手動修改 JSON 文字檔。
+*   **結構管理**：可新增、刪除、重排 Device、Chip、Peripheral、Register 與 Field。
+*   **屬性設定**：直觀設定位址 (Address)、位元遮罩 (Mask)、預設值等屬性。
 
-2. **樹狀結構顯示**
-   - 三層樹狀結構：Peripheral → Register → Field
-   - Peripheral 層顯示模組名稱、地址和描述
-   - Register 層顯示暫存器名稱、位址和當前值
-   - Field 層顯示位元欄位和 CheckBox 控制
+### 3. 測試與除錯工具
+*   **暫存器測試工作台 (Test Bench)**：
+    *   可將常用的暫存器加入「測試清單」。
+    *   支援批次讀寫測試，適合產線或重複性驗證。
+*   **I2C 測試工具**：
+    *   提供底層 I2C 指令發送功能。
+    *   可調整 I2C 時脈、位址長度與 Timeouts，並與主畫面同步設定。
+*   **標籤欄位監控 (Tagged Fields)**：
+    *   支援跨暫存器/跨周邊的邏輯分組（例如將所有 "Error" 相關欄位加上 Tag）。
+    *   可統一監控與篩選特定 Tag 的欄位狀態。
 
-3. **暫存器編輯功能**
-   - 直接編輯暫存器的十六進位值
-   - CheckBox 切換單一位元欄位
-   - 自動同步暫存器值與位元欄位
-   - 支援不同進位格式顯示（Hex, Decimal, Binary, Octal）
+### 4. 硬體通訊架構
+*   **多協定支援**：
+    *   **UART over USB/HID**
+    *   **I2C over USB/HID**
+    *   **UART over USB/CDC (Virtual COM)**
+*   **事件驅動 HID**：採用非輪詢 (Non-polling) 的非同步讀取機制，極低 CPU 佔用。
+*   **自動連線**：支援 USB 熱插拔偵測與自動重連 (依據 `usbconfig.json` 設定)。
 
-4. **分層硬體通訊架構**
-   - **應用層**：統一的 IHardwareInterface 介面（ReadRegister/WriteRegister）
-   - **協定層**：UART 協定服務、I2C 協定服務
-   - **傳輸層**：USB/HID 傳輸（事件驅動）、USB/CDC 傳輸（虛擬串列埠）
-   - **底層實作**：HidDeviceInstance、SerialPort
-   - **支援組合**：
-     - UART over USB/HID（透過 USB HID 的 UART 協定）
-     - I2C over USB/HID（透過 USB HID 的 I2C 協定）
-     - UART over USB/CDC（透過虛擬串列埠的 UART 協定）
-   - **USB 自動連接與監控**：
-     - 應用程式啟動時自動掃描並連接配置的 USB 裝置
-     - 全域插拔監控（500ms 輪詢）與熱插拔支援
-     - 裝置拔除後重新插入時自動重新連接
-     - 零 CPU 佔用的事件驅動 HID 讀取架構
+### 5. 操作模式 (Operation Modes)
+*   **User Mode**：一般使用者模式，隱藏敏感或內部測試用的暫存器 (透過 Tag 過濾)。
+*   **Engineering / Backdoor Mode**：解鎖所有暫存器與進階功能。
+*   *狀態會自動儲存於系統登錄檔 (Registry)。*
 
-5. **搜尋與過濾**
-   - 即時搜尋暫存器和欄位
-   - 自動展開搜尋結果
+## 快速開始
 
-6. **日誌與主控台**
-   - 整合 Serilog 結構化日誌
-   - 即時主控台視窗顯示操作狀態與硬體通訊
+### 環境需求
+*   Windows 10 / 11
+*   .NET 9.0 Runtime
 
-## 專案結構
-
-```
-GmtTestTool/
-├── Models/                      # 資料模型
-│   ├── RegisterModel.cs         # Peripheral、Register、Field 模型
-│   ├── JsonParser.cs            # JSON 檔案解析器
-│   ├── JsonModels.cs            # JSON 資料傳輸物件 (DTO)
-│   └── ChipInfo.cs              # 晶片中繼資料
-├── ViewModels/                  # 視圖模型（MVVM）
-│   ├── MainViewModel.cs         # 主視窗 ViewModel
-│   ├── RegisterViewViewModel.cs # 暫存器檢視邏輯 (Singleton)
-│   ├── RegisterItemViewModel.cs # TreeView 項目 ViewModel
-│   ├── I2cTestViewModel.cs      # I2C 測試工具邏輯
-│   └── ConsoleViewModel.cs      # 主控台視窗邏輯
-├── Services/                    # 服務層
-│   ├── IHardwareInterface.cs    # 硬體通訊介面（應用層）
-│   ├── I2cConfigService.cs      # I2C 參數同步服務
-│   ├── UartProtocolService.cs   # UART 協定服務（協定層）
-│   ├── I2cProtocolService.cs    # I2C 協定服務（協定層）
-│   ├── ITransportLayer.cs       # 傳輸層介面
-│   ├── UsbHidTransport.cs       # USB/HID 傳輸層實作
-│   ├── UsbCdcTransport.cs       # USB/CDC 傳輸層實作
-│   ├── UsbDeviceManager.cs      # USB 裝置管理器（全域監控）
-│   ├── HidDeviceInstance.cs     # HID 裝置實例（底層操作，事件驅動）
-│   └── HidReportParser.cs       # HID 報告解析器
-├── Converters/                  # 值轉換器
-├── MainWindow.xaml/cs           # 主視窗
-├── App.xaml/cs                  # 應用程式入口
-├── MXXXX.json                   # 預設晶片定義檔案
-├── M8322CA.json                 # M8322 系列定義
-└── M8421BA.json                 # M8421 系列定義
-```
-
-## 使用方法
-
-### 1. 編譯與運行
-
+### 編譯與執行
 ```bash
-# 還原套件
+# 還原相依套件
 dotnet restore
 
 # 編譯專案
 dotnet build
 
-# 運行應用程式
+# 執行應用程式
 dotnet run
 ```
 
-### 2. 基本操作
+## 專案結構概覽
 
-#### 載入晶片定義
-- 應用程式啟動時會從 JSON 檔案載入晶片列表
-- 在工具列的下拉選單選擇目標晶片（如 M8322CA）
-- 系統會自動解析並生成暫存器樹狀結構
+```
+GmtTestTool/
+├── Models/                      # 資料模型 (JSON 對應、硬體參數)
+├── ViewModels/                  # MVVM 邏輯層
+│   ├── MainViewModel.cs         # 應用程式入口 VM
+│   ├── RegisterViewViewModel.cs # 核心暫存器樹狀邏輯
+│   ├── ChipsEditorViewModel.cs  # JSON 定義檔編輯器
+│   ├── RegisterTestViewModel.cs # 測試工作台邏輯
+│   └── ...
+├── Views/                       # WPF 視窗與使用者控制項
+│   ├── ChipsEditorWindow.xaml   # 編輯器視窗
+│   └── ...
+├── Services/                    # 核心服務
+│   ├── UsbHidTransport.cs       # USB HID 底層傳輸 (HidSharp)
+│   ├── UartProtocolService.cs   # UART 封包處理
+│   ├── IOperationModeService.cs # 操作模式管理
+│   └── ...
+├── Helpers/                     # 輔助工具 (CRC, Register Lookup)
+├── TaggedFields/                # 標籤欄位功能模組
+├── MXXXX.json                   # 預設暫存器定義檔
+├── usbconfig.json               # USB 連線設定 (VID/PID)
+└── i2cconfig.json               # I2C 參數設定
+```
 
-#### 瀏覽暫存器
-- 展開 Peripheral 節點查看該模組的所有暫存器
-- 展開 Register 節點查看該暫存器的所有位元欄位
-- 每個節點顯示名稱、地址和描述
+## 使用指南
 
-#### 編輯與通訊
-- **編輯**：直接修改十六進位值或勾選位元欄位
-- **讀取/寫入**：點擊「讀取」或「寫入」按鈕與硬體同步
-- **連線**：USB 裝置插入後會自動連線，或手動點擊連線按鈕
+### 1. 載入與瀏覽
+啟動程式後，左側樹狀選單顯示目前的晶片結構。上方下拉選單可切換不同的晶片型號 (定義於 JSON)。
 
-#### I2C 配置同步
-- 在暫存器檢視中修改 I2C 參數（如 Device Address），會自動同步至 I2C 測試視窗
-- 支援不同晶片 JSON 定義中自定義的 I2C 參數
+### 2. 修改暫存器
+*   **直接輸入**：在 Hex 欄位輸入數值 (如 `0x1A`) 並按 Enter。
+*   **位元切換**：展開暫存器，勾選/取消勾選個別 Field，數值會自動計算更新。
+*   **寫入硬體**：修改後數值尚未寫入晶片，需點擊「寫入」按鈕 (W) 才會發送指令。
 
-### 3. 硬體通訊協定
+### 3. 使用編輯器
+點擊工具列的「編輯定義」按鈕開啟 Chips Editor。
+*   左側為結構樹，右側為屬性編輯區。
+*   編輯完成後點擊「儲存」即可更新 JSON 檔案並即時套用至主畫面。
 
-本專案採用**分層架構**，將協定層與傳輸層分離：
+## 開發者資訊
 
-#### 協定層
-- **UART (UartProtocolService)**: `R:ADDR\n` / `W:ADDR:VALUE\n`
-- **I2C (I2cProtocolService)**: `I2C_READ:DEVICE_ADDR:REG_ADDR\n` / `I2C_WRITE:DEVICE_ADDR:REG_ADDR:VALUE\n`
+*   **日誌系統**：整合 Serilog，支援檔案日誌與即時 Console 視窗輸出。
+*   **相依性注入**：使用 `Microsoft.Extensions.DependencyInjection` 管理服務生命週期。
+*   **MVVM**：基於 `CommunityToolkit.Mvvm` (Source Generators) 構建。
 
-#### 傳輸層
-- **USB/HID**: 事件驅動讀取，支援 0xA1 (CMD), 0xB0 (I2C), 0xA3 (UART) 等報告類型
-- **USB/CDC**: 標準虛擬串列埠通訊
-
-## 技術架構
-
-- **框架**: .NET 9.0 Windows + WPF
-- **架構模式**: MVVM (CommunityToolkit.Mvvm)
-- **相依性注入**: Microsoft.Extensions.DependencyInjection
-- **日誌**: Serilog (Debug + File sinks)
-- **通訊**: HidSharp (USB/HID) + System.IO.Ports (USB/CDC)
-
-## 設計說明
-
-### 位元操作
-
-當使用者修改 Field 的 CheckBox：
-1. Field.Value 改變
-2. 觸發 PropertyChanged 事件
-3. RegisterItemViewModel 呼叫 Register.UpdateValueFromField()
-4. Register.Value 重新計算（位元遮罩運算）
-5. UI 自動更新顯示
-
-## 未來擴展方向
-
-- [ ] 支援匯入/匯出自定義暫存器配置
-- [ ] 實作暫存器值的歷史趨勢圖
-- [ ] 增加更多硬體介面支援（如 SPI, CAN）
-- [ ] 支援暫存器樹狀結構的動態編輯與存檔
-- [ ] 整合深色主題切換功能
-
-## 系統需求
-
-- Windows 10/11
-- .NET 9.0 Runtime
-
-## 作者
-
-使用 Gemini CLI 協助開發
-日期：2025-12-31
+---
+*文件更新日期：2026-01-02*
