@@ -33,6 +33,12 @@ public partial class PeripheralEditDialogViewModel : ObservableObject
     private string _baseAddressHex = "0x00000000";
 
     /// <summary>
+    /// I2C 設備地址（8-bit 格式）
+    /// </summary>
+    [ObservableProperty]
+    private string _i2cDeviceAddressHex = "";
+
+    /// <summary>
     /// 描述
     /// </summary>
     [ObservableProperty]
@@ -68,6 +74,9 @@ public partial class PeripheralEditDialogViewModel : ObservableObject
         Tag = peripheral.Tag;
         GroupName = peripheral.GroupName;
         BaseAddressHex = $"0x{peripheral.BaseAddress:X8}";
+        I2cDeviceAddressHex = peripheral.I2cDeviceAddress.HasValue 
+            ? $"0x{peripheral.I2cDeviceAddress.Value:X2}" 
+            : "";
         Description = peripheral.Description;
     }
 
@@ -81,6 +90,7 @@ public partial class PeripheralEditDialogViewModel : ObservableObject
         peripheral.Tag = Tag;
         peripheral.GroupName = GroupName;
         peripheral.BaseAddress = ParseHexAddress(BaseAddressHex);
+        peripheral.I2cDeviceAddress = ParseI2cDeviceAddress(I2cDeviceAddressHex);
         peripheral.Description = Description;
     }
 
@@ -103,5 +113,22 @@ public partial class PeripheralEditDialogViewModel : ObservableObject
     {
         var cleanHex = hex.Trim().Replace("0x", "").Replace("0X", "");
         return uint.TryParse(cleanHex, System.Globalization.NumberStyles.HexNumber, null, out var result) ? result : 0;
+    }
+
+    /// <summary>
+    /// 解析 I2C 設備地址（可選）
+    /// </summary>
+    /// <param name="hex">十六進位字串（例如 "0x90"）</param>
+    /// <returns>I2C 設備地址，若為空或無效則返回 null</returns>
+    private byte? ParseI2cDeviceAddress(string hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+            return null;
+
+        var cleanHex = hex.Trim().Replace("0x", "").Replace("0X", "");
+        if (byte.TryParse(cleanHex, System.Globalization.NumberStyles.HexNumber, null, out var result))
+            return result;
+
+        return null;
     }
 }

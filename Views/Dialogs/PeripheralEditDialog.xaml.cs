@@ -32,6 +32,7 @@ public partial class PeripheralEditDialog : Window
         TagTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Tag)));
         GroupNameTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.GroupName)));
         BaseAddressHexTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.BaseAddressHex)));
+        I2cDeviceAddressHexTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.I2cDeviceAddressHex)));
         DescriptionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Description)));
     }
 

@@ -392,6 +392,37 @@ public partial class RegisterViewViewModel : ObservableObject
         }
     }
 
+    /// <summary>當選中的樹狀項目變更時</summary>
+    partial void OnSelectedTreeItemChanged(RegisterItemViewModel? value)
+    {
+        // 如果選中的是 Peripheral 或其子項目，更新 I2C 設備地址
+        if (_currentProtocol != ProtocolType.I2C)
+            return;
+
+        PeripheralModel? peripheral = null;
+
+        if (value?.Type == RegisterItemViewModel.ItemType.Peripheral)
+        {
+            peripheral = value.Peripheral;
+        }
+        else if (value?.Type == RegisterItemViewModel.ItemType.Register)
+        {
+            peripheral = FindPeripheralForRegister(value);
+        }
+        else if (value?.Type == RegisterItemViewModel.ItemType.Field)
+        {
+            var (p, _) = FindRegisterInfoForField(value);
+            peripheral = p;
+        }
+
+        // 如果找到周邊且有定義 I2C 設備地址，更新 UI 和同步到 I2C Test View
+        if (peripheral?.I2cDeviceAddress != null)
+        {
+            I2cDeviceAddress = peripheral.I2cDeviceAddress.Value;
+            _logger.Debug($"已根據周邊 {peripheral.Name} 更新 I2C 設備地址: 0x{peripheral.I2cDeviceAddress.Value:X2}");
+        }
+    }
+
     /// <summary>UART 讀取延遲變更時</summary>
     partial void OnUartReadDelayChanged(int value)
     {
@@ -1212,6 +1243,9 @@ public partial class RegisterViewViewModel : ObservableObject
                 if (peripheralItem.Peripheral == null)
                     continue;
 
+                // 更新 I2C 設備地址（如果是 I2C 協議）
+                UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
+
                 uint baseAddress = peripheralItem.Peripheral.BaseAddress;
 
                 // 收集這個 Peripheral 的所有暫存器
@@ -1428,6 +1462,9 @@ public partial class RegisterViewViewModel : ObservableObject
                 if (peripheralItem.Peripheral == null)
                     continue;
 
+                // 更新 I2C 設備地址（如果是 I2C 協議）
+                UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
+
                 // 收集可寫入的暫存器（按位址排序）
                 var writableRegisters = peripheralItem.Children
                     .Where(r => r.Register != null && !r.Register.IsReadOnly)
@@ -1546,6 +1583,9 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
+            // 更新 I2C 設備地址（如果是 I2C 協議）
+            UpdateI2cDeviceAddressForPeripheral(peripheral);
+
             uint address = peripheral.BaseAddress + registerItem.Register.AddressOffset;
 
             // 取得顯示格式
@@ -1603,6 +1643,9 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
+            // 更新 I2C 設備地址（如果是 I2C 協議）
+            UpdateI2cDeviceAddressForPeripheral(peripheral);
+
             uint address = peripheral.BaseAddress + registerItem.Register.AddressOffset;
             uint value = registerItem.Register.Value;
 
@@ -1652,6 +1695,60 @@ public partial class RegisterViewViewModel : ObservableObject
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// 取得周邊的有效 I2C 設備地址
+    /// </summary>
+    /// <param name="peripheral">周邊模組（可為 null）</param>
+    /// <returns>I2C 設備地址（8-bit 格式）</returns>
+    /// <remarks>
+    /// 優先順序：
+    /// 1. 如果 peripheral 有定義 I2cDeviceAddress，使用該值
+    /// 2. 否則使用 i2cconfig.json 中的 deviceAddress 設定
+    /// </remarks>
+    private byte GetEffectiveI2cDeviceAddress(PeripheralModel? peripheral)
+    {
+        return peripheral?.I2cDeviceAddress ?? I2cDeviceAddress;
+    }
+
+    /// <summary>
+    /// 取得 "General" 標籤的周邊作為預設周邊
+    /// </summary>
+    /// <returns>General 周邊，若不存在則返回 null</returns>
+    private PeripheralModel? GetDefaultPeripheral()
+    {
+        foreach (var peripheralItem in RegisterTree)
+        {
+            if (peripheralItem.Peripheral != null && 
+                string.Equals(peripheralItem.Peripheral.Tag, "General", StringComparison.OrdinalIgnoreCase))
+            {
+                return peripheralItem.Peripheral;
+            }
+        }
+        return RegisterTree.FirstOrDefault()?.Peripheral;
+    }
+
+    /// <summary>
+    /// 更新 I2C 設備地址（根據當前選中的周邊）
+    /// </summary>
+    /// <param name="peripheral">目標周邊（若為 null 則使用 General 周邊）</param>
+    private void UpdateI2cDeviceAddressForPeripheral(PeripheralModel? peripheral)
+    {
+        if (_currentProtocol != ProtocolType.I2C)
+            return;
+
+        // 如果沒有指定周邊，使用 General 周邊
+        peripheral ??= GetDefaultPeripheral();
+
+        byte effectiveAddress = GetEffectiveI2cDeviceAddress(peripheral);
+
+        // 更新 I2C 設備地址
+        if (_hardwareService is I2cProtocolService i2cService)
+        {
+            i2cService.DeviceAddress = effectiveAddress;
+            _logger.Debug($"已更新 I2C 設備地址: 0x{effectiveAddress:X2} (周邊: {peripheral?.Name ?? "Default"})");
+        }
     }
 
     /// <summary>
@@ -1890,6 +1987,7 @@ public partial class RegisterViewViewModel : ObservableObject
                 Description = p.Description,
                 GroupName = p.GroupName,
                 BaseAddress = p.BaseAddress,
+                I2cDeviceAddress = p.I2cDeviceAddress,
                 Registers = new List<RegisterData>()
             };
 
@@ -1978,6 +2076,9 @@ public partial class RegisterViewViewModel : ObservableObject
 
         try
         {
+            // 更新 I2C 設備地址（如果是 I2C 協議）
+            UpdateI2cDeviceAddressForPeripheral(peripheral);
+
             uint address = peripheral.BaseAddress + register.AddressOffset;
             uint value = register.Value;
 
@@ -2010,6 +2111,9 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             if (_hardwareService == null)
                 return;
+
+            // 更新 I2C 設備地址（如果是 I2C 協議）
+            UpdateI2cDeviceAddressForPeripheral(peripheral);
 
             uint address = peripheral.BaseAddress + register.AddressOffset;
             uint writtenValue = register.Value;

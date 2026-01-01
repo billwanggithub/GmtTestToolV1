@@ -20,6 +20,7 @@
               "description": "256-byte EEPROM memory array",
               "groupName": "Memory",
               "baseAddress": 0,
+              "i2cDeviceAddress": 160,
               "registers": [
                 {
                   "name": "ADDR_0x00",
@@ -2333,6 +2334,7 @@
               "description": "256-byte EEPROM memory array",
               "groupName": "Memory",
               "baseAddress": 0,
+              "i2cDeviceAddress": 160,
               "registers": [
                 {
                   "name": "ADDR_0x80",

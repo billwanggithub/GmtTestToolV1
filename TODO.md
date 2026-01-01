@@ -13,6 +13,13 @@ Enumerable.Range(0, 256).Select(i => (object?)$"{(i < 128 ? i : i - 256)}°C").T
 }
 ```
 
+## [ ] Usage of peripheral address 
+
+- the address of each peripheral is used as i2c 8 bit device address if the protocol is i2c
+- if peripheral address is not defined, use default i2c 8 bit device address 0x90 for write and 0x91 for read
+- if peripheral is selected, change the i2c device address accordingly
+- if peripheral is not selected, use the tag "General" peripheral
+
 ## [ ] 根據chip 選擇要load 哪一個json file
 
 ## [ ] implement rolling plot using SchottPlot 5

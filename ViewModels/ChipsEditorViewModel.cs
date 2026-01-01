@@ -936,6 +936,7 @@ public partial class ChipsEditorViewModel : ObservableObject
             Tag = data.Tag ?? string.Empty,
             GroupName = data.GroupName ?? string.Empty,
             BaseAddress = data.BaseAddress,
+            I2cDeviceAddress = data.I2cDeviceAddress,
             Description = data.Description ?? string.Empty
         };
 
@@ -1034,6 +1035,7 @@ public partial class ChipsEditorViewModel : ObservableObject
             Tag = peripheral.Tag,
             GroupName = peripheral.GroupName,
             BaseAddress = peripheral.BaseAddress,
+            I2cDeviceAddress = peripheral.I2cDeviceAddress,
             Description = peripheral.Description,
             Registers = peripheral.Registers.Select(ConvertToJsonRegister).ToList()
         };
