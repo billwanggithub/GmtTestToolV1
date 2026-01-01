@@ -114,7 +114,7 @@ public partial class TaggedFieldsDemoViewModel : ObservableObject
         var distinctTags = allTags.Distinct().OrderBy(x => random.Next()).Take(count).ToList();
 
         // 3. Update the TaggedFieldsViewModel
-        _taggedFieldsVM.LoadFields(_registerViewViewModel.RegisterTree, distinctTags);
+        TaggedFieldsVM.LoadFields(_registerViewViewModel.RegisterTree, distinctTags);
         
         StatusMessage = $"Loaded {distinctTags.Count} random fields.";
     }

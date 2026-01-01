@@ -34,7 +34,7 @@ public partial class TaggedFieldsViewModel : ObservableObject
         if (DesignerProperties.GetIsInDesignMode(new System.Windows.DependencyObject()))
         {
             // 建立範例欄位用於預覽
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 100; i++)
             {
                 var dummyField = new FieldModel
                 {

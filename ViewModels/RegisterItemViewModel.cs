@@ -278,7 +278,17 @@ public partial class RegisterItemViewModel  : ObservableObject
 
     /// <summary>
     /// 從 Field 建立 ViewModel
+    /// 建立欄位層級的 TreeView 項目，並設置屬性變更事件處理器
     /// </summary>
+    /// <param name="field">欄位模型，包含位元範圍、名稱和值資訊</param>
+    /// <param name="parentRegister">父暫存器模型，用於值更新時的反向通知</param>
+    /// <param name="logger">日誌服務，用於記錄欄位值變更事件</param>
+    /// <returns>設定完成的 RegisterItemViewModel 實例，類型為 ItemType.Field</returns>
+    /// <remarks>
+    /// 此方法會自動訂閱欄位的 PropertyChanged 事件，當欄位值改變時：
+    /// 1. 記錄值變更到日誌
+    /// 2. 通知父暫存器更新其值
+    /// </remarks>
     public static RegisterItemViewModel FromField(FieldModel field, RegisterModel parentRegister, ILogger logger)
     {
         var viewModel = new RegisterItemViewModel
