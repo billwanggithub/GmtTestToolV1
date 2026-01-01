@@ -10,8 +10,8 @@ namespace GmtTestTool.Models
     public class SystemSettings
     {
         public string FirmwareVersion { get; set; } = "1.0.0";
-        public string ChipFamily { get; set; } = "MXXXX";
-        public string ChipName { get; set; } = "MXXXX";
+        public string ChipFamily { get; set; } = string.Empty;
+        public string ChipName { get; set; } = string.Empty;
         public MxxxxSettings Mxxxx { get; set; } = new();
         public int CheckAppUpdate { get; set; } = 0;
 

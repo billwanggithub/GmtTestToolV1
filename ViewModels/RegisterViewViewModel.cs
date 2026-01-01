@@ -33,6 +33,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
     private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
     private RegisterAccessDemoWindow? _accessDemoWindow; // 程式化存取示範視窗
+    private bool _suppressRegistrySave = false; // 載入期間暫停寫入 Registry
 
     /// <summary>
     /// 主視窗 ViewModel，由 MainWindow 注入
@@ -232,14 +233,60 @@ public partial class RegisterViewViewModel : ObservableObject
                 string filePath = files[0];
                 _logger.Information($"自動發現晶片定義檔：{Path.GetFileName(filePath)}");
 
-                await LoadFile(filePath);
+                string targetChipName = string.Empty;
 
-                // 在載入的 chips 中尋找 settings.ChipName
+                // 優先使用 system.json 中的 ChipName
                 if (!string.IsNullOrEmpty(settings.ChipName))
+                {
+                    targetChipName = settings.ChipName;
+                    _logger.Information($"使用 system.json 指定的晶片名稱：{targetChipName}");
+
+                    // 將其更新到 Registry (強制同步)
+                    try
+                    {
+                        using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
+                        key?.SetValue("ActiveChipName", targetChipName);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning($"更新 Registry 失敗：{ex.Message}");
+                    }
+                }
+                else
+                {
+                    // 若 system.json 未指定，則嘗試讀取 Registry
+                    try
+                    {
+                        using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
+                        if (key?.GetValue("ActiveChipName") is string registryChipName && !string.IsNullOrEmpty(registryChipName))
+                        {
+                            targetChipName = registryChipName;
+                            _logger.Information($"從 Registry 讀取到上次使用的晶片名稱：{targetChipName}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning($"讀取 Registry 失敗：{ex.Message}");
+                    }
+                }
+
+                // 載入檔案 (暫停 Registry 寫入，避免 LoadFile 自動選中第一個晶片時覆蓋 Registry)
+                _suppressRegistrySave = true;
+                try
+                {
+                    await LoadFile(filePath);
+                }
+                finally
+                {
+                    _suppressRegistrySave = false;
+                }
+
+                // 在載入的 chips 中尋找 targetChipName 並選中
+                if (!string.IsNullOrEmpty(targetChipName))
                 {
                     foreach (var chip in AvailableChips)
                     {
-                        if (chip.Name.Equals(settings.ChipName, StringComparison.OrdinalIgnoreCase))
+                        if (chip.Name.Equals(targetChipName, StringComparison.OrdinalIgnoreCase))
                         {
                             SelectedChip = chip;
                             _logger.Information($"自動選中晶片：{chip.Name}");
@@ -784,6 +831,21 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         if (value != null)
         {
+            // 儲存 Active Chip Name 到 Registry
+            if (!_suppressRegistrySave)
+            {
+                try
+                {
+                    using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
+                    key?.SetValue("ActiveChipName", value.Name);
+                    _logger.Debug($"已儲存 ActiveChipName 到 Registry: {value.Name}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning($"無法儲存 ActiveChipName 到 Registry: {ex.Message}");
+                }
+            }
+
             // 切換協議
             SwitchProtocol(value);
             // 載入晶片（使用 async，故意不等待以避免阻塞 UI）

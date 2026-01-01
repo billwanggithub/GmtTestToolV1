@@ -13,7 +13,7 @@ namespace GmtTestTool.Services
     public class OperationModeService : ObservableObject, IOperationModeService
     {
         private readonly ILogger _logger;
-        private const string RegistryPath = @"Software\GmtTestTool";
+        // private const string RegistryPath = @"Software\GmtTestTool"; // Use GlobalConstants.RegistryPath instead
 
         private OperationMode _currentMode;
         public OperationMode CurrentMode
@@ -50,7 +50,7 @@ namespace GmtTestTool.Services
         {
             try
             {
-                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RegistryPath);
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
                 if (key?.GetValue("OperationMode") is int modeInt && System.Enum.IsDefined(typeof(OperationMode), modeInt))
                 {
                     CurrentMode = (OperationMode)modeInt;
@@ -71,7 +71,7 @@ namespace GmtTestTool.Services
         {
             try
             {
-                using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RegistryPath);
+                using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
                 key?.SetValue("OperationMode", (int)mode);
             }
             catch (System.Exception ex)

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
 using GmtTestTool.ViewModels;
+using GmtTestTool.Models;
 
 namespace GmtTestTool
 {
@@ -40,6 +41,9 @@ namespace GmtTestTool
             // 訂閱全域例外事件
             SetupGlobalExceptionHandling();
 
+            // 初始化並清理 Registry
+            InitializeRegistry();
+
             base.OnStartup(e);
 
             // 建立 DI 容器
@@ -58,6 +62,46 @@ namespace GmtTestTool
             // 從 DI 容器解析並顯示主窗口
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
+        }
+
+        private void InitializeRegistry()
+        {
+            try
+            {
+                // Ensure current registry path exists
+                using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath))
+                {
+                    // Just create/open it to ensure it exists
+                }
+
+                // Cleanup old registry paths
+                using (var softwareKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Software", true))
+                {
+                    if (softwareKey != null)
+                    {
+                        var subKeyNames = softwareKey.GetSubKeyNames();
+                        foreach (var name in subKeyNames)
+                        {
+                            if (name.Contains("GmtTestTool") && 
+                                !name.Equals(GlobalConstants.RegistryAppName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                try
+                                {
+                                    softwareKey.DeleteSubKeyTree(name);
+                                }
+                                catch
+                                {
+                                    // Ignore errors during cleanup
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore registry initialization errors
+            }
         }
 
         private void SetupGlobalExceptionHandling()
