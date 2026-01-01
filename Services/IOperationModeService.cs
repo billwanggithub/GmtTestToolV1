@@ -10,13 +10,28 @@ namespace GmtTestTool.Services
         string ModeStatusText { get; }
     }
 
-    public partial class OperationModeService : ObservableObject, IOperationModeService
+    public class OperationModeService : ObservableObject, IOperationModeService
     {
         private readonly ILogger _logger;
         private const string RegistryPath = @"Software\GmtTestTool";
 
-        [ObservableProperty]
         private OperationMode _currentMode;
+        public OperationMode CurrentMode
+        {
+            get => _currentMode;
+            set
+            {
+                if (SetProperty(ref _currentMode, value))
+                {
+                    // 原 OnCurrentModeChanged 钩子逻辑
+                    SaveToRegistry(value);
+                    _logger.Information($"Operation Mode changed to: {value}");
+
+                    // 通知 ModeStatusText 也需要更新
+                    OnPropertyChanged(nameof(ModeStatusText));
+                }
+            }
+        }
 
         public OperationModeService(ILogger logger)
         {
@@ -30,12 +45,6 @@ namespace GmtTestTool.Services
             OperationMode.EngineeringMode => "Engineering Mode",
             _ => string.Empty
         };
-
-        partial void OnCurrentModeChanged(OperationMode value)
-        {
-            SaveToRegistry(value);
-            _logger.Information($"Operation Mode changed to: {value}");
-        }
 
         private void LoadFromRegistry()
         {
