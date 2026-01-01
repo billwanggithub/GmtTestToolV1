@@ -29,6 +29,33 @@ public partial class TaggedFieldsViewModel : ObservableObject
     public TaggedFieldsViewModel(ILogger logger)
     {
         _logger = logger;
+
+        // 設計時資料 (只在 Designer 中使用)
+        if (DesignerProperties.GetIsInDesignMode(new System.Windows.DependencyObject()))
+        {
+            // 建立範例欄位用於預覽
+            for (int i = 0; i < 5; i++)
+            {
+                var dummyField = new FieldModel
+                {
+                    Name = $"範例欄位 {i + 1}",
+                    Description = $"這是第 {i + 1} 個設計時預覽欄位",
+                    NumericValue = (uint)(i * 10),
+                    BitOffset = 0,
+                    BitWidth = 8,
+                    Tag = $"DEMO_TAG_{i}"
+                };
+
+                var dummyRegister = new RegisterModel
+                {
+                    Name = $"範例暫存器 {i + 1}",
+                    AddressOffset = (uint)(0x1000 + i * 4),
+                    Value = (uint)(0x12345678 + i)
+                };
+
+                MonitoredFields.Add(RegisterItemViewModel.FromField(dummyField, dummyRegister, _logger));
+            }
+        }
     }
 
     /// <summary>

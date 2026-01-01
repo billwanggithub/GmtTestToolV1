@@ -1,26 +1,38 @@
-<Window x:Class="GmtTestTool.TaggedFields.TaggedFieldsDemoWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
-        xmlns:demo="clr-namespace:GmtTestTool.TaggedFields"
-        xmlns:views="clr-namespace:GmtTestTool.Views"
-        mc:Ignorable="d"
-        Title="Tagged Fields Demo" Height="450" Width="400"
-        WindowStartupLocation="CenterOwner"
-        d:DataContext="{d:DesignInstance Type=demo:TaggedFieldsDemoViewModel}">
+<Window
+    x:Class="GmtTestTool.TaggedFields.TaggedFieldsDemoWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:demo="clr-namespace:GmtTestTool.TaggedFields"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+    xmlns:views="clr-namespace:GmtTestTool.Views"
+    Title="Tagged Fields Demo"
+    Width="400"
+    Height="450"
+    d:DataContext="{d:DesignInstance Type=demo:TaggedFieldsDemoViewModel}"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
     <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="{Binding StatusMessage}" Grid.Row="0" Margin="0,0,0,10" Foreground="Blue"/>
+        <TextBlock
+            Grid.Row="0"
+            Margin="0,0,0,10"
+            Foreground="Blue"
+            Text="{Binding StatusMessage}" />
 
-        <Button Content="Randomize Fields" Command="{Binding RandomizeFieldsCommand}" Grid.Row="1" Margin="0,0,0,10" Padding="5"/>
+        <Button
+            Grid.Row="1"
+            Margin="0,0,0,10"
+            Padding="5"
+            Command="{Binding RandomizeFieldsCommand}"
+            Content="Randomize Fields" />
 
-        <demo:TaggedFieldsView Grid.Row="2" DataContext="{Binding TaggedFieldsVM}"/>
+        <demo:TaggedFieldsView Grid.Row="2" DataContext="{Binding TaggedFieldsVM}" />
     </Grid>
 </Window>

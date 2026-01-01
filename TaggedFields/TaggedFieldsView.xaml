@@ -7,6 +7,7 @@
              xmlns:local="clr-namespace:GmtTestTool.TaggedFields"
              mc:Ignorable="d" 
              d:DesignHeight="300" d:DesignWidth="300"
+             d:Background="White"
              d:DataContext="{d:DesignInstance Type=local:TaggedFieldsViewModel}">
     <UserControl.Resources>
         <ResourceDictionary>
