@@ -1,7 +1,19 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using GmtTestTool.Models;
+using Newtonsoft.Json;
 
 namespace GmtTestTool.ViewModels;
+
+/// <summary>
+/// 選項類型枚舉
+/// </summary>
+public enum OptionsType
+{
+    None,
+    Options,
+    OptionsMap,
+    OptionsFormula
+}
 
 /// <summary>
 /// Field 編輯對話框的 ViewModel
@@ -37,6 +49,60 @@ public partial class FieldEditDialogViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     private string _description = string.Empty;
+
+    /// <summary>
+    /// 選項類型
+    /// </summary>
+    [ObservableProperty]
+    private OptionsType _selectedOptionsType = OptionsType.None;
+
+    /// <summary>
+    /// Options JSON 文字（用於編輯 options 陣列）
+    /// </summary>
+    [ObservableProperty]
+    private string _optionsJson = string.Empty;
+
+    /// <summary>
+    /// OptionsMap JSON 文字（用於編輯 optionsMap 陣列）
+    /// </summary>
+    [ObservableProperty]
+    private string _optionsMapJson = string.Empty;
+
+    /// <summary>
+    /// OptionsFormula - Expression
+    /// </summary>
+    [ObservableProperty]
+    private string _formulaExpression = string.Empty;
+
+    /// <summary>
+    /// OptionsFormula - Start
+    /// </summary>
+    [ObservableProperty]
+    private string _formulaStartText = "0";
+
+    /// <summary>
+    /// OptionsFormula - Count
+    /// </summary>
+    [ObservableProperty]
+    private string _formulaCountText = "0";
+
+    /// <summary>
+    /// OptionsFormula - Step
+    /// </summary>
+    [ObservableProperty]
+    private string _formulaStepText = "1";
+
+    /// <summary>
+    /// OptionsFormula - Offset
+    /// </summary>
+    [ObservableProperty]
+    private string _formulaOffsetText = "0";
+
+    /// <summary>
+    /// OptionsFormula - Format
+    /// </summary>
+    [ObservableProperty]
+    private string _formulaFormat = "F3";
 
     /// <summary>
     /// 是否為編輯模式（false 表示新增模式）
@@ -76,6 +142,40 @@ public partial class FieldEditDialogViewModel : ObservableObject
         BitOffsetText = field.BitOffset.ToString();
         BitWidthText = field.BitWidth.ToString();
         Description = field.Description;
+
+        // 載入選項資料
+        LoadOptionsFromField(field);
+    }
+
+    /// <summary>
+    /// 從 FieldModel 載入選項資料
+    /// </summary>
+    private void LoadOptionsFromField(FieldModel field)
+    {
+        if (field.OptionsMap != null && field.OptionsMap.Length > 0)
+        {
+            SelectedOptionsType = OptionsType.OptionsMap;
+            OptionsMapJson = JsonConvert.SerializeObject(field.OptionsMap, Formatting.Indented);
+        }
+        else if (field.OptionsFormula != null)
+        {
+            SelectedOptionsType = OptionsType.OptionsFormula;
+            FormulaExpression = field.OptionsFormula.Expression ?? string.Empty;
+            FormulaStartText = field.OptionsFormula.Start.ToString();
+            FormulaCountText = field.OptionsFormula.Count.ToString();
+            FormulaStepText = field.OptionsFormula.Step.ToString();
+            FormulaOffsetText = field.OptionsFormula.Offset.ToString();
+            FormulaFormat = field.OptionsFormula.Format ?? "F3";
+        }
+        else if (field.Options != null && field.Options.Length > 0)
+        {
+            SelectedOptionsType = OptionsType.Options;
+            OptionsJson = JsonConvert.SerializeObject(field.Options, Formatting.Indented);
+        }
+        else
+        {
+            SelectedOptionsType = OptionsType.None;
+        }
     }
 
     /// <summary>
@@ -89,6 +189,55 @@ public partial class FieldEditDialogViewModel : ObservableObject
         field.BitOffset = ParseNumber(BitOffsetText);
         field.BitWidth = ParseNumber(BitWidthText);
         field.Description = Description;
+
+        // 清除所有選項
+        field.Options = null;
+        field.OptionsMap = null;
+        field.OptionsFormula = null;
+
+        // 根據選擇的類型設定選項
+        switch (SelectedOptionsType)
+        {
+            case OptionsType.Options:
+                if (!string.IsNullOrWhiteSpace(OptionsJson))
+                {
+                    try
+                    {
+                        field.Options = JsonConvert.DeserializeObject<object[]>(OptionsJson);
+                    }
+                    catch
+                    {
+                        // 解析失敗時保持為 null
+                    }
+                }
+                break;
+
+            case OptionsType.OptionsMap:
+                if (!string.IsNullOrWhiteSpace(OptionsMapJson))
+                {
+                    try
+                    {
+                        field.OptionsMap = JsonConvert.DeserializeObject<OptionMapItem[]>(OptionsMapJson);
+                    }
+                    catch
+                    {
+                        // 解析失敗時保持為 null
+                    }
+                }
+                break;
+
+            case OptionsType.OptionsFormula:
+                field.OptionsFormula = new OptionsFormulaData
+                {
+                    Expression = string.IsNullOrWhiteSpace(FormulaExpression) ? null : FormulaExpression,
+                    Start = ParseNumber(FormulaStartText),
+                    Count = ParseNumber(FormulaCountText),
+                    Step = ParseDecimal(FormulaStepText),
+                    Offset = ParseDecimal(FormulaOffsetText),
+                    Format = FormulaFormat
+                };
+                break;
+        }
     }
 
     /// <summary>
@@ -105,5 +254,13 @@ public partial class FieldEditDialogViewModel : ObservableObject
     private int ParseNumber(string text)
     {
         return int.TryParse(text, out var result) ? result : 0;
+    }
+
+    /// <summary>
+    /// 解析小數
+    /// </summary>
+    private decimal ParseDecimal(string text)
+    {
+        return decimal.TryParse(text, out var result) ? result : 0;
     }
 }

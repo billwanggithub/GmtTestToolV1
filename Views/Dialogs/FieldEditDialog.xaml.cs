@@ -27,12 +27,75 @@ public partial class FieldEditDialog : Window
         // 設定標題
         TitleText.Text = viewModel.IsEditMode ? "編輯 Field" : "新增 Field";
 
-        // 綁定屬性
+        // 綁定基本屬性
         NameTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Name)));
         TagTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Tag)));
         BitOffsetTextTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.BitOffsetText)));
         BitWidthTextTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.BitWidthText)));
         DescriptionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Description)));
+
+        // 綁定選項屬性
+        OptionsJsonTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.OptionsJson)));
+        OptionsMapJsonTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.OptionsMapJson)));
+        FormulaExpressionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaExpression)));
+        FormulaStartTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaStartText)));
+        FormulaCountTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaCountText)));
+        FormulaStepTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaStepText)));
+        FormulaOffsetTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaOffsetText)));
+        FormulaFormatTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaFormat)));
+
+        // 初始化選項類型選擇
+        InitializeOptionsTypeSelection();
+    }
+
+    /// <summary>
+    /// 初始化選項類型選擇
+    /// </summary>
+    private void InitializeOptionsTypeSelection()
+    {
+        // 根據 ViewModel 的選項類型設定 ComboBox 選擇
+        int selectedIndex = ViewModel.SelectedOptionsType switch
+        {
+            OptionsType.None => 0,
+            OptionsType.Options => 1,
+            OptionsType.OptionsMap => 2,
+            OptionsType.OptionsFormula => 3,
+            _ => 0
+        };
+
+        OptionsTypeComboBox.SelectedIndex = selectedIndex;
+        UpdateOptionsVisibility(ViewModel.SelectedOptionsType);
+    }
+
+    /// <summary>
+    /// 選項類型變更事件
+    /// </summary>
+    private void OptionsTypeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (OptionsTypeComboBox.SelectedItem is ComboBoxItem selectedItem)
+        {
+            var tag = selectedItem.Tag?.ToString() ?? "None";
+            var optionsType = tag switch
+            {
+                "Options" => OptionsType.Options,
+                "OptionsMap" => OptionsType.OptionsMap,
+                "OptionsFormula" => OptionsType.OptionsFormula,
+                _ => OptionsType.None
+            };
+
+            ViewModel.SelectedOptionsType = optionsType;
+            UpdateOptionsVisibility(optionsType);
+        }
+    }
+
+    /// <summary>
+    /// 更新選項面板可見性
+    /// </summary>
+    private void UpdateOptionsVisibility(OptionsType optionsType)
+    {
+        OptionsPanel.Visibility = optionsType == OptionsType.Options ? Visibility.Visible : Visibility.Collapsed;
+        OptionsMapPanel.Visibility = optionsType == OptionsType.OptionsMap ? Visibility.Visible : Visibility.Collapsed;
+        OptionsFormulaPanel.Visibility = optionsType == OptionsType.OptionsFormula ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>

@@ -975,7 +975,10 @@ public partial class ChipsEditorViewModel : ObservableObject
                     Tag = fieldData.Tag ?? string.Empty,
                     BitOffset = fieldData.BitOffset,
                     BitWidth = fieldData.BitWidth == 0 ? 1 : fieldData.BitWidth,
-                    Description = fieldData.Description ?? string.Empty
+                    Description = fieldData.Description ?? string.Empty,
+                    Options = fieldData.Options,
+                    OptionsMap = fieldData.OptionsMap,
+                    OptionsFormula = fieldData.OptionsFormula
                 };
                 register.Fields.Add(field);
             }
@@ -1054,7 +1057,10 @@ public partial class ChipsEditorViewModel : ObservableObject
                 Tag = f.Tag,
                 BitOffset = f.BitOffset,
                 BitWidth = f.BitWidth,
-                Description = f.Description
+                Description = f.Description,
+                Options = f.Options,
+                OptionsMap = f.OptionsMap,
+                OptionsFormula = f.OptionsFormula
             }).ToList()
         };
     }

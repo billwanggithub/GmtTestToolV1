@@ -78,6 +78,22 @@ public partial class FieldModel : ObservableObject
     /// <summary>位元寬度</summary>
     public int BitWidth { get; set; }
 
+    /// <summary>
+    /// 順序選項列表（用於 JSON 編輯，對應 ItemList）
+    /// 支援混合型別：string、int、decimal
+    /// </summary>
+    public object[]? Options { get; set; }
+
+    /// <summary>
+    /// 非順序索引映射（用於 JSON 編輯，對應 ComboBoxList）
+    /// </summary>
+    public OptionMapItem[]? OptionsMap { get; set; }
+
+    /// <summary>
+    /// 動態計算公式（用於 JSON 編輯）
+    /// </summary>
+    public OptionsFormulaData? OptionsFormula { get; set; }
+
     private uint _numericValue;
     /// <summary>欄位數值（用於多位元欄位）</summary>
     public uint NumericValue
