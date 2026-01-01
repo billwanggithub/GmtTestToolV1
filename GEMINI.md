@@ -97,6 +97,7 @@ The system uses a layered architecture to support multiple protocols and transpo
 -   **Naming**: PascalCase for public properties, camelCase with `_` for private fields.
 -   **Error Handling**: Log errors via `ILogger` (Serilog). Display user-friendly messages via `StatusMessage` properties in ViewModels.
 -   **Testing**: Use `MockHardwareService` for UI testing without hardware.
+-   **Backdoor Filtering**: In `RegisterViewViewModel`, backdoor peripherals are identified by checking if `Peripheral.Tag` is "backdoor" (case-insensitive). These are hidden when `OperationMode` is `UserMode`. Always use `Tag` instead of `Name/DisplayName` for this logic.
 
 ## Critical Workflows
 

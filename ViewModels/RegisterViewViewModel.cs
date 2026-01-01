@@ -1057,7 +1057,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private bool IsBackdoorPeripheral(RegisterItemViewModel item)
     {
         return item.Type == RegisterItemViewModel.ItemType.Peripheral &&
-               item.DisplayName.Equals("backdoor", StringComparison.OrdinalIgnoreCase);
+               item.Peripheral?.Tag?.Equals("backdoor", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     /// <summary>
