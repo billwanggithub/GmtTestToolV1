@@ -3,12 +3,12 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
-    xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
-    mc:Ignorable="d"
-    x:Name="self">
+    x:Name="self"
+    mc:Ignorable="d">
 
     <UserControl.Resources>
         <!--  Binding Proxy for ContextMenu  -->
@@ -155,18 +155,19 @@
             <Setter Property="ContextMenu">
                 <Setter.Value>
                     <ContextMenu>
-                        <MenuItem Header="Add to Test View"
-                                  Command="{Binding Data.AddToTestViewCommand, Source={StaticResource BindingProxy}}"
-                                  CommandParameter="{Binding}">
+                        <MenuItem
+                            Command="{Binding Data.AddToTestViewCommand, Source={StaticResource BindingProxy}}"
+                            CommandParameter="{Binding}"
+                            Header="Add to Test View">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
-                                    <Setter Property="IsEnabled" Value="False"/>
+                                    <Setter Property="IsEnabled" Value="False" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Type}" Value="Register">
-                                            <Setter Property="IsEnabled" Value="True"/>
+                                            <Setter Property="IsEnabled" Value="True" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding Type}" Value="Field">
-                                            <Setter Property="IsEnabled" Value="True"/>
+                                            <Setter Property="IsEnabled" Value="True" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -354,17 +355,20 @@
 
                 <!--  讀寫操作  -->
                 <Button
+                    Margin="4,0,0,0"
                     Command="{Binding ReadAllCommand}"
                     Content="讀取全部"
                     Style="{StaticResource ModernButtonStyle}" />
                 <Button
+                    Margin="4,0,0,0"
                     Command="{Binding WriteAllCommand}"
                     Content="寫入全部"
                     Style="{StaticResource ModernButtonStyle}" />
+                <Separator Margin="8,4" />
                 <Button
+                    Margin="4,0,0,0"
                     Command="{Binding ResetColorCommand}"
                     Content="重置顏色"
-                    Margin="4,0,0,0"
                     Style="{StaticResource ModernButtonStyle}" />
 
                 <Separator />
@@ -503,9 +507,7 @@
 
                             <!--  項目類型  -->
                             <StackPanel Margin="0,0,0,12" Orientation="Horizontal">
-                                <TextBlock
-                                    Foreground="{StaticResource TextSecondaryBrush}"
-                                    Text="類型: " />
+                                <TextBlock Foreground="{StaticResource TextSecondaryBrush}" Text="類型: " />
                                 <TextBlock
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource PrimaryBrush}"
