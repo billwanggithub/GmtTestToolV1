@@ -1,6 +1,6 @@
 # TODO
 
-## [X] Apply c# expression to "optionsFormula" like the following for options or optionsMap in field of register                                    │
+## [X] Apply c# expression to "optionsFormula" for options or optionsMap in field of register                                    │
 
 ```csharp
 Enumerable.Range(0, 256).Select(i => (object?)$"{(i < 128 ? i : i - 256)}°C").ToList()  
@@ -13,28 +13,29 @@ Enumerable.Range(0, 256).Select(i => (object?)$"{(i < 128 ? i : i - 256)}°C").T
 }
 ```
 
-## [ ] Usage of peripheral address 
+## [X] Usage of peripheral address 
 
 - the address of each peripheral is used as i2c 8 bit device address if the protocol is i2c
 - if peripheral address is not defined, use default i2c 8 bit device address 0x90 for write and 0x91 for read
 - if peripheral is selected, change the i2c device address accordingly
 - if peripheral is not selected, use the tag "General" peripheral
 
-## [ ] 根據chip 選擇要load 哪一個json file
+## [X] 根據chip 選擇要load 哪一個json file
 
-## [ ] implement rolling plot using SchottPlot 5
+## [ ] implement rolling plot using ScottPlot 5
 
-## [ ] handle Field value Change
+## [X] handle Field value Change
 
-- I want to get some of the fields as objects from some registers on spectfic ViewModel and displayed on the correspondening UserControl View.
+- I want to get some of the fields as objects from some registers on specific ViewModel and displayed on the corresponding UserControl View.
 - The field objects may come from different registers
-- If these field values changes, I want to do specific task for each field object
-- identidy these field objects by their tag
+- If these field values change, I want to do specific task for each field object
+- Identify these field objects by their tag
+- *Implemented via `TaggedFieldsViewModel` and `RegisterAction`.*
 
 ## [X] HotKey implement
 
 - Add Hot key [CTRL+SHIFT+ALT]F11, [CTRL+SHIFT+ALT]F1
-- There ar three operation modes:UserMode, BackDoorMode, EngineeringMode
+- There are three operation modes: UserMode, BackDoorMode, EngineeringMode
 - [CTRL+SHIFT+ALT]F11: switch to BackDoorMode
 - [CTRL+SHIFT+ALT]F1: switch to EngineeringMode
 - toggle [CTRL+SHIFT+ALT]F11 or [CTRL+SHIFT+ALT]F1 again will switch to UserMode

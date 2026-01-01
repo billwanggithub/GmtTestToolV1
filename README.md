@@ -80,6 +80,7 @@ GmtTestTool/
 │   └── ...
 ├── Helpers/                     # 輔助工具 (CRC, Register Lookup)
 ├── TaggedFields/                # 標籤欄位功能模組
+├── system.json                  # 系統全域設定 (韌體版本、預設晶片、模式設定)
 ├── MXXXX.json                   # 預設暫存器定義檔
 ├── usbconfig.json               # USB 連線設定 (VID/PID)
 └── i2cconfig.json               # I2C 參數設定

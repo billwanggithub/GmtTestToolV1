@@ -196,6 +196,66 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 初始化：載入系統設定並自動載入晶片
+    /// 此方法應在 MainWindow 載入後呼叫，避免在建構子中操作 UI 相關元件 (如 Owner 屬性)
+    /// </summary>
+    public void Initialize()
+    {
+        try
+        {
+            var settings = SystemSettings.Load();
+            _logger.Information($"已載入系統設定：韌體版本={settings.FirmwareVersion}, 晶片系列={settings.ChipFamily}, 預設晶片={settings.ChipName}");
+
+            // 執行自動載入邏輯
+            _ = AutoLoadChipFromSettings(settings);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"無法載入系統設定：{ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 根據系統設定自動載入晶片
+    /// </summary>
+    private async Task AutoLoadChipFromSettings(SystemSettings settings)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(settings.ChipFamily))
+                return;
+
+            // 在當前目錄搜尋包含 settings.ChipFamily 的 .json 檔案
+            var files = Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, $"*{settings.ChipFamily}*.json");
+            if (files.Length > 0)
+            {
+                string filePath = files[0];
+                _logger.Information($"自動發現晶片定義檔：{Path.GetFileName(filePath)}");
+
+                await LoadFile(filePath);
+
+                // 在載入的 chips 中尋找 settings.ChipName
+                if (!string.IsNullOrEmpty(settings.ChipName))
+                {
+                    foreach (var chip in AvailableChips)
+                    {
+                        if (chip.Name.Equals(settings.ChipName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            SelectedChip = chip;
+                            _logger.Information($"自動選中晶片：{chip.Name}");
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"自動載入晶片失敗：{ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// 從 I2C 配置服務和 uartconfig.json 載入硬體通訊參數
     /// </summary>
     private void LoadHardwareSettings()

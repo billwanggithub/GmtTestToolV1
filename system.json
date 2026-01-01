@@ -1,0 +1,10 @@
+{
+  "firmwareVersion": "1.0.0",
+  "chipFamily": "MXXXX",
+  "_chipName": "M8322CA",
+  "mxxxx": {
+    "cascade": 0,
+    "factory": 0
+  },
+  "checkAppUpdate": 0
+}

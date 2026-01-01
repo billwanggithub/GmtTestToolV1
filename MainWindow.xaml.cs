@@ -50,6 +50,10 @@ public partial class MainWindow : Window
             Dispatcher.InvokeAsync(() =>
             {
                 viewModel.OpenConsoleCommand.Execute(null);
+                
+                // 初始化 RegisterViewViewModel (自動載入晶片)
+                // 必須在視窗載入後呼叫，因為自動載入過程可能會顯示 ProgressWindow 並需要設置 Owner
+                _registerViewViewModel.Initialize();
             }, System.Windows.Threading.DispatcherPriority.Loaded);
         }
     }
