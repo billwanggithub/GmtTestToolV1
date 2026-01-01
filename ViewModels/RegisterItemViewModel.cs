@@ -130,6 +130,7 @@ public partial class RegisterItemViewModel  : ObservableObject
         {
             _previousValue = Register.Value;
             IsValueChanged = false;
+            Register.ValueColor = "Black";
         }
     }
 
@@ -141,6 +142,7 @@ public partial class RegisterItemViewModel  : ObservableObject
         if (Register != null)
         {
             IsValueChanged = (Register.Value != _previousValue);
+            Register.ValueColor = IsValueChanged ? "Red" : "Black";
         }
     }
 
@@ -248,6 +250,9 @@ public partial class RegisterItemViewModel  : ObservableObject
                     logger.Information($"暫存器 [{register.Name}] 值變更: 0x{previousValue.ToString(valueFormat)} → 0x{register.Value.ToString(valueFormat)} (位址: 0x{address.ToString(addressFormat)})");
                     previousValue = register.Value;
                 }
+                
+                // 檢查數值變更並更新顏色
+                viewModel.CheckValueChange();
             }
 
             if (e.PropertyName == nameof(RegisterModel.ValueHex))

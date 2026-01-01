@@ -1180,23 +1180,6 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = progressTitle;
             _logger.Information($"開始讀取暫存器值（使用批次讀取優化），目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
 
-            // 步驟 1: 將目標周邊的暫存器值標記為黑色（重置驗證狀態）
-            foreach (var peripheralItem in peripheralsToProcess)
-            {
-                if (peripheralItem.Peripheral == null)
-                    continue;
-
-                foreach (var registerItem in peripheralItem.Children)
-                {
-                    if (registerItem.Register != null)
-                    {
-                        registerItem.Register.ValueColor = "Black";
-                    }
-                }
-            }
-
-            _logger.Debug("已將目標暫存器值顏色重置為黑色");
-
             // 取得顯示格式
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
@@ -1304,7 +1287,6 @@ public partial class RegisterViewViewModel : ObservableObject
                             // 比對舊值和新值
                             if (oldValue != values[i])
                             {
-                                reg.ValueColor = "Red"; // 不匹配，標記為紅色
                                 mismatchCount++;
                                 _logger.Warning($"  [批次] 0x{address.ToString(addressFormat)}: 舊值=0x{oldValue.ToString(valueFormat)}, 新值=0x{values[i].ToString(valueFormat)} (不匹配)");
                             }
@@ -1332,7 +1314,6 @@ public partial class RegisterViewViewModel : ObservableObject
                         // 比對舊值和新值
                         if (oldValue != value)
                         {
-                            reg.ValueColor = "Red"; // 不匹配，標記為紅色
                             mismatchCount++;
                             _logger.Warning($"單次讀取: 0x{address.ToString(addressFormat)}: 舊值=0x{oldValue.ToString(valueFormat)}, 新值=0x{value.ToString(valueFormat)} (不匹配)");
                         }
@@ -1516,6 +1497,30 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = $"寫入失敗: {ex.Message}";
             _logger.Exception("批次寫入暫存器失敗", ex);
         }
+    }
+
+    /// <summary>
+    /// 重置所有暫存器的顏色（設為黑色）
+    /// </summary>
+    [RelayCommand]
+    private void ResetColor()
+    {
+        foreach (var peripheralItem in RegisterTree)
+        {
+            if (peripheralItem.Peripheral == null) continue;
+
+            foreach (var registerItem in peripheralItem.Children)
+            {
+                if (registerItem.Register != null)
+                {
+                    // 呼叫 RegisterItemViewModel 的 SaveCurrentValueAsReference 方法
+                    // 這會重置 _previousValue 為當前值，並將顏色設為黑色
+                    registerItem.SaveCurrentValueAsReference();
+                }
+            }
+        }
+        StatusMessage = "已重置所有暫存器顏色";
+        _logger.Information("使用者手動重置所有暫存器顏色");
     }
 
     /// <summary>

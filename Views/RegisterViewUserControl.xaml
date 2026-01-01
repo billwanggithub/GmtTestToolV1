@@ -361,6 +361,11 @@
                     Command="{Binding WriteAllCommand}"
                     Content="寫入全部"
                     Style="{StaticResource ModernButtonStyle}" />
+                <Button
+                    Command="{Binding ResetColorCommand}"
+                    Content="重置顏色"
+                    Margin="4,0,0,0"
+                    Style="{StaticResource ModernButtonStyle}" />
 
                 <Separator />
 
