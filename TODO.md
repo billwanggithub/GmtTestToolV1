@@ -1,5 +1,11 @@
 # TODO
 
+## Use c# expression like the following for options or optionsMap in field of register                                    │
+
+```csharp
+Enumerable.Range(0, 256).Select(i => (object?)$"{(i < 128 ? i : i - 256)}°C").ToList()  
+```
+
 ## [ ] 根據chip 選擇要load 哪一個json file
 
 ## [ ] implement rolling plot using SchottPlot 5
