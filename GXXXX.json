@@ -62,7 +62,14 @@
                         "format": "F3"
                       }
                     }
-                  ]
+                  ],
+                  "optionsFormula": {
+                    "start": 0,
+                    "count": 256,
+                    "step": 0.032,
+                    "offset": 7.0,
+                    "format": "F3"
+                  }
                 },
                 {
                   "addressOffset": 2,
@@ -78,9 +85,23 @@
                       "tag": "VNEG",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.032,
+                        "offset": -7.0,
+                        "format": "F3"
+                      }
                     }
-                  ]
+                  ],
+                  "optionsFormula": {
+                    "start": 0,
+                    "count": 256,
+                    "step": -0.032,
+                    "offset": -7.0,
+                    "format": "F3"
+                  }
                 },
                 {
                   "addressOffset": 3,
@@ -96,9 +117,23 @@
                       "tag": "VCOM",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.02,
+                        "offset": 0.0,
+                        "format": "F3"
+                      }
                     }
-                  ]
+                  ],
+                  "optionsFormula": {
+                    "start": 0,
+                    "count": 256,
+                    "step": -0.02,
+                    "offset": 0.0,
+                    "format": "F3"
+                  }
                 },
                 {
                   "addressOffset": 4,
@@ -160,10 +195,22 @@
                       "bitOffset": 0,
                       "bitWidth": 2,
                       "options": [
+                        "3ms",
+                        "4ms",
+                        "5ms",
                         "6ms",
+                        "7ms",
                         "8ms",
+                        "9ms",
                         "10ms",
-                        "12ms"
+                        "11ms",
+                        "12ms",
+                        "Reserved",
+                        "Reserved",
+                        "Reserved",
+                        "Reserved",
+                        "Reserved",
+                        "Reserved"
                       ]
                     }
                   ]
@@ -626,14 +673,28 @@
                       "tag": "VPOS",
                       "description": "",
                       "bitOffset": 4,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 0.032,
+                        "offset": 7.0,
+                        "format": "F3"
+                      }
                     },
                     {
                       "name": "VNEG",
                       "tag": "VNEG",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.032,
+                        "offset": -7.0,
+                        "format": "F3"
+                      }
                     },
                     {
                       "name": "VGH",
@@ -654,7 +715,14 @@
                       "tag": "VCOM",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.02,
+                        "offset": 0.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -1100,7 +1168,14 @@
                       "tag": "VCOM",
                       "description": "",
                       "bitOffset": 5,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.02,
+                        "offset": 0.0,
+                        "format": "F3"
+                      }
                     },
                     {
                       "name": "VGH",
@@ -1114,14 +1189,28 @@
                       "tag": "VPOS",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 0.032,
+                        "offset": 7.0,
+                        "format": "F3"
+                      }
                     },
                     {
                       "name": "VNEG",
                       "tag": "VNEG",
                       "description": "",
                       "bitOffset": 2,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.032,
+                        "offset": -7.0,
+                        "format": "F3"
+                      }
                     },
                     {
                       "name": "VGL",
@@ -4822,14 +4911,22 @@
                       "tag": "ON_OFF",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "off",
+                        "on"
+                      ]
                     },
                     {
                       "name": "MODE",
                       "tag": "MODE",
                       "description": "",
                       "bitOffset": 2,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Post drive discharge"
+                      ]
                     },
                     {
                       "name": "PHASE-SHIFT",
@@ -4861,7 +4958,11 @@
                       "tag": "VCOMCTL",
                       "description": "",
                       "bitOffset": 7,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "VCOM follow default sequence",
+                        "VCOM controlled by  VCOM_EN"
+                      ]
                     },
                     {
                       "name": "/VCOM_DIS",
@@ -5656,7 +5757,11 @@
                       "tag": "FLT_VCOM",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "disable fault interrupt",
+                        "enable fault interrupt"
+                      ]
                     },
                     {
                       "name": "FLT_VDD",
