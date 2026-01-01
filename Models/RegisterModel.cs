@@ -404,6 +404,13 @@ public partial class PeripheralModel : ObservableObject
     /// <summary>基底位址</summary>
     public uint BaseAddress { get; set; }
 
+    /// <summary>
+    /// I2C 設備地址（8-bit 格式）
+    /// 當 protocol 為 i2c 時，此值作為 I2C 設備地址
+    /// 預設值為 0x90（寫入）/ 0x91（讀取）
+    /// </summary>
+    public byte? I2cDeviceAddress { get; set; }
+
     /// <summary>暫存器集合</summary>
     public List<RegisterModel> Registers { get; set; } = new();
 

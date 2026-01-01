@@ -245,7 +245,8 @@ public class JsonParser
                     Tag = pData.Tag,
                     Description = pData.Description,
                     GroupName = pData.GroupName,
-                    BaseAddress = pData.BaseAddress
+                    BaseAddress = pData.BaseAddress,
+                    I2cDeviceAddress = pData.I2cDeviceAddress
                 };
 
                 foreach (var rData in pData.Registers)
@@ -538,7 +539,8 @@ public class JsonParser
                         Tag = pData.Tag,
                         Description = pData.Description,
                         GroupName = pData.GroupName,
-                        BaseAddress = pData.BaseAddress
+                        BaseAddress = pData.BaseAddress,
+                        I2cDeviceAddress = pData.I2cDeviceAddress
                     };
 
                     foreach (var rData in pData.Registers)

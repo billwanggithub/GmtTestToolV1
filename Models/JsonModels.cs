@@ -73,6 +73,14 @@ public class PeripheralData
     public string Description { get; set; } = string.Empty;
     public string GroupName { get; set; } = string.Empty;
     public uint BaseAddress { get; set; }
+
+    /// <summary>
+    /// I2C 設備地址（8-bit 格式）
+    /// 當 protocol 為 i2c 時，此值作為 I2C 設備地址
+    /// 若未定義，預設為 0x90（寫入）/ 0x91（讀取）
+    /// </summary>
+    public byte? I2cDeviceAddress { get; set; }
+
     public List<RegisterData> Registers { get; set; } = new();
 }
 
