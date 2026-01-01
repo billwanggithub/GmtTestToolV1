@@ -1573,7 +1573,14 @@
                       "tag": "GCKITOUT",
                       "description": "GCKITOUT x 50us",
                       "bitOffset": 0,
-                      "bitWidth": 7
+                      "bitWidth": 7,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 128,
+                        "step": 50.0,
+                        "offset": 0.0,
+                        "format": "G"
+                      }
                     }
                   ]
                 },
@@ -1723,7 +1730,14 @@
                       "tag": "SPVIpreD",
                       "description": "",
                       "bitOffset": 4,
-                      "bitWidth": 4
+                      "bitWidth": 4,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 16,
+                        "step": 50.0,
+                        "offset": 50.0,
+                        "format": "G"
+                      }
                     },
                     {
                       "name": "SPVId",
@@ -2477,7 +2491,14 @@
                       "tag": "t1",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 0.5,
+                        "offset": 0.0,
+                        "format": "F1"
+                      }
                     }
                   ]
                 },
@@ -2508,7 +2529,14 @@
                       "tag": "t2",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 0.5,
+                        "offset": 0.0,
+                        "format": "F1"
+                      }
                     }
                   ]
                 },
@@ -2539,7 +2567,14 @@
                       "tag": "t3",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 0.5,
+                        "offset": 0.0,
+                        "format": "F1"
+                      }
                     }
                   ]
                 },
@@ -2570,7 +2605,14 @@
                       "tag": "t4",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 0.5,
+                        "offset": 0.0,
+                        "format": "F1"
+                      }
                     }
                   ]
                 },
@@ -2601,7 +2643,14 @@
                       "tag": "t5",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 0.5,
+                        "offset": 0.0,
+                        "format": "F1"
+                      }
                     }
                   ]
                 },
@@ -2632,7 +2681,14 @@
                       "tag": "t6",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 0.5,
+                        "offset": 0.0,
+                        "format": "F1"
+                      }
                     }
                   ]
                 },
@@ -4019,7 +4075,15 @@
                       "tag": "TMST_VALUE[7:0]",
                       "description": "Temperature read-out",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 1.0,
+                        "offset": -128.0,
+                        "format": "G",
+                        "note": "signed_byte_conversion"
+                      }
                     }
                   ]
                 },
@@ -4037,7 +4101,15 @@
                       "tag": "VGH1_T1[7:0]",
                       "description": "VGH1 Temperature compensation T1 setting",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 1.0,
+                        "offset": -128.0,
+                        "format": "G",
+                        "note": "signed_byte_conversion"
+                      }
                     }
                   ]
                 },
@@ -4055,7 +4127,15 @@
                       "tag": "VGH1_T2[7:0]",
                       "description": "VGH1 Temperature compensation T2 setting",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 1.0,
+                        "offset": -128.0,
+                        "format": "G",
+                        "note": "signed_byte_conversion"
+                      }
                     }
                   ]
                 },
@@ -4462,7 +4542,14 @@
                       "tag": "VCOM[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.0196,
+                        "offset": 0.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -4480,7 +4567,14 @@
                       "tag": "VPDD_LVGH[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 0.15,
+                        "offset": 2.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -4498,7 +4592,14 @@
                       "tag": "VGH1_NT[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 0.15,
+                        "offset": 2.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -4516,7 +4617,14 @@
                       "tag": "VGH1_LT[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 0.15,
+                        "offset": 2.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -4534,7 +4642,14 @@
                       "tag": "VGH2[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 0.055,
+                        "offset": 2.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -4577,7 +4692,14 @@
                       "tag": "VGL1[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.12,
+                        "offset": -10.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -4595,7 +4717,14 @@
                       "tag": "VGL2[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.12,
+                        "offset": -10.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -4613,7 +4742,14 @@
                       "tag": "VGL_DIS_TH[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": -0.1,
+                        "offset": -5.0,
+                        "format": "F3"
+                      }
                     }
                   ]
                 },
@@ -5178,7 +5314,14 @@
                       "tag": "VDDH_EXT[4:0]",
                       "description": "VDDH_EXT delay setting for post drive discharge function(0~1s)",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 32,
+                        "step": 50.0,
+                        "offset": 0.0,
+                        "format": "G"
+                      }
                     }
                   ]
                 },
@@ -5196,7 +5339,265 @@
                       "tag": "VPDD_LEN[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "options": [
+                        "0",
+                        "50",
+                        "110",
+                        "160",
+                        "210",
+                        "270",
+                        "320",
+                        "380",
+                        "430",
+                        "490",
+                        "540",
+                        "600",
+                        "650",
+                        "710",
+                        "760",
+                        "820",
+                        "870",
+                        "930",
+                        "990",
+                        "1040",
+                        "1100",
+                        "1160",
+                        "1210",
+                        "1270",
+                        "1330",
+                        "1390",
+                        "1440",
+                        "1500",
+                        "1560",
+                        "1620",
+                        "1680",
+                        "1740",
+                        "1800",
+                        "1860",
+                        "1920",
+                        "1980",
+                        "2040",
+                        "2100",
+                        "2160",
+                        "2220",
+                        "2280",
+                        "2340",
+                        "2400",
+                        "2460",
+                        "2530",
+                        "2590",
+                        "2650",
+                        "2710",
+                        "2780",
+                        "2840",
+                        "2900",
+                        "2970",
+                        "3030",
+                        "3100",
+                        "3160",
+                        "3230",
+                        "3290",
+                        "3360",
+                        "3420",
+                        "3490",
+                        "3550",
+                        "3620",
+                        "3690",
+                        "3750",
+                        "3820",
+                        "3890",
+                        "3960",
+                        "4030",
+                        "4090",
+                        "4160",
+                        "4230",
+                        "4300",
+                        "4370",
+                        "4440",
+                        "4510",
+                        "4580",
+                        "4650",
+                        "4720",
+                        "4800",
+                        "4870",
+                        "4940",
+                        "5010",
+                        "5080",
+                        "5160",
+                        "5230",
+                        "5310",
+                        "5380",
+                        "5450",
+                        "5530",
+                        "5600",
+                        "5680",
+                        "5760",
+                        "5830",
+                        "5910",
+                        "5990",
+                        "6060",
+                        "6140",
+                        "6220",
+                        "6300",
+                        "6380",
+                        "6460",
+                        "6540",
+                        "6620",
+                        "6700",
+                        "6780",
+                        "6860",
+                        "6940",
+                        "7020",
+                        "7110",
+                        "7190",
+                        "7270",
+                        "7360",
+                        "7440",
+                        "7520",
+                        "7610",
+                        "7700",
+                        "7780",
+                        "7870",
+                        "7960",
+                        "8040",
+                        "8130",
+                        "8220",
+                        "8310",
+                        "8400",
+                        "8490",
+                        "8580",
+                        "8670",
+                        "8760",
+                        "8850",
+                        "8950",
+                        "9040",
+                        "9130",
+                        "9230",
+                        "9320",
+                        "9420",
+                        "9510",
+                        "9610",
+                        "9710",
+                        "9810",
+                        "9900",
+                        "10000",
+                        "10100",
+                        "10200",
+                        "10300",
+                        "10400",
+                        "10510",
+                        "10610",
+                        "10710",
+                        "10820",
+                        "10920",
+                        "11030",
+                        "11130",
+                        "11240",
+                        "11350",
+                        "11460",
+                        "11570",
+                        "11680",
+                        "11790",
+                        "11900",
+                        "12010",
+                        "12120",
+                        "12240",
+                        "12350",
+                        "12470",
+                        "12580",
+                        "12700",
+                        "12820",
+                        "12940",
+                        "13060",
+                        "13180",
+                        "13300",
+                        "13420",
+                        "13540",
+                        "13670",
+                        "13790",
+                        "13920",
+                        "14050",
+                        "14170",
+                        "14300",
+                        "14430",
+                        "14570",
+                        "14700",
+                        "14830",
+                        "14970",
+                        "15100",
+                        "15240",
+                        "15380",
+                        "15520",
+                        "15660",
+                        "15800",
+                        "15940",
+                        "16090",
+                        "16230",
+                        "16380",
+                        "16530",
+                        "16680",
+                        "16830",
+                        "16980",
+                        "17140",
+                        "17290",
+                        "17450",
+                        "17610",
+                        "17770",
+                        "17930",
+                        "18100",
+                        "18260",
+                        "18430",
+                        "18600",
+                        "18770",
+                        "18940",
+                        "19120",
+                        "19290",
+                        "19470",
+                        "19650",
+                        "19830",
+                        "20020",
+                        "20210",
+                        "20390",
+                        "20590",
+                        "20780",
+                        "20980",
+                        "21170",
+                        "21370",
+                        "21580",
+                        "21780",
+                        "21990",
+                        "22200",
+                        "22420",
+                        "22640",
+                        "22860",
+                        "23080",
+                        "23300",
+                        "23530",
+                        "23770",
+                        "24000",
+                        "24240",
+                        "24490",
+                        "24730",
+                        "24990",
+                        "25240",
+                        "25500",
+                        "25760",
+                        "26030",
+                        "26300",
+                        "26580",
+                        "26860",
+                        "27150",
+                        "27440",
+                        "27740",
+                        "28050",
+                        "28360",
+                        "28670",
+                        "28990",
+                        "29320",
+                        "29660",
+                        "30000"
+                      ]
                     }
                   ]
                 },
@@ -5214,7 +5615,14 @@
                       "tag": "XON_DELAY[7:1]",
                       "description": "Value",
                       "bitOffset": 1,
-                      "bitWidth": 7
+                      "bitWidth": 7,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 128,
+                        "step": 0.005,
+                        "offset": 0.0,
+                        "format": "F3"
+                      }
                     },
                     {
                       "name": "XON_TOPO",
@@ -5239,7 +5647,14 @@
                       "tag": "XON_LEN[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "start": 0,
+                        "count": 256,
+                        "step": 100.0,
+                        "offset": 0.0,
+                        "format": "G"
+                      }
                     }
                   ]
                 },
