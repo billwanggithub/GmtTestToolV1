@@ -343,7 +343,7 @@
                 <ComboBox
                     Width="150"
                     VerticalAlignment="Center"
-                    DisplayMemberPath="DisplayText"
+                    DisplayMemberPath="Name"
                     ItemsSource="{Binding AvailableChips}"
                     SelectedItem="{Binding SelectedChip, Mode=TwoWay}" />
                 <Button
