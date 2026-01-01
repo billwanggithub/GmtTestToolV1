@@ -1,6 +1,6 @@
 # TODO
 
-## Use c# expression like the following for options or optionsMap in field of register                                    │
+## Apply c# expression to "optionsFormula" like the following for options or optionsMap in field of register                                    │
 
 ```csharp
 Enumerable.Range(0, 256).Select(i => (object?)$"{(i < 128 ? i : i - 256)}°C").ToList()  
