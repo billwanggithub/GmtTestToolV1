@@ -182,10 +182,12 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `SelectedChip`: Triggers reload via `OnSelectedChipChanged()`
   - Hardware commands use `CanExecute = nameof(CanExecuteHardwareCommands)`
   - `ShowConsoleCommand`: Opens console window for log viewing
+  - `CloseAllChildWindows()`: Closes all child windows, called in `MainWindow.Closing`
 - `RegisterViewViewModel.cs`: Register view logic (Singleton)
   - Manages register tree display and hardware communication
   - Subscribes to `I2cConfigService.ConfigChanged` for parameter synchronization
   - Loads I2C config from chip JSON when loading I2C chips
+  - `ResetColorCommand`: Resets all register value colors to black by saving current values as reference
 - `I2cTestViewModel.cs`: I2C test tool logic (Transient)
   - Provides I2C read/write testing functionality
   - Subscribes to `I2cConfigService.ConfigChanged` for parameter synchronization
@@ -193,10 +195,18 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 - `RegisterItemViewModel.cs`: TreeView node representation
   - Three types: `Peripheral`, `Register`, `Field`
   - `FromPeripheral()`, `FromRegister()`, `FromField()` factory methods
+  - **Value change highlighting**: Tracks `_previousValue` and sets `ValueColor` to red when value differs
+  - `SaveCurrentValueAsReference()`: Updates reference value and resets color to black
+  - `CheckValueChange()`: Auto-triggered on Value property changes
 - `ConsoleViewModel.cs`: Console window logic
   - `Messages`: ObservableCollection of `ConsoleMessage` for log display
   - `ClearCommand`: Clears all console messages
   - Receives log messages from `LoggerService`
+- `TaggedFieldsViewModel.cs`: Tagged fields monitoring (Reusable)
+  - `MonitoredFields`: Collection of fields filtered by tags
+  - `LoadFields(tree, tags)`: Loads fields matching specified tags using `RegisterLookupHelper`
+  - `RegisterAction(tag, action)`: Registers callback for field value changes
+  - Monitors field `PropertyChanged` events and executes registered actions
 
 **Services/** - Hardware communication, logging, and utilities
 
@@ -303,6 +313,10 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 
 **Helpers/** - Utility helper classes
 - `CrcHelper.cs`: CRC checksum calculation utilities for data integrity verification
+- `RegisterLookupHelper.cs`: Static methods for searching register tree
+  - `FindFieldViewModelsByTag(tree, tag)`: Recursively finds all fields with specified tag
+  - `FindRegisterByName(tree, name)`: Finds register by name
+  - Used by `TaggedFieldsViewModel` for field filtering
 
 **Resources/** - XAML resources
 - `Converters.xaml`: Centralized resource dictionary for WPF value converters
@@ -312,12 +326,56 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `MainWindow.xaml/cs`: Main application window
     - Uses `MainViewModel` via DI injection in constructor
     - Displays register tree, chip selection, and hardware controls
+    - **IMPORTANT**: `MainWindow.Closing` event calls `viewModel.CloseAllChildWindows()`
   - `ConsoleWindow.xaml/cs`: Console/log viewer window
     - Uses `ConsoleViewModel` via DI injection in constructor
     - Shows real-time log messages in scrollable list
+  - `I2cTestWindow.xaml/cs`: I2C testing tool window
+  - `UsbConnectionWindow.xaml/cs`: USB connection configuration window
+  - `ChipsEditorWindow.xaml/cs`: Chip definition editor window
 - **User Controls**:
   - `ConsoleUserControl.xaml/cs`: Reusable console display control
-  - `RegisterViewUserControl.xaml`: TreeView for register visualization (if exists)
+  - `RegisterViewUserControl.xaml`: TreeView for register visualization
+  - `TaggedFieldsView.xaml/cs`: Displays filtered fields by tags
+    - Binds to `TaggedFieldsViewModel.MonitoredFields`
+    - Uses `SimpleFieldNodeTemplate` for consistent rendering
+
+### Advanced Features
+
+**Tagged Fields System**
+- Fields can be tagged with identifiers (e.g., "MotorControl", "SensorInput") in JSON definition
+- `RegisterLookupHelper.FindFieldViewModelsByTag()` searches entire register tree for tagged fields
+- `TaggedFieldsViewModel` provides monitoring and action registration:
+  1. `LoadFields(tree, tags)`: Filters and displays fields matching specified tags
+  2. `RegisterAction(tag, action)`: Registers callback executed when field value changes
+  3. Fields from different registers/peripherals can be grouped and monitored together
+- **Use case**: Monitor distributed fields (e.g., status bits across multiple registers) in unified view
+- See `TaggedFields/TAGGED_FIELDS_DEMO.md` for complete example
+
+**Register Value Change Highlighting**
+- Registers automatically track value changes and highlight differences in red
+- `_previousValue` stored as reference baseline in `RegisterItemViewModel`
+- `CheckValueChange()`: Auto-triggered on every value update
+  - Red: Current value differs from reference
+  - Black: Current value matches reference
+- `ResetColorCommand`: Sets current values as new reference, clears all red highlighting
+- See `REGISTER_COLOR_HIGHLIGHTING.md` for implementation details
+
+**Design-Time Data Preview**
+- ViewModels can provide sample data for XAML Designer preview
+- Use `DesignerProperties.GetIsInDesignMode(new DependencyObject())` to detect design mode
+- XAML attributes: `d:DataContext="{d:DesignInstance Type=...}"` and `d:ContentTemplate`
+- Benefits: Preview UI layout without running app, instant feedback on XAML changes
+- See `DESIGN_TIME_DATA.md` for complete guide and examples
+
+**HotKey System**
+- Three operation modes: UserMode (default), BackDoorMode, EngineeringMode
+- Keyboard shortcuts:
+  - `CTRL+SHIFT+ALT+F11`: Toggle BackDoorMode
+  - `CTRL+SHIFT+ALT+F1`: Toggle EngineeringMode
+  - Press same combination again to return to UserMode
+- Mode persisted in Windows Registry for session continuity
+- Status bar displays current mode when in BackDoorMode or EngineeringMode
 
 ### Critical Design Decisions
 
@@ -453,6 +511,46 @@ Continue global monitoring, auto-reconnect on re-insertion
 - All descriptions are trimmed with `.Trim()`
 - Uses Newtonsoft.Json with camelCase naming convention
 
+## Common Development Workflows
+
+**Adding a New Hardware Protocol**
+1. Create new protocol service implementing `IHardwareInterface`
+2. Inject `ITransportLayer` for communication
+3. Register service in `ServiceCollectionExtensions.AddApplicationServices()`
+4. Update UI to allow protocol selection
+
+**Adding a New Window**
+1. Create XAML + code-behind in `Views/`
+2. Create corresponding ViewModel in `ViewModels/`
+3. Register both in `ServiceCollectionExtensions` (choose Singleton/Transient)
+4. Inject ViewModel into Window constructor, set `DataContext`
+5. **DO NOT** set `Owner` property on child windows
+6. Add cleanup logic in `MainViewModel.CloseAllChildWindows()` if needed
+
+**Finding and Monitoring Specific Fields**
+1. **By Tag**: Use `RegisterLookupHelper.FindFieldViewModelsByTag(tree, "TagName")`
+2. **By Register Name**: Use `RegisterLookupHelper.FindRegisterByName(tree, "RegisterName")`
+3. **Monitor Changes**:
+   ```csharp
+   var taggedVM = new TaggedFieldsViewModel(logger);
+   taggedVM.LoadFields(registerTree, new[] { "MotorControl", "Status" });
+   taggedVM.RegisterAction("MotorControl", field => {
+       // Execute when field value changes
+       logger.Information($"Field {field.Name} changed to {field.NumericValue}");
+   });
+   ```
+
+**Adding Design-Time Data to New Views**
+1. In ViewModel constructor:
+   ```csharp
+   if (DesignerProperties.GetIsInDesignMode(new DependencyObject()))
+   {
+       // Create sample data for Designer preview
+       MyCollection.Add(new SampleItem { Name = "Preview Item" });
+   }
+   ```
+2. In XAML root element: `d:DataContext="{d:DesignInstance Type=local:MyViewModel}"`
+
 ## Additional Documentation
 
 **User Guides**
@@ -461,11 +559,21 @@ Continue global monitoring, auto-reconnect on re-insertion
 **Technical Documentation**
 - `WPF_DI_DataContext綁定機制.md`: In-depth DI architecture, service registration, and DataContext binding
 - `CommunityToolkit_重構說明.md`: CommunityToolkit.Mvvm refactoring notes and Source Generator usage
+- `USB_HID自動偵測與讀寫流程.md`: USB auto-detection and HID communication flow
+- `HID_REPORT_PARSER_實作說明.md`: HID report parser implementation and event-driven architecture
+- `REGISTER_SYSTEM_DEVELOPER_GUIDE_ZH.md`: Register system developer guide (Traditional Chinese)
+- `REGISTER_COLOR_HIGHLIGHTING.md`: Register value change highlighting feature
+- `DESIGN_TIME_DATA.md`: WPF design-time data preview guide
+- `TaggedFields/TAGGED_FIELDS_DEMO.md`: Tagged fields monitoring system
 - `專案摘要.md`: Project summary with complete feature checklist (Traditional Chinese)
 
 **When to Consult Each Document**
 - For **DI and startup flow details**: See `WPF_DI_DataContext綁定機制.md`
 - For **MVVM patterns and Source Generators**: See `CommunityToolkit_重構說明.md`
+- For **USB communication and auto-connect**: See `USB_HID自動偵測與讀寫流程.md`
+- For **HID event-driven reading**: See `HID_REPORT_PARSER_實作說明.md`
+- For **field tagging and monitoring**: See `TaggedFields/TAGGED_FIELDS_DEMO.md`
+- For **design-time preview**: See `DESIGN_TIME_DATA.md`
 - For **JSON file format**: See this document's "File Format" section above
 - For **hardware communication protocol**: See `README.md`
 - For **feature checklist and statistics**: See `專案摘要.md`
