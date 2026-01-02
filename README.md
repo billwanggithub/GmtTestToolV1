@@ -13,6 +13,7 @@
 
 ### 2. 自動化啟動與設定 (`system.json`)
 *   **自動發現定義檔**：啟動時根據 `chipFamily` 自動搜尋並載入對應的 `.json` 檔案。
+*   **嵌入式資源機制**：內建常用晶片定義（GXXXX、MXXXX、AT24C02），減少部署檔案，同時支援用戶自訂覆蓋。
 *   **智慧型晶片選擇**：優先尊重 `system.json` 的 `chipName` 設定，若未指定則自動恢復上次使用的晶片。
 *   **環境參數配置**：支援韌體版本記錄、串接模式 (Cascade) 與工廠模式 (Factory) 等全域設定。
 
@@ -66,8 +67,12 @@ GmtTestTool/
 ├── ViewModels/                  # MVVM 邏輯層
 ├── Views/                       # WPF 視窗與自定義控制項
 ├── Services/                    # 核心服務 (硬體通訊、韌體更新、電源管理)
-├── Helpers/                     # 輔助工具 (CRC, Register Lookup)
+├── Helpers/                     # 輔助工具 (CRC, Register Lookup, 嵌入式資源)
 ├── TaggedFields/                # 標籤欄位功能模組
+├── chips/                       # 晶片定義檔 (作為嵌入式資源，可被覆蓋)
+│   ├── GXXXX.json              # G8200 系列晶片定義 (嵌入式)
+│   ├── MXXXX.json              # M8322/M8421 系列晶片定義 (嵌入式)
+│   └── AT24C02.json            # EEPROM 晶片定義 (嵌入式 + 輸出)
 ├── system.json                  # 啟動自動化設定
 ├── usbconfig.json               # USB VID/PID 與掃描過濾設定
 └── i2cconfig.json               # I2C 協定參數設定
@@ -78,12 +83,36 @@ GmtTestTool/
 ### 1. 啟動與自動載入
 程式啟動後會檢查 `system.json`，根據 `chipFamily` 自動載入對應晶片定義。
 
+**晶片定義檔載入機制（嵌入式資源）：**
+*   **內建定義**：GXXXX.json、MXXXX.json、AT24C02.json 已作為嵌入式資源內建於程式中，無需額外部署。
+*   **覆蓋機制**：如需自訂晶片定義，只需在執行檔目錄建立 `chips/` 資料夾並放置同名 JSON 檔案，程式會優先載入文件系統版本。
+*   **載入優先順序**：
+    1. **第一優先**：檢查 `chips/` 資料夾（允許用戶覆蓋內建定義）
+    2. **第二優先**：從嵌入式資源載入（保證基本功能可用）
+
+**範例 - 覆蓋內建的 GXXXX.json：**
+```
+bin/Debug/net9.0-windows/
+└── chips/
+    └── GXXXX.json          # 自訂版本，優先於嵌入式資源
+```
+
 ### 2. 操作模式切換
 *   `CTRL+SHIFT+ALT+F11`: 切換至 **BackDoor Mode**。
 *   `CTRL+SHIFT+ALT+F1`: 切換至 **Engineering Mode**。
 
 ### 3. 韌體更新
 透過「ToolBox -> 韌體更新」進入介面，選擇 `.bin` 檔案後即可開始自動更新流程。過程中可透過「控制台」觀察詳細通訊日誌。
+
+## 技術細節
+
+### 嵌入式資源系統
+*   **實作**：`EmbeddedResourceHelper` 類別統一管理嵌入式資源載入。
+*   **資源命名規則**：`GmtTestTool.chips.{檔名}.json`。
+*   **優點**：
+    *   減少部署檔案數量（3 個 JSON 約 630KB 內嵌於 EXE）。
+    *   防止用戶誤刪必要檔案，提高穩定性。
+    *   支援覆蓋機制，保留自訂彈性。
 
 ---
 *文件更新日期：2026-01-02*

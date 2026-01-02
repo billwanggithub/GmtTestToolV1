@@ -113,6 +113,11 @@ MXXXX.json + chipName → JsonParser.ParseJsonFile() → PeripheralModel[]
   - Complete device: `{ devices: [ { name, chips: [...] } ] }` - supports multiple devices and chips
   - Single chip: `{ name, hardwareVersion, peripherals: [...] }` - focused single chip export
   - Uses Newtonsoft.Json with camelCase property names and indented formatting
+- **Embedded Resources**: Chip definition files are embedded in the executable
+  - `chips/GXXXX.json`, `chips/MXXXX.json`, `chips/AT24C02.json` (total ~630KB)
+  - Reduces deployment files and prevents accidental deletion
+  - Users can override by placing same-named files in `chips/` folder
+  - See `EmbeddedResourceHelper.cs` for loading implementation
 
 **Global Numeric Format**
 - `NumericFormat` enum: Hex, Decimal, Binary, Octal
@@ -163,6 +168,8 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 - `JsonParser.cs`: JSON parser with two main methods:
   - `GetAvailableChips(jsonPath)`: Returns all chips from all devices
   - `ParseJsonFile(jsonPath, chipName)`: Parses specific chip's registers
+  - **Uses `EmbeddedResourceHelper`**: All file loading goes through helper for embedded resource support
+  - File system takes priority over embedded resources (allows user override)
 - `JsonModels.cs`: Data transfer objects for JSON serialization
   - `DeviceData`, `DeviceInfo`, `ChipData`, `PeripheralData`, `RegisterData`, `FieldData`
 - **Configuration Models**:
@@ -318,6 +325,14 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `FindFieldViewModelsByTag(tree, tag)`: Recursively finds all fields with specified tag
   - `FindRegisterByName(tree, name)`: Finds register by name
   - Used by `TaggedFieldsViewModel` for field filtering
+- `EmbeddedResourceHelper.cs`: Embedded resource loading with file system override support
+  - `LoadJsonFile(filePath)`: Loads JSON file with priority: file system → embedded resource
+  - `LoadJsonFileAsync(filePath)`: Async version of LoadJsonFile
+  - **Loading Priority**:
+    1. **First**: Check file system (allows user to override built-in definitions)
+    2. **Second**: Fall back to embedded resource (ensures basic functionality)
+  - Resource naming: `GmtTestTool.chips.{fileName}.json`
+  - Used by `JsonParser` for all chip definition loading
 
 **Resources/** - XAML resources
 - `Converters.xaml`: Centralized resource dictionary for WPF value converters
@@ -540,6 +555,19 @@ Continue global monitoring, auto-reconnect on re-insertion
        logger.Information($"Field {field.Name} changed to {field.NumericValue}");
    });
    ```
+
+**Working with Chip Definition Files (Embedded Resources)**
+1. **Adding new chip definitions**:
+   - Place JSON file in `chips/` folder in source code
+   - Add to `.csproj` as `<EmbeddedResource Include="chips\YourChip.json" />`
+   - File will be embedded in executable on next build
+2. **Testing chip definitions during development**:
+   - Option 1: Place JSON in `bin/Debug/net9.0-windows/chips/` (overrides embedded)
+   - Option 2: Rebuild project to update embedded resource
+3. **User overrides in production**:
+   - Users can place custom JSON in `chips/` folder next to executable
+   - File system version takes priority over embedded resource
+   - No need to rebuild application
 
 **Adding Design-Time Data to New Views**
 1. In ViewModel constructor:
