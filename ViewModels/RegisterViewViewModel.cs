@@ -142,6 +142,30 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private int _uartWriteDelay = 10;
 
+    /// <summary>UART 波特率</summary>
+    [ObservableProperty]
+    private int _uartBaudRate = 9600;
+
+    /// <summary>UART 停止位 (1=One, 2=Two)</summary>
+    [ObservableProperty]
+    private int _uartStopBits = 1;
+
+    /// <summary>UART 同位檢查 ("none", "odd", "even")</summary>
+    [ObservableProperty]
+    private string _uartParity = "none";
+
+    /// <summary>UART 讀取超時 (ms)</summary>
+    [ObservableProperty]
+    private int _uartReadTimeout = 2000;
+
+    /// <summary>UART 寫入超時 (ms)</summary>
+    [ObservableProperty]
+    private int _uartWriteTimeout = 1000;
+
+    /// <summary>UART 每頁位元組數</summary>
+    [ObservableProperty]
+    private int _uartBytesPerPage = 8;
+
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
@@ -328,13 +352,21 @@ public partial class RegisterViewViewModel : ObservableObject
             var uartConfig = UartConfig.LoadFromFile("uartconfig.json");
             UartReadDelay = uartConfig.ReadDelay;
             UartWriteDelay = uartConfig.WriteDelay;
+            UartBaudRate = uartConfig.BaudRate;
+            UartStopBits = uartConfig.StopBits;
+            UartParity = uartConfig.Parity;
+            UartReadTimeout = uartConfig.ReadTimeout;
+            UartWriteTimeout = uartConfig.WriteTimeout;
+            UartBytesPerPage = uartConfig.BytesPerPage;
 
             // 同步到硬體服務
             SyncSettingsToHardwareService();
+            // 應用 UART 硬體配置 (非同步)
+            _ = ApplyUartSettingsAsync();
 
             _logger.Information($"已載入硬體通訊參數：I2C(設備地址=0x{I2cDeviceAddress:X2}, 位址寬度={I2cAddressSize}bit, 數值寬度={I2cValueSize}bit, " +
                                $"頁大小={I2cBytesPerPage}bytes, 讀延遲={I2cReadDelay}ms, 讀超時={I2cReadTimeout}ms, 寫延遲={I2cWriteDelay}ms, 寫超時={I2cWriteTimeout}ms), " +
-                               $"UART(讀={UartReadDelay}ms, 寫={UartWriteDelay}ms)");
+                               $"UART(Baud={UartBaudRate}, Parity={UartParity}, Stop={UartStopBits}, 讀延遲={UartReadDelay}ms, 寫延遲={UartWriteDelay}ms)");
         }
         catch (Exception ex)
         {
@@ -366,6 +398,9 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             uartService.DefaultReadDelay = UartReadDelay;
             uartService.DefaultWriteDelay = UartWriteDelay;
+            uartService.DefaultReadTimeout = UartReadTimeout;
+            uartService.DefaultWriteTimeout = UartWriteTimeout;
+            // 注意：BaudRate, Parity, StopBits 需要透過 ApplyUartSettingsAsync 發送指令
         }
     }
 
@@ -550,6 +585,83 @@ public partial class RegisterViewViewModel : ObservableObject
         SaveUartSettings();
     }
 
+    /// <summary>UART 讀取超時變更時</summary>
+    partial void OnUartReadTimeoutChanged(int value)
+    {
+        if (_hardwareService is UartProtocolService uartService)
+        {
+            uartService.DefaultReadTimeout = value;
+        }
+        SaveUartSettings();
+    }
+
+    /// <summary>UART 寫入超時變更時</summary>
+    partial void OnUartWriteTimeoutChanged(int value)
+    {
+        if (_hardwareService is UartProtocolService uartService)
+        {
+            uartService.DefaultWriteTimeout = value;
+        }
+        SaveUartSettings();
+    }
+
+    /// <summary>UART 每頁位元組數變更時</summary>
+    partial void OnUartBytesPerPageChanged(int value)
+    {
+        SaveUartSettings();
+    }
+
+    /// <summary>UART 波特率變更時</summary>
+    partial void OnUartBaudRateChanged(int value)
+    {
+        SaveUartSettings();
+        _ = ApplyUartSettingsAsync();
+    }
+
+    /// <summary>UART 停止位變更時</summary>
+    partial void OnUartStopBitsChanged(int value)
+    {
+        SaveUartSettings();
+        _ = ApplyUartSettingsAsync();
+    }
+
+    /// <summary>UART 同位檢查變更時</summary>
+    partial void OnUartParityChanged(string value)
+    {
+        SaveUartSettings();
+        _ = ApplyUartSettingsAsync();
+    }
+
+    /// <summary>
+    /// 應用 UART 設定到硬體 (發送 Config 指令)
+    /// </summary>
+    private async Task ApplyUartSettingsAsync()
+    {
+        if (_hardwareService is UartProtocolService uartService && IsConnected)
+        {
+            try
+            {
+                // 轉換 Parity
+                int parity = UartParity.ToLower() switch
+                {
+                    "odd" => 1,
+                    "even" => 2,
+                    _ => 0 // none
+                };
+
+                // 轉換 StopBits (JSON: 1/2 -> Protocol: 0/1)
+                int stopBits = (UartStopBits == 2) ? 1 : 0;
+
+                await uartService.ConfigAsync((uint)UartBaudRate, parity, stopBits);
+                _logger.Notice($"已應用 UART 設定: Baud={UartBaudRate}, Parity={UartParity}, Stop={UartStopBits}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning($"應用 UART 設定失敗: {ex.Message}");
+            }
+        }
+    }
+
     /// <summary>
     /// 當 I2C 配置服務的配置變更時（實現與 I2C Test View 的雙向同步）
     /// </summary>
@@ -589,9 +701,15 @@ public partial class RegisterViewViewModel : ObservableObject
             var config = UartConfig.LoadFromFile("uartconfig.json");
             config.ReadDelay = UartReadDelay;
             config.WriteDelay = UartWriteDelay;
+            config.BaudRate = UartBaudRate;
+            config.StopBits = UartStopBits;
+            config.Parity = UartParity;
+            config.ReadTimeout = UartReadTimeout;
+            config.WriteTimeout = UartWriteTimeout;
+            config.BytesPerPage = UartBytesPerPage;
             config.SaveToFile("uartconfig.json");
 
-            _logger.Debug($"已儲存 UART 配置：讀取延遲={UartReadDelay}ms, 寫入延遲={UartWriteDelay}ms");
+            _logger.Debug($"已儲存 UART 配置：讀取延遲={UartReadDelay}ms, 寫入延遲={UartWriteDelay}ms, Baud={UartBaudRate}");
         }
         catch (Exception ex)
         {
@@ -758,7 +876,15 @@ public partial class RegisterViewViewModel : ObservableObject
                 UpdateAutoWriteAndVerifyForI2c();
 
                 // 如果是 I2C 協定，自動初始化時鐘頻率
-                _ = InitializeI2cClockAsync();
+                if (_currentProtocol == ProtocolType.I2C)
+                {
+                    _ = InitializeI2cClockAsync();
+                }
+                // 如果是 UART 協定，自動配置 UART
+                else if (_currentProtocol == ProtocolType.UART)
+                {
+                    _ = ApplyUartSettingsAsync();
+                }
             }
         });
     }
@@ -908,14 +1034,20 @@ public partial class RegisterViewViewModel : ObservableObject
             if (IsConnected)
             {
                 StatusMessage = $"已切換至 {CurrentProtocol} 協議（連接中）";
+                
+                // 如果切換到 I2C 協定且 USB 已連接，自動啟用 AutoWrite 和 AutoVerify
+                UpdateAutoWriteAndVerifyForI2c();
+
+                // 如果切換到 UART 協定且 USB 已連接，應用 UART 設定
+                if (_currentProtocol == ProtocolType.UART)
+                {
+                    await ApplyUartSettingsAsync();
+                }
             }
             else
             {
                 StatusMessage = $"已切換至 {CurrentProtocol} 協議（未連接）";
             }
-
-            // 如果切換到 I2C 協定且 USB 已連接，自動啟用 AutoWrite 和 AutoVerify
-            UpdateAutoWriteAndVerifyForI2c();
         }
         catch (Exception ex)
         {

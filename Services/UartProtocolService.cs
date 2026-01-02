@@ -63,6 +63,16 @@ namespace GmtTestTool.Services
         public int DefaultWriteDelay { get; set; } = 5;
 
         /// <summary>
+        /// 預設讀取超時時間（毫秒）
+        /// </summary>
+        public int DefaultReadTimeout { get; set; } = 2000;
+
+        /// <summary>
+        /// 預設寫入超時時間（毫秒）
+        /// </summary>
+        public int DefaultWriteTimeout { get; set; } = 1000;
+
+        /// <summary>
         /// 是否已連接
         /// </summary>
         public bool IsConnected => _transport.IsConnected;
@@ -519,7 +529,7 @@ namespace GmtTestTool.Services
 
                 // 從傳輸層接收資料
                 // 注意：這裡假設傳輸層有資料佇列機制，實際實作需要根據傳輸層API調整
-                using var cts = new CancellationTokenSource(delayMs + 2000); // 增加一些緩衝時間
+                using var cts = new CancellationTokenSource(delayMs + DefaultReadTimeout); // 使用設定的超時時間
                 
                 try 
                 {
