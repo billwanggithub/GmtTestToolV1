@@ -344,6 +344,12 @@
                                 Content="自動捲動"
                                 IsChecked="{Binding IsAutoScroll}"
                                 VerticalAlignment="Center" />
+                            <CheckBox
+                                Margin="10,0,0,0"
+                                Content="詳細日誌"
+                                IsChecked="{Binding IsUsbLoggingEnabled}"
+                                VerticalAlignment="Center"
+                                ToolTip="在控制台顯示詳細的 HID 通訊日誌（如 0xAA 測量數據）" />
                         </StackPanel>
 
                         <!--  接收資料顯示框  -->

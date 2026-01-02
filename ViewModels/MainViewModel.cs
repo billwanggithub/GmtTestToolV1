@@ -80,10 +80,6 @@ public partial class MainViewModel : ObservableObject
                     _ = CheckForFirmwareUpdateAsync();
                 }
             }
-            else if (e.PropertyName == nameof(UsbConnectionViewModel.IsLoggingEnabled))
-            {
-                OnPropertyChanged(nameof(IsUsbLoggingEnabled));
-            }
         };
 
         _logger.Information("MainViewModel 已啟動");
@@ -437,22 +433,6 @@ public partial class MainViewModel : ObservableObject
     /// USB 連接詳細狀態（供狀態列工具提示顯示）
     /// </summary>
     public string UsbConnectionDetails => _usbConnectionViewModel.ConnectionStatus;
-
-    /// <summary>
-    /// 是否啟用 USB 詳細日誌
-    /// </summary>
-    public bool IsUsbLoggingEnabled
-    {
-        get => _usbConnectionViewModel.IsLoggingEnabled;
-        set
-        {
-            if (_usbConnectionViewModel.IsLoggingEnabled != value)
-            {
-                _usbConnectionViewModel.IsLoggingEnabled = value;
-                OnPropertyChanged(nameof(IsUsbLoggingEnabled));
-            }
-        }
-    }
 
     /// <summary>
     /// 檢查韌體更新

@@ -21,11 +21,22 @@ namespace GmtTestTool.ViewModels
     {
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
+        private readonly UsbConnectionViewModel _usbConnectionViewModel;
 
-        public HidTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
+        public HidTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, UsbConnectionViewModel usbConnectionViewModel)
         {
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _usbConnectionViewModel = usbConnectionViewModel ?? throw new ArgumentNullException(nameof(usbConnectionViewModel));
+
+            // 監聽 UsbConnectionViewModel 的屬性變更，同步 IsUsbLoggingEnabled
+            _usbConnectionViewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(UsbConnectionViewModel.IsLoggingEnabled))
+                {
+                    OnPropertyChanged(nameof(IsUsbLoggingEnabled));
+                }
+            };
 
             // 初始化報告 ID 列表
             ReportIdList = new ObservableCollection<string>
@@ -183,6 +194,22 @@ namespace GmtTestTool.ViewModels
         /// </summary>
         [ObservableProperty]
         private bool _isAddTimeStamp = true;
+
+        /// <summary>
+        /// 是否啟用 USB 詳細日誌 (串接到 UsbConnectionViewModel)
+        /// </summary>
+        public bool IsUsbLoggingEnabled
+        {
+            get => _usbConnectionViewModel.IsLoggingEnabled;
+            set
+            {
+                if (_usbConnectionViewModel.IsLoggingEnabled != value)
+                {
+                    _usbConnectionViewModel.IsLoggingEnabled = value;
+                    OnPropertyChanged(nameof(IsUsbLoggingEnabled));
+                }
+            }
+        }
 
         /// <summary>
         /// 發送資料長度 (bytes)
