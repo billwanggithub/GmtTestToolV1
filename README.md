@@ -9,6 +9,7 @@
 *   **即時讀寫**：支援單一暫存器或整批周邊模組的讀取與寫入。
 *   **位元欄位 (Field) 解析**：自動將暫存器數值解析為具體的位元欄位，並提供 CheckBox 方便開關/設定。
 *   **數值變更高亮**：當前數值與參考基準值不同時自動變色（紅色），並可隨時重置基準。
+*   **企業視覺識別**：主視窗整合企業 Logo 與應用程式圖示，提供專業的使用者介面。
 *   **組件版本追蹤**：主視窗標題列自動顯示目前組件版本號（Assembly Version），方便版本識別與回報。
 
 ### 2. 自動化啟動與設定 (`system.json`)
@@ -22,12 +23,12 @@
 *   **屬性設定**：直觀配置位址 (Address)、位元遮罩 (Mask)、預設值與存取權限。
 
 ### 4. 測試與除錯工具
-*   **韌體更新工具 (Firmware Update) (NEW)**：
+*   **韌體更新工具 (Firmware Update)**：
     *   **完整協議支援**：內建對應 `BootLoader.cs` 的通訊協定，支援進入 Bootloader、Flash 擦除、數據燒錄與重置。
     *   **數據編碼**：自動進行 `XOR 0xFF` 編碼以符合傳輸規格。
     *   **分段傳輸與校驗**：支援 1024-byte 分段寫入及 `GMTboot:` ACK 回傳驗證。
     *   **自動重連**：支援裝置重啟後的自動模式切換（Normal ↔ Bootloader RAW 模式）。
-*   **控制台與日誌系統 (NEW)**：
+*   **控制台與日誌系統**：
     *   **即時顯示**：多色 Log 顯示不同等級訊息。
     *   **儲存日誌**：工具列新增「儲存日誌」功能，可將控制台內容匯出為 `.log` 檔案。
     *   **樣式配置**：支援字體、字號調整，以及時間戳記開關。
@@ -63,19 +64,16 @@ dotnet run
 
 ```
 GmtTestTool/
+├── Assets/                      # 圖片、圖示與視覺資源 (WPF Resource)
 ├── Models/                      # 資料模型 (JSON 對應、系統設定)
 ├── ViewModels/                  # MVVM 邏輯層
 ├── Views/                       # WPF 視窗與自定義控制項
 ├── Services/                    # 核心服務 (硬體通訊、韌體更新、電源管理)
 ├── Helpers/                     # 輔助工具 (CRC, Register Lookup, 嵌入式資源)
-├── TaggedFields/                # 標籤欄位功能模組
 ├── chips/                       # 晶片定義檔 (作為嵌入式資源，可被覆蓋)
-│   ├── GXXXX.json              # G8200 系列晶片定義 (嵌入式)
-│   ├── MXXXX.json              # M8322/M8421 系列晶片定義 (嵌入式)
-│   └── AT24C02.json            # EEPROM 晶片定義 (嵌入式 + 輸出)
-├── system.json                  # 啟動自動化設定
-├── usbconfig.json               # USB VID/PID 與掃描過濾設定
-└── i2cconfig.json               # I2C 協定參數設定
+├── configuration/               # 設定檔 (usb, i2c, uart, system)
+├── firmware/                    # 韌體更新用的二進位檔案
+└── README.md                    # 本文件
 ```
 
 ## 使用指南
@@ -83,36 +81,20 @@ GmtTestTool/
 ### 1. 啟動與自動載入
 程式啟動後會檢查 `system.json`，根據 `chipFamily` 自動載入對應晶片定義。
 
+**資產管理 (WPF Resource)：**
+*   **Assets 目錄**：存放所有的 UI 圖示與圖片（如 `GMT_LOGO.ico`, `gmt_horizonaltal_logo.png`）。
+*   **建置動作**：所有位於 `Assets/` 的檔案均設為 `Resource`，可直接在 XAML 中透過 `/Assets/filename` 引用。
+
 **晶片定義檔載入機制（嵌入式資源）：**
 *   **內建定義**：GXXXX.json、MXXXX.json、AT24C02.json 已作為嵌入式資源內建於程式中，無需額外部署。
 *   **覆蓋機制**：如需自訂晶片定義，只需在執行檔目錄建立 `chips/` 資料夾並放置同名 JSON 檔案，程式會優先載入文件系統版本。
-*   **載入優先順序**：
-    1. **第一優先**：檢查 `chips/` 資料夾（允許用戶覆蓋內建定義）
-    2. **第二優先**：從嵌入式資源載入（保證基本功能可用）
-
-**範例 - 覆蓋內建的 GXXXX.json：**
-```
-bin/Debug/net9.0-windows/
-└── chips/
-    └── GXXXX.json          # 自訂版本，優先於嵌入式資源
-```
 
 ### 2. 操作模式切換
 *   `CTRL+SHIFT+ALT+F11`: 切換至 **BackDoor Mode**。
 *   `CTRL+SHIFT+ALT+F1`: 切換至 **Engineering Mode**。
 
 ### 3. 韌體更新
-透過「ToolBox -> 韌體更新」進入介面，選擇 `.bin` 檔案後即可開始自動更新流程。過程中可透過「控制台」觀察詳細通訊日誌。
-
-## 技術細節
-
-### 嵌入式資源系統
-*   **實作**：`EmbeddedResourceHelper` 類別統一管理嵌入式資源載入。
-*   **資源命名規則**：`GmtTestTool.chips.{檔名}.json`。
-*   **優點**：
-    *   減少部署檔案數量（3 個 JSON 約 630KB 內嵌於 EXE）。
-    *   防止用戶誤刪必要檔案，提高穩定性。
-    *   支援覆蓋機制，保留自訂彈性。
+透過「工具箱 -> 韌體更新」進入介面，選擇 `.bin` 檔案後即可開始自動更新流程。過程中可透過「控制台」觀察詳細通訊日誌。
 
 ---
-*文件更新日期：2026-01-02*
+*文件更新日期：2026-01-03*

@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
 > **Last Updated:** 2026-01-03
-> **Current Phase:** Deployment Optimization & Embedded Resources
+> **Current Phase:** UI/UX Refinement & Asset Management
 
 ## 🛠 Technical Context (Environment)
 * **OS:** Windows 11
@@ -9,7 +9,7 @@
 * **Architecture:** MVVM (CommunityToolkit.Mvvm)
 * **Communication:** USB HID (HidSharp)
 * **Build Tools:** dotnet CLI
-* **Deployment:** Single-file publish supported (with manual expression evaluation fallback)
+* **Deployment:** Single-file publish supported
 
 ## 📋 Active Task List (Kanban)
 ### 🔄 In Progress (正在進行)
@@ -21,56 +21,43 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **UI 品牌化與資源管理** (2026-01-03):
+    - 建立 `Assets` 資料夾統一管理圖片與圖示。
+    - 在 `App.xaml` 中設定全域 `Window` 樣式，統一所有視窗的圖示。
+    - 將 `gmt_horizonaltal_logo.png` 加入主視窗頂部，並調整版面使其靠右顯示。
+    - 設定 `GMT_LOGO.ico` 為應用程式的執行檔圖示。
+    - 修正圖片無法顯示的問題，將 `Assets` 資料夾的 Build Action 從 `EmbeddedResource` 改為 `Resource`。
+- [x] **專案檔案清理** (2026-01-03):
+    - 移除未使用的 `assets_temp` 空目錄。
+    - 刪除過時的韌體備份檔案 (`*_org.bin`)。
+    - 刪除不再使用的 `scripts/ChipTest.xml` 和 `scripts/ConvertToXml.cs`。
+    - 清理 `.csproj` 專案檔，移除對已刪除檔案和不存在資料夾的引用。
+    - 將一次性的文件 `ITEMLIST_CONVERSION_COMPLETE.md` 歸檔至 `docs/archive`。
+- [x] **README 更新** (2026-01-03):
+    - 更新專案結構圖，加入 `Assets` 目錄。
+    - 新增「資產管理」章節，說明圖片資源的使用方式。
+    - 修正描述，使文件內容與當前 UI 一致。
 - [x] **嵌入式資源系統實作** (2026-01-03):
-    - 將 chips 資料夾的 JSON 檔案 (GXXXX.json, MXXXX.json, AT24C02.json) 作為嵌入式資源內建於 EXE (~630KB)
-    - 實作 `EmbeddedResourceHelper` 提供載入優先順序：文件系統 → 嵌入式資源
-    - 允許用戶覆蓋內建定義（在 chips/ 資料夾放置同名檔案）
-    - 修改 `JsonParser.cs` 和 `RegisterViewViewModel.cs` 支援嵌入式資源
-    - 更新 README.md 和 CLAUDE.md 文件說明
+    - 將 chips 資料夾的 JSON 檔案作為嵌入式資源內建於 EXE。
+    - 實作 `EmbeddedResourceHelper` 提供載入優先順序：文件系統 → 嵌入式資源。
 - [x] **單一檔案發布優化** (2026-01-03):
-    - 修正 IL3000 警告 (Assembly.Location 問題)
-    - 優化 `JsonParser.cs` 的 ScriptOptions 初始化邏輯
-    - 自動偵測單一檔案發布模式，回退到手動運算式評估
-    - 改善日誌訊息（中文化、降低噪音）
-    - 確保單一檔案發布與一般發布功能完全相同
-- [x] **主視窗版本號顯示**:
-    - 重構 `MainWindow.xaml` 將標題與 `MainViewModel.WindowTitle` 進行綁定。
-    - 在 `MainViewModel` 中實作組件版本 (Assembly Version) 讀取邏輯。
-    - 標題格式統一為 `GMT Test Tool v{Major}.{Minor}.{Build}.{Revision}`。
-- [x] **韌體更新功能實作**:
-    - 根據 `BootLoader.cs` 實作協議 (XOR 編碼、1024B 分段、ACK 校驗)。
-    - 強化 `HidDeviceInstance` 支援 RAW 模式傳輸。
-    - 整合 `FirmwareUpdateUserControl` 介面。
-- [x] **控制台日誌儲存**: 工具列新增「儲存日誌」按鈕，支援導出 `.log` 檔案。
-- [x] **README 更新**: 完整記錄新功能的技術規格。
-- [x] **專案結構整合**: 完成服務註冊與主視窗功能表連結。
+    - 修正 IL3000 警告 (Assembly.Location 問題)。
+    - 優化 `JsonParser.cs` 的 ScriptOptions 初始化邏輯。
 
 ## 🚧 Current Obstacles / Known Issues (卡點)
-* **Solved:** 修正了 `InitializeComponent` 與 `x:Name` 成員找不到的問題（主因是 obj/bin 快取損壞，已透過清除與重新建置修復）。
-* **Solved:** 修正了 HID 簡單模式 (Simple Mode) 下無法將原始數據導向 `FlashQueue` 的邏輯問題。
+* **Solved:** 修正了 Logo 圖片在主視窗無法顯示的問題。主因為專案檔 (`.csproj`) 中 `Assets` 資料夾的 Build Action 被設為 `EmbeddedResource`，而 WPF 的 `Image` 控制項預期 `Resource`。已修正完畢。
 * **Solved:** 修正了單一檔案發布時的 IL3000 警告 (Assembly.Location 問題)。
-* **Solved:** 修正了單一檔案發布時 ScriptOptions 初始化失敗導致錯誤日誌過多的問題。
+* **Solved:** 修正了 HID 簡單模式下無法將原始數據導向 `FlashQueue` 的邏輯問題。
 
 ## 📝 Handoff Notes (交接筆記)
-* **嵌入式資源系統**:
-    - chips/ 資料夾的 JSON 現已內建於 EXE，減少部署檔案
-    - 用戶仍可在 chips/ 資料夾放置自訂 JSON 覆蓋內建版本
-    - `EmbeddedResourceHelper.LoadJsonFile()` 自動處理載入邏輯
-    - 參考文件：README.md (用戶指南)、CLAUDE.md (技術細節)
-
-* **單一檔案發布支援**:
-    - 已完全支援單一檔案發布模式
-    - Roslyn Scripting 不可用時，自動回退到手動運算式評估
-    - 兩種模式功能完全相同，日誌級別已優化
-    - 編譯：0 個警告，0 個錯誤
+* **專案清理與品牌化已完成**:
+    - 專案已移除多個未使用或過時的檔案，結構更加清晰。
+    - 應用程式已加入企業 Logo 與圖示，視覺上更為統一。
+    - 所有 UI 資源皆存放於 `Assets` 資料夾，並設定為 `Resource` 建置動作，可在 XAML 中直接引用。
 
 * **下一步計畫**:
-    1. 進行韌體更新的實際硬體測試，驗證從 Normal 模式切換至 Bootloader 模式的重連時序是否足夠。
-    2. 觀察 1024-byte 塊寫入後的 ACK 回傳穩定性，必要時在 `FirmwareUpdateService` 增加重試機制 (Retry Logic)。
-
-* **技術重點**:
-    - 韌體更新必須在 `usbconfig.json` 中配置正確的 Bootloader PID (目前為 22362)，且其 `UseReportHeader` 必須設為 `false`。
-    - 晶片定義 JSON 現在優先從文件系統載入，找不到時自動使用嵌入式資源。
+    - 專案維護與品牌化任務已告一段落。
+    - 可繼續進行韌體更新的硬體實測，或根據待辦清單開發新功能。
 
 ---
 **Instruction for AI:**
