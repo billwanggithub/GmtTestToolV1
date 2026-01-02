@@ -1,6 +1,6 @@
 {
   "firmwareVersion": "26010200",
-  "chipFamily": "MXXXX",
+  "chipFamily": "GXXXX",
   "_chipName": "M8322CA",
   "mxxxx": {
     "cascade": 0,
