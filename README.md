@@ -8,38 +8,27 @@
 *   **動態樹狀結構**：根據 JSON 定義檔自動生成 Peripheral → Register → Field 的三層結構。
 *   **即時讀寫**：支援單一暫存器或整批周邊模組的讀取與寫入。
 *   **位元欄位 (Field) 解析**：自動將暫存器數值解析為具體的位元欄位，並提供 CheckBox 方便開關/設定。
-*   **數值變更高亮**：
-    *   **紅色**：當前數值與參考基準值不同時自動變色。
-    *   **重置顏色**：可設定當前數值為新的基準（變回黑色），方便追蹤後續變化。
+*   **數值變更高亮**：當前數值與參考基準值不同時自動變色（紅色），並可隨時重置基準。
 
-### 2. 晶片定義編輯器 (Chips Editor)
-*   **No-Code JSON 編輯**：內建完整的 GUI 編輯器，無需手動修改 JSON 文字檔。
-*   **結構管理**：可新增、刪除、重排 Device、Chip、Peripheral、Register 與 Field。
-*   **屬性設定**：直觀設定位址 (Address)、位元遮罩 (Mask)、預設值等屬性。
+### 2. 自動化啟動與設定 (`system.json`)
+*   **自動發現定義檔**：啟動時根據 `chipFamily` 自動搜尋並載入對應的 `.json` 檔案。
+*   **智慧型晶片選擇**：優先尊重 `system.json` 的 `chipName` 設定，若未指定則自動恢復上次使用的晶片。
+*   **環境參數配置**：支援韌體版本記錄、串接模式 (Cascade) 與工廠模式 (Factory) 等全域設定。
 
-### 3. 測試與除錯工具
-*   **暫存器測試工作台 (Test Bench)**：
-    *   可將常用的暫存器加入「測試清單」。
-    *   支援批次讀寫測試，適合產線或重複性驗證。
-*   **I2C 測試工具**：
-    *   提供底層 I2C 指令發送功能。
-    *   可調整 I2C 時脈、位址長度與 Timeouts，並與主畫面同步設定。
-*   **標籤欄位監控 (Tagged Fields)**：
-    *   支援跨暫存器/跨周邊的邏輯分組（例如將所有 "Error" 相關欄位加上 Tag）。
-    *   可統一監控與篩選特定 Tag 的欄位狀態。
+### 3. 晶片定義編輯器 (Chips Editor)
+*   **GUI 編輯介面**：內建完整的編輯器，支援新增、刪除、重排 Device、Chip、Peripheral、Register 與 Field。
+*   **屬性設定**：直觀配置位址 (Address)、位元遮罩 (Mask)、預設值與存取權限。
 
-### 4. 硬體通訊架構
-*   **多協定支援**：
-    *   **UART over USB/HID**
-    *   **I2C over USB/HID**
-    *   **UART over USB/CDC (Virtual COM)**
-*   **事件驅動 HID**：採用非輪詢 (Non-polling) 的非同步讀取機制，極低 CPU 佔用。
-*   **自動連線**：支援 USB 熱插拔偵測與自動重連 (依據 `usbconfig.json` 設定)。
+### 4. 測試與除錯工具
+*   **暫存器測試工作台 (Test Bench)**：可建立自定義測試清單，支援批次讀寫與自動化驗證。
+*   **I2C 測試工具**：提供底層 I2C 指令發送，支援調整時脈、延遲與超時，參數與主畫面自動同步。
+*   **標籤欄位監控 (Tagged Fields)**：利用 Tag 屬性跨暫存器監控特定功能的位元狀態（如 Error、Status）。
 
-### 5. 操作模式 (Operation Modes)
-*   **User Mode**：一般使用者模式，隱藏敏感或內部測試用的暫存器 (透過 Tag 過濾)。
-*   **Engineering / Backdoor Mode**：解鎖所有暫存器與進階功能。
-*   *狀態會自動儲存於系統登錄檔 (Registry)。*
+### 5. 硬體通訊與安全
+*   **多協定分層架構**：支援 UART/I2C over USB/HID 與 UART over USB/CDC (Virtual COM)。
+*   **事件驅動 HID**：採用非輪詢讀取機制，極低 CPU 佔用且即時響應。
+*   **自動連線與熱插拔**：背景掃描 USB 裝置，支援斷線自動重連。
+*   **版本化 Registry 儲存**：設定儲存於 `Software\GmtTestTool260101`，啟動時自動清理舊版無用登錄項。
 
 ## 快速開始
 
@@ -49,10 +38,8 @@
 
 ### 編譯與執行
 ```bash
-# 還原相依套件
+# 還原相依套件並編譯
 dotnet restore
-
-# 編譯專案
 dotnet build
 
 # 執行應用程式
@@ -63,49 +50,36 @@ dotnet run
 
 ```
 GmtTestTool/
-├── Models/                      # 資料模型 (JSON 對應、硬體參數)
-├── ViewModels/                  # MVVM 邏輯層
-│   ├── MainViewModel.cs         # 應用程式入口 VM
-│   ├── RegisterViewViewModel.cs # 核心暫存器樹狀邏輯
-│   ├── ChipsEditorViewModel.cs  # JSON 定義檔編輯器
-│   ├── RegisterTestViewModel.cs # 測試工作台邏輯
-│   └── ...
-├── Views/                       # WPF 視窗與使用者控制項
-│   ├── ChipsEditorWindow.xaml   # 編輯器視窗
-│   └── ...
-├── Services/                    # 核心服務
-│   ├── UsbHidTransport.cs       # USB HID 底層傳輸 (HidSharp)
-│   ├── UartProtocolService.cs   # UART 封包處理
-│   ├── IOperationModeService.cs # 操作模式管理
-│   └── ...
+├── Models/                      # 資料模型 (JSON 對應、系統設定)
+│   ├── SystemSettings.cs        # system.json 模型
+│   └── GlobalConstants.cs       # 全域常數 (Registry Path 等)
+├── ViewModels/                  # MVVM 邏輯層 (RegisterView, Main, ChipsEditor 等)
+├── Views/                       # WPF 視窗與自定義控制項
+├── Services/                    # 核心服務 (硬體通訊、電源管理、操作模式)
 ├── Helpers/                     # 輔助工具 (CRC, Register Lookup)
 ├── TaggedFields/                # 標籤欄位功能模組
-├── system.json                  # 系統全域設定 (韌體版本、預設晶片、模式設定)
-├── MXXXX.json                   # 預設暫存器定義檔
-├── usbconfig.json               # USB 連線設定 (VID/PID)
-└── i2cconfig.json               # I2C 參數設定
+├── system.json                  # 啟動自動化設定
+├── usbconfig.json               # USB VID/PID 與掃描過濾設定
+└── i2cconfig.json               # I2C 協定參數設定
 ```
 
 ## 使用指南
 
-### 1. 載入與瀏覽
-啟動程式後，左側樹狀選單顯示目前的晶片結構。上方下拉選單可切換不同的晶片型號 (定義於 JSON)。
+### 1. 啟動與自動載入
+程式啟動後會檢查 `system.json`：
+1. 若 `chipFamily` 有值（如 `MXXXX`），會自動搜尋目錄下包含該名稱的 JSON 並載入。
+2. 若 `chipName` 有值，會強制選中該晶片並更新登錄表。
+3. 若 `chipName` 為空，則會自動載入上次關閉程式前選中的晶片。
 
-### 2. 修改暫存器
-*   **直接輸入**：在 Hex 欄位輸入數值 (如 `0x1A`) 並按 Enter。
-*   **位元切換**：展開暫存器，勾選/取消勾選個別 Field，數值會自動計算更新。
-*   **寫入硬體**：修改後數值尚未寫入晶片，需點擊「寫入」按鈕 (W) 才會發送指令。
+### 2. 操作模式切換
+*   `User Mode`: 預設模式，自動隱藏 Tag 為 `backdoor` 的周邊。
+*   快速鍵切換進階模式：
+    *   `CTRL+SHIFT+ALT+F11`: 切換至 **BackDoor Mode**。
+    *   `CTRL+SHIFT+ALT+F1`: 切換至 **Engineering Mode**。
 
-### 3. 使用編輯器
-點擊工具列的「編輯定義」按鈕開啟 Chips Editor。
-*   左側為結構樹，右側為屬性編輯區。
-*   編輯完成後點擊「儲存」即可更新 JSON 檔案並即時套用至主畫面。
-
-## 開發者資訊
-
-*   **日誌系統**：整合 Serilog，支援檔案日誌與即時 Console 視窗輸出。
-*   **相依性注入**：使用 `Microsoft.Extensions.DependencyInjection` 管理服務生命週期。
-*   **MVVM**：基於 `CommunityToolkit.Mvvm` (Source Generators) 構建。
+### 3. 硬體通訊
+*   點擊狀態列的 USB 圖示或使用「ToolBox -> USB 連接」配置連線。
+*   支援自動寫入 (Auto Write) 與寫入後自動驗證 (Auto Verify)。
 
 ---
 *文件更新日期：2026-01-02*
