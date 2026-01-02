@@ -159,7 +159,7 @@ public class HardwareServiceFactory
         // 載入並應用 I2C 配置
         try
         {
-            var config = I2cConfig.LoadFromFile("i2cconfig.json");
+            var config = I2cConfig.LoadFromFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json"));
 
             // 應用配置參數到服務
             i2cService.AddressSize = config.AddressSize;

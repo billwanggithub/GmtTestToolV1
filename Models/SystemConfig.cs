@@ -72,7 +72,7 @@ namespace GmtTestTool.Models
     /// </summary>
     public static class SystemConfigLoader
     {
-        private const string DefaultConfigFile = "usbconfig.json";
+        private static readonly string DefaultConfigFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
 
         /// <summary>
         /// 從 JSON 檔案載入系統配置
@@ -80,8 +80,9 @@ namespace GmtTestTool.Models
         /// <param name="filePath">配置檔案路徑 (預設: usbconfig.json)</param>
         /// <returns>系統配置物件</returns>
         /// <exception cref="FileNotFoundException">配置檔案不存在時拋出</exception>
-        public static SystemConfig Load(string filePath = DefaultConfigFile)
+        public static SystemConfig Load(string? filePath = null)
         {
+            filePath ??= DefaultConfigFile;
             if (!File.Exists(filePath))
                 throw new FileNotFoundException($"系統配置檔案不存在: {filePath}");
 
@@ -138,8 +139,9 @@ namespace GmtTestTool.Models
         /// </summary>
         /// <param name="config">系統配置物件</param>
         /// <param name="filePath">配置檔案路徑 (預設: usbconfig.json)</param>
-        public static void Save(SystemConfig config, string filePath = DefaultConfigFile)
+        public static void Save(SystemConfig config, string? filePath = null)
         {
+            filePath ??= DefaultConfigFile;
             var options = new JsonSerializerOptions
             {
                 WriteIndented = true

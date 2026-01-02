@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9498.268</AssemblyVersion>
-    <FileVersion>1.0.9498.268</FileVersion>
+    <AssemblyVersion>1.0.9498.270</AssemblyVersion>
+    <FileVersion>1.0.9498.270</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -59,10 +59,7 @@
     <None Update="firmware\GMT_FW_26010200.bin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="i2cconfig.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="usbconfig.json">
+    <None Update="configuration\**">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>

@@ -345,7 +345,8 @@ public partial class UsbConnectionViewModel : ObservableObject
     {
         try
         {
-            if (File.Exists("usbconfig.json"))
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
+            if (File.Exists(configPath))
             {
                 var sysCfg = SystemConfigLoader.Load();
 
@@ -409,7 +410,8 @@ public partial class UsbConnectionViewModel : ObservableObject
             await Task.Delay(500);
 
             // 從 usbconfig.json 載入設備列表
-            if (!File.Exists("usbconfig.json"))
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
+            if (!File.Exists(configPath))
             {
                 _logger.Warning("usbconfig.json 檔案不存在，跳過全域監控");
                 return;
@@ -562,7 +564,8 @@ public partial class UsbConnectionViewModel : ObservableObject
     {
         try
         {
-            if (!File.Exists("usbconfig.json"))
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
+            if (!File.Exists(configPath))
             {
                 ConnectionStatus = "usbconfig.json 檔案不存在";
                 _logger.Warning("usbconfig.json 檔案不存在");

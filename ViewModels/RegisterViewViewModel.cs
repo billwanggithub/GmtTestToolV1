@@ -351,7 +351,7 @@ public partial class RegisterViewViewModel : ObservableObject
             _isUpdatingFromService = false;
 
             // 載入 UART 配置
-            var uartConfig = UartConfig.LoadFromFile("uartconfig.json");
+            var uartConfig = UartConfig.LoadFromFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "uartconfig.json"));
             UartReadDelay = uartConfig.ReadDelay;
             UartWriteDelay = uartConfig.WriteDelay;
             UartBaudRate = uartConfig.BaudRate;
@@ -700,7 +700,8 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         try
         {
-            var config = UartConfig.LoadFromFile("uartconfig.json");
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "uartconfig.json");
+            var config = UartConfig.LoadFromFile(configPath);
             config.ReadDelay = UartReadDelay;
             config.WriteDelay = UartWriteDelay;
             config.BaudRate = UartBaudRate;
@@ -709,7 +710,7 @@ public partial class RegisterViewViewModel : ObservableObject
             config.ReadTimeout = UartReadTimeout;
             config.WriteTimeout = UartWriteTimeout;
             config.BytesPerPage = UartBytesPerPage;
-            config.SaveToFile("uartconfig.json");
+            config.SaveToFile(configPath);
 
             _logger.Debug($"已儲存 UART 配置：讀取延遲={UartReadDelay}ms, 寫入延遲={UartWriteDelay}ms, Baud={UartBaudRate}");
         }
@@ -933,7 +934,7 @@ public partial class RegisterViewViewModel : ObservableObject
             try
             {
                 // 從配置檔案載入時鐘頻率
-                var config = I2cConfig.LoadFromFile("i2cconfig.json");
+                var config = I2cConfig.LoadFromFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json"));
                 await i2cService.SetClockAsync(config.Clock);
                 _logger.Information($"已自動初始化 I2C 時鐘頻率: {config.Clock} Hz");
             }

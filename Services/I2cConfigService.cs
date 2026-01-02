@@ -27,7 +27,7 @@ public class I2cConfigService
 
         try
         {
-            _config = I2cConfig.LoadFromFile("i2cconfig.json");
+            _config = I2cConfig.LoadFromFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json"));
             _logger.Information("I2cConfigService 已初始化，已載入配置");
         }
         catch (Exception ex)
@@ -241,7 +241,7 @@ public class I2cConfigService
     {
         try
         {
-            _config.SaveToFile("i2cconfig.json");
+            _config.SaveToFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json"));
             _logger.Debug($"I2C 配置已儲存: {changedProperty} changed");
 
             // 觸發事件通知訂閱者

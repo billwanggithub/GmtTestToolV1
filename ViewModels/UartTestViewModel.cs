@@ -22,7 +22,7 @@ namespace GmtTestTool.ViewModels
         private UartProtocolService? _uartService;
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
-        private const string ConfigFilePath = "uartconfig.json";
+        private static readonly string ConfigFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "uartconfig.json");
 
         public UartTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
         {

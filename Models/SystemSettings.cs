@@ -15,8 +15,9 @@ namespace GmtTestTool.Models
         public MxxxxSettings Mxxxx { get; set; } = new();
         public int CheckAppUpdate { get; set; } = 0;
 
-        public static SystemSettings Load(string filePath = "system.json")
+        public static SystemSettings Load(string? filePath = null)
         {
+            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "system.json");
             if (!File.Exists(filePath))
             {
                 var settings = new SystemSettings();
@@ -35,8 +36,9 @@ namespace GmtTestTool.Models
             }
         }
 
-        public static void Save(SystemSettings settings, string filePath = "system.json")
+        public static void Save(SystemSettings settings, string? filePath = null)
         {
+            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "system.json");
             try
             {
                 var json = JsonConvert.SerializeObject(settings, Formatting.Indented);

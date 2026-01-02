@@ -85,7 +85,8 @@ namespace GmtTestTool.Services
                 List<(int vid, int pid)>? filterDevices = null;
                 try
                 {
-                    if (System.IO.File.Exists("usbconfig.json"))
+                    string configPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
+                    if (System.IO.File.Exists(configPath))
                     {
                         var config = Models.SystemConfigLoader.Load();
                         if (config.ScanDevices != null && config.ScanDevices.Count > 0)

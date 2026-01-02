@@ -25,7 +25,7 @@ namespace GmtTestTool.ViewModels
         private readonly UsbDeviceManager _usbDeviceManager;
         private readonly I2cConfigService _i2cConfigService;
         private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
-        private const string ConfigFilePath = "i2cconfig.json";
+        private static readonly string ConfigFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json");
 
         public I2cTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, I2cConfigService i2cConfigService)
         {
