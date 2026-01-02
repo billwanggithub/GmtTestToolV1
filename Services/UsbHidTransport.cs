@@ -69,8 +69,6 @@ namespace GmtTestTool.Services
             // 並使用 ISO-8859-1 編碼保留所有位元組值（0x00-0xFF）
             var dataString = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(data);
             await device.SendCommandAsync(dataString, cancellationToken);
-
-            _logger.Debug($"USB HID 已發送資料：Header=0xA1, Length={data.Length} 位元組");
         }
 
         /// <summary>
@@ -86,7 +84,6 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("USB 裝置實例為 null");
 
             await device.SendFlashDataAsync(data, cancellationToken);
-            _logger.Debug($"USB HID 已發送 Flash 資料：Header=0xA2, Length={data.Length} 位元組");
         }
 
         /// <summary>
@@ -108,7 +105,6 @@ namespace GmtTestTool.Services
             try
             {
                 byte[] data = await device.ReportParser.WaitForFlashDataAsync(linkedCts.Token);
-                _logger.Debug($"從 FlashQueue 讀取 {data.Length} 位元組");
                 return data;
             }
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
@@ -138,7 +134,6 @@ namespace GmtTestTool.Services
             try
             {
                 byte[] data = await device.ReportParser.WaitForI2cDataAsync(linkedCts.Token);
-                _logger.Debug($"從 I2cDataQueue 讀取 {data.Length} 位元組");
                 return data;
             }
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)

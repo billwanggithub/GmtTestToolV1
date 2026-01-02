@@ -88,8 +88,8 @@ namespace GmtTestTool.Services
                     // 發送 64-byte 數據包
                     await _transport.SendFlashDataAsync(packet, cancellationToken);
 
-                    // 每 16 個包 (1024 bytes) 等待一次回報
-                    if ((i % 16) == 15)
+                    // 每 16 個包 (1024 bytes) 等待一次回報並更新進度
+                    if ((i % 16) == 15 || i == totalPackets - 1)
                     {
                         var response = await ReceiveWithTimeoutAsync(2000, cancellationToken);
                         string echo = Encoding.ASCII.GetString(response);
@@ -97,11 +97,11 @@ namespace GmtTestTool.Services
                         {
                             throw new Exception($"寫入校驗失敗 at packet {i}");
                         }
-                        NotifyStatus($"已寫入 {(i + 1) * PacketSize} bytes...");
+                        
+                        int progress = (int)((double)(i + 1) / totalPackets * 100);
+                        NotifyProgress(progress);
+                        NotifyStatus($"已寫入 {(i + 1) * PacketSize} bytes ({progress}%)...");
                     }
-
-                    int progress = (int)((double)(i + 1) / totalPackets * 100);
-                    NotifyProgress(progress);
                 }
 
                 // 6. 設定讀取保護 (可選)

@@ -1,10 +1,12 @@
 {
   "baudRate": 9600,
   "stopBits": 1,
-  "parity": "none",  
+  "parity": "none",
+  "readDelay": 10,
   "writeDelay": 10,
   "readTimeout": 10,
-  "readDelay": 10,
   "writeTimeout": 10,
-  "bytesPerPage": 8
+  "bytesPerPage": 8,
+  "addressSize": 8,
+  "valueSize": 8
 }

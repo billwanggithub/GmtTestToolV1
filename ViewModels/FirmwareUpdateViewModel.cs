@@ -85,7 +85,11 @@ namespace GmtTestTool.ViewModels
 
             try
             {
-                await _firmwareUpdateService.StartUpdateAsync(FirmwarePath, _updateCts.Token);
+                // 使用 Task.Run 確保在背景執行緒執行，避免密集運算或同步 IO 導致 UI 卡頓
+                await Task.Run(async () => 
+                {
+                    await _firmwareUpdateService.StartUpdateAsync(FirmwarePath, _updateCts.Token);
+                }, _updateCts.Token);
             }
             catch (OperationCanceledException)
             {
