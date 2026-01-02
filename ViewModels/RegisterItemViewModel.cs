@@ -12,9 +12,18 @@ namespace GmtTestTool.ViewModels;
 /// TreeView 項目的 ViewModel
 /// 支援三層結構：Peripheral → Register → Field
 /// </summary>
-public partial class RegisterItemViewModel  : ObservableObject
-{
-    /// <summary>是否展開</summary>
+    public partial class RegisterItemViewModel  : ObservableObject
+    {
+        /// <summary>X 座標 (用於 Canvas 佈局)</summary>
+        [ObservableProperty]
+        private double _x;
+
+        /// <summary>Y 座標 (用於 Canvas 佈局)</summary>
+        [ObservableProperty]
+        private double _y;
+
+        /// <summary>是否展開</summary>
+
     [ObservableProperty]
     private bool _isExpanded;
 

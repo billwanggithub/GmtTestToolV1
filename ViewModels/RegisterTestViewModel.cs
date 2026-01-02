@@ -15,10 +15,24 @@ namespace GmtTestTool.ViewModels
 
         public ObservableCollection<RegisterItemViewModel> TestItems { get; } = new();
 
+        [ObservableProperty]
+        private RegisterItemViewModel? _selectedItem;
+
         public RegisterTestViewModel(ILogger logger)
         {
             _logger = logger;
             _logger.Information($"RegisterTestViewModel created. Hash: {this.GetHashCode()}");
+        }
+
+        [RelayCommand]
+        private void RemoveItem(RegisterItemViewModel? item)
+        {
+            var itemToRemove = item ?? SelectedItem;
+            if (itemToRemove != null && TestItems.Contains(itemToRemove))
+            {
+                TestItems.Remove(itemToRemove);
+                _logger.Information($"Removed item from TestItems: {itemToRemove.DisplayName}. Count: {TestItems.Count}");
+            }
         }
 
         [RelayCommand]

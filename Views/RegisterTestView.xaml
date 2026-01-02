@@ -25,16 +25,70 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Toolbar  -->
+        <StackPanel
+            Grid.Row="0"
+            Margin="5"
+            Orientation="Horizontal">
+            <Button
+                Margin="5,0"
+                Padding="10,2"
+                Command="{Binding RemoveItemCommand}"
+                Content="Delete"
+                ToolTip="Delete selected item" />
+            <Button
+                Margin="5,0"
+                Padding="10,2"
+                Click="CaptureToClipboard_Click"
+                Content="Capture"
+                ToolTip="Capture selected item as image to clipboard" />
+            <Separator Margin="5,0" />
             <TextBlock
-                Margin="10,5"
+                VerticalAlignment="Center"
                 FontWeight="Bold"
                 Text="{Binding TestItems.Count, StringFormat='Total Items: {0}'}" />
-            <ItemsControl
-                Margin="10"
-                ItemTemplateSelector="{StaticResource TestItemSelector}"
-                ItemsSource="{Binding TestItems}" />
         </StackPanel>
-    </ScrollViewer>
+
+        <ListBox
+            x:Name="TestItemsListBox"
+            Grid.Row="1"
+            Margin="5"
+            HorizontalContentAlignment="Stretch"
+            AllowDrop="True"
+            Background="#F0F0F0"
+            BorderBrush="LightGray"
+            BorderThickness="1"
+            ItemTemplateSelector="{StaticResource TestItemSelector}"
+            ItemsSource="{Binding TestItems}"
+            PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+            PreviewMouseMove="ListBox_PreviewMouseMove"
+            SelectedItem="{Binding SelectedItem}"
+            VirtualizingStackPanel.IsVirtualizing="False">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas Background="Transparent" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Canvas.Left" Value="{Binding X, Mode=TwoWay}" />
+                    <Setter Property="Canvas.Top" Value="{Binding Y, Mode=TwoWay}" />
+                    <EventSetter Event="Drop" Handler="ListBoxItem_Drop" />
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Panel.ZIndex" Value="1000" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
+    </Grid>
 </UserControl>
