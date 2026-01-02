@@ -374,7 +374,8 @@ public class JsonParser
 
             try
             {
-                // 檢查關鍵組件的位置
+                // 嘗試使用 Roslyn Scripting
+                // 注意：在單一檔案發布模式下，這會失敗並自動回退到手動評估
                 var assemblies = new[]
                 {
                     typeof(object).Assembly,
@@ -382,27 +383,22 @@ public class JsonParser
                     typeof(List<>).Assembly
                 };
 
-                var validAssemblies = new List<System.Reflection.Assembly>();
-                foreach (var asm in assemblies)
-                {
-                    if (!string.IsNullOrWhiteSpace(asm.Location))
-                    {
-                        validAssemblies.Add(asm);
-                    }
-                    else
-                    {
-                        _logger.Warning($"Scripting dependency '{asm.GetName().Name}' has no location (Single-File publish?). Scripting may fail.");
-                    }
-                }
-
                 _scriptOptions = ScriptOptions.Default
-                    .AddReferences(validAssemblies)
+                    .AddReferences(assemblies)
                     .AddImports("System", "System.Linq", "System.Collections.Generic");
+
+                _logger.Debug("ScriptOptions 初始化成功，將使用 Roslyn Scripting");
+            }
+            catch (NotSupportedException)
+            {
+                // 單一檔案發布模式：無法對沒有位置的組件建立中繼資料參考
+                _logger.Information("偵測到單一檔案發布模式，將使用手動運算式評估（功能正常）");
+                _scriptOptions = null;
             }
             catch (Exception ex)
             {
-                // 初始化失敗，記錄錯誤但不要拋出異常，以免導致整個 JsonParser 類別無法使用
-                _logger.Error($"ScriptOptions initialization failed: {ex.Message}");
+                // 其他初始化失敗情況
+                _logger.Warning($"ScriptOptions 初始化失敗，將使用手動運算式評估: {ex.Message}");
                 _logger.Debug(ex.ToString());
                 _scriptOptions = null;
             }
@@ -427,7 +423,7 @@ public class JsonParser
             var options = GetScriptOptions();
             if (options == null)
             {
-                _logger.Warning($"ScriptOptions not initialized, trying manual evaluation for: {expression}");
+                // ScriptOptions 未初始化（通常是單一檔案發布模式），使用手動評估
                 return TryEvaluateExpressionManually(expression);
             }
 
@@ -439,19 +435,19 @@ public class JsonParser
             {
                 return result;
             }
-            
-            _logger.Warning($"Expression returned null: {expression}");
+
+            _logger.Warning($"運算式返回 null: {expression}");
             return new List<object?>();
         }
         catch (CompilationErrorException ex)
         {
-            _logger.Error($"Expression compilation error: {string.Join(Environment.NewLine, ex.Diagnostics)}");
+            _logger.Warning($"運算式編譯錯誤，嘗試手動評估: {ex.Diagnostics.FirstOrDefault()?.GetMessage() ?? ex.Message}");
             // 嘗試手動解析
             return TryEvaluateExpressionManually(expression);
         }
         catch (Exception ex)
         {
-            _logger.Error($"Expression evaluation error: {ex.Message}");
+            _logger.Warning($"運算式評估錯誤，嘗試手動評估: {ex.Message}");
             // 嘗試手動解析
             return TryEvaluateExpressionManually(expression);
         }
@@ -472,7 +468,7 @@ public class JsonParser
             
             if (!rangeMatch.Success)
             {
-                _logger.Warning($"Manual evaluation failed: Range pattern not found in '{expression}'");
+                _logger.Warning($"手動評估失敗：無法解析 Range 模式 '{expression}'");
                 return new List<object?>();
             }
 
@@ -486,7 +482,7 @@ public class JsonParser
 
             if (!calcMatch.Success)
             {
-                _logger.Warning($"Manual evaluation failed: Calculation pattern not found in '{expression}'");
+                _logger.Warning($"手動評估失敗：無法解析計算模式 '{expression}'");
                 return new List<object?>();
             }
 
@@ -522,12 +518,12 @@ public class JsonParser
                 results.Add(formattedValue);
             }
 
-            _logger.Information($"Manual evaluation successful: Generated {results.Count} items.");
+            _logger.Debug($"手動評估成功：生成 {results.Count} 個選項");
             return results;
         }
         catch (Exception ex)
         {
-            _logger.Error($"Manual evaluation failed for '{expression}': {ex.Message}");
+            _logger.Error($"手動評估異常 '{expression}': {ex.Message}");
             return new List<object?>();
         }
     }
