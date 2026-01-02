@@ -351,14 +351,14 @@ public class JsonParser
     /// <summary>
     /// 快取的 ScriptOptions，避免重複建立
     /// </summary>
-    private static ScriptOptions? _scriptOptions;
-    private static bool _scriptOptionsInitialized = false;
-    private static readonly object _scriptOptionsLock = new object();
+    private ScriptOptions? _scriptOptions;
+    private bool _scriptOptionsInitialized = false;
+    private readonly object _scriptOptionsLock = new object();
 
     /// <summary>
     /// 取得 ScriptOptions，如果初始化失敗則返回 null
     /// </summary>
-    private static ScriptOptions? GetScriptOptions()
+    private ScriptOptions? GetScriptOptions()
     {
         if (_scriptOptionsInitialized)
         {
@@ -374,16 +374,36 @@ public class JsonParser
 
             try
             {
+                // 檢查關鍵組件的位置
+                var assemblies = new[]
+                {
+                    typeof(object).Assembly,
+                    typeof(Enumerable).Assembly,
+                    typeof(List<>).Assembly
+                };
+
+                var validAssemblies = new List<System.Reflection.Assembly>();
+                foreach (var asm in assemblies)
+                {
+                    if (!string.IsNullOrWhiteSpace(asm.Location))
+                    {
+                        validAssemblies.Add(asm);
+                    }
+                    else
+                    {
+                        _logger.Warning($"Scripting dependency '{asm.GetName().Name}' has no location (Single-File publish?). Scripting may fail.");
+                    }
+                }
+
                 _scriptOptions = ScriptOptions.Default
-                    .AddReferences(typeof(object).Assembly)
-                    .AddReferences(typeof(Enumerable).Assembly)
-                    .AddReferences(typeof(List<>).Assembly)
+                    .AddReferences(validAssemblies)
                     .AddImports("System", "System.Linq", "System.Collections.Generic");
             }
             catch (Exception ex)
             {
                 // 初始化失敗，記錄錯誤但不要拋出異常，以免導致整個 JsonParser 類別無法使用
-                System.Diagnostics.Debug.WriteLine($"ScriptOptions initialization failed: {ex.Message}");
+                _logger.Error($"ScriptOptions initialization failed: {ex.Message}");
+                _logger.Debug(ex.ToString());
                 _scriptOptions = null;
             }
             finally
