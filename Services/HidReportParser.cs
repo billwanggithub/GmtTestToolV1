@@ -53,6 +53,11 @@ namespace GmtTestTool.Services
         public ConcurrentQueue<string> CommandQueue { get; } = new ConcurrentQueue<string>();
 
         /// <summary>
+        /// 命令回應原始資料佇列（位元組陣列）
+        /// </summary>
+        public ConcurrentQueue<byte[]> CommandDataQueue { get; } = new ConcurrentQueue<byte[]>();
+
+        /// <summary>
         /// Flash 資料佇列
         /// </summary>
         public ConcurrentQueue<byte> FlashQueue { get; } = new ConcurrentQueue<byte>();
@@ -71,6 +76,11 @@ namespace GmtTestTool.Services
         /// 命令資料接收事件
         /// </summary>
         public event EventHandler<string>? CommandDataReceived;
+
+        /// <summary>
+        /// 命令原始報告接收事件 (byte[])
+        /// </summary>
+        public event EventHandler<byte[]>? CommandReportReceived;
 
         /// <summary>
         /// I2C 資料接收事件
@@ -209,6 +219,9 @@ namespace GmtTestTool.Services
             // 將字串加入佇列
             string commandData = Encoding.UTF8.GetString(rxBuffer).TrimEnd('\0', '\r', '\n');
 
+            // 無論是否為純 Hex 字串，總是先觸發原始資料接收事件，讓 HID 測試工具能看到所有資料
+            CommandReportReceived?.Invoke(this, rxBuffer);
+
             // 過濾掉純十六進制字串（這些是 I2C/UART 資料的字串表示，非真正的命令回應）
             // 例如："FF", "00", "AB" 等應該被忽略，只保留真正的命令回應如 "ACK", "NAK", "READY"
             if (IsPureHexString(commandData))
@@ -224,7 +237,13 @@ namespace GmtTestTool.Services
                 DebugBufferReceived?.Invoke(this, $"[CommandQueue] TryDequeue (limit exceeded): {dequeueResult}, Count after: {CommandQueue.Count}");
             }
 
+            while (CommandDataQueue.Count >= MaxCommandQueueSize)
+            {
+                CommandDataQueue.TryDequeue(out _);
+            }
+
             CommandQueue.Enqueue(commandData);
+            CommandDataQueue.Enqueue(rxBuffer);
             DebugBufferReceived?.Invoke(this, $"[CommandQueue] Enqueued: '{commandData}', Count: {CommandQueue.Count}");
 
             // 釋放信號量，通知有新的命令數據到達（事件驅動）
@@ -346,6 +365,7 @@ namespace GmtTestTool.Services
         {
             while (FgQueue.TryDequeue(out _)) { }
             while (CommandQueue.TryDequeue(out _)) { }
+            while (CommandDataQueue.TryDequeue(out _)) { }
             while (FlashQueue.TryDequeue(out _)) { }
             while (UartDataQueue.TryDequeue(out _)) { }
             while (I2cDataQueue.TryDequeue(out _)) { }
@@ -373,6 +393,35 @@ namespace GmtTestTool.Services
                 try
                 {
                     // 等待信號量（事件驅動，無 CPU 輪詢）
+                    await _commandDataAvailable.WaitAsync(cancellationToken);
+                }
+                catch (ObjectDisposedException)
+                {
+                    throw new OperationCanceledException("Parser was disposed while waiting.");
+                }
+            }
+        }
+
+        /// <summary>
+        /// 等待命令回應原始資料到達（事件驅動，無輪詢）
+        /// </summary>
+        /// <param name="cancellationToken">取消標記</param>
+        /// <returns>命令回應位元組陣列</returns>
+        public async Task<byte[]> WaitForCommandReportAsync(CancellationToken cancellationToken = default)
+        {
+            while (true)
+            {
+                if (_disposed) throw new ObjectDisposedException(nameof(HidReportParser));
+
+                // 先檢查佇列中是否已有數據
+                if (CommandDataQueue.TryDequeue(out byte[]? data))
+                {
+                    return data;
+                }
+
+                try
+                {
+                    // 等待信號量
                     await _commandDataAvailable.WaitAsync(cancellationToken);
                 }
                 catch (ObjectDisposedException)
