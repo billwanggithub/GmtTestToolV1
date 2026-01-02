@@ -4,6 +4,8 @@
 
 ## [ ] implement rolling plot using ScottPlot 5
 
+## [ ] review missing function in firmware update
+
 ## [X] Apply c# expression to "optionsFormula" for options or optionsMap in field of register                                    │
 
 ```csharp
