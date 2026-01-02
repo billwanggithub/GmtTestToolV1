@@ -10,6 +10,7 @@ using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
 using GmtTestTool.Helpers;
+using GmtTestTool.TaggedFields;
 
 namespace GmtTestTool.ViewModels;
 
@@ -33,6 +34,8 @@ public partial class RegisterViewViewModel : ObservableObject
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
     private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
     private RegisterAccessDemoWindow? _accessDemoWindow; // 程式化存取示範視窗
+    private RegisterTestWindow? _registerTestWindow; // 暫存器測試視窗
+    private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
     private bool _suppressRegistrySave = false; // 載入期間暫停寫入 Registry
 
     /// <summary>
@@ -2488,11 +2491,57 @@ public partial class RegisterViewViewModel : ObservableObject
                 _logger.Information("Access Demo window closed");
             };
             _accessDemoWindow.Show();
-            _logger.Information("Opened Access Demo window");
+            _logger.Information("Access Demo window opened");
         }
         else
         {
             _accessDemoWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 開啟暫存器測試視窗
+    /// </summary>
+    [RelayCommand]
+    private void OpenRegisterTestWindow()
+    {
+        if (_registerTestWindow == null || !_registerTestWindow.IsLoaded)
+        {
+            _registerTestWindow = _serviceProvider.GetRequiredService<RegisterTestWindow>();
+            _registerTestWindow.Closed += (s, e) =>
+            {
+                _registerTestWindow = null;
+                _logger.Information("Register Test window closed");
+            };
+            _registerTestWindow.Show();
+            _logger.Information("Register Test window opened");
+        }
+        else
+        {
+            _registerTestWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 開啟欄位監控示範視窗
+    /// </summary>
+    [RelayCommand]
+    private void OpenTaggedFieldsDemo()
+    {
+        if (_taggedFieldsDemoWindow == null || !_taggedFieldsDemoWindow.IsLoaded)
+        {
+            _taggedFieldsDemoWindow = _serviceProvider.GetRequiredService<TaggedFieldsDemoWindow>();
+            _taggedFieldsDemoWindow.Closed += (s, e) =>
+            {
+                _taggedFieldsDemoWindow = null;
+                _logger.Information("Tagged Fields Demo window closed");
+            };
+            _taggedFieldsDemoWindow.Show();
+            _logger.Information("Tagged Fields Demo window opened");
+        }
+        else
+        {
+            _taggedFieldsDemoWindow.Activate();
         }
     }
 }

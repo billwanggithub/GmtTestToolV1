@@ -328,7 +328,9 @@
             <MenuItem Header="工具(_T)">
                 <MenuItem Command="{Binding ResetVerificationErrorsCommand}" Header="重置驗證錯誤(_R)" />
                 <Separator />
+                <MenuItem Command="{Binding OpenRegisterTestWindowCommand}" Header="暫存器測試視窗(_T)" />
                 <MenuItem Command="{Binding OpenAccessDemoCommand}" Header="程式化存取示範(_D)" />
+                <MenuItem Command="{Binding OpenTaggedFieldsDemoCommand}" Header="欄位監控示範(_F)" />
             </MenuItem>
         </Menu>
 

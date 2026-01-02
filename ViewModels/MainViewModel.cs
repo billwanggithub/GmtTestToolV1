@@ -27,10 +27,7 @@ public partial class MainViewModel : ObservableObject
     private UsbConnectionWindow? _usbConnectionWindow;
     private I2cTestWindow? _i2cTestWindow;
     private HidTestWindow? _hidTestWindow;
-    private RegisterTestWindow? _registerTestWindow;
     private UartTestWindow? _uartTestWindow;
-    private RegisterAccessDemoWindow? _registerAccessDemoWindow;
-    private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow;
     private FirmwareUpdateWindow? _firmwareUpdateWindow;
     private RegisterViewWindow? _registerViewWindow;
 
@@ -219,10 +216,8 @@ public partial class MainViewModel : ObservableObject
         _i2cTestWindow?.Close();
         _hidTestWindow?.Close();
         _uartTestWindow?.Close();
-        _registerTestWindow?.Close();
-        _registerAccessDemoWindow?.Close();
-        _taggedFieldsDemoWindow?.Close();
         _firmwareUpdateWindow?.Close();
+        _registerViewWindow?.Close();
     }
 
     /// <summary>
@@ -329,104 +324,63 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 打開 UART 測試窗口
-    /// </summary>
-    [RelayCommand]
-    private void OpenUartTest()
-    {
-        if (_uartTestWindow == null || !_uartTestWindow.IsLoaded)
-        {
-            // 從 DI 容器獲取 UartTestWindow
-            _uartTestWindow = _serviceProvider.GetRequiredService<UartTestWindow>();
+        /// <summary>
 
-            _uartTestWindow.Closed += (s, e) =>
+        /// 打開 UART 測試窗口
+
+        /// </summary>
+
+        [RelayCommand]
+
+        private void OpenUartTest()
+
+        {
+
+            if (_uartTestWindow == null || !_uartTestWindow.IsLoaded)
+
             {
-                _logger.Information("UART 測試窗口已關閉");
-                _uartTestWindow = null;
-            };
-            _uartTestWindow.Show();
 
-            _logger.Information("UART 測試窗口已開啟");
-        }
-        else
-        {
-            _uartTestWindow.Activate();
-        }
-    }
+                // 從 DI 容器獲取 UartTestWindow
 
-    /// <summary>
-    /// 打開註冊表測試窗口
-    /// </summary>
-    [RelayCommand]
-    private void ShowRegisterTestWindow()
-    {
-        if (_registerTestWindow == null || !_registerTestWindow.IsLoaded)
-        {
-            _registerTestWindow = _serviceProvider.GetRequiredService<RegisterTestWindow>();
-            _registerTestWindow.Closed += (s, e) =>
+                _uartTestWindow = _serviceProvider.GetRequiredService<UartTestWindow>();
+
+    
+
+                _uartTestWindow.Closed += (s, e) =>
+
+                {
+
+                    _logger.Information("UART 測試窗口已關閉");
+
+                    _uartTestWindow = null;
+
+                };
+
+                _uartTestWindow.Show();
+
+    
+
+                _logger.Information("UART 測試窗口已開啟");
+
+            }
+
+            else
+
             {
-                _logger.Information("Register Test window has been closed");
-                _registerTestWindow = null;
-            };
-            _registerTestWindow.Show();
-            _logger.Information("Register Test window has been opened");
-        }
-        else
-        {
-            _registerTestWindow.Activate();
-        }
-    }
 
-    /// <summary>
-    /// 打開程式化存取示範窗口
-    /// </summary>
-    [RelayCommand]
-    private void OpenRegisterAccessDemo()
-    {
-        if (_registerAccessDemoWindow == null || !_registerAccessDemoWindow.IsLoaded)
-        {
-            _registerAccessDemoWindow = _serviceProvider.GetRequiredService<RegisterAccessDemoWindow>();
-            _registerAccessDemoWindow.Closed += (s, e) =>
-            {
-                _logger.Information("程式化存取示範窗口已關閉");
-                _registerAccessDemoWindow = null;
-            };
-            _registerAccessDemoWindow.Show();
-            _logger.Information("程式化存取示範窗口已開啟");
-        }
-        else
-        {
-            _registerAccessDemoWindow.Activate();
-        }
-    }
+                _uartTestWindow.Activate();
 
-    /// <summary>
-    /// 打開 Tagged Fields Demo 窗口
-    /// </summary>
-    [RelayCommand]
-    private void OpenTaggedFieldsDemo()
-    {
-        if (_taggedFieldsDemoWindow == null || !_taggedFieldsDemoWindow.IsLoaded)
-        {
-            _taggedFieldsDemoWindow = _serviceProvider.GetRequiredService<TaggedFieldsDemoWindow>();
-            _taggedFieldsDemoWindow.Closed += (s, e) =>
-            {
-                _logger.Information("Tagged Fields Demo 窗口已關閉");
-                _taggedFieldsDemoWindow = null;
-            };
-            _taggedFieldsDemoWindow.Show();
-            _logger.Information("Tagged Fields Demo 窗口已開啟");
-        }
-        else
-        {
-            _taggedFieldsDemoWindow.Activate();
-        }
-    }
+            }
 
-    /// <summary>
-    /// 打開韌體更新窗口
-    /// </summary>
+        }
+
+    
+
+        /// <summary>
+
+        /// 打開韌體更新視窗
+
+        /// </summary>
     [RelayCommand]
     private void OpenFirmwareUpdate()
     {
