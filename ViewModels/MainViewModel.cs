@@ -49,8 +49,7 @@ public partial class MainViewModel : ObservableObject
         _operationModeService = operationModeService;
 
         // 取得組件版本號並設定視窗標題
-        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        WindowTitle = $"GMT Test Tool v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}";
+        UpdateWindowTitle();
 
         // 訂閱操作模式變更，以便更新 UI 文字
         _operationModeService.PropertyChanged += (s, e) =>
@@ -71,6 +70,11 @@ public partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(UsbIsConnected));
                 OnPropertyChanged(nameof(UsbConnectionStatusText));
                 OnPropertyChanged(nameof(UsbConnectionDetails));
+                UpdateWindowTitle();
+            }
+            else if (e.PropertyName == nameof(UsbConnectionViewModel.FirmwareVersion))
+            {
+                UpdateWindowTitle();
             }
             else if (e.PropertyName == nameof(UsbConnectionViewModel.IsLoggingEnabled))
             {
@@ -79,6 +83,24 @@ public partial class MainViewModel : ObservableObject
         };
 
         _logger.Information("MainViewModel 已啟動");
+    }
+
+    private void UpdateWindowTitle()
+    {
+        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        string appVersionStr = $"v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}";
+        string baseTitle = $"GMT Test Tool {appVersionStr}";
+        
+        if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
+        {
+            WindowTitle = $"{baseTitle} - FW: {_usbConnectionViewModel.FirmwareVersion}";
+            _logger.Notice($"應用程式版本: {appVersionStr}, 韌體版本: {_usbConnectionViewModel.FirmwareVersion}");
+        }
+        else
+        {
+            WindowTitle = baseTitle;
+            _logger.Information($"應用程式版本: {appVersionStr}");
+        }
     }
 
     [RelayCommand]

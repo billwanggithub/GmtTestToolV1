@@ -21,6 +21,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     private readonly UsbDeviceManager _usbDeviceManager;
     private readonly ILogger _logger;
     private readonly IServiceProvider _serviceProvider;
+    private readonly ITransportLayer _transport;
 
 
     /// <summary>連接狀態文字</summary>
@@ -30,6 +31,10 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// <summary>當前連接的裝置名稱</summary>
     [ObservableProperty]
     private string? _connectedDeviceName = null;
+
+    /// <summary>韌體版本</summary>
+    [ObservableProperty]
+    private string? _firmwareVersion = null;
 
     /// <summary>是否正在掃描</summary>
     [ObservableProperty]
@@ -77,11 +82,12 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// <summary>當前裝置配置</summary>
     public HidDeviceConfig? CurrentDeviceConfig => _usbDeviceManager.CurrentDeviceConfig;
 
-    public UsbConnectionViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, IServiceProvider serviceProvider)
+    public UsbConnectionViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, IServiceProvider serviceProvider, ITransportLayer transport)
     {
         _usbDeviceManager = usbDeviceManager;
         _logger = logger;
         _serviceProvider = serviceProvider;
+        _transport = transport;
 
         // 訂閱連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnConnectionStateChanged;
@@ -263,6 +269,42 @@ public partial class UsbConnectionViewModel : ObservableObject
             ConnectedDeviceName = deviceName;
             ConnectionStatus = $"裝置已連接: {deviceName}";
         });
+
+        // 如果是 Normal 模式設備，查詢韌體版本
+        if (deviceName == "Normal")
+        {
+            _ = Task.Run(async () => await QueryFirmwareVersionAsync());
+        }
+    }
+
+    private async Task QueryFirmwareVersionAsync()
+    {
+        try
+        {
+            _logger.Information("正在查詢韌體版本...");
+            
+            // 清空舊的命令回應隊列，確保讀取到的是最新的版本號
+            if (_usbDeviceManager.CurrentDevice != null)
+            {
+                _usbDeviceManager.CurrentDevice.ReportParser.ClearAllQueues();
+            }
+
+            await _transport.SendCommandAsync("VERSION?\n");
+            
+            // 等待回應，超時時間 2 秒
+            using var cts = new CancellationTokenSource(2000);
+            string response = await _transport.ReceiveResponseAsync(cts.Token);
+            
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                FirmwareVersion = response.Trim();
+                _logger.Notice($"成功獲取韌體版本: {FirmwareVersion}");
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"查詢韌體版本失敗: {ex.Message}");
+        }
     }
 
     private void OnDeviceDisconnected(object? sender, EventArgs e)
@@ -270,6 +312,7 @@ public partial class UsbConnectionViewModel : ObservableObject
         System.Windows.Application.Current?.Dispatcher.Invoke(() =>
         {
             ConnectedDeviceName = null;
+            FirmwareVersion = null;
             ConnectionStatus = "裝置已斷開";
             OnPropertyChanged(nameof(IsConnected));
         });

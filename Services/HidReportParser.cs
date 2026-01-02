@@ -235,14 +235,6 @@ namespace GmtTestTool.Services
             // 無論是否為純 Hex 字串，總是先觸發原始資料接收事件，讓 HID 測試工具能看到所有資料
             CommandReportReceived?.Invoke(this, rxBuffer);
 
-            // 過濾掉純十六進制字串（這些是 I2C/UART 資料的字串表示，非真正的命令回應）
-            // 例如："FF", "00", "AB" 等應該被忽略，只保留真正的命令回應如 "ACK", "NAK", "READY"
-            if (IsPureHexString(commandData))
-            {
-                DebugBufferReceived?.Invoke(this, $"[CommandQueue] Ignored hex data string: '{commandData}'");
-                return;
-            }
-
             // 管理佇列大小
             while (CommandQueue.Count >= MaxCommandQueueSize)
             {
@@ -264,28 +256,6 @@ namespace GmtTestTool.Services
 
             // 觸發事件
             CommandDataReceived?.Invoke(this, commandData);
-        }
-
-        /// <summary>
-        /// 檢查字串是否為純十六進制字串（用於過濾資料回應）
-        /// </summary>
-        private bool IsPureHexString(string str)
-        {
-            if (string.IsNullOrEmpty(str))
-                return false;
-
-            // 如果長度為偶數且所有字元都是十六進制字元，視為純十六進制字串
-            // 例如："FF", "00", "ABCD" 等
-            if (str.Length % 2 != 0)
-                return false;
-
-            foreach (char c in str)
-            {
-                if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')))
-                    return false;
-            }
-
-            return true;
         }
 
         /// <summary>
