@@ -41,7 +41,13 @@ public partial class TaggedFieldsDemoViewModel : ObservableObject
         // Check if data is loaded, if not, load MXXXX.json
         if (_registerViewViewModel.RegisterTree.Count == 0)
         {
-            string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MXXXX.json");
+            string defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", "MXXXX.json");
+            if (!File.Exists(defaultPath))
+            {
+                // Fallback to root for backward compatibility
+                defaultPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MXXXX.json");
+            }
+
             if (File.Exists(defaultPath))
             {
                 StatusMessage = "Loading MXXXX.json...";

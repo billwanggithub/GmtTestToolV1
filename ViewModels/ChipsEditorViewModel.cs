@@ -69,10 +69,12 @@ public partial class ChipsEditorViewModel : ObservableObject
     [RelayCommand]
     private void LoadJsonFile()
     {
+        string chipsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
         var dialog = new OpenFileDialog
         {
             Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
-            Title = "選擇 JSON 檔案"
+            Title = "選擇 JSON 檔案",
+            InitialDirectory = Directory.Exists(chipsFolder) ? chipsFolder : AppDomain.CurrentDomain.BaseDirectory
         };
 
         if (dialog.ShowDialog() == true)
@@ -161,10 +163,12 @@ public partial class ChipsEditorViewModel : ObservableObject
     [RelayCommand]
     private void SaveAsJsonFile()
     {
+        string chipsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
         var dialog = new SaveFileDialog
         {
             Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
             Title = "儲存 JSON 檔案",
+            InitialDirectory = Directory.Exists(chipsFolder) ? chipsFolder : AppDomain.CurrentDomain.BaseDirectory,
             FileName = string.IsNullOrEmpty(CurrentFilePath) ? "output.json" : Path.GetFileName(CurrentFilePath)
         };
 

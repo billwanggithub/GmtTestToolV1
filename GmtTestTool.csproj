@@ -36,7 +36,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="AT24C02.json">
+    <None Update="chips\AT24C02.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="firmware\GMT_FW_25101500.bin">
@@ -48,13 +48,13 @@
     <None Update="firmware\GMT_FW_26010200.bin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="GXXXX.json">
+    <None Update="chips\GXXXX.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="i2cconfig.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="MXXXX.json">
+    <None Update="chips\MXXXX.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="usbconfig.json">

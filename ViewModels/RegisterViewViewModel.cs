@@ -253,8 +253,12 @@ public partial class RegisterViewViewModel : ObservableObject
             if (string.IsNullOrEmpty(settings.ChipFamily))
                 return;
 
-            // 在當前目錄搜尋包含 settings.ChipFamily 的 .json 檔案
-            var files = Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, $"*{settings.ChipFamily}*.json");
+            // 在 chips 目錄搜尋包含 settings.ChipFamily 的 .json 檔案
+            string chipsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
+            var files = Directory.Exists(chipsFolder) 
+                ? Directory.GetFiles(chipsFolder, $"*{settings.ChipFamily}*.json")
+                : Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, $"*{settings.ChipFamily}*.json");
+            
             if (files.Length > 0)
             {
                 string filePath = files[0];
@@ -1088,7 +1092,8 @@ public partial class RegisterViewViewModel : ObservableObject
         }
         else
         {
-            openFileDialog.InitialDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string chipsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
+            openFileDialog.InitialDirectory = Directory.Exists(chipsFolder) ? chipsFolder : AppDomain.CurrentDomain.BaseDirectory;
         }
 
         if (openFileDialog.ShowDialog() == true)
