@@ -1,10 +1,12 @@
 # TODO
 
-## [ ]copy the selectd field object as image to clipboard
+## [X]copy the selectd field object as image to clipboard
 
 ## [ ] implement rolling plot using ScottPlot 5
 
 ## [ ] review missing function in firmware update
+
+## [ ] implement chip specific UI
 
 ## [X] Apply c# expression to "optionsFormula" for options or optionsMap in field of register                                    │
 

@@ -50,6 +50,10 @@ public partial class MainViewModel : ObservableObject
         _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
         _operationModeService = operationModeService;
 
+        // 記錄應用程式版本
+        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        _logger.Information($"應用程式版本: v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}");
+
         // 取得組件版本號並設定視窗標題
         UpdateWindowTitle();
 
@@ -150,12 +154,10 @@ public partial class MainViewModel : ObservableObject
         if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
         {
             WindowTitle = $"{baseTitle} - FW: {_usbConnectionViewModel.FirmwareVersion}";
-            _logger.Notice($"應用程式版本: {appVersionStr}, 韌體版本: {_usbConnectionViewModel.FirmwareVersion}");
         }
         else
         {
             WindowTitle = baseTitle;
-            _logger.Information($"應用程式版本: {appVersionStr}");
         }
     }
 
