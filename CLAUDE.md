@@ -35,6 +35,7 @@ This script scans and removes reserved filenames that may have been accidentally
 - **Microsoft.Extensions.DependencyInjection 10.0.1** - Dependency injection container
 - **Microsoft.Extensions.DependencyInjection.Abstractions 10.0.1** - DI abstractions
 - **Newtonsoft.Json 13.0.4** - JSON serialization for register data parsing
+- **Microsoft.CodeAnalysis.CSharp.Scripting 4.12.0** - Roslyn Scripting for dynamic C# expression evaluation
 - **Serilog 4.3.0** - Structured logging framework
 - **Serilog.Sinks.Debug 3.0.0** - Debug output sink for Serilog
 - **Serilog.Sinks.File 7.0.0** - File output sink for Serilog

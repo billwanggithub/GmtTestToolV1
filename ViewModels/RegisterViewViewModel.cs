@@ -253,76 +253,71 @@ public partial class RegisterViewViewModel : ObservableObject
             if (string.IsNullOrEmpty(settings.ChipFamily))
                 return;
 
-            // 在 chips 目錄搜尋包含 settings.ChipFamily 的 .json 檔案
-            string chipsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
-            var files = Directory.Exists(chipsFolder) 
-                ? Directory.GetFiles(chipsFolder, $"*{settings.ChipFamily}*.json")
-                : Directory.GetFiles(AppDomain.CurrentDomain.BaseDirectory, $"*{settings.ChipFamily}*.json");
-            
-            if (files.Length > 0)
+            // 根據 ChipFamily 構造 JSON 檔案路徑
+            // EmbeddedResourceHelper 會優先從嵌入式資源載入，找不到則回退到文件系統
+            string jsonFileName = $"{settings.ChipFamily}.json";
+            string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", jsonFileName);
+
+            _logger.Information($"準備載入晶片定義檔：{jsonFileName}");
+
+            string targetChipName = string.Empty;
+
+            // 優先使用 system.json 中的 ChipName
+            if (!string.IsNullOrEmpty(settings.ChipName))
             {
-                string filePath = files[0];
-                _logger.Information($"自動發現晶片定義檔：{Path.GetFileName(filePath)}");
+                targetChipName = settings.ChipName;
+                _logger.Information($"使用 system.json 指定的晶片名稱：{targetChipName}");
 
-                string targetChipName = string.Empty;
-
-                // 優先使用 system.json 中的 ChipName
-                if (!string.IsNullOrEmpty(settings.ChipName))
-                {
-                    targetChipName = settings.ChipName;
-                    _logger.Information($"使用 system.json 指定的晶片名稱：{targetChipName}");
-
-                    // 將其更新到 Registry (強制同步)
-                    try
-                    {
-                        using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
-                        key?.SetValue("ActiveChipName", targetChipName);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Warning($"更新 Registry 失敗：{ex.Message}");
-                    }
-                }
-                else
-                {
-                    // 若 system.json 未指定，則嘗試讀取 Registry
-                    try
-                    {
-                        using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
-                        if (key?.GetValue("ActiveChipName") is string registryChipName && !string.IsNullOrEmpty(registryChipName))
-                        {
-                            targetChipName = registryChipName;
-                            _logger.Information($"從 Registry 讀取到上次使用的晶片名稱：{targetChipName}");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Warning($"讀取 Registry 失敗：{ex.Message}");
-                    }
-                }
-
-                // 載入檔案 (暫停 Registry 寫入，避免 LoadFile 自動選中第一個晶片時覆蓋 Registry)
-                _suppressRegistrySave = true;
+                // 將其更新到 Registry (強制同步)
                 try
                 {
-                    await LoadFile(filePath);
+                    using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
+                    key?.SetValue("ActiveChipName", targetChipName);
                 }
-                finally
+                catch (Exception ex)
                 {
-                    _suppressRegistrySave = false;
+                    _logger.Warning($"更新 Registry 失敗：{ex.Message}");
                 }
-
-                // 在載入的 chips 中尋找 targetChipName 並選中
-                if (!string.IsNullOrEmpty(targetChipName))
+            }
+            else
+            {
+                // 若 system.json 未指定，則嘗試讀取 Registry
+                try
                 {
-                    foreach (var chip in AvailableChips)
+                    using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
+                    if (key?.GetValue("ActiveChipName") is string registryChipName && !string.IsNullOrEmpty(registryChipName))
                     {
-                        if (chip.Name.Equals(targetChipName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            SelectedChip = chip;
-                            _logger.Information($"自動選中晶片：{chip.Name}");
-                            break;
-                        }
+                        targetChipName = registryChipName;
+                        _logger.Information($"從 Registry 讀取到上次使用的晶片名稱：{targetChipName}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning($"讀取 Registry 失敗：{ex.Message}");
+                }
+            }
+
+            // 載入檔案 (暫停 Registry 寫入，避免 LoadFile 自動選中第一個晶片時覆蓋 Registry)
+            _suppressRegistrySave = true;
+            try
+            {
+                await LoadFile(filePath);
+            }
+            finally
+            {
+                _suppressRegistrySave = false;
+            }
+
+            // 在載入的 chips 中尋找 targetChipName 並選中
+            if (!string.IsNullOrEmpty(targetChipName))
+            {
+                foreach (var chip in AvailableChips)
+                {
+                    if (chip.Name.Equals(targetChipName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        SelectedChip = chip;
+                        _logger.Information($"自動選中晶片：{chip.Name}");
+                        break;
                     }
                 }
             }
@@ -1121,13 +1116,16 @@ public partial class RegisterViewViewModel : ObservableObject
 
         try
         {
-            if (string.IsNullOrEmpty(_currentFilePath) || !File.Exists(_currentFilePath))
+            if (string.IsNullOrEmpty(_currentFilePath))
             {
                 StatusMessage = "請先選擇檔案";
-                _logger.Warning("未選擇檔案或檔案不存在");
+                _logger.Warning("未選擇檔案");
                 IsViewVisible = false;
                 return;
             }
+
+            // 不檢查 File.Exists，因為檔案可能是嵌入式資源
+            // EmbeddedResourceHelper 會自動處理嵌入式資源和文件系統的回退
 
             // 建立進度視窗
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
@@ -1215,12 +1213,15 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
-            if (string.IsNullOrEmpty(_currentFilePath) || !File.Exists(_currentFilePath))
+            if (string.IsNullOrEmpty(_currentFilePath))
             {
                 StatusMessage = "請先選擇檔案";
-                _logger.Warning("未選擇檔案或檔案不存在");
+                _logger.Warning("未選擇檔案");
                 return;
             }
+
+            // 不檢查 File.Exists，因為檔案可能是嵌入式資源
+            // EmbeddedResourceHelper 會自動處理嵌入式資源和文件系統的回退
 
             // 建立進度視窗
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
@@ -2131,13 +2132,13 @@ public partial class RegisterViewViewModel : ObservableObject
         StatusMessage = "正在儲存所有 devices...";
         _logger.Information($"儲存所有 devices 至 {filePath}");
 
-        // 讀取原始 JSON 檔案
-        if (string.IsNullOrEmpty(_currentFilePath) || !File.Exists(_currentFilePath))
+        // 讀取原始 JSON 檔案（可能是嵌入式資源）
+        if (string.IsNullOrEmpty(_currentFilePath))
         {
             throw new Exception("找不到原始檔案，無法儲存所有 devices");
         }
 
-        string originalJson = File.ReadAllText(_currentFilePath);
+        string originalJson = EmbeddedResourceHelper.LoadJsonFile(_currentFilePath);
         var deviceData = Newtonsoft.Json.JsonConvert.DeserializeObject<DeviceData>(originalJson);
 
         if (deviceData == null || deviceData.Devices == null)

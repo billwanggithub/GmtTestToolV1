@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
+using GmtTestTool.Helpers;
 using GmtTestTool.Services;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
@@ -62,7 +63,7 @@ public class JsonParser
     {
         var chips = new List<ChipInfo>();
 
-        string json = File.ReadAllText(jsonFilePath);
+        string json = EmbeddedResourceHelper.LoadJsonFile(jsonFilePath);
 
         // 嘗試解析為完整設備資料
         DeviceData? deviceData = null;
@@ -171,7 +172,7 @@ public class JsonParser
 
             var peripherals = new List<PeripheralModel>();
 
-            string json = File.ReadAllText(jsonFilePath);
+            string json = EmbeddedResourceHelper.LoadJsonFile(jsonFilePath);
 
             // 嘗試解析為完整設備資料
             DeviceData? deviceData = null;
@@ -455,7 +456,7 @@ public class JsonParser
                 var peripherals = new List<PeripheralModel>();
 
                 progress?.Report("正在讀取 JSON 檔案...");
-                string json = await File.ReadAllTextAsync(jsonFilePath);
+                string json = await EmbeddedResourceHelper.LoadJsonFileAsync(jsonFilePath);
 
                 progress?.Report("正在解析 JSON 結構...");
 
