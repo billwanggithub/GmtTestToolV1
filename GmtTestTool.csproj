@@ -11,9 +11,7 @@
     <FileVersion>1.0.9498.284</FileVersion>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Remove="scripts\ConvertToXml.cs" />
-  </ItemGroup>
+
 
   <ItemGroup>
     <None Remove="nul" />
@@ -65,8 +63,6 @@
     </None>
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="assets_for_test\" />
-  </ItemGroup>
+
 
 </Project>
