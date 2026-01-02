@@ -22,5 +22,15 @@ namespace GmtTestTool.Services
         /// <param name="firmwarePath">韌體檔案路徑</param>
         /// <param name="cancellationToken">取消令牌</param>
         Task StartUpdateAsync(string firmwarePath, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 進入 Bootloader 模式
+        /// </summary>
+        Task EnterBootloaderAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 重啟 MCU (跳出 Bootloader)
+        /// </summary>
+        Task ResetMcuAsync(CancellationToken cancellationToken = default);
     }
 }

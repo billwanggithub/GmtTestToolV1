@@ -3,8 +3,10 @@ using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Services;
 using Microsoft.Win32;
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using GmtTestTool.Models;
 
 namespace GmtTestTool.ViewModels
 {
@@ -12,6 +14,7 @@ namespace GmtTestTool.ViewModels
     {
         private readonly IFirmwareUpdateService _firmwareUpdateService;
         private readonly ILogger _logger;
+        private readonly IOperationModeService _operationModeService;
         private CancellationTokenSource? _updateCts;
 
         [ObservableProperty]
@@ -27,13 +30,31 @@ namespace GmtTestTool.ViewModels
         [NotifyCanExecuteChangedFor(nameof(StartUpdateCommand))]
         private bool _isUpdating = false;
 
-        public FirmwareUpdateViewModel(IFirmwareUpdateService firmwareUpdateService, ILogger logger)
+        [ObservableProperty]
+        private bool _isProtect = false;
+
+        [ObservableProperty]
+        private bool _isEncoded = true;
+
+        public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode || 
+                                       _operationModeService.CurrentMode == OperationMode.BackDoorMode;
+
+        public FirmwareUpdateViewModel(IFirmwareUpdateService firmwareUpdateService, ILogger logger, IOperationModeService operationModeService)
         {
             _firmwareUpdateService = firmwareUpdateService ?? throw new ArgumentNullException(nameof(firmwareUpdateService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _operationModeService = operationModeService ?? throw new ArgumentNullException(nameof(operationModeService));
 
             _firmwareUpdateService.ProgressChanged += OnProgressChanged;
             _firmwareUpdateService.StatusChanged += OnStatusChanged;
+            
+            _operationModeService.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+                {
+                    OnPropertyChanged(nameof(IsEngineeringMode));
+                }
+            };
         }
 
         private void OnStatusChanged(object? sender, string status)
@@ -104,6 +125,34 @@ namespace GmtTestTool.ViewModels
                 IsUpdating = false;
                 _updateCts.Dispose();
                 _updateCts = null;
+            }
+        }
+
+        [RelayCommand]
+        private async Task EnterBootloader()
+        {
+            try
+            {
+                await _firmwareUpdateService.EnterBootloaderAsync();
+                StatusMessage = "進入 Bootloader 指令已發送";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"操作失敗: {ex.Message}";
+            }
+        }
+
+        [RelayCommand]
+        private async Task ResetMcuonBootloader()
+        {
+            try
+            {
+                await _firmwareUpdateService.ResetMcuAsync();
+                StatusMessage = "MCU 重啟指令已發送";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"操作失敗: {ex.Message}";
             }
         }
 

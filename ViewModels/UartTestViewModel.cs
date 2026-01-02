@@ -462,9 +462,16 @@ namespace GmtTestTool.ViewModels
                 
                 int byteCount = hexString.Length / 2;
                 string command = $"UART:setb:{byteCount}\n{hexString}\n";
-                await _usbDeviceManager.CurrentDevice.SendCommandAsync(command);
                 
-                UpdateStatus($"已發送 {byteCount} bytes", Brushes.Green);
+                if (_usbDeviceManager.CurrentDevice != null)
+                {
+                    await _usbDeviceManager.CurrentDevice.SendCommandAsync(command);
+                    UpdateStatus($"已發送 {byteCount} bytes", Brushes.Green);
+                }
+                else
+                {
+                    UpdateStatus("發送失敗：裝置連線遺失", Brushes.Red);
+                }
             }
             catch (Exception ex)
             {

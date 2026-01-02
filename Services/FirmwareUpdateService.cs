@@ -50,9 +50,7 @@ namespace GmtTestTool.Services
                 BootLoaderCodec(dataToShip);
 
                 // 3. 進入 Bootloader 模式
-                NotifyStatus("正在請求進入 Bootloader 模式...");
-                await _transport.SendCommandAsync("RTC:set:0:424CA5A5\n", cancellationToken);
-                await _transport.SendCommandAsync("*RST\n", cancellationToken);
+                await EnterBootloaderAsync(cancellationToken);
                 
                 NotifyStatus("正在等待裝置重新連線 (Boot Mode)...");
                 // 給予裝置重啟時間
@@ -109,9 +107,7 @@ namespace GmtTestTool.Services
                 // await SendBootCommandAsync(0x08, 0, cancellationToken);
 
                 // 7. 重啟裝置
-                NotifyStatus("正在重啟裝置...");
-                await SendBootCommandAsync(0x01, 0, cancellationToken);
-                await Task.Delay(500, cancellationToken);
+                await ResetMcuAsync(cancellationToken);
 
                 NotifyStatus("韌體更新成功！");
                 NotifyProgress(100);
@@ -122,6 +118,24 @@ namespace GmtTestTool.Services
                 NotifyStatus($"錯誤: {ex.Message}");
                 throw;
             }
+        }
+
+        public async Task EnterBootloaderAsync(CancellationToken cancellationToken = default)
+        {
+            if (!_transport.IsConnected) return;
+
+            NotifyStatus("正在請求進入 Bootloader 模式...");
+            await _transport.SendCommandAsync("RTC:set:0:424CA5A5\n", cancellationToken);
+            await _transport.SendCommandAsync("*RST\n", cancellationToken);
+        }
+
+        public async Task ResetMcuAsync(CancellationToken cancellationToken = default)
+        {
+            if (!_transport.IsConnected) return;
+
+            NotifyStatus("正在重啟裝置...");
+            await SendBootCommandAsync(0x01, 0, cancellationToken);
+            await Task.Delay(500, cancellationToken);
         }
 
         private async Task SendBootCommandAsync(byte cmdCode, uint param, CancellationToken ct)

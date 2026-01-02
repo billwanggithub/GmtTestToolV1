@@ -9,7 +9,16 @@
              d:DesignHeight="300" d:DesignWidth="500"
              d:DataContext="{d:DesignInstance Type=viewmodels:FirmwareUpdateViewModel}">
     <Grid Margin="10">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.MergedDictionaries>
+                    <ResourceDictionary Source="pack://application:,,,/Resources/Converters.xaml"/>
+                </ResourceDictionary.MergedDictionaries>
+            </ResourceDictionary>
+        </Grid.Resources>
+        
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -34,19 +43,34 @@
             <Button Grid.Column="1" Content="瀏覽檔案..." Command="{Binding BrowseFileCommand}" Padding="10,5"/>
         </Grid>
 
+        <!-- Options (Engineering Mode) -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10" 
+                    Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+            <CheckBox Content="保護 (Protect)" IsChecked="{Binding IsProtect}" Margin="0,0,20,0" VerticalAlignment="Center"/>
+            <CheckBox Content="編碼 (Encoded)" IsChecked="{Binding IsEncoded}" VerticalAlignment="Center"/>
+        </StackPanel>
+
         <!-- Progress -->
-        <Grid Grid.Row="2" Margin="0,0,0,10">
+        <Grid Grid.Row="3" Margin="0,0,0,10">
             <ProgressBar Value="{Binding Progress}" Maximum="100" Height="20"/>
             <TextBlock Text="{Binding Progress, StringFormat={}{0}%}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Grid>
 
         <!-- Status -->
-        <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="Blue"/>
+        <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" TextWrapping="Wrap" Margin="0,0,0,10" Foreground="Blue"/>
 
         <!-- Buttons -->
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="開始更新" Command="{Binding StartUpdateCommand}" Padding="20,5" Margin="0,0,10,0"/>
-            <Button Content="取消" Command="{Binding CancelUpdateCommand}" Padding="20,5"/>
-        </StackPanel>
+        <DockPanel Grid.Row="5" LastChildFill="False">
+            <!-- Engineering Commands -->
+            <StackPanel Orientation="Horizontal" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Button Content="進入 Bootloader" Command="{Binding EnterBootloaderCommand}" Padding="10,5" Margin="0,0,5,0"/>
+                <Button Content="重啟 MCU" Command="{Binding ResetMcuonBootloaderCommand}" Padding="10,5"/>
+            </StackPanel>
+            
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button Content="開始更新" Command="{Binding StartUpdateCommand}" Padding="20,5" Margin="0,0,10,0"/>
+                <Button Content="取消" Command="{Binding CancelUpdateCommand}" Padding="20,5"/>
+            </StackPanel>
+        </DockPanel>
     </Grid>
 </UserControl>
