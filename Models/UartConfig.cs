@@ -67,6 +67,20 @@ namespace GmtTestTool.Models
         public int BytesPerPage { get; set; } = 8;
 
         /// <summary>
+        /// 位址寬度（位元數）
+        /// 預設：8
+        /// </summary>
+        [JsonProperty("addressSize")]
+        public int AddressSize { get; set; } = 8;
+
+        /// <summary>
+        /// 數值寬度（位元數）
+        /// 預設：8
+        /// </summary>
+        [JsonProperty("valueSize")]
+        public int ValueSize { get; set; } = 8;
+
+        /// <summary>
         /// 從 JSON 檔案載入配置
         /// </summary>
         public static UartConfig LoadFromFile(string filePath)

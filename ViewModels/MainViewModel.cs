@@ -25,6 +25,7 @@ public partial class MainViewModel : ObservableObject
     private I2cTestWindow? _i2cTestWindow;
     private HidTestWindow? _hidTestWindow;
     private RegisterTestWindow? _registerTestWindow;
+    private UartTestWindow? _uartTestWindow;
     private RegisterAccessDemoWindow? _registerAccessDemoWindow;
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow;
 
@@ -152,6 +153,7 @@ public partial class MainViewModel : ObservableObject
         _usbConnectionWindow?.Close();
         _i2cTestWindow?.Close();
         _hidTestWindow?.Close();
+        _uartTestWindow?.Close();
         _registerTestWindow?.Close();
         _registerAccessDemoWindow?.Close();
         _taggedFieldsDemoWindow?.Close();
@@ -258,6 +260,32 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _hidTestWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開 UART 測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenUartTest()
+    {
+        if (_uartTestWindow == null || !_uartTestWindow.IsLoaded)
+        {
+            // 從 DI 容器獲取 UartTestWindow
+            _uartTestWindow = _serviceProvider.GetRequiredService<UartTestWindow>();
+
+            _uartTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("UART 測試窗口已關閉");
+                _uartTestWindow = null;
+            };
+            _uartTestWindow.Show();
+
+            _logger.Information("UART 測試窗口已開啟");
+        }
+        else
+        {
+            _uartTestWindow.Activate();
         }
     }
 
