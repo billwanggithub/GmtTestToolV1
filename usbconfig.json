@@ -1,5 +1,6 @@
 {
   "EnableAutoConnect": true,
+  "EnableLogging": false,
   "ScanDevices": [
     {
       "Vid": 1155,

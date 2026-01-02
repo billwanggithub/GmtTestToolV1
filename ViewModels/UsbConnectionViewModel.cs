@@ -59,6 +59,15 @@ public partial class UsbConnectionViewModel : ObservableObject
     [ObservableProperty]
     private bool _isAutoConnectEnabled = true;
 
+    /// <summary>是否啟用詳細日誌</summary>
+    [ObservableProperty]
+    private bool _isLoggingEnabled = false;
+
+    partial void OnIsLoggingEnabledChanged(bool value)
+    {
+        _usbDeviceManager.SetLoggingEnabled(value);
+    }
+
     /// <summary>可用的 USB HID 裝置列表</summary>
     public ObservableCollection<HidDeviceInfo> AvailableDevices => _usbDeviceManager.AvailableDevices;
 
@@ -153,7 +162,7 @@ public partial class UsbConnectionViewModel : ObservableObject
             string? authResp = string.IsNullOrWhiteSpace(AuthResponse) ? null : AuthResponse;
 
             // 連接裝置（異步，等待舊連接完全關閉）
-            bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp);
+            bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp, enableLogging: IsLoggingEnabled);
 
             if (success)
             {
@@ -299,6 +308,7 @@ public partial class UsbConnectionViewModel : ObservableObject
 
                 // 載入全局設定
                 IsAutoConnectEnabled = sysCfg.EnableAutoConnect;
+                IsLoggingEnabled = sysCfg.EnableLogging;
 
                 // 如果有 ScanDevices 列表，從第一個裝置載入 UI 顯示資料
                 if (sysCfg.ScanDevices != null && sysCfg.ScanDevices.Count > 0)
@@ -415,7 +425,7 @@ public partial class UsbConnectionViewModel : ObservableObject
             // 嘗試連接到裝置（在背景執行緒上，故意不等待以避免阻塞 UI）
             _ = Task.Run(async () =>
             {
-                bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp, useReportHeader, deviceName);
+                bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp, useReportHeader, deviceName, enableLogging: IsLoggingEnabled);
                 if (success)
                 {
                     _logger.Notice($"USB 裝置連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");
@@ -520,6 +530,7 @@ public partial class UsbConnectionViewModel : ObservableObject
             VendorId = $"0x{sysCfg.Vid:X4}";
             ProductId = $"0x{sysCfg.Pid:X4}";
             IsAutoConnectEnabled = sysCfg.EnableAutoConnect;
+            IsLoggingEnabled = sysCfg.EnableLogging;
 
             if (!string.IsNullOrWhiteSpace(sysCfg.AuthCommand))
                 AuthCommand = sysCfg.AuthCommand;
@@ -560,6 +571,7 @@ public partial class UsbConnectionViewModel : ObservableObject
                 Vid = vid,
                 Pid = pid,
                 EnableAutoConnect = IsAutoConnectEnabled,
+                EnableLogging = IsLoggingEnabled,
                 AuthCommand = string.IsNullOrWhiteSpace(AuthCommand) ? null : AuthCommand,
                 AuthResponse = string.IsNullOrWhiteSpace(AuthResponse) ? null : AuthResponse
             };

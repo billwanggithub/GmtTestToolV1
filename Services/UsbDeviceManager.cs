@@ -143,8 +143,9 @@ namespace GmtTestTool.Services
         /// <param name="authResponse">預期認證回應（可選）</param>
         /// <param name="useReportHeader">是否使用 HID 報告標頭（預設：true）</param>
         /// <param name="deviceName">裝置名稱（可選，用於顯示）</param>
+        /// <param name="enableLogging">是否啟用詳細日誌（預設：false）</param>
         /// <returns>是否成功連接</returns>
-        public async Task<bool> ConnectAsync(int vid, int pid, string? authCommand = null, string? authResponse = null, bool useReportHeader = true, string? deviceName = null)
+        public async Task<bool> ConnectAsync(int vid, int pid, string? authCommand = null, string? authResponse = null, bool useReportHeader = true, string? deviceName = null, bool enableLogging = false)
         {
             ThrowIfDisposed();
 
@@ -170,6 +171,7 @@ namespace GmtTestTool.Services
                     ReportSize = 64,
                     EnableBackgroundReading = false,  // 預設不啟用背景讀取
                     UseReportHeader = useReportHeader,  // 設置報告格式
+                    EnableLogging = enableLogging, // 設置日誌開關
                     OnDeviceConnected = async () =>
                     {
                         _logger.Information($"USB 裝置已連接並認證：VID=0x{vid:X4}, PID=0x{pid:X4}");
@@ -357,6 +359,18 @@ namespace GmtTestTool.Services
         {
             // 轉發日誌訊息到 ViewModel（由 ViewModel 負責記錄，避免重複）
             LogMessageReceived?.Invoke(this, message);
+        }
+
+        /// <summary>
+        /// 設定當前及未來連接的裝置是否啟用詳細日誌
+        /// </summary>
+        public void SetLoggingEnabled(bool enabled)
+        {
+            if (_currentDevice != null)
+            {
+                _currentDevice.Config.EnableLogging = enabled;
+                _logger.Information($"已更新 HID 日誌設定: {enabled}");
+            }
         }
 
         /// <summary>

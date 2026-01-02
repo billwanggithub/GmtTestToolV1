@@ -51,6 +51,9 @@ namespace GmtTestTool.Models
         /// <summary>是否啟用自動連接 (預設: true)</summary>
         public bool EnableAutoConnect { get; set; } = true;
 
+        /// <summary>是否啟用 HID 詳細日誌 (預設: false)</summary>
+        public bool EnableLogging { get; set; } = false;
+
         /// <summary>認證命令 (可選)</summary>
         public string? AuthCommand { get; set; }
 
@@ -123,6 +126,7 @@ namespace GmtTestTool.Models
                 Vid = root.TryGetProperty("Vid", out var vid) ? vid.GetInt32() : 0,
                 Pid = root.TryGetProperty("Pid", out var pid) ? pid.GetInt32() : 0,
                 EnableAutoConnect = root.TryGetProperty("EnableAutoConnect", out var autoConnect) ? autoConnect.GetBoolean() : true,
+                EnableLogging = root.TryGetProperty("EnableLogging", out var enableLogging) ? enableLogging.GetBoolean() : false,
                 AuthCommand = root.TryGetProperty("AuthCommand", out var authCmd) ? authCmd.GetString() : null,
                 AuthResponse = root.TryGetProperty("AuthResponse", out var authResp) ? authResp.GetString() : null,
                 ScanDevices = scanDevices

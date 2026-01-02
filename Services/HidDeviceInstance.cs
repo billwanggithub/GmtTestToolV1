@@ -66,6 +66,11 @@ namespace GmtTestTool.Services
         /// false: 直接發送/接收原始數據，不使用報告標頭
         /// </summary>
         public bool UseReportHeader { get; set; } = true;
+
+        /// <summary>
+        /// 是否啟用詳細日誌 (預設: false)
+        /// </summary>
+        public bool EnableLogging { get; set; } = false;
     }
 
     /// <summary>
@@ -1019,7 +1024,15 @@ namespace GmtTestTool.Services
 
         private void LogMessage(string message)
         {
-            LogMessageReceived?.Invoke(this, message);
+            // 如果未啟用日誌且不是錯誤訊息，則不發送
+            // 這裡簡單判斷：如果未啟用 EnableLogging，則只允許關鍵訊息
+            // 但為了簡化，如果 EnableLogging 為 false，則完全不發送調試訊息
+            // 實際上錯誤通常會通過異常拋出，這裡主要處理流程日誌
+            
+            if (_config.EnableLogging)
+            {
+                LogMessageReceived?.Invoke(this, message);
+            }
         }
 
         private void ThrowIfDisposed()
