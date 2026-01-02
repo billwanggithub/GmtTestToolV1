@@ -7,19 +7,25 @@ namespace GmtTestTool.Helpers
 {
     /// <summary>
     /// 嵌入式資源載入輔助類
-    /// 優先從嵌入式資源載入，如果找不到則回退到文件系統
+    /// 優先從文件系統載入（允許用戶覆蓋），如果找不到則回退到嵌入式資源
     /// </summary>
     public static class EmbeddedResourceHelper
     {
         /// <summary>
-        /// 載入 JSON 文件內容（嵌入式資源優先，文件系統備援）
+        /// 載入 JSON 文件內容（文件系統優先，嵌入式資源備援）
         /// </summary>
         /// <param name="filePath">文件路徑（可以是相對或絕對路徑）</param>
         /// <returns>JSON 文件內容</returns>
-        /// <exception cref="FileNotFoundException">當嵌入式資源和文件系統都找不到文件時拋出</exception>
+        /// <exception cref="FileNotFoundException">當文件系統和嵌入式資源都找不到文件時拋出</exception>
         public static string LoadJsonFile(string filePath)
         {
-            // 1. 嘗試從嵌入式資源載入
+            // 1. 優先從文件系統載入（允許用戶覆蓋內建的晶片定義）
+            if (File.Exists(filePath))
+            {
+                return File.ReadAllText(filePath);
+            }
+
+            // 2. 回退到嵌入式資源
             string fileName = Path.GetFileName(filePath);
             string resourceName = $"GmtTestTool.chips.{fileName}";
 
@@ -32,13 +38,7 @@ namespace GmtTestTool.Helpers
                 return reader.ReadToEnd();
             }
 
-            // 2. 回退到文件系統
-            if (File.Exists(filePath))
-            {
-                return File.ReadAllText(filePath);
-            }
-
-            throw new FileNotFoundException($"找不到 JSON 文件（嵌入式資源或文件系統）：{fileName}");
+            throw new FileNotFoundException($"找不到 JSON 文件（文件系統或嵌入式資源）：{fileName}");
         }
 
         /// <summary>

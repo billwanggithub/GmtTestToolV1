@@ -254,7 +254,7 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
 
             // 根據 ChipFamily 構造 JSON 檔案路徑
-            // EmbeddedResourceHelper 會優先從嵌入式資源載入，找不到則回退到文件系統
+            // EmbeddedResourceHelper 會優先從文件系統載入（允許用戶覆蓋），找不到則回退到嵌入式資源
             string jsonFileName = $"{settings.ChipFamily}.json";
             string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", jsonFileName);
 
@@ -1125,7 +1125,7 @@ public partial class RegisterViewViewModel : ObservableObject
             }
 
             // 不檢查 File.Exists，因為檔案可能是嵌入式資源
-            // EmbeddedResourceHelper 會自動處理嵌入式資源和文件系統的回退
+            // EmbeddedResourceHelper 會自動處理文件系統優先、嵌入式資源備援的邏輯
 
             // 建立進度視窗
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
@@ -1221,7 +1221,7 @@ public partial class RegisterViewViewModel : ObservableObject
             }
 
             // 不檢查 File.Exists，因為檔案可能是嵌入式資源
-            // EmbeddedResourceHelper 會自動處理嵌入式資源和文件系統的回退
+            // EmbeddedResourceHelper 會自動處理文件系統優先、嵌入式資源備援的邏輯
 
             // 建立進度視窗
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
