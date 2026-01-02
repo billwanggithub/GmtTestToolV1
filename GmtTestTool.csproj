@@ -7,8 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9498.284</AssemblyVersion>
-    <FileVersion>1.0.9498.284</FileVersion>
+    <AssemblyVersion>1.0.9498.285</AssemblyVersion>
+    <FileVersion>1.0.9498.285</FileVersion>
+    <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
   </PropertyGroup>
 
 
@@ -45,6 +46,8 @@
     <EmbeddedResource Include="chips\MXXXX.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
+    <!-- 圖片與圖示資源 -->
+    <Resource Include="Assets\**" />
   </ItemGroup>
 
   <ItemGroup>

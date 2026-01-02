@@ -18,32 +18,43 @@
 
     <DockPanel>
         <!--  MainWindow 工具列 - 停靠在頂部  -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-            <ToolBarTray VerticalAlignment="Center">
-                <ToolBar>
-                    <Button
-                        Padding="10,5"
-                        Command="{Binding LoadFileCommand}"
-                        Content="載入檔案" />
-                    <Separator />
-                    <Button
-                        Padding="10,5"
-                        Command="{Binding OpenConsoleCommand}"
-                        Content="打開控制台" />
-                </ToolBar>
-            </ToolBarTray>
-            <Menu VerticalAlignment="Center">
-                <MenuItem Header="ToolBox">
-                    <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
-                    <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
-                    <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
-                    <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
-                    <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
-                    <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
-                    <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
-                </MenuItem>
-            </Menu>
-        </StackPanel>
+        <Grid DockPanel.Dock="Top" Background="#F8F8F8">
+            <StackPanel Orientation="Horizontal">
+                <ToolBarTray VerticalAlignment="Center" Background="Transparent">
+                    <ToolBar>
+                        <Button
+                            Padding="10,5"
+                            Command="{Binding LoadFileCommand}"
+                            Content="載入檔案" />
+                        <Separator />
+                        <Button
+                            Padding="10,5"
+                            Command="{Binding OpenConsoleCommand}"
+                            Content="打開控制台" />
+                    </ToolBar>
+                </ToolBarTray>
+                <Menu VerticalAlignment="Center" Background="Transparent">
+                    <MenuItem Header="工具箱">
+                        <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
+                        <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
+                        <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
+                        <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
+                        <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
+                        <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
+                        <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
+                    </MenuItem>
+                </Menu>
+            </StackPanel>
+
+            <!-- Company Logo -->
+            <Image
+                Height="40"
+                Margin="0,0,10,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Source="/Assets/gmt_horizonaltal_logo.png"
+                Stretch="Uniform" />
+        </Grid>
         <!--  狀態列 - 停靠在底部  -->
         <StatusBar Background="#F0F0F0" DockPanel.Dock="Bottom">
             <!--  USB 連接狀態  -->
