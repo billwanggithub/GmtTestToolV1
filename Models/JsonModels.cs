@@ -106,7 +106,7 @@ public class FieldData
 {
     public string Name { get; set; } = string.Empty;
     public string Tag { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; }
     public int BitOffset { get; set; }
     public int BitWidth { get; set; }
 

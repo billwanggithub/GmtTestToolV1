@@ -48,7 +48,7 @@ public partial class FieldEditDialogViewModel : ObservableObject
     /// 描述
     /// </summary>
     [ObservableProperty]
-    private string _description = string.Empty;
+    private string? _description;
 
     /// <summary>
     /// 選項類型

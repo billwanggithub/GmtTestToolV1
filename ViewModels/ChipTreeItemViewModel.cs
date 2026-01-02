@@ -39,7 +39,7 @@ public partial class ChipTreeItemViewModel : ObservableObject
 
     /// <summary>描述</summary>
     [ObservableProperty]
-    private string _description = string.Empty;
+    private string? _description;
 
     /// <summary>位址或位移資訊</summary>
     [ObservableProperty]

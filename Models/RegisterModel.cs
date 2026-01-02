@@ -70,7 +70,7 @@ public partial class FieldModel : ObservableObject
     public string Tag { get; set; } = string.Empty;
 
     /// <summary>欄位描述</summary>
-    public string Description { get; set; } = string.Empty;
+    public string? Description { get; set; }
 
     /// <summary>位元位移</summary>
     public int BitOffset { get; set; }
