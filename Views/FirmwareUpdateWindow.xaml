@@ -5,9 +5,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:GmtTestTool.Views"
         mc:Ignorable="d"
-        Title="Firmware Update" Height="350" Width="550"
+        Title="Firmware Update" Height="350" Width="700"
         WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize">
+        ResizeMode="CanResize">
     <Grid>
         <local:FirmwareUpdateUserControl/>
     </Grid>

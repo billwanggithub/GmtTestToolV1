@@ -25,7 +25,12 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBox Text="{Binding FirmwarePath, Mode=TwoWay}" IsReadOnly="True" VerticalContentAlignment="Center" Margin="0,0,5,0"/>
+            <TextBox Text="{Binding FirmwarePath, Mode=TwoWay}" 
+                     IsReadOnly="True" 
+                     VerticalContentAlignment="Center" 
+                     Margin="0,0,5,0"
+                     ToolTip="{Binding FirmwarePath}"
+                     HorizontalScrollBarVisibility="Auto"/>
             <Button Grid.Column="1" Content="瀏覽檔案..." Command="{Binding BrowseFileCommand}" Padding="10,5"/>
         </Grid>
 

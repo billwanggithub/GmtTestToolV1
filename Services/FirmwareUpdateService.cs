@@ -108,6 +108,11 @@ namespace GmtTestTool.Services
                 // NotifyStatus("正在設定讀取保護...");
                 // await SendBootCommandAsync(0x08, 0, cancellationToken);
 
+                // 7. 重啟裝置
+                NotifyStatus("正在重啟裝置...");
+                await SendBootCommandAsync(0x07, 0, cancellationToken);
+                await Task.Delay(500, cancellationToken);
+
                 NotifyStatus("韌體更新成功！");
                 NotifyProgress(100);
             }

@@ -75,6 +75,10 @@ public partial class MainViewModel : ObservableObject
             else if (e.PropertyName == nameof(UsbConnectionViewModel.FirmwareVersion))
             {
                 UpdateWindowTitle();
+                if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
+                {
+                    _ = CheckForFirmwareUpdateAsync();
+                }
             }
             else if (e.PropertyName == nameof(UsbConnectionViewModel.IsLoggingEnabled))
             {
@@ -447,6 +451,81 @@ public partial class MainViewModel : ObservableObject
                 _usbConnectionViewModel.IsLoggingEnabled = value;
                 OnPropertyChanged(nameof(IsUsbLoggingEnabled));
             }
+        }
+    }
+
+    /// <summary>
+    /// 檢查韌體更新
+    /// </summary>
+    private async Task CheckForFirmwareUpdateAsync()
+    {
+        try
+        {
+            string currentFw = _usbConnectionViewModel.FirmwareVersion ?? string.Empty;
+            if (string.IsNullOrEmpty(currentFw)) return;
+
+            // 1. 載入系統設定
+            var settings = SystemSettings.Load();
+            string targetFw = settings.FirmwareVersion;
+
+            // 2. 比對版本
+            if (currentFw != targetFw)
+            {
+                _logger.Notice($"偵測到韌體版本不匹配: 當前={currentFw}, 目標={targetFw}");
+
+                var result = CustomMessageBox.Show(
+                    $"偵測到韌體版本與系統設定不符。\n\n當前裝置版本: {currentFw}\n系統目標版本: {targetFw}\n\n是否現在更新韌體？",
+                    "韌體更新建議",
+                    MsgBoxButton.YesNo,
+                    MsgBoxImage.Question);
+
+                if (result == MsgBoxResult.Yes)
+                {
+                    // 3. 搜尋對應的韌體檔案
+                    string firmwareFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "firmware");
+                    if (!Directory.Exists(firmwareFolder))
+                    {
+                        CustomMessageBox.Show("找不到 firmware 資料夾", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                        return;
+                    }
+
+                    // 搜尋包含版本號的 .bin 檔案 (排除 _org.bin)
+                    string[] files = Directory.GetFiles(firmwareFolder, $"GMT_FW_{targetFw}.bin");
+                    
+                    if (files.Length == 0)
+                    {
+                        // 嘗試模糊搜尋
+                        files = Directory.GetFiles(firmwareFolder, $"*{targetFw}*.bin");
+                        // 過濾掉帶有 _org 的原始檔案
+                        files = Array.FindAll(files, f => !f.Contains("_org"));
+                    }
+
+                    if (files.Length > 0)
+                    {
+                        string firmwarePath = files[0];
+                        _logger.Information($"已找到韌體檔案: {firmwarePath}");
+
+                        // 4. 開啟韌體更新視窗
+                        OpenFirmwareUpdate();
+
+                        // 5. 設定檔案路徑 (透過 DataContext)
+                        if (_firmwareUpdateWindow?.DataContext is FirmwareUpdateViewModel fwVm)
+                        {
+                            fwVm.FirmwarePath = firmwarePath;
+                            _logger.Information("已將韌體路徑載入更新視窗");
+                        }
+                    }
+                    else
+                    {
+                        _logger.Error($"找不到版本 {targetFw} 的韌體檔案");
+                        CustomMessageBox.Show($"在 firmware 資料夾中找不到版本 {targetFw} 的韌體檔案 (*.bin)。", "檔案缺失", MsgBoxButton.OK, MsgBoxImage.Warning);
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"檢查韌體更新時發生錯誤: {ex.Message}");
         }
     }
 }

@@ -1,5 +1,9 @@
 # TODO
 
+## [ ]copy the selectd field object as image to clipboard
+
+## [ ] implement rolling plot using ScottPlot 5
+
 ## [X] Apply c# expression to "optionsFormula" for options or optionsMap in field of register                                    │
 
 ```csharp
@@ -21,8 +25,6 @@ Enumerable.Range(0, 256).Select(i => (object?)$"{(i < 128 ? i : i - 256)}°C").T
 - if peripheral is not selected, use the tag "General" peripheral
 
 ## [X] 根據chip 選擇要load 哪一個json file
-
-## [ ] implement rolling plot using ScottPlot 5
 
 ## [X] handle Field value Change
 
