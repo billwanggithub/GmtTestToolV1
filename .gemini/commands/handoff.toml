@@ -9,4 +9,5 @@ Please update `PROJECT_STATUS.md` based on the current conversation context.
 2. Add any new bugs we found to 'Current Obstacles'.
 3. Summarize our next step in 'Handoff Notes'.
 4. If you have file editing capabilities, please apply the changes directly to `PROJECT_STATUS.md`.
+5. Skip any todo documents
 """

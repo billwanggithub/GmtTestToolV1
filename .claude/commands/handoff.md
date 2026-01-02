@@ -7,3 +7,4 @@ Please update `PROJECT_STATUS.md` based on what we just did.
 2. Add any new bugs we found to 'Current Obstacles'.
 3. Summarize our next step in 'Handoff Notes'.
 4. **Important**: Save the file using your file edit tool.
+5. Skip any todo documents
