@@ -127,11 +127,11 @@ namespace GmtTestTool.ViewModels
                 // Set default sizes if not already set
                 if (double.IsNaN(item.Width) || item.Width == 0)
                 {
-                    item.Width = (item.Type == RegisterItemViewModel.ItemType.Image) ? 200 : double.NaN;
+                    item.Width = (item.Type == RegisterItemViewModel.ItemType.Image) ? 200 : 250;
                 }
                 if (double.IsNaN(item.Height) || item.Height == 0)
                 {
-                    item.Height = (item.Type == RegisterItemViewModel.ItemType.Image) ? 150 : double.NaN;
+                    item.Height = (item.Type == RegisterItemViewModel.ItemType.Image) ? 150 : 50;
                 }
 
                 TestItems.Add(item);

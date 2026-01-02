@@ -39,125 +39,119 @@
                 </Grid>
             </DataTemplate>
 
-                        <!--  Wrapper Template for Register/Field to add Border and Background  -->
+                                    <!--  Wrapper Template for Register/Field to add Border and Background  -->
 
-                        <DataTemplate x:Key="CanvasRegisterTemplate">
+                                    <DataTemplate x:Key="CanvasRegisterTemplate">
 
-                            <Grid>
+                                        <Grid>
 
-                                <Border
+                                            <Border Background="White" CornerRadius="3">
 
-                                    Padding="5"
+                                                <Viewbox Stretch="Fill">
 
-                                    Background="White"
+                                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleRegisterNodeTemplate}" />
 
-                                    BorderThickness="0"
+                                                </Viewbox>
 
-                                    CornerRadius="3">
+                                            </Border>
 
-                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleRegisterNodeTemplate}" />
+                                            <!--  Resize Handle for Register  -->
 
-                                </Border>
+                                            <Thumb
 
-                                <!--  Resize Handle for Register  -->
+                                                Width="10"
 
-                                <Thumb
+                                                Height="10"
 
-                                    Width="10"
+                                                Margin="0,0,-5,-5"
 
-                                    Height="10"
+                                                HorizontalAlignment="Right"
 
-                                    Margin="0,0,-5,-5"
+                                                VerticalAlignment="Bottom"
 
-                                    HorizontalAlignment="Right"
+                                                Cursor="SizeNWSE"
 
-                                    VerticalAlignment="Bottom"
+                                                DragDelta="ResizeThumb_DragDelta">
 
-                                    Cursor="SizeNWSE"
+                                                <Thumb.Template>
 
-                                    DragDelta="ResizeThumb_DragDelta">
+                                                    <ControlTemplate TargetType="Thumb">
 
-                                    <Thumb.Template>
+                                                        <Ellipse
 
-                                        <ControlTemplate TargetType="Thumb">
+                                                            Fill="Orange"
 
-                                            <Ellipse
+                                                            Stroke="White"
 
-                                                Fill="Orange"
+                                                            StrokeThickness="1" />
 
-                                                Stroke="White"
+                                                    </ControlTemplate>
 
-                                                StrokeThickness="1" />
+                                                </Thumb.Template>
 
-                                        </ControlTemplate>
+                                            </Thumb>
 
-                                    </Thumb.Template>
+                                        </Grid>
 
-                                </Thumb>
+                                    </DataTemplate>
 
-                            </Grid>
+                        
 
-                        </DataTemplate>
+                                    <DataTemplate x:Key="CanvasFieldTemplate">
 
-            
+                                        <Grid>
 
-                        <DataTemplate x:Key="CanvasFieldTemplate">
+                                            <Border Background="White" CornerRadius="3">
 
-                            <Grid>
+                                                <Viewbox Stretch="Fill">
 
-                                <Border
+                                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
 
-                                    Padding="5"
+                                                </Viewbox>
 
-                                    Background="White"
+                                            </Border>
 
-                                    BorderThickness="0"
+                                            <!--  Resize Handle for Field  -->
 
-                                    CornerRadius="3">
+                                            <Thumb
 
-                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                                                Width="10"
 
-                                </Border>
+                                                Height="10"
 
-                                <!--  Resize Handle for Field  -->
+                                                Margin="0,0,-5,-5"
 
-                                <Thumb
+                                                HorizontalAlignment="Right"
 
-                                    Width="10"
+                                                VerticalAlignment="Bottom"
 
-                                    Height="10"
+                                                Cursor="SizeNWSE"
 
-                                    Margin="0,0,-5,-5"
+                                                DragDelta="ResizeThumb_DragDelta">
 
-                                    HorizontalAlignment="Right"
+                                                <Thumb.Template>
 
-                                    VerticalAlignment="Bottom"
+                                                    <ControlTemplate TargetType="Thumb">
 
-                                    Cursor="SizeNWSE"
+                                                        <Ellipse
 
-                                    DragDelta="ResizeThumb_DragDelta">
+                                                            Fill="Orange"
 
-                                    <Thumb.Template>
+                                                            Stroke="White"
 
-                                        <ControlTemplate TargetType="Thumb">
+                                                            StrokeThickness="1" />
 
-                                            <Ellipse
+                                                    </ControlTemplate>
 
-                                                Fill="Orange"
+                                                </Thumb.Template>
 
-                                                Stroke="White"
+                                            </Thumb>
 
-                                                StrokeThickness="1" />
+                                        </Grid>
 
-                                        </ControlTemplate>
+                                    </DataTemplate>
 
-                                    </Thumb.Template>
-
-                                </Thumb>
-
-                            </Grid>
-
-                        </DataTemplate>
+                        
 
                         <local:TestItemTemplateSelector
 
