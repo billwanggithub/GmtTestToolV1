@@ -27,6 +27,12 @@ namespace GmtTestTool.Services
                     SaveToRegistry(value);
                     _logger.Information($"Operation Mode changed to: {value}");
 
+                    // 更新 Logger 的 Debug 啟用狀態
+                    if (_logger is LoggerService loggerService)
+                    {
+                        loggerService.SetDebugEnabled(value != OperationMode.UserMode);
+                    }
+
                     // 通知 ModeStatusText 也需要更新
                     OnPropertyChanged(nameof(ModeStatusText));
                 }
@@ -37,6 +43,12 @@ namespace GmtTestTool.Services
         {
             _logger = logger;
             LoadFromRegistry();
+            
+            // 初始化 Logger 的 Debug 啟用狀態
+            if (_logger is LoggerService loggerService)
+            {
+                loggerService.SetDebugEnabled(CurrentMode != OperationMode.UserMode);
+            }
         }
 
         public string ModeStatusText => CurrentMode switch

@@ -1153,7 +1153,10 @@ public partial class RegisterViewViewModel : ObservableObject
             foreach (var chip in chips)
             {
                 AvailableChips.Add(chip);
-                _logger.Debug($"找到晶片: {chip.Name} ({chip.HardwareVersion})");
+                if (_operationModeService.CurrentMode != OperationMode.UserMode)
+                {
+                    _logger.Debug($"找到晶片: {chip.Name} ({chip.HardwareVersion})");
+                }
             }
 
             // 預設選擇第一個 Chip

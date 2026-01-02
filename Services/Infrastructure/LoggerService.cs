@@ -12,6 +12,7 @@ public class LoggerService : ILogger
 {
     private readonly ConsoleViewModel _consoleViewModel;
     private readonly Serilog.ILogger _serilogLogger;
+    private bool _isDebugEnabled = true; // Default to true for safety, will be updated by OperationModeService
 
     /// <summary>
     /// 建構函式：初始化 Serilog 並注入 ConsoleViewModel
@@ -31,6 +32,14 @@ public class LoggerService : ILogger
             // 停用輸出到 Visual Studio Debug 視窗（避免大量調試訊息）
             // .WriteTo.Debug(outputTemplate: "[{Level:u3}] {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
+    }
+
+    /// <summary>
+    /// 設定是否啟用 Debug 日誌
+    /// </summary>
+    public void SetDebugEnabled(bool enabled)
+    {
+        _isDebugEnabled = enabled;
     }
 
     /// <summary>
@@ -80,13 +89,16 @@ public class LoggerService : ILogger
     }
 
     /// <summary>
-    /// 寫入除錯訊息（僅在 DEBUG 模式下輸出）
+    /// 寫入除錯訊息（僅在 DEBUG 模式且 _isDebugEnabled 為 true 時輸出）
     /// </summary>
     public void Debug(string message)
     {
 #if DEBUG
-        _consoleViewModel.WriteLine($"[DEBUG] {message}", LogLevel.Information);
-        _serilogLogger.Debug(message);
+        if (_isDebugEnabled)
+        {
+            _consoleViewModel.WriteLine($"[DEBUG] {message}", LogLevel.Information);
+            _serilogLogger.Debug(message);
+        }
 #endif
     }
 }
