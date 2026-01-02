@@ -110,7 +110,7 @@ namespace GmtTestTool.Services
 
                 // 7. 重啟裝置
                 NotifyStatus("正在重啟裝置...");
-                await SendBootCommandAsync(0x07, 0, cancellationToken);
+                await SendBootCommandAsync(0x01, 0, cancellationToken);
                 await Task.Delay(500, cancellationToken);
 
                 NotifyStatus("韌體更新成功！");
@@ -129,14 +129,14 @@ namespace GmtTestTool.Services
             byte[] cmd = Encoding.ASCII.GetBytes(BootHeader);
             Array.Resize(ref cmd, PacketSize);
             cmd[8] = cmdCode;
-            if (cmdCode == 0x00 || cmdCode == 0x06) // 需要參數的指令
-            {
-                cmd[9] = (byte)':';
-                cmd[10] = (byte)(param >> 24);
-                cmd[11] = (byte)(param >> 16);
-                cmd[12] = (byte)(param >> 8);
-                cmd[13] = (byte)(param >> 0);
-            }
+            
+            // 所有指令都加上 ':' 並填入參數 (如果不需要參數則為 0)
+            cmd[9] = (byte)':';
+            cmd[10] = (byte)(param >> 24);
+            cmd[11] = (byte)(param >> 16);
+            cmd[12] = (byte)(param >> 8);
+            cmd[13] = (byte)(param >> 0);
+            
             await _transport.SendFlashDataAsync(cmd, ct);
         }
 
