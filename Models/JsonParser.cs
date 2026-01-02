@@ -427,8 +427,8 @@ public class JsonParser
             var options = GetScriptOptions();
             if (options == null)
             {
-                _logger.Warning($"ScriptOptions not initialized, skipping expression evaluation: {expression}");
-                return new List<object?>();
+                _logger.Warning($"ScriptOptions not initialized, trying manual evaluation for: {expression}");
+                return TryEvaluateExpressionManually(expression);
             }
 
             // 同步執行表達式評估
@@ -446,13 +446,88 @@ public class JsonParser
         catch (CompilationErrorException ex)
         {
             _logger.Error($"Expression compilation error: {string.Join(Environment.NewLine, ex.Diagnostics)}");
-            // 不要拋出異常，以免中斷解析流程
-            return new List<object?>();
+            // 嘗試手動解析
+            return TryEvaluateExpressionManually(expression);
         }
         catch (Exception ex)
         {
             _logger.Error($"Expression evaluation error: {ex.Message}");
-            // 不要拋出異常，以免中斷解析流程
+            // 嘗試手動解析
+            return TryEvaluateExpressionManually(expression);
+        }
+    }
+
+    /// <summary>
+    /// 嘗試手動解析常見的 Enumerable.Range 表達式
+    /// 用於當 Roslyn 無法使用時 (例如 Single-File Publish)
+    /// </summary>
+    private List<object?> TryEvaluateExpressionManually(string expression)
+    {
+        try
+        {
+            // 匹配模式: Enumerable.Range(start, count).Select(i => (object?)$"{i * step + offset:format}").ToList()
+            // 簡化 Regex 以匹配核心部分
+            var rangeMatch = System.Text.RegularExpressions.Regex.Match(expression, 
+                @"Enumerable\.Range\(\s*(?<start>\d+)\s*,\s*(?<count>\d+)\s*\)");
+            
+            if (!rangeMatch.Success)
+            {
+                _logger.Warning($"Manual evaluation failed: Range pattern not found in '{expression}'");
+                return new List<object?>();
+            }
+
+            int start = int.Parse(rangeMatch.Groups["start"].Value);
+            int count = int.Parse(rangeMatch.Groups["count"].Value);
+
+            // 解析計算公式
+            // 匹配: {i * step + offset:format} 或 {i * step:format} 或 {i * step}
+            var calcMatch = System.Text.RegularExpressions.Regex.Match(expression, 
+                @"\{i\s*\*\s*(?<step>[\d\.]+)(\s*\+\s*(?<offset>[\d\.]+))?(:((?<format>[^}]+)))?\}");
+
+            if (!calcMatch.Success)
+            {
+                _logger.Warning($"Manual evaluation failed: Calculation pattern not found in '{expression}'");
+                return new List<object?>();
+            }
+
+            decimal step = decimal.Parse(calcMatch.Groups["step"].Value);
+            decimal offset = 0;
+            if (calcMatch.Groups["offset"].Success)
+            {
+                offset = decimal.Parse(calcMatch.Groups["offset"].Value);
+            }
+
+            string? format = null;
+            if (calcMatch.Groups["format"].Success)
+            {
+                format = calcMatch.Groups["format"].Value;
+            }
+
+            var results = new List<object?>();
+            for (int i = 0; i < count; i++)
+            {
+                int index = start + i;
+                decimal value = index * step + offset;
+                
+                string formattedValue;
+                if (!string.IsNullOrEmpty(format))
+                {
+                    formattedValue = value.ToString(format);
+                }
+                else
+                {
+                    formattedValue = value.ToString();
+                }
+
+                results.Add(formattedValue);
+            }
+
+            _logger.Information($"Manual evaluation successful: Generated {results.Count} items.");
+            return results;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Manual evaluation failed for '{expression}': {ex.Message}");
             return new List<object?>();
         }
     }
