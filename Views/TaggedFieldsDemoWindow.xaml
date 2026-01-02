@@ -1,9 +1,9 @@
 <Window
-    x:Class="GmtTestTool.TaggedFields.TaggedFieldsDemoWindow"
+    x:Class="GmtTestTool.Views.TaggedFieldsDemoWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:demo="clr-namespace:GmtTestTool.TaggedFields"
+    xmlns:demo="clr-namespace:GmtTestTool.ViewModels"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     xmlns:views="clr-namespace:GmtTestTool.Views"
@@ -33,6 +33,6 @@
             Command="{Binding RandomizeFieldsCommand}"
             Content="Randomize Fields" />
 
-        <demo:TaggedFieldsView Grid.Row="2" DataContext="{Binding TaggedFieldsVM}" />
+        <views:TaggedFieldsView Grid.Row="2" DataContext="{Binding TaggedFieldsVM}" />
     </Grid>
 </Window>

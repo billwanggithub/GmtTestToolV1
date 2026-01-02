@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace GmtTestTool.TaggedFields;
+namespace GmtTestTool.Views;
 
 /// <summary>
 /// TaggedFieldsView.xaml 的互動邏輯

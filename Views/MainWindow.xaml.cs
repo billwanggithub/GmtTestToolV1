@@ -1,7 +1,7 @@
 using System.Windows;
 using GmtTestTool.ViewModels;
 
-namespace GmtTestTool;
+namespace GmtTestTool.Views;
 
 /// <summary>
 /// MainWindow.xaml 的互動邏輯

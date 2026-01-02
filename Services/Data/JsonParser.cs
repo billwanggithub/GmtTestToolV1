@@ -4,11 +4,11 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using GmtTestTool.Helpers;
-using GmtTestTool.Services;
+using GmtTestTool.Models;
 using Microsoft.CodeAnalysis.CSharp.Scripting;
 using Microsoft.CodeAnalysis.Scripting;
 
-namespace GmtTestTool.Models;
+namespace GmtTestTool.Services;
 
 /// <summary>
 /// JSON 格式暫存器定義檔案解析器

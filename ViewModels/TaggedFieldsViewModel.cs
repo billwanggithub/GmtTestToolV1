@@ -6,9 +6,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using GmtTestTool.Helpers;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
-using GmtTestTool.ViewModels;
 
-namespace GmtTestTool.TaggedFields;
+namespace GmtTestTool.ViewModels;
 
 /// <summary>
 /// 負責管理並監控特定 Tag 的欄位，並在值變更時執行對應動作

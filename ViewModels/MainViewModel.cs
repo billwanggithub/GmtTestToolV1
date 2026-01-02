@@ -7,7 +7,6 @@ using System.Windows;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
-using GmtTestTool.TaggedFields;
 
 namespace GmtTestTool.ViewModels;
 
