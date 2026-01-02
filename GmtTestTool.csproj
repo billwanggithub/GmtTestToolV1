@@ -40,8 +40,12 @@
     <EmbeddedResource Include="chips\AT24C02.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="chips\GXXXX.json" />
-    <EmbeddedResource Include="chips\MXXXX.json" />
+    <EmbeddedResource Include="chips\GXXXX.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="chips\MXXXX.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>
