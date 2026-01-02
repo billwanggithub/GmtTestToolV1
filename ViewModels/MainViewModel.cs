@@ -88,7 +88,7 @@ public partial class MainViewModel : ObservableObject
             }
         };
 
-        _logger.Information("MainViewModel 已啟動");
+        _logger.Debug("MainViewModel 已啟動");
     }
 
     /// <summary>
@@ -96,7 +96,7 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public async Task PerformStartupFlowAsync()
     {
-        _logger.Information("開始執行啟動流程...");
+        _logger.Debug("開始執行啟動流程...");
 
         // 步驟 1: USB 自動偵測 (等待 UsbConnectionViewModel 的初始偵測完成)
         _logger.Information("步驟 1: 正在執行 USB 自動偵測...");
@@ -130,10 +130,10 @@ public partial class MainViewModel : ObservableObject
         }
 
         // 步驟 3: 載入 Chip JSON 檔案
-        _logger.Information("步驟 3: 正在載入 Chip JSON 檔案...");
+        _logger.Debug("步驟 3: 正在載入 Chip JSON 檔案...");
         await InitializeRegisterViewAsync();
 
-        _logger.Information("啟動流程執行完畢");
+        _logger.Debug("啟動流程執行完畢");
     }
 
     /// <summary>
@@ -240,7 +240,7 @@ public partial class MainViewModel : ObservableObject
 
             // 測試訊息
             _logger.Notice("控制台已啟動");
-            _logger.Information("日誌系統已就緒，所有除錯訊息將顯示在此");
+            _logger.Debug("日誌系統已就緒，所有除錯訊息將顯示在此");
         }
         else
         {

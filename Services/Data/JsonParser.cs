@@ -235,7 +235,7 @@ public class JsonParser
                 throw new Exception("無法解析 JSON 檔案格式");
             }
 
-            _logger.Information($"載入 Chip: {targetChipData.Name}");
+            _logger.Debug($"載入 Chip: {targetChipData.Name}");
 
             // 轉換 PeripheralData 為 PeripheralModel
             foreach (var pData in targetChipData.Peripherals)
@@ -660,7 +660,7 @@ public class JsonParser
                     throw new Exception("無法解析 JSON 檔案格式");
                 }
 
-                _logger.Information($"載入 Chip: {targetChipData.Name}");
+                _logger.Debug($"載入 Chip: {targetChipData.Name}");
                 progress?.Report($"正在載入晶片 {targetChipData.Name}...");
 
                 int totalPeripherals = targetChipData.Peripherals.Count;

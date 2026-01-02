@@ -95,10 +95,10 @@ namespace GmtTestTool.Services
                                 .Select(d => (d.Vid, d.Pid))
                                 .ToList();
 
-                            _logger.Information($"已載入掃描過濾列表，包含 {filterDevices.Count} 個裝置：");
+                            _logger.Debug($"已載入掃描過濾列表，包含 {filterDevices.Count} 個裝置：");
                             foreach (var device in config.ScanDevices)
                             {
-                                _logger.Information($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
+                                _logger.Debug($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
                             }
                         }
                         else
@@ -112,7 +112,7 @@ namespace GmtTestTool.Services
                     _logger.Warning($"讀取掃描過濾列表失敗，將掃描所有 HID 裝置：{ex.Message}");
                 }
 
-                _logger.Information("開始掃描 USB HID 裝置...");
+                _logger.Debug("開始掃描 USB HID 裝置...");
                 var devices = await HidDeviceInstance.ScanDevicesAsync(filterDevices);
 
                 // 更新可用裝置列表（在 UI 執行緒上）
@@ -125,7 +125,7 @@ namespace GmtTestTool.Services
                     }
                 });
 
-                _logger.Information($"掃描完成，找到 {devices.Count} 個 HID 裝置");
+                _logger.Debug($"掃描完成，找到 {devices.Count} 個 HID 裝置");
                 return devices;
             }
             catch (Exception ex)
@@ -175,11 +175,11 @@ namespace GmtTestTool.Services
                     EnableLogging = enableLogging, // 設置日誌開關
                     OnDeviceConnected = async () =>
                     {
-                        _logger.Information($"USB 裝置已連接並認證：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                        _logger.Debug($"USB 裝置已連接並認證：VID=0x{vid:X4}, PID=0x{pid:X4}");
 
                         // 啟動背景 HID 報告讀取（用於 parser 自動解析）
                         _currentDevice?.StartBackgroundReading();
-                        _logger.Information("背景 HID 報告讀取已啟動");
+                        _logger.Debug("背景 HID 報告讀取已啟動");
 
                         // 如果有提供設備名稱則使用，否則使用 VID/PID
                         string displayName = !string.IsNullOrWhiteSpace(deviceName)
@@ -212,7 +212,7 @@ namespace GmtTestTool.Services
                     return false;
                 }
 
-                _logger.Information("USB 裝置連接成功，等待認證...");
+                _logger.Debug("USB 裝置連接成功，等待認證...");
                 return true;
             }
             catch (Exception ex)
@@ -415,16 +415,16 @@ namespace GmtTestTool.Services
             // 建立新的全域監控定時器（每 500ms 檢查一次）
             _globalMonitorTimer = new System.Threading.Timer(GlobalMonitorCallback, null, 0, 500);
 
-            _logger.Information($"全域 USB 監控已啟動，監控 {devices.Count} 個裝置，AutoConnect={autoConnect}");
+            _logger.Debug($"全域 USB 監控已啟動，監控 {devices.Count} 個裝置，AutoConnect={autoConnect}");
             foreach (var device in devices)
             {
-                _logger.Information($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
+                _logger.Debug($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
             }
 
             // 如果有裝置已經可用且啟用自動連接，觸發插入事件（讓 ViewModel 顯示進度視窗）
             if (availableDevice != null && autoConnect && !IsConnected)
             {
-                _logger.Information($"裝置已存在，觸發插入事件以啟動自動偵測流程：VID=0x{availableDevice.Vid:X4}, PID=0x{availableDevice.Pid:X4}");
+                _logger.Debug($"裝置已存在，觸發插入事件以啟動自動偵測流程：VID=0x{availableDevice.Vid:X4}, PID=0x{availableDevice.Pid:X4}");
 
                 // 觸發裝置插入事件，讓 ViewModel 顯示進度視窗並執行自動偵測
                 // 使用 Task.Run 確保不阻塞當前執行緒

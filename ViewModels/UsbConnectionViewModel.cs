@@ -114,7 +114,7 @@ public partial class UsbConnectionViewModel : ObservableObject
         _usbDeviceManager.DevicePluggedIn += OnDevicePluggedIn;  // 訂閱裝置插入事件
         _usbDeviceManager.LogMessageReceived += OnLogMessageReceived;
 
-        _logger.Information("UsbConnectionViewModel 已初始化");
+        _logger.Debug("UsbConnectionViewModel 已初始化");
 
         // 從 usbconfig.json 載入 VID/PID 和自動連接設定
         LoadVidPidFromSystemConfig();
@@ -357,7 +357,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// </summary>
     private void OnDevicePluggedIn(object? sender, (int vid, int pid, string? deviceName, string? authCmd, string? authResp, bool useReportHeader) args)
     {
-        _logger.Information($"收到裝置插入事件：VID=0x{args.vid:X4}, PID=0x{args.pid:X4}, Name={args.deviceName ?? "N/A"}, UseReportHeader={args.useReportHeader}");
+        _logger.Debug($"收到裝置插入事件：VID=0x{args.vid:X4}, PID=0x{args.pid:X4}, Name={args.deviceName ?? "N/A"}, UseReportHeader={args.useReportHeader}");
 
         // 在 UI 執行緒上顯示進度視窗並執行自動偵測
         System.Windows.Application.Current?.Dispatcher.InvokeAsync(async () =>
@@ -401,7 +401,7 @@ public partial class UsbConnectionViewModel : ObservableObject
                         AuthResponse = firstDevice.AuthResponse;
                     }
 
-                    _logger.Information($"已從 usbconfig.json 載入配置: {sysCfg.ScanDevices.Count} 個裝置, 第一個裝置 VID={VendorId}, PID={ProductId}, AutoConnect={IsAutoConnectEnabled}");
+                    _logger.Debug($"已從 usbconfig.json 載入配置: {sysCfg.ScanDevices.Count} 個裝置, 第一個裝置 VID={VendorId}, PID={ProductId}, AutoConnect={IsAutoConnectEnabled}");
                 }
                 else
                 {
@@ -455,7 +455,7 @@ public partial class UsbConnectionViewModel : ObservableObject
             // 啟動全域監控（會在偵測到裝置時觸發 DevicePluggedIn 事件）
             _usbDeviceManager.StartGlobalMonitoring(config.ScanDevices, autoConnect: true);
 
-            _logger.Information($"全域 USB 監控已啟動，監控 {config.ScanDevices.Count} 個裝置，等待裝置插入事件...");
+            _logger.Debug($"全域 USB 監控已啟動，監控 {config.ScanDevices.Count} 個裝置，等待裝置插入事件...");
         }
         catch (Exception ex)
         {
@@ -494,7 +494,7 @@ public partial class UsbConnectionViewModel : ObservableObject
             // 顯示進度視窗（非 modal，允許背景執行）
             progressWindow.Show();
 
-            _logger.Information($"開始 USB 自動偵測：VID=0x{vid:X4}, PID=0x{pid:X4}, UseReportHeader={useReportHeader}，超時時間: 5 秒");
+            _logger.Debug($"開始 USB 自動偵測：VID=0x{vid:X4}, PID=0x{pid:X4}, UseReportHeader={useReportHeader}，超時時間: 5 秒");
 
             // 嘗試連接到裝置（在背景執行緒上，故意不等待以避免阻塞 UI）
             _ = Task.Run(async () =>
@@ -502,7 +502,7 @@ public partial class UsbConnectionViewModel : ObservableObject
                 bool success = await _usbDeviceManager.ConnectAsync(vid, pid, authCmd, authResp, useReportHeader, deviceName, enableLogging: IsLoggingEnabled);
                 if (success)
                 {
-                    _logger.Notice($"USB 裝置連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");
+                    _logger.Debug($"USB 裝置連接成功：VID=0x{vid:X4}, PID=0x{pid:X4}");
                     // 開始裝置級別的監控（偵測拔除）
                     _usbDeviceManager.StartMonitoring();
                 }
@@ -617,7 +617,7 @@ public partial class UsbConnectionViewModel : ObservableObject
                 AuthResponse = sysCfg.AuthResponse;
 
             ConnectionStatus = "已載入 usbconfig.json 配置";
-            _logger.Information($"已從 usbconfig.json 載入配置: VID={VendorId}, PID={ProductId}");
+            _logger.Debug($"已從 usbconfig.json 載入配置: VID={VendorId}, PID={ProductId}");
         }
         catch (Exception ex)
         {

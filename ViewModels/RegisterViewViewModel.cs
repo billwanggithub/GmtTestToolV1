@@ -218,7 +218,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 設定初始狀態訊息
         StatusMessage = "就緒";
 
-        _logger.Information("RegisterViewViewModel 已初始化");
+        _logger.Debug("RegisterViewViewModel 已初始化");
         _logger.Debug($"使用硬體服務: {_hardwareService.GetType().Name}, 協議: {CurrentProtocol}");
     }
 
@@ -257,7 +257,7 @@ public partial class RegisterViewViewModel : ObservableObject
             string jsonFileName = $"{settings.ChipFamily}.json";
             string filePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", jsonFileName);
 
-            _logger.Information($"準備載入晶片定義檔：{jsonFileName}");
+            _logger.Debug($"準備載入晶片定義檔：{jsonFileName}");
 
             string targetChipName = string.Empty;
 
@@ -265,7 +265,7 @@ public partial class RegisterViewViewModel : ObservableObject
             if (!string.IsNullOrEmpty(settings.ChipName))
             {
                 targetChipName = settings.ChipName;
-                _logger.Information($"使用 system.json 指定的晶片名稱：{targetChipName}");
+                _logger.Debug($"使用 system.json 指定的晶片名稱：{targetChipName}");
 
                 // 將其更新到 Registry (強制同步)
                 try
@@ -287,7 +287,7 @@ public partial class RegisterViewViewModel : ObservableObject
                     if (key?.GetValue("ActiveChipName") is string registryChipName && !string.IsNullOrEmpty(registryChipName))
                     {
                         targetChipName = registryChipName;
-                        _logger.Information($"從 Registry 讀取到上次使用的晶片名稱：{targetChipName}");
+                        _logger.Debug($"從 Registry 讀取到上次使用的晶片名稱：{targetChipName}");
                     }
                 }
                 catch (Exception ex)
@@ -315,7 +315,7 @@ public partial class RegisterViewViewModel : ObservableObject
                     if (chip.Name.Equals(targetChipName, StringComparison.OrdinalIgnoreCase))
                     {
                         SelectedChip = chip;
-                        _logger.Information($"自動選中晶片：{chip.Name}");
+                        _logger.Debug($"自動選中晶片：{chip.Name}");
                         break;
                     }
                 }
@@ -1136,14 +1136,14 @@ public partial class RegisterViewViewModel : ObservableObject
 
             progressWindow.Show();
 
-            _logger.Information($"正在載入檔案: {_currentFilePath}");
+            _logger.Debug($"正在載入檔案: {_currentFilePath}");
 
             // 建立進度回報器（同時更新 UI 和輸出到 Console）
             var progress = new Progress<string>(message =>
             {
                 progressWindow.ViewModel.UpdateMessage(message);
                 StatusMessage = message;
-                _logger.Information($"[載入進度] {message}");  // 輸出到 ConsoleWindow
+                _logger.Debug($"[載入進度] {message}");  // 輸出到 ConsoleWindow
             });
 
             // 取得所有 Chip（async 版本）
@@ -1173,7 +1173,7 @@ public partial class RegisterViewViewModel : ObservableObject
             }
 
             StatusMessage = $"從 {CurrentFileName} 找到 {chips.Count} 個 Chip 版本";
-            _logger.Notice($"成功載入 {chips.Count} 個晶片版本");
+            _logger.Debug($"成功載入 {chips.Count} 個晶片版本");
 
             // 延遲關閉進度視窗讓使用者看到成功訊息
             await Task.Delay(300);
@@ -1236,14 +1236,14 @@ public partial class RegisterViewViewModel : ObservableObject
             progressWindow.Show();
 
             StatusMessage = $"正在載入 {SelectedChip.Name} 暫存器定義...";
-            _logger.Information($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
+            _logger.Debug($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
 
             // 建立進度回報器（同時更新 UI 和輸出到 Console）
             var progress = new Progress<string>(message =>
             {
                 progressWindow.ViewModel.UpdateMessage(message);
                 StatusMessage = message;
-                _logger.Information($"[載入進度] {message}");  // 輸出到 ConsoleWindow
+                _logger.Debug($"[載入進度] {message}");  // 輸出到 ConsoleWindow
             });
 
             // 解析指定 Chip 的檔案（async 版本）
@@ -1315,12 +1315,12 @@ public partial class RegisterViewViewModel : ObservableObject
                     sender: this
                 );
 
-                _logger.Information($"已從 chip JSON 載入 I2C 配置: Address={SelectedChip.Address}, AddressSize={SelectedChip.AddressSize}bit, ValueSize={SelectedChip.ValueSize}bit");
+                _logger.Debug($"已從 chip JSON 載入 I2C 配置: Address={SelectedChip.Address}, AddressSize={SelectedChip.AddressSize}bit, ValueSize={SelectedChip.ValueSize}bit");
             }
 
             var totalRegisters = peripherals.Sum(p => p.Registers.Count);
             StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {totalRegisters} 個暫存器";
-            _logger.Notice($"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊，共 {totalRegisters} 個暫存器");
+            _logger.Debug($"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊，共 {totalRegisters} 個暫存器");
 
             // 延遲關閉進度視窗讓使用者看到成功訊息
             await Task.Delay(300);
