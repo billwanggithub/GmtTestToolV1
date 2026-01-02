@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="GMT Test Tool"
+    Title="{Binding WindowTitle}"
     Width="1200"
     Height="800"
     WindowStartupLocation="CenterScreen"
@@ -49,6 +49,7 @@
                     <MenuItem Command="{Binding ShowRegisterTestWindowCommand}" Header="暫存器測試視窗" />
                     <MenuItem Command="{Binding OpenRegisterAccessDemoCommand}" Header="程式化存取示範" />
                     <MenuItem Command="{Binding OpenTaggedFieldsDemoCommand}" Header="欄位監控示範" />
+                    <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
                 </MenuItem>
             </Menu>
         </StackPanel>

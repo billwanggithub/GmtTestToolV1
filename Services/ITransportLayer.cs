@@ -44,6 +44,17 @@ namespace GmtTestTool.Services
         Task<byte[]> ReceiveDataAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// 發送 Flash 資料（用於韌體更新）
+        /// Header = 0xA2
+        /// </summary>
+        Task SendFlashDataAsync(byte[] data, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 接收 Flash 資料（用於韌體更新）
+        /// </summary>
+        Task<byte[]> ReceiveFlashDataAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 發送命令字串（便捷方法）
         /// </summary>
         /// <param name="command">命令字串</param>

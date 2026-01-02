@@ -1,0 +1,14 @@
+<Window x:Class="GmtTestTool.Views.FirmwareUpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:GmtTestTool.Views"
+        mc:Ignorable="d"
+        Title="Firmware Update" Height="350" Width="550"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <Grid>
+        <local:FirmwareUpdateUserControl/>
+    </Grid>
+</Window>

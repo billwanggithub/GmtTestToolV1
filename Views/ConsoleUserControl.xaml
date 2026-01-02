@@ -53,6 +53,16 @@
                         Content="複製全部"
                         Cursor="Hand"
                         Foreground="White" />
+                    <Button
+                        Width="80"
+                        Height="28"
+                        Margin="0,0,16,0"
+                        Background="#007ACC"
+                        BorderThickness="0"
+                        Command="{Binding SaveLogCommand}"
+                        Content="儲存日誌"
+                        Cursor="Hand"
+                        Foreground="White" />
 
                     <!--  字體選擇  -->
                     <TextBlock

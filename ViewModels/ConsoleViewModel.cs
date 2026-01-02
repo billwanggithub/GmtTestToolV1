@@ -144,6 +144,46 @@ public partial class ConsoleViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 儲存所有訊息到檔案
+    /// </summary>
+    [RelayCommand]
+    private void SaveLog()
+    {
+        if (Messages.Count == 0)
+        {
+            CustomMessageBox.Show("沒有訊息可儲存", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "Log Files (*.log)|*.log|Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
+            DefaultExt = ".log",
+            FileName = $"ConsoleLog_{DateTime.Now:yyyyMMdd_HHmmss}.log",
+            Title = "儲存控制台日誌"
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                foreach (var message in Messages)
+                {
+                    sb.AppendLine(message.DisplayText);
+                }
+
+                System.IO.File.WriteAllText(dialog.FileName, sb.ToString());
+                CustomMessageBox.Show($"已將 {Messages.Count} 行訊息儲存至：\n{dialog.FileName}", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                CustomMessageBox.Show($"儲存檔案失敗：{ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+            }
+        }
+    }
+
+    /// <summary>
     /// 當顯示時間戳設定改變時，更新所有訊息
     /// </summary>
     partial void OnShowTimestampChanged(bool value)

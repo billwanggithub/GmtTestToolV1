@@ -28,6 +28,10 @@ public partial class MainViewModel : ObservableObject
     private UartTestWindow? _uartTestWindow;
     private RegisterAccessDemoWindow? _registerAccessDemoWindow;
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow;
+    private FirmwareUpdateWindow? _firmwareUpdateWindow;
+
+    [ObservableProperty]
+    private string _windowTitle = "GMT Test Tool";
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
@@ -43,6 +47,10 @@ public partial class MainViewModel : ObservableObject
         _registerViewViewModel = registerViewViewModel;
         _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
         _operationModeService = operationModeService;
+
+        // 取得組件版本號並設定視窗標題
+        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        WindowTitle = $"GMT Test Tool v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}";
 
         // 訂閱操作模式變更，以便更新 UI 文字
         _operationModeService.PropertyChanged += (s, e) =>
@@ -157,6 +165,7 @@ public partial class MainViewModel : ObservableObject
         _registerTestWindow?.Close();
         _registerAccessDemoWindow?.Close();
         _taggedFieldsDemoWindow?.Close();
+        _firmwareUpdateWindow?.Close();
     }
 
     /// <summary>
@@ -355,6 +364,29 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _taggedFieldsDemoWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開韌體更新窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenFirmwareUpdate()
+    {
+        if (_firmwareUpdateWindow == null || !_firmwareUpdateWindow.IsLoaded)
+        {
+            _firmwareUpdateWindow = _serviceProvider.GetRequiredService<FirmwareUpdateWindow>();
+            _firmwareUpdateWindow.Closed += (s, e) =>
+            {
+                _logger.Information("韌體更新窗口已關閉");
+                _firmwareUpdateWindow = null;
+            };
+            _firmwareUpdateWindow.Show();
+            _logger.Information("韌體更新窗口已開啟");
+        }
+        else
+        {
+            _firmwareUpdateWindow.Activate();
         }
     }
 

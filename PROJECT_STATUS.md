@@ -1,35 +1,46 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-02 (請 AI 更新此日期)
-> **Current Phase:** Development / Debugging / Refactoring
+> **Last Updated:** 2026-01-02
+> **Current Phase:** Feature Implementation & Hardware Integration
 
 ## 🛠 Technical Context (Environment)
-* **OS:** Windows (Windows Terminal)
-* **Editor:** VS Code
-* **Languages:** C / C++ / C#
-* **Build Tools:** (例如: CMake, MSBuild, dotnet CLI, Make)
-* **Key Libraries:** (例如: STL, .NET 8, OpenCV...)
+* **OS:** Windows 11
+* **Framework:** .NET 9.0 (WPF)
+* **Architecture:** MVVM (CommunityToolkit.Mvvm)
+* **Communication:** USB HID (HidSharp)
+* **Build Tools:** dotnet CLI
 
 ## 📋 Active Task List (Kanban)
 ### 🔄 In Progress (正在進行)
-- [ ] 任務 1: (例如: 實作登入功能的 API)
-- [ ] 任務 2: (例如: 修復 Memory Leak 問題)
+- [ ] 韌體更新實測與時序微調 (待硬體回饋)
+- [ ] 暫存器自動化驗證腳本開發
 
 ### ⏳ Pending (待辦)
-- [ ] 優化 Loop 效能
-- [ ] 補上單元測試
+- [ ] 支援 I2C/UART 的多封包快取優化
+- [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
-- [x] 設定專案基礎結構
-- [x] 建立 Hello World 測試
+- [x] **主視窗版本號顯示**: 
+    - 重構 `MainWindow.xaml` 將標題與 `MainViewModel.WindowTitle` 進行綁定。
+    - 在 `MainViewModel` 中實作組件版本 (Assembly Version) 讀取邏輯。
+    - 標題格式統一為 `GMT Test Tool v{Major}.{Minor}.{Build}.{Revision}`。
+- [x] **韌體更新功能實作**: 
+    - 根據 `BootLoader.cs` 實作協議 (XOR 編碼、1024B 分段、ACK 校驗)。
+    - 強化 `HidDeviceInstance` 支援 RAW 模式傳輸。
+    - 整合 `FirmwareUpdateUserControl` 介面。
+- [x] **控制台日誌儲存**: 工具列新增「儲存日誌」按鈕，支援導出 `.log` 檔案。
+- [x] **README 更新**: 完整記錄新功能的技術規格。
+- [x] **專案結構整合**: 完成服務註冊與主視窗功能表連結。
 
 ## 🚧 Current Obstacles / Known Issues (卡點)
-* **Error Message:** (貼上最後遇到的關鍵錯誤訊息)
-* **Logic Issue:** (例如: 指標指派錯誤，導致 Segmentation Fault)
+* **Solved:** 修正了 `InitializeComponent` 與 `x:Name` 成員找不到的問題（主因是 obj/bin 快取損壞，已透過清除與重新建置修復）。
+* **Solved:** 修正了 HID 簡單模式 (Simple Mode) 下無法將原始數據導向 `FlashQueue` 的邏輯問題。
 
 ## 📝 Handoff Notes (交接筆記)
-* (這裡給 AI 寫：上一個 AI 做到一半中斷時的最後想法)
-* (例如: Claude 建議下一步檢查 foo.c 的第 50 行，但因為額度到了沒能繼續。)
+* **下一步計畫**: 
+    1. 進行韌體更新的實際硬體測試，驗證從 Normal 模式切換至 Bootloader 模式的重連時序是否足夠。
+    2. 觀察 1024-byte 塊寫入後的 ACK 回傳穩定性，必要時在 `FirmwareUpdateService` 增加重試機制 (Retry Logic)。
+* **技術重點**: 韌體更新必須在 `usbconfig.json` 中配置正確的 Bootloader PID (目前為 22362)，且其 `UseReportHeader` 必須設為 `false`。
 
 ---
 **Instruction for AI:**

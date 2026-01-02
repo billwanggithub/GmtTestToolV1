@@ -150,6 +150,24 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 發送 Flash 資料（用於韌體更新）
+        /// 目前 CDC 模式不支援此功能
+        /// </summary>
+        public Task SendFlashDataAsync(byte[] data, CancellationToken cancellationToken = default)
+        {
+            throw new NotSupportedException("USB CDC 模式目前不支援韌體更新 (Flash Data) 傳輸");
+        }
+
+        /// <summary>
+        /// 接收 Flash 資料（用於韌體更新）
+        /// 目前 CDC 模式不支援此功能
+        /// </summary>
+        public Task<byte[]> ReceiveFlashDataAsync(CancellationToken cancellationToken = default)
+        {
+            throw new NotSupportedException("USB CDC 模式目前不支援韌體更新 (Flash Data) 傳輸");
+        }
+
+        /// <summary>
         /// 發送命令字串
         /// </summary>
         public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)

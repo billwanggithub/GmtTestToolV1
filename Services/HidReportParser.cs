@@ -41,6 +41,7 @@ namespace GmtTestTool.Services
         private readonly SemaphoreSlim _commandDataAvailable = new SemaphoreSlim(0);
         private readonly SemaphoreSlim _i2cDataAvailable = new SemaphoreSlim(0);
         private readonly SemaphoreSlim _uartDataAvailable = new SemaphoreSlim(0);
+        private readonly SemaphoreSlim _flashDataAvailable = new SemaphoreSlim(0);
         private bool _disposed = false;
         /// <summary>
         /// 前景資料佇列
@@ -130,6 +131,18 @@ namespace GmtTestTool.Services
                     }
 
                     CommandQueue.Enqueue(commandData);
+                    
+                    // 同時放入 Flash 佇列，方便 Bootloader 等待 ACK (位元組格式)
+                    byte[] rawData = new byte[buffer.Length];
+                    Array.Copy(buffer, rawData, buffer.Length);
+                    
+                    while (FlashQueue.Count >= MaxCommandQueueSize * 64) // 適度限制 FlashQueue 大小
+                    {
+                        FlashQueue.TryDequeue(out _);
+                    }
+                    foreach (byte b in rawData) FlashQueue.Enqueue(b);
+                    _flashDataAvailable.Release();
+
                     DebugBufferReceived?.Invoke(this, $"[CommandQueue] (Simple mode) Enqueued: '{commandData}', Count: {CommandQueue.Count}");
 
                     // 釋放信號量，通知有新的命令數據到達（事件驅動）
@@ -285,6 +298,54 @@ namespace GmtTestTool.Services
             {
                 FlashQueue.Enqueue(buffer[i + dataOffset]);
                 DebugBufferReceived?.Invoke(this, $"[FlashQueue] Enqueued byte: 0x{buffer[i + dataOffset]:X2}, Count: {FlashQueue.Count}");
+            }
+            
+            _flashDataAvailable.Release();
+        }
+
+        /// <summary>
+        /// 等待 Flash 數據到達（事件驅動，無輪詢）
+        /// </summary>
+        /// <param name="cancellationToken">取消標記</param>
+        /// <returns>Flash 數據位元組陣列，如果佇列為空則等待直到有數據到達</returns>
+        public async Task<byte[]> WaitForFlashDataAsync(CancellationToken cancellationToken = default)
+        {
+            while (true)
+            {
+                if (_disposed) throw new ObjectDisposedException(nameof(HidReportParser));
+
+                // 因為 FlashQueue 是 byte 佇列，我們需要決定一次讀多少
+                // 這裡假設一次返回所有可用的數據
+                if (!FlashQueue.IsEmpty)
+                {
+                    int count = FlashQueue.Count;
+                    byte[] data = new byte[count];
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (FlashQueue.TryDequeue(out byte b))
+                        {
+                            data[i] = b;
+                        }
+                        else
+                        {
+                            // Should not happen if IsEmpty checked, but safety check
+                            // Resize array if we got less than expected
+                            Array.Resize(ref data, i);
+                            break;
+                        }
+                    }
+                    return data;
+                }
+
+                try
+                {
+                    // 等待信號量（事件驅動，無 CPU 輪詢）
+                    await _flashDataAvailable.WaitAsync(cancellationToken);
+                }
+                catch (ObjectDisposedException)
+                {
+                    throw new OperationCanceledException("Parser was disposed while waiting.");
+                }
             }
         }
 
@@ -500,6 +561,7 @@ namespace GmtTestTool.Services
             _commandDataAvailable?.Dispose();
             _i2cDataAvailable?.Dispose();
             _uartDataAvailable?.Dispose();
+            _flashDataAvailable?.Dispose();
             _disposed = true;
         }
     }

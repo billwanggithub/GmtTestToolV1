@@ -1,0 +1,26 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace GmtTestTool.Services
+{
+    public interface IFirmwareUpdateService
+    {
+        /// <summary>
+        /// 更新進度事件 (0-100)
+        /// </summary>
+        event EventHandler<int> ProgressChanged;
+
+        /// <summary>
+        /// 狀態訊息事件
+        /// </summary>
+        event EventHandler<string> StatusChanged;
+
+        /// <summary>
+        /// 開始韌體更新
+        /// </summary>
+        /// <param name="firmwarePath">韌體檔案路徑</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        Task StartUpdateAsync(string firmwarePath, CancellationToken cancellationToken = default);
+    }
+}

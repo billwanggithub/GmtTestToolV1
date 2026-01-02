@@ -426,6 +426,68 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 發送 Flash 資料（用於韌體更新）
+        /// 使用 Header = 0xA2
+        /// </summary>
+        public async Task SendFlashDataAsync(byte[] data, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            if (_stream == null)
+                throw new InvalidOperationException("裝置未連接");
+
+            if (!_isAuthenticated)
+                throw new InvalidOperationException("裝置未認證");
+
+            await _hidLock.WaitAsync(cancellationToken);
+            try
+            {
+                if (_config.UseReportHeader)
+                {
+                    // 使用報告頭格式（標準模式）
+                    const int maxDataPerPacket = 61; // 64 位元組 - Header(1) - Length(1) - Reserved(1) = 61 位元組用於資料
+                    int offset = 0;
+                    int remaining = data.Length;
+
+                    while (remaining > 0)
+                    {
+                        int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                        var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
+
+                        dataOut[0] = 0x00; // Report ID（由 HID 驅動程式單獨發送）
+                        dataOut[1] = 0xA2; // Header (Flash Data)
+                        dataOut[2] = (byte)chunkSize;
+                        dataOut[3] = 0x00; // Reserved
+
+                        Array.Copy(data, offset, dataOut, 4, chunkSize);
+
+                        await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+
+                        offset += chunkSize;
+                        remaining -= chunkSize;
+                    }
+                }
+                else
+                {
+                    // 簡單格式（無報告頭，如 Bootloader 模式）
+                    // 直接發送原始數據，必須是 64 字節（或自動補足）
+                    var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
+                    dataOut[0] = 0x00; // Report ID
+                    
+                    int lengthToCopy = Math.Min(data.Length, _config.ReportSize);
+                    Array.Copy(data, 0, dataOut, 1, lengthToCopy);
+                    
+                    // 如果不足 64 位元組，其餘保持 0x00 (或依需求補 0xFF)
+                    await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+                }
+            }
+            finally
+            {
+                _hidLock.Release();
+            }
+        }
+
+        /// <summary>
         /// 發送命令字串到裝置而不讀取回應
         /// 用於不需要回覆的僅寫入命令
         /// 自動格式化命令為 HID 封包標頭（如果啟用）

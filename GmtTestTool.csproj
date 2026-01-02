@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9497.258</AssemblyVersion>
-    <FileVersion>1.0.9497.258</FileVersion>
+    <AssemblyVersion>1.0.9498.266</AssemblyVersion>
+    <FileVersion>1.0.9498.266</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -37,6 +37,15 @@
 
   <ItemGroup>
     <None Update="AT24C02.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="firmware\GMT_FW_25101500.bin">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="firmware\GMT_FW_25122600.bin">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="firmware\GMT_FW_26010200.bin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="GXXXX.json">

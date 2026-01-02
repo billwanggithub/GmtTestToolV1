@@ -74,6 +74,50 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 發送 Flash 資料（用於韌體更新）
+        /// Header = 0xA2
+        /// </summary>
+        public async Task SendFlashDataAsync(byte[] data, CancellationToken cancellationToken = default)
+        {
+            ThrowIfNotConnected();
+
+            var device = _deviceManager.CurrentDevice;
+            if (device == null)
+                throw new InvalidOperationException("USB 裝置實例為 null");
+
+            await device.SendFlashDataAsync(data, cancellationToken);
+            _logger.Debug($"USB HID 已發送 Flash 資料：Header=0xA2, Length={data.Length} 位元組");
+        }
+
+        /// <summary>
+        /// 接收 Flash 資料（用於韌體更新）
+        /// </summary>
+        public async Task<byte[]> ReceiveFlashDataAsync(CancellationToken cancellationToken = default)
+        {
+            ThrowIfNotConnected();
+
+            var device = _deviceManager.CurrentDevice;
+            if (device == null)
+                throw new InvalidOperationException("USB 裝置實例為 null");
+
+            // 事件驅動：等待 Flash 資料到達（無 CPU 輪詢）
+            // 使用 10 秒超時作為安全措施 (Flash 操作可能較慢)
+            using var timeoutCts = new CancellationTokenSource(10000);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+
+            try
+            {
+                byte[] data = await device.ReportParser.WaitForFlashDataAsync(linkedCts.Token);
+                _logger.Debug($"從 FlashQueue 讀取 {data.Length} 位元組");
+                return data;
+            }
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+            {
+                throw new TimeoutException("等待 Flash 資料超時");
+            }
+        }
+
+        /// <summary>
         /// 接收資料（原始位元組）
         /// 從 I2C 資料佇列讀取（由 HidReportParser 自動解析）
         /// 使用事件驅動等待，無 CPU 輪詢

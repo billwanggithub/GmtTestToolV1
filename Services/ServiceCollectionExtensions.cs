@@ -28,6 +28,12 @@ public static class ServiceCollectionExtensions
         // 註冊硬體服務工廠（Singleton - 用於動態建立硬體服務）
         services.AddSingleton<HardwareServiceFactory>();
 
+        // 註冊傳輸層（Transient - 依賴 UsbDeviceManager）
+        services.AddTransient<ITransportLayer, UsbHidTransport>();
+
+        // 註冊韌體更新服務
+        services.AddSingleton<IFirmwareUpdateService, FirmwareUpdateService>();
+
         // 註冊 I2C 配置共享服務（Singleton - 實現視圖間參數同步）
         services.AddSingleton<I2cConfigService>();
 
@@ -53,6 +59,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<UartTestViewModel>(); // UART 測試 ViewModel
         services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
         services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
+        services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel
 
         // 註冊 Windows（Transient - 按需創建）
         services.AddTransient<MainWindow>();
@@ -67,6 +74,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
         services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗
         services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
+        services.AddTransient<FirmwareUpdateWindow>(); // 韌體更新視窗
 
         return services;
     }
