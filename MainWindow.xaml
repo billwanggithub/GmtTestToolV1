@@ -34,6 +34,7 @@
             </ToolBarTray>
             <Menu VerticalAlignment="Center">
                 <MenuItem Header="ToolBox">
+                    <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
                     <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
                     <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
                     <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
@@ -96,8 +97,5 @@
                             FontWeight="Bold" />
             </StatusBarItem>
         </StatusBar>
-
-        <!--  使用 RegisterViewUserControl 作為主要內容 - 填充剩餘空間  -->
-        <local:RegisterViewUserControl x:Name="RegisterView" Visibility="{Binding RegisterViewViewModel.IsViewVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
     </DockPanel>
 </Window>

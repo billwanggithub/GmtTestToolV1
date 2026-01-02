@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
+using System;
+using System.IO;
+using System.Windows;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
@@ -29,6 +32,7 @@ public partial class MainViewModel : ObservableObject
     private RegisterAccessDemoWindow? _registerAccessDemoWindow;
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow;
     private FirmwareUpdateWindow? _firmwareUpdateWindow;
+    private RegisterViewWindow? _registerViewWindow;
 
     [ObservableProperty]
     private string _windowTitle = "GMT Test Tool";
@@ -85,6 +89,15 @@ public partial class MainViewModel : ObservableObject
         _logger.Information("MainViewModel 已啟動");
     }
 
+    /// <summary>
+    /// 初始化暫存器檢視器 (由 MainWindow 載入後呼叫)
+    /// </summary>
+    public void InitializeRegisterView()
+    {
+        _registerViewViewModel.MainViewModel = this;
+        _registerViewViewModel.Initialize();
+    }
+
     private void UpdateWindowTitle()
     {
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
@@ -138,6 +151,28 @@ public partial class MainViewModel : ObservableObject
     private void LoadFile()
     {
         _registerViewViewModel.LoadFileCommand.Execute(null);
+    }
+
+    #region 命令
+
+    /// <summary>
+    /// 打開暫存器檢視器窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenRegisterView()
+    {
+        if (_registerViewWindow == null || !_registerViewWindow.IsLoaded)
+        {
+            _registerViewWindow = _serviceProvider.GetRequiredService<RegisterViewWindow>();
+            _registerViewWindow.Show();
+            _logger.Information("暫存器檢視器窗口已開啟");
+        }
+        else
+        {
+            _registerViewWindow.Activate();
+            if (_registerViewWindow.WindowState == WindowState.Minimized)
+                _registerViewWindow.WindowState = WindowState.Normal;
+        }
     }
 
     /// <summary>
@@ -508,4 +543,6 @@ public partial class MainViewModel : ObservableObject
             _logger.Error($"檢查韌體更新時發生錯誤: {ex.Message}");
         }
     }
+
+    #endregion
 }
