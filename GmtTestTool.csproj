@@ -6,8 +6,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9498.270</AssemblyVersion>
-    <FileVersion>1.0.9498.270</FileVersion>
+    <PreserveCompilationContext>true</PreserveCompilationContext>
+    <AssemblyVersion>1.0.9498.274</AssemblyVersion>
+    <FileVersion>1.0.9498.274</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -41,10 +42,10 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
     <EmbeddedResource Include="chips\GXXXX.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </EmbeddedResource>
     <EmbeddedResource Include="chips\MXXXX.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </EmbeddedResource>
   </ItemGroup>
 

@@ -351,11 +351,49 @@ public class JsonParser
     /// <summary>
     /// 快取的 ScriptOptions，避免重複建立
     /// </summary>
-    private static readonly ScriptOptions _scriptOptions = ScriptOptions.Default
-        .AddReferences(typeof(object).Assembly)
-        .AddReferences(typeof(Enumerable).Assembly)
-        .AddReferences(typeof(List<>).Assembly)
-        .AddImports("System", "System.Linq", "System.Collections.Generic");
+    private static ScriptOptions? _scriptOptions;
+    private static bool _scriptOptionsInitialized = false;
+    private static readonly object _scriptOptionsLock = new object();
+
+    /// <summary>
+    /// 取得 ScriptOptions，如果初始化失敗則返回 null
+    /// </summary>
+    private static ScriptOptions? GetScriptOptions()
+    {
+        if (_scriptOptionsInitialized)
+        {
+            return _scriptOptions;
+        }
+
+        lock (_scriptOptionsLock)
+        {
+            if (_scriptOptionsInitialized)
+            {
+                return _scriptOptions;
+            }
+
+            try
+            {
+                _scriptOptions = ScriptOptions.Default
+                    .AddReferences(typeof(object).Assembly)
+                    .AddReferences(typeof(Enumerable).Assembly)
+                    .AddReferences(typeof(List<>).Assembly)
+                    .AddImports("System", "System.Linq", "System.Collections.Generic");
+            }
+            catch (Exception ex)
+            {
+                // 初始化失敗，記錄錯誤但不要拋出異常，以免導致整個 JsonParser 類別無法使用
+                System.Diagnostics.Debug.WriteLine($"ScriptOptions initialization failed: {ex.Message}");
+                _scriptOptions = null;
+            }
+            finally
+            {
+                _scriptOptionsInitialized = true;
+            }
+
+            return _scriptOptions;
+        }
+    }
 
     /// <summary>
     /// 使用 Roslyn 評估 C# 表達式生成選項列表
@@ -366,8 +404,15 @@ public class JsonParser
     {
         try
         {
+            var options = GetScriptOptions();
+            if (options == null)
+            {
+                _logger.Warning($"ScriptOptions not initialized, skipping expression evaluation: {expression}");
+                return new List<object?>();
+            }
+
             // 同步執行表達式評估
-            var task = CSharpScript.EvaluateAsync<List<object?>>(expression, _scriptOptions);
+            var task = CSharpScript.EvaluateAsync<List<object?>>(expression, options);
             var result = task.GetAwaiter().GetResult();
             
             if (result != null)
@@ -381,12 +426,14 @@ public class JsonParser
         catch (CompilationErrorException ex)
         {
             _logger.Error($"Expression compilation error: {string.Join(Environment.NewLine, ex.Diagnostics)}");
-            throw new Exception($"C# 表達式編譯錯誤: {string.Join(", ", ex.Diagnostics.Select(d => d.GetMessage()))}", ex);
+            // 不要拋出異常，以免中斷解析流程
+            return new List<object?>();
         }
         catch (Exception ex)
         {
             _logger.Error($"Expression evaluation error: {ex.Message}");
-            throw new Exception($"C# 表達式執行錯誤: {ex.Message}", ex);
+            // 不要拋出異常，以免中斷解析流程
+            return new List<object?>();
         }
     }
 
