@@ -28,16 +28,17 @@ public partial class MainWindow : Window
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        // 取得 MainViewModel 並自動打開控制台
+        // 取得 MainViewModel 並執行啟動流程
         if (DataContext is MainViewModel viewModel)
         {
             // 延遲一點點時間以確保主視窗完全載入
-            Dispatcher.InvokeAsync(() =>
+            Dispatcher.InvokeAsync(async () =>
             {
                 viewModel.OpenConsoleCommand.Execute(null);
                 
-                // 初始化 RegisterViewViewModel (自動載入晶片)
-                viewModel.InitializeRegisterView();
+                // 執行逐步啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 載入 Chip JSON
+                await viewModel.PerformStartupFlowAsync();
+                
             }, System.Windows.Threading.DispatcherPriority.Loaded);
         }
     }

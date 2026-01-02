@@ -226,7 +226,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 初始化：載入系統設定並自動載入晶片
     /// 此方法應在 MainWindow 載入後呼叫，避免在建構子中操作 UI 相關元件 (如 Owner 屬性)
     /// </summary>
-    public void Initialize()
+    public async Task InitializeAsync()
     {
         try
         {
@@ -234,7 +234,7 @@ public partial class RegisterViewViewModel : ObservableObject
             _logger.Information($"已載入系統設定：韌體版本={settings.FirmwareVersion}, 晶片系列={settings.ChipFamily}, 預設晶片={settings.ChipName}");
 
             // 執行自動載入邏輯
-            _ = AutoLoadChipFromSettings(settings);
+            await AutoLoadChipFromSettings(settings);
         }
         catch (Exception ex)
         {

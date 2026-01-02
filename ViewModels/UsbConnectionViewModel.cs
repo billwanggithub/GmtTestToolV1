@@ -22,6 +22,24 @@ public partial class UsbConnectionViewModel : ObservableObject
     private readonly ILogger _logger;
     private readonly IServiceProvider _serviceProvider;
     private readonly ITransportLayer _transport;
+    private readonly TaskCompletionSource<bool> _initialDetectionTcs = new();
+    private bool _isInitialAutoDetectActive = false;
+    private bool _hasSetInitialDetection = false;
+
+    /// <summary>
+    /// 供外部等待初始 USB 偵測完成的 Task
+    /// </summary>
+    public Task InitialDetectionTask => _initialDetectionTcs.Task;
+
+    private void SetInitialDetectionResult(bool result)
+    {
+        if (!_hasSetInitialDetection)
+        {
+            _initialDetectionTcs.TrySetResult(result);
+            _hasSetInitialDetection = true;
+            _logger.Debug($"初始 USB 偵測已完成 (Result={result})");
+        }
+    }
 
 
     /// <summary>連接狀態文字</summary>
@@ -129,11 +147,21 @@ public partial class UsbConnectionViewModel : ObservableObject
 
             // 掃描完成後啟動全域監控（無論是否找到裝置）
             await TryStartGlobalMonitoringAsync();
+
+            // 延遲一下，看看有沒有觸發 ShowProgressAndAutoDetectAsync
+            await Task.Delay(300);
+
+            // 如果 300ms 後還沒有進入自動偵測流程且沒有連接，則視為初始偵測完成
+            if (!_isInitialAutoDetectActive && !IsConnected)
+            {
+                SetInitialDetectionResult(true);
+            }
         }
         catch (Exception ex)
         {
             ConnectionStatus = $"掃描失敗: {ex.Message}";
             _logger.Exception("USB 裝置掃描失敗", ex);
+            SetInitialDetectionResult(false);
         }
         finally
         {
@@ -440,6 +468,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// </summary>
     private async Task ShowProgressAndAutoDetectAsync(int vid, int pid, string? deviceName, string? authCmd, string? authResp, bool useReportHeader = true)
     {
+        _isInitialAutoDetectActive = true;
         ProgressWindow? progressWindow = null;
         CancellationTokenSource? cts = null;
         bool deviceDetected = false;
@@ -553,6 +582,10 @@ public partial class UsbConnectionViewModel : ObservableObject
             {
                 progressWindow.Close();
             }
+
+            // 標記初始偵測完成
+            SetInitialDetectionResult(true);
+            _isInitialAutoDetectActive = false;
         }
     }
 

@@ -2,9 +2,17 @@
 
 本文件為 Gemini 在處理 **GmtTestTool** 專案時提供背景資訊與開發指引。
 
-## 專案概覽 (Project Overview)
+## Gemini Added Memories
+- In the GmtTestTool project, the logic for identifying backdoor peripherals in `RegisterViewViewModel.cs` uses `item.Peripheral.Tag` (checking for "backdoor") instead of `item.DisplayName`.
+- Configuration files (i2cconfig.json, uartconfig.json, usbconfig.json, system.json) are now located in the 'configuration' folder.
+- Added <PreserveCompilationContext>true</PreserveCompilationContext> to GmtTestTool.csproj and lazy-loaded ScriptOptions in JsonParser.cs to fix runtime errors in published builds.
+- Converted ScriptOptions to instance member in JsonParser.cs to enable logging of initialization errors and handling of empty Assembly.Location.
+- Implemented manual Regex-based fallback for Enumerable.Range expressions in JsonParser to support Single-File publish where Roslyn fails.
+- **Smart Startup Flow**: Implemented a strict sequential startup: USB Auto-detection -> Firmware Check -> Chip JSON Load. `MainViewModel` orchestrates this via `PerformStartupFlowAsync`.
 
-**GmtTestTool** 是一個 WPF 應用程式，專為微控制器暫存器的視覺化、編輯與互動而設計。它作為一個通用的暫存器工具，透過 JSON 檔案載入定義（支援多種晶片/裝置），並透過 USB (HID/CDC) 或 Serial Port 與硬體進行通訊。
+## Project Overview
+
+**GmtTestTool** is a WPF application designed for visualizing, editing, and interacting with microcontroller registers. It acts as a universal register tool that loads definitions from JSON files (supporting multiple chips/devices) and communicates with hardware via USB (HID/CDC) or Serial Port.
 
 ## 建置與執行 (Build and Run)
 
@@ -71,10 +79,10 @@ dotnet run
 
 ## 核心功能與 ViewModels
 
-### 主介面
--   **`MainViewModel`**: 統籌應用程式，管理晶片選擇，並處理視窗導航。
--   **`RegisterViewViewModel`**: 管理主要暫存器樹狀圖、搜尋/過濾功能，以及硬體互動邏輯。
--   **`RegisterItemViewModel`**: 代表樹狀圖中的節點 (Peripheral/Register/Field)。處理位元操作與同步邏輯。
+### Main Interface
+-   **`MainViewModel`**: Orchestrates the app startup flow (`PerformStartupFlowAsync`), manages chip selection (`AvailableChips`), and handles window navigation.
+-   **`RegisterViewViewModel`**: Manages the main register tree, search/filtering, and hardware interaction logic. Initialization is async (`InitializeAsync`) to support the startup sequence.
+-   **`RegisterItemViewModel`**: Represents a node in the tree (Peripheral/Register/Field). Handles bit manipulation and sync logic.
 
 ### 工具與編輯器
 -   **`ChipsEditorViewModel`**: 完整的 JSON 編輯器，用於建立/修改晶片定義。
@@ -102,17 +110,24 @@ dotnet run
 -   **錯誤處理**: 透過 `ILogger` (Serilog) 記錄錯誤。透過 `StatusMessage` 屬性顯示使用者友善訊息。
 -   **單一檔案發布**: 應用程式支援單一檔案發布。`JsonParser` 會偵測此模式，若 Roslyn scripting 失敗則自動回退至手動表達式評估。
 
-## 關鍵工作流程
+## Critical Workflows
 
-### 1. 暫存器數值更新 (UI <-> 硬體)
--   **寫入**: 使用者勾選核取方塊 -> `Field.Value` 變更 -> `Register.UpdateValueFromField` -> `WriteRegisterCommand` -> 協定服務 -> 傳輸層 -> 硬體。
--   **讀取**: 使用者點擊讀取 -> 發送指令 -> 解析回應 -> `Register.Value` 更新 -> `UpdateFieldsFromValue` -> UI 更新。
+### 1. Smart Startup Flow (Strict Sequence)
+-   **Step 1: USB Auto-Detection**: `UsbConnectionViewModel` scans and waits (up to 5s) for devices defined in `usbconfig.json`. Signals completion via `InitialDetectionTask`.
+-   **Step 2: Firmware Check**: `MainViewModel` waits for detection. If connected, it verifies the firmware version against `system.json`. Prompts update if mismatch.
+-   **Step 3: JSON Load**: Only after Step 1 & 2 complete, `RegisterViewViewModel.InitializeAsync` is called to load the Chip JSON.
 
-### 2. USB 自動連線
--   `UsbDeviceManager` 執行背景監控 (500ms 間隔)。
--   偵測 `usbconfig.json` 中定義的 VID/PID。
--   若 `EnableAutoConnect` 為真，則自動連線。
+### 2. Register Value Update (UI <-> Hardware)
+-   **Write**: User checks box -> `Field.Value` changes -> `Register.UpdateValueFromField` -> `WriteRegisterCommand` -> Protocol Service -> Transport -> Hardware.
+-   **Read**: User clicks Read -> Command sent -> Response parsed -> `Register.Value` updated -> `UpdateFieldsFromValue` -> UI updates.
 
-### 3. I2C 設定同步
--   `I2cConfigService` 作為單一真理來源 (Source of Truth)。
--   當 `RegisterView` 或 `I2cTestView` 變更設定 -> 更新 Service -> Service 觸發 `ConfigChanged` -> 其他視圖更新。
+### 3. USB Auto-Connect
+-   `UsbDeviceManager` runs a background monitor (500ms interval).
+-   Detects VID/PID defined in `usbconfig.json`.
+-   Auto-connects if `EnableAutoConnect` is true.
+-   Handles hot-plugging (reconnects on insertion).
+
+### 4. I2C Config Sync
+-   `I2cConfigService` acts as the source of truth.
+-   When `RegisterView` or `I2cTestView` changes a setting -> updates Service -> Service fires `ConfigChanged` -> Other views update.
+-   Prevents circular updates using sender checks.

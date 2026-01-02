@@ -30,6 +30,8 @@ public partial class MainViewModel : ObservableObject
     private FirmwareUpdateWindow? _firmwareUpdateWindow;
     private RegisterViewWindow? _registerViewWindow;
 
+    private bool _isCheckingFirmware = false;
+
     [ObservableProperty]
     private string _windowTitle = "GMT Test Tool";
 
@@ -86,12 +88,57 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 執行啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 載入 Chip JSON 檔案
+    /// </summary>
+    public async Task PerformStartupFlowAsync()
+    {
+        _logger.Information("開始執行啟動流程...");
+
+        // 步驟 1: USB 自動偵測 (等待 UsbConnectionViewModel 的初始偵測完成)
+        _logger.Information("步驟 1: 正在執行 USB 自動偵測...");
+        await _usbConnectionViewModel.InitialDetectionTask;
+        
+        // 步驟 2: 檢查韌體版本 (如果已連接)
+        if (UsbIsConnected)
+        {
+            _logger.Information("步驟 2: 正在檢查韌體版本...");
+            
+            // 等待韌體版本號 (最多等待 2 秒)
+            int waitCount = 0;
+            while (string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion) && waitCount < 20)
+            {
+                await Task.Delay(100);
+                waitCount++;
+            }
+
+            if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
+            {
+                await CheckForFirmwareUpdateAsync();
+            }
+            else
+            {
+                _logger.Warning("步驟 2: 無法獲取韌體版本號，跳過檢查");
+            }
+        }
+        else
+        {
+            _logger.Information("步驟 2: 跳過韌體版本檢查 (未連接裝置)");
+        }
+
+        // 步驟 3: 載入 Chip JSON 檔案
+        _logger.Information("步驟 3: 正在載入 Chip JSON 檔案...");
+        await InitializeRegisterViewAsync();
+
+        _logger.Information("啟動流程執行完畢");
+    }
+
+    /// <summary>
     /// 初始化暫存器檢視器 (由 MainWindow 載入後呼叫)
     /// </summary>
-    public void InitializeRegisterView()
+    public async Task InitializeRegisterViewAsync()
     {
         _registerViewViewModel.MainViewModel = this;
-        _registerViewViewModel.Initialize();
+        await _registerViewViewModel.InitializeAsync();
     }
 
     private void UpdateWindowTitle()
@@ -427,6 +474,9 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     private async Task CheckForFirmwareUpdateAsync()
     {
+        if (_isCheckingFirmware) return;
+        _isCheckingFirmware = true;
+
         try
         {
             string currentFw = _usbConnectionViewModel.FirmwareVersion ?? string.Empty;
@@ -494,6 +544,10 @@ public partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.Error($"檢查韌體更新時發生錯誤: {ex.Message}");
+        }
+        finally
+        {
+            _isCheckingFirmware = false;
         }
     }
 
