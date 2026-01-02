@@ -6,6 +6,7 @@ using GmtTestTool.Services;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
+using System.Windows.Media.Imaging;
 
 namespace GmtTestTool.ViewModels
 {
@@ -22,6 +23,65 @@ namespace GmtTestTool.ViewModels
         {
             _logger = logger;
             _logger.Information($"RegisterTestViewModel created. Hash: {this.GetHashCode()}");
+        }
+
+        [RelayCommand]
+        private void PasteImage()
+        {
+            if (System.Windows.Clipboard.ContainsImage())
+            {
+                var bitmap = System.Windows.Clipboard.GetImage();
+                // We'll save it to a temp file since we use ImagePath
+                string tempPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"pasted_image_{System.Guid.NewGuid()}.png");
+                
+                using (var fileStream = new System.IO.FileStream(tempPath, System.IO.FileMode.Create))
+                {
+                    BitmapEncoder encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(bitmap));
+                    encoder.Save(fileStream);
+                }
+
+                var newItem = new RegisterItemViewModel
+                {
+                    Type = RegisterItemViewModel.ItemType.Image,
+                    DisplayName = "Pasted Image",
+                    ImagePath = tempPath,
+                    X = 100,
+                    Y = 100,
+                    Width = bitmap.Width,
+                    Height = bitmap.Height
+                };
+                TestItems.Add(newItem);
+                SelectedItem = newItem;
+                _logger.Information($"Pasted image from clipboard saved to: {tempPath}");
+            }
+        }
+
+        [RelayCommand]
+        private void AddImage()
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif",
+                Title = "Select an Image"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                var newItem = new RegisterItemViewModel
+                {
+                    Type = RegisterItemViewModel.ItemType.Image,
+                    DisplayName = System.IO.Path.GetFileName(dialog.FileName),
+                    ImagePath = dialog.FileName,
+                    X = 50,
+                    Y = 50,
+                    Width = 200,
+                    Height = 150
+                };
+                TestItems.Add(newItem);
+                SelectedItem = newItem;
+                _logger.Information($"Added image: {dialog.FileName}");
+            }
         }
 
         [RelayCommand]
@@ -57,7 +117,25 @@ namespace GmtTestTool.ViewModels
         {
             if (item != null && !TestItems.Contains(item))
             {
+                // If position is not set (0,0), give it a default/random position
+                if (item.X == 0 && item.Y == 0)
+                {
+                    item.X = 10 + (TestItems.Count * 20) % 200;
+                    item.Y = 10 + (TestItems.Count * 20) % 200;
+                }
+
+                // Set default sizes if not already set
+                if (double.IsNaN(item.Width) || item.Width == 0)
+                {
+                    item.Width = (item.Type == RegisterItemViewModel.ItemType.Image) ? 200 : double.NaN;
+                }
+                if (double.IsNaN(item.Height) || item.Height == 0)
+                {
+                    item.Height = (item.Type == RegisterItemViewModel.ItemType.Image) ? 150 : double.NaN;
+                }
+
                 TestItems.Add(item);
+                SelectedItem = item;
                 _logger.Information($"Added item to TestItems: {item.DisplayName}. Count: {TestItems.Count}");
             }
         }

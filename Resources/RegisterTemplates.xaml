@@ -322,7 +322,6 @@
                 </Button.IsEnabled>
             </Button>
             <TextBox
-                MinWidth="100"
                 Margin="0,0,10,0"
                 VerticalAlignment="Center"
                 FontWeight="SemiBold"
@@ -352,7 +351,6 @@
             Orientation="Horizontal"
             ToolTip="{Binding Description}">
             <TextBox
-                MinWidth="200"
                 VerticalAlignment="Center"
                 Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
                 Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />

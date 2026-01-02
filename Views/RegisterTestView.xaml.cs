@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -19,10 +20,31 @@ namespace GmtTestTool.Views
             InitializeComponent();
         }
 
+        private void ResizeThumb_DragDelta(object sender, DragDeltaEventArgs e)
+        {
+            if (sender is Thumb thumb && FindVisualParent<ListBoxItem>(thumb) is ListBoxItem listBoxItem &&
+                listBoxItem.DataContext is RegisterItemViewModel data)
+            {
+                // If current size is NaN, get the actual rendered size first
+                double currentWidth = double.IsNaN(data.Width) ? listBoxItem.ActualWidth : data.Width;
+                double currentHeight = double.IsNaN(data.Height) ? listBoxItem.ActualHeight : data.Height;
+
+                data.Width = Math.Max(20, currentWidth + e.HorizontalChange);
+                data.Height = Math.Max(20, currentHeight + e.VerticalChange);
+            }
+        }
+
         private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             _dragStartPoint = e.GetPosition(TestItemsListBox);
             
+            // Check if we are clicking on a Thumb (Resize Handle)
+            if (FindVisualParent<Thumb>((DependencyObject)e.OriginalSource) != null)
+            {
+                _isDragging = false;
+                return;
+            }
+
             ListBoxItem? listBoxItem = FindVisualParent<ListBoxItem>((DependencyObject)e.OriginalSource);
             if (listBoxItem != null)
             {
@@ -60,6 +82,12 @@ namespace GmtTestTool.Views
             // but we keep the handler empty or remove it if not needed.
         }
 
+        private void Canvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // Clear selection when clicking on the background
+            TestItemsListBox.SelectedItem = null;
+        }
+
         private void CaptureToClipboard_Click(object sender, RoutedEventArgs e)
         {
             if (TestItemsListBox.SelectedItem == null) return;
@@ -68,6 +96,12 @@ namespace GmtTestTool.Views
             {
                 CaptureElementToClipboard(itemContainer);
             }
+        }
+
+        private void CopyCanvas_Click(object sender, RoutedEventArgs e)
+        {
+            // Capture the whole ListBox area
+            CaptureElementToClipboard(TestItemsListBox);
         }
 
         private void CaptureElementToClipboard(FrameworkElement element)

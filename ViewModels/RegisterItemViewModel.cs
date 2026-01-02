@@ -12,49 +12,62 @@ namespace GmtTestTool.ViewModels;
 /// TreeView 項目的 ViewModel
 /// 支援三層結構：Peripheral → Register → Field
 /// </summary>
-    public partial class RegisterItemViewModel  : ObservableObject
-    {
-        /// <summary>X 座標 (用於 Canvas 佈局)</summary>
-        [ObservableProperty]
-        private double _x;
-
-        /// <summary>Y 座標 (用於 Canvas 佈局)</summary>
-        [ObservableProperty]
-        private double _y;
-
-        /// <summary>是否展開</summary>
-
-    [ObservableProperty]
-    private bool _isExpanded;
-
-    /// <summary>是否選中</summary>
-    [ObservableProperty]
-    private bool _isSelected;
-
-    /// <summary>是否展開該 Peripheral 下的所有 Field（僅對 Peripheral 類型有效）</summary>
-    [ObservableProperty]
-    private bool _isFieldsExpanded = false;
-
-    /// <summary>是否顯示此項目（用於過濾和顯示/隱藏控制）</summary>
-    [ObservableProperty]
-    private bool _isVisible = true;
-
-    /// <summary>值是否已變更（用於標記紅色顯示）</summary>
-    [ObservableProperty]
-    private bool _isValueChanged = false;
-
-    /// <summary>之前的值（用於比較）</summary>
-    private uint _previousValue;
-
-    /// <summary>
-    /// 項目類型（Peripheral、Register 或 Field）
-    /// </summary>
-    public enum ItemType
-    {
-        Peripheral,
-        Register,
-        Field
-    }
+        public partial class RegisterItemViewModel  : ObservableObject
+        {
+            /// <summary>X 座標 (用於 Canvas 佈局)</summary>
+            [ObservableProperty]
+            private double _x;
+    
+            /// <summary>Y 座標 (用於 Canvas 佈局)</summary>
+            [ObservableProperty]
+            private double _y;
+    
+            /// <summary>寬度</summary>
+            [ObservableProperty]
+            private double _width = double.NaN;
+    
+            /// <summary>高度</summary>
+            [ObservableProperty]
+            private double _height = double.NaN;
+    
+            /// <summary>圖片路徑</summary>
+            [ObservableProperty]
+            private string? _imagePath;
+    
+            /// <summary>是否展開</summary>
+            [ObservableProperty]
+            private bool _isExpanded;
+    
+            /// <summary>是否選中</summary>
+            [ObservableProperty]
+            private bool _isSelected;
+    
+            /// <summary>是否展開該 Peripheral 下的所有 Field（僅對 Peripheral 類型有效）</summary>
+            [ObservableProperty]
+            private bool _isFieldsExpanded = false;
+    
+            /// <summary>是否顯示此項目（用於過濾和顯示/隱藏控制）</summary>
+            [ObservableProperty]
+            private bool _isVisible = true;
+    
+            /// <summary>值是否已變更（用於標記紅色顯示）</summary>
+            [ObservableProperty]
+            private bool _isValueChanged = false;
+    
+            /// <summary>之前的值（用於比較）</summary>
+            private uint _previousValue;
+    
+            /// <summary>
+            /// 項目類型（Peripheral、Register、Field 或 Image）
+            /// </summary>
+            public enum ItemType
+            {
+                Peripheral,
+                Register,
+                Field,
+                Image
+            }
+    
 
     /// <summary>節點類型</summary>
     public ItemType Type { get; set; }

@@ -8,6 +8,7 @@ namespace GmtTestTool.Views
     {
         public required DataTemplate RegisterTemplate { get; set; }
         public required DataTemplate FieldTemplate { get; set; }
+        public required DataTemplate ImageTemplate { get; set; }
 
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
         {
@@ -19,6 +20,8 @@ namespace GmtTestTool.Views
                         return RegisterTemplate;
                     case RegisterItemViewModel.ItemType.Field:
                         return FieldTemplate;
+                    case RegisterItemViewModel.ItemType.Image:
+                        return ImageTemplate;
                 }
             }
             return base.SelectTemplate(item, container);
