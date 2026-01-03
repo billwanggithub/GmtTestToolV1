@@ -13,7 +13,7 @@
     80.0,
     90.0
   ],
-  "frequencyStep": 100.0,
+  "frequencyStep": 1000.0,
   "presetFrequencies": [
     100.0,
     1000.0,

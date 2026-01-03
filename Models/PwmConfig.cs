@@ -42,10 +42,10 @@ namespace GmtTestTool.Models
         /// <summary>
         /// 頻率步進大小 (Hz)
         /// 用於頻率滑桿的步進控制
-        /// 預設：100.0 Hz
+        /// 預設：1000.0 Hz
         /// </summary>
         [JsonProperty("frequencyStep")]
-        public double FrequencyStep { get; set; } = 100.0;
+        public double FrequencyStep { get; set; } = 1000.0;
 
         /// <summary>
         /// 預設頻率列表 (Hz)

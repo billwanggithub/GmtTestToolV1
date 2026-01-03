@@ -336,6 +336,17 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private double _frequencyStep;
 
+        partial void OnFrequencyStepChanged(double value)
+        {
+            _logger.Information($"頻率步進大小變更為 {value:N0} Hz");
+
+            // 自動保存配置（初始化完成後）
+            if (!_isInitializing)
+            {
+                AutoSaveConfig();
+            }
+        }
+
         /// <summary>
         /// 預設頻率項目集合
         /// </summary>
