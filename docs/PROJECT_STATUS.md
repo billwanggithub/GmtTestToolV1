@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
 > **Last Updated:** 2026-01-03
-> **Current Phase:** Hardware Architecture Refactoring
+> **Current Phase:** Hardware Startup Sequence Implementation
 
 ## 🛠 Technical Context (Environment)
 * **OS:** Windows 11
@@ -21,6 +21,23 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **硬體自動初始化序列實作** (2026-01-03):
+    - 建立 `IHardwareInitializationService` 與 `HardwareInitializationService`，統一管理硬體啟動流程。
+    - 實作自動初始化序列：GPIO (16 個) → I2C → PWM TIMER 0。
+    - 整合到 `UsbConnectionViewModel`，在 USB 設備連接（Normal 模式）後自動執行。
+    - 所有初始化參數從配置檔讀取：`i2cconfig.json`, `pwmconfig.json`。
+    - 支援錯誤容忍：單一步驟失敗不中斷整個序列。
+    - 建立完整文檔 `docs/HARDWARE_STARTUP_SEQUENCE.md`，包含流程圖、參數表、日誌範例。
+- [x] **GPIO 讀取命令修正** (2026-01-03):
+    - 修正 GPIO 讀取命令格式：`GPIO:get:` → `GPIO:get?:`（缺少問號導致韌體無回應）。
+    - 簡化回應解析邏輯，使用 switch pattern matching。
+- [x] **PWM 配置檔整合** (2026-01-03):
+    - 修改 `HardwareInitializationService` 從 `pwmconfig.json` 讀取 PWM TIMER 0 初始化參數。
+    - 修改 `PwmTestViewModel` 在啟動時自動載入配置檔並顯示載入狀態。
+    - 實作屬性變更自動保存機制（頻率、佔空比、反相設定）。
+    - 使用 `_isInitializing` 旗標避免載入時觸發自動保存。
+- [x] **GPIO 測試窗口尺寸調整** (2026-01-03):
+    - 調整 `GpioTestWindow` 尺寸從 960x700 改為 680x590，符合 UI 設計。
 - [x] **PWM 測試工具即時同步實作** (2026-01-03):
     - 在 `PwmTestViewModel` 中實作 `ApplyPwmSettingsAsync`，當頻率、佔空比、反相設定或通道變更時，自動且即時地將設定同步至硬體。
     - 移除微調與設定指令中多餘的硬體呼叫，改由屬性變更事件觸發。
@@ -71,24 +88,37 @@
     - 修正 IL3000 警告與 ScriptOptions 初始化邏輯。
 
 ## 🚧 Current Obstacles / Known Issues (卡點)
+* **Resolved:** GPIO 讀取逾時問題已解決（命令格式缺少問號）。
 * **Resolved:** `HardwareServiceFactory` 造成的服務碎片化問題已解決，現在統一由 `HardwareControlService` 管理所有硬體資源與協議建立。
 * **Note:** `UsbCdcTransport` 目前尚未支援 `SendMixedDataAsync` (拋出 NotSupportedException)，因 CDC 模式協議尚未定義混合傳輸格式。
+* **Note:** 編譯時如果應用程式正在運行，會因為檔案鎖定而失敗，需先關閉應用程式再編譯。
 
 ## 📝 Handoff Notes (交接筆記)
-* **硬體架構重構完成**:
-    - 現在所有硬體操作 (GPIO, PWM, I2C/UART Register Access) 都透過 `IHardwareControlService` 進行。
-    - `RegisterViewViewModel` 已更新，不再依賴舊的 `HardwareServiceFactory`。
-    - 新增了 `docs/HARDWARE_SERVICES.md` 詳細說明架構與使用方式。
+* **硬體自動初始化序列已完成**:
+    - 實作了完整的硬體啟動流程：USB 連接 → 韌體查詢 → GPIO 初始化 → I2C 初始化 → PWM TIMER 0 初始化。
+    - 所有初始化參數從配置檔讀取，支援動態調整無需重新編譯。
+    - 建立了詳細的技術文檔 `docs/HARDWARE_STARTUP_SEQUENCE.md`，包含：
+        - 完整的啟動流程圖（ASCII 藝術）
+        - 每個階段的詳細說明和參數表
+        - 配置檔案格式和優先級
+        - 錯誤處理策略和常見問題排查
+        - 自訂初始化的指南
 
-* **UI 介面一致性提升完成**:
-    - I2C 與 UART 測試工具現在擁有相同的佈局邏輯與資料格式控制功能。
-    - 支援了更豐富的資料顯示格式（Hex, Decimal, String），便於除錯。
-    - PWM 測試工具現在支援即時硬體同步，無需手動點擊「設定」按鈕即可反應變更，提供更流暢的操作體驗。
+* **配置檔管理完善**:
+    - PWM 配置現在支援啟動時自動載入和修改時自動保存。
+    - 所有配置檔位於 `configuration/` 目錄：`usbconfig.json`, `i2cconfig.json`, `pwmconfig.json`, `uartconfig.json`。
+    - 配置優先級：Chip JSON > 配置檔 > 程式碼預設值。
 
-* **下一步計畫**:
-    - 驗證新架構下的 I2C/UART 暫存器讀寫功能是否正常 (雖然邏輯已移植，但需實機確認)。
-    - 實作「多封包快取優化」以提升大量資料讀寫效能。
-    - 擴充單元測試以覆蓋 `HardwareControlService` 的邏輯。
+* **已修正的問題**:
+    - GPIO 讀取命令格式錯誤（缺少問號 `?`）導致的逾時問題。
+    - GPIO 測試窗口尺寸已調整為更合適的比例（680x590）。
+
+* **下一步建議**:
+    - **實機測試**：使用實際硬體測試完整的自動初始化序列，驗證所有步驟都正常工作。
+    - **日誌驗證**：檢查應用程式日誌，確認初始化序列的日誌輸出符合預期。
+    - **配置測試**：修改配置檔（例如調整 PWM 預設頻率和佔空比），驗證配置正確載入和應用。
+    - **錯誤情境測試**：測試各種錯誤情境（設備未連接、配置檔損壞等），驗證錯誤處理機制。
+    - **效能優化**：如需要，可考慮實作「多封包快取優化」以提升大量資料讀寫效能。
 
 ---
 **Instruction for AI:**

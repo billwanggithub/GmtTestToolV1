@@ -88,6 +88,7 @@ namespace GmtTestTool.ViewModels
             Frequency = _pwmConfig.Frequency;
             Duty = _pwmConfig.Duty;
             IsInverted = _pwmConfig.IsInverted;
+            FrequencyStep = _pwmConfig.FrequencyStep;
 
             // 初始化預設占空比集合
             PresetItems = new ObservableCollection<PwmPresetItem>();
@@ -96,6 +97,16 @@ namespace GmtTestTool.ViewModels
                 foreach (var val in _pwmConfig.PresetDuties)
                 {
                     PresetItems.Add(new PwmPresetItem(val, AutoSavePresets));
+                }
+            }
+
+            // 初始化預設頻率集合
+            FrequencyPresetItems = new ObservableCollection<PwmPresetItem>();
+            if (_pwmConfig.PresetFrequencies != null)
+            {
+                foreach (var val in _pwmConfig.PresetFrequencies)
+                {
+                    FrequencyPresetItems.Add(new PwmPresetItem(val, AutoSavePresets));
                 }
             }
 
@@ -128,6 +139,7 @@ namespace GmtTestTool.ViewModels
         private void AutoSavePresets()
         {
             _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
+            _pwmConfig.PresetFrequencies = FrequencyPresetItems.Select(x => x.Value).ToList();
             _pwmConfig.SaveToFile(_configPath);
         }
 
@@ -141,7 +153,9 @@ namespace GmtTestTool.ViewModels
                 _pwmConfig.Frequency = Frequency;
                 _pwmConfig.Duty = Duty;
                 _pwmConfig.IsInverted = IsInverted;
+                _pwmConfig.FrequencyStep = FrequencyStep;
                 _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
+                _pwmConfig.PresetFrequencies = FrequencyPresetItems.Select(x => x.Value).ToList();
                 _pwmConfig.SaveToFile(_configPath);
                 _logger.Debug("已自動儲存 PWM 配置到 pwmconfig.json");
             }
@@ -160,10 +174,11 @@ namespace GmtTestTool.ViewModels
             try
             {
                 _pwmConfig = PwmConfig.LoadFromFile(_configPath);
-                
+
                 Frequency = _pwmConfig.Frequency;
                 Duty = _pwmConfig.Duty;
                 IsInverted = _pwmConfig.IsInverted;
+                FrequencyStep = _pwmConfig.FrequencyStep;
 
                 // 更新預設值列表
                 PresetItems.Clear();
@@ -172,6 +187,16 @@ namespace GmtTestTool.ViewModels
                     foreach (var val in _pwmConfig.PresetDuties)
                     {
                         PresetItems.Add(new PwmPresetItem(val, AutoSavePresets));
+                    }
+                }
+
+                // 更新頻率預設值列表
+                FrequencyPresetItems.Clear();
+                if (_pwmConfig.PresetFrequencies != null)
+                {
+                    foreach (var val in _pwmConfig.PresetFrequencies)
+                    {
+                        FrequencyPresetItems.Add(new PwmPresetItem(val, AutoSavePresets));
                     }
                 }
 
@@ -194,8 +219,10 @@ namespace GmtTestTool.ViewModels
                 _pwmConfig.Frequency = Frequency;
                 _pwmConfig.Duty = Duty;
                 _pwmConfig.IsInverted = IsInverted;
+                _pwmConfig.FrequencyStep = FrequencyStep;
                 _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
-                
+                _pwmConfig.PresetFrequencies = FrequencyPresetItems.Select(x => x.Value).ToList();
+
                 _pwmConfig.SaveToFile(_configPath);
                 _logger.Information("已手動儲存 PWM 配置 (含頻率/佔空比)");
             }
@@ -302,6 +329,17 @@ namespace GmtTestTool.ViewModels
         /// 預設占空比項目集合
         /// </summary>
         public ObservableCollection<PwmPresetItem> PresetItems { get; }
+
+        /// <summary>
+        /// 頻率步進大小 (Hz)
+        /// </summary>
+        [ObservableProperty]
+        private double _frequencyStep;
+
+        /// <summary>
+        /// 預設頻率項目集合
+        /// </summary>
+        public ObservableCollection<PwmPresetItem> FrequencyPresetItems { get; }
 
         /// <summary>
         /// PWM 解析度 (%)
@@ -422,6 +460,47 @@ namespace GmtTestTool.ViewModels
             catch (Exception ex)
             {
                 _logger.Error($"設定 PWM 失敗: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 設定 PWM 頻率到特定值
+        /// </summary>
+        [RelayCommand]
+        private void SetFrequency(object parameter)
+        {
+            try
+            {
+                double targetFrequency = 0;
+
+                // 處理參數（可能是 string 或 double）
+                if (parameter is string strValue)
+                {
+                    if (!double.TryParse(strValue, out targetFrequency))
+                    {
+                        _logger.Warning($"無法解析頻率值: {strValue}");
+                        return;
+                    }
+                }
+                else if (parameter is double doubleValue)
+                {
+                    targetFrequency = doubleValue;
+                }
+                else if (parameter is int intValue)
+                {
+                    targetFrequency = intValue;
+                }
+
+                // 限制範圍 100-250000 Hz
+                targetFrequency = Math.Max(100, Math.Min(250000, targetFrequency));
+
+                Frequency = targetFrequency;
+
+                _logger.Information($"設定 PWM 頻率為 {targetFrequency:N1} Hz");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"設定 PWM 頻率失敗: {ex.Message}");
             }
         }
 

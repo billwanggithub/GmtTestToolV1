@@ -40,6 +40,21 @@ namespace GmtTestTool.Models
         public List<double> PresetDuties { get; set; } = new List<double> { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
 
         /// <summary>
+        /// 頻率步進大小 (Hz)
+        /// 用於頻率滑桿的步進控制
+        /// 預設：100.0 Hz
+        /// </summary>
+        [JsonProperty("frequencyStep")]
+        public double FrequencyStep { get; set; } = 100.0;
+
+        /// <summary>
+        /// 預設頻率列表 (Hz)
+        /// 預設：[100, 1000, 5000, 10000, 250000]
+        /// </summary>
+        [JsonProperty("presetFrequencies", ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        public List<double> PresetFrequencies { get; set; } = new List<double> { 100, 1000, 5000, 10000, 250000 };
+
+        /// <summary>
         /// 從 JSON 檔案載入配置
         /// </summary>
         public static PwmConfig LoadFromFile(string filePath)
@@ -54,11 +69,19 @@ namespace GmtTestTool.Models
 
                 string json = File.ReadAllText(filePath);
                 PwmConfig? config = JsonConvert.DeserializeObject<PwmConfig?>(json);
-                
+
                 // 確保列表不為空
-                if (config != null && (config.PresetDuties == null || config.PresetDuties.Count == 0))
+                if (config != null)
                 {
-                    config.PresetDuties = new List<double> { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
+                    if (config.PresetDuties == null || config.PresetDuties.Count == 0)
+                    {
+                        config.PresetDuties = new List<double> { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
+                    }
+
+                    if (config.PresetFrequencies == null || config.PresetFrequencies.Count == 0)
+                    {
+                        config.PresetFrequencies = new List<double> { 100, 1000, 5000, 10000, 250000 };
+                    }
                 }
 
                 return config ?? new PwmConfig();

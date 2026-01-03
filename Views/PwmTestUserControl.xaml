@@ -196,9 +196,9 @@
                                     Margin="0,5,0,15"
                                     IsSnapToTickEnabled="True"
                                     LargeChange="1000"
-                                    Maximum="50000"
+                                    Maximum="250000"
                                     Minimum="100"
-                                    SmallChange="100"
+                                    SmallChange="{Binding FrequencyStep}"
                                     TickFrequency="1000"
                                     Value="{Binding Frequency}" />
 
@@ -254,6 +254,45 @@
                                         </Grid>
                                     </StackPanel>
                                 </Border>
+
+                                <Separator Margin="0,15" Background="#ECF0F1" />
+
+                                <!--  Frequency Presets  -->
+                                <TextBlock
+                                    Margin="0,5,0,10"
+                                    Style="{StaticResource SubHeaderStyle}"
+                                    Text="Frequency Presets" />
+
+                                <ItemsControl ItemsSource="{Binding FrequencyPresetItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Margin="0" Columns="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox
+                                                    HorizontalContentAlignment="Center"
+                                                    Style="{StaticResource InputTextBoxStyle}"
+                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N0}"
+                                                    ToolTip="Press Enter/Tab to Save" />
+                                                <Button
+                                                    Grid.Column="1"
+                                                    MinWidth="45"
+                                                    Margin="4,0,0,0"
+                                                    Command="{Binding DataContext.SetFrequencyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Value}"
+                                                    Content="Set"
+                                                    Style="{StaticResource ActionButtonStyle}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
 
                             </StackPanel>
                         </ScrollViewer>
