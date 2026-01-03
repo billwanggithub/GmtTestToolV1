@@ -35,44 +35,84 @@ namespace GmtTestTool.ViewModels
 
         private void LoadDefaultGpios()
         {
-            // Default configuration for STM32F411CE (from original GpioModel.cs)
-            var defaults = new[]
+            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "gpioconfig.json");
+            bool loadedFromFile = false;
+
+            if (File.Exists(configPath))
             {
-                new { Port = 1, Pin = 12, Mode = 3, Value = false, Name = "NSS" },
-                new { Port = 1, Pin = 13, Mode = 3, Value = false, Name = "SCK" },
-                new { Port = 1, Pin = 14, Mode = 3, Value = false, Name = "MISO" },
-                new { Port = 1, Pin = 15, Mode = 3, Value = false, Name = "MOSI" },
-
-                new { Port = 0, Pin = 6, Mode = 3, Value = false, Name = "PA6" },
-                new { Port = 2, Pin = 15, Mode = 3, Value = false, Name = "PC15" },
-                new { Port = 1, Pin = 9, Mode = 3, Value = false, Name = "BUZZER" },
-                new { Port = 0, Pin = 7, Mode = 3, Value = false, Name = "TRIGGER" },
-
-                new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "ENA" },
-                new { Port = 1, Pin = 2, Mode = 3, Value = false, Name = "EN_PWR" },
-                new { Port = 1, Pin = 0, Mode = 3, Value = false, Name = "EN_HV" },
-                new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "RELAY" },
-
-                new { Port = 1, Pin = 5, Mode = 3, Value = false, Name = "TXINV" },
-                new { Port = 1, Pin = 4, Mode = 3, Value = false, Name = "RXINV" },
-                new { Port = 2, Pin = 14, Mode = 3, Value = false, Name = "LEDG" },
-                new { Port = 1, Pin = 10, Mode = 3, Value = false, Name = "LEDR" },
-            };
-
-            Gpios.Clear();
-            int index = 0;
-            foreach (var def in defaults)
-            {
-                var pin = new GpioPinViewModel(_mcuService, _logger)
+                try
                 {
-                    Index = index++,
-                    Port = def.Port,
-                    Pin = def.Pin,
-                    Mode = def.Mode,
-                    Value = def.Value,
-                    Name = def.Name
+                    string json = File.ReadAllText(configPath);
+                    var dtos = JsonConvert.DeserializeObject<System.Collections.Generic.List<GpioDto>>(json);
+
+                    if (dtos != null && dtos.Count > 0)
+                    {
+                        Gpios.Clear();
+                        int index = 0;
+                        foreach (var dto in dtos)
+                        {
+                            var pin = new GpioPinViewModel(_mcuService, _logger)
+                            {
+                                Index = index++,
+                                Port = dto.Port,
+                                Pin = dto.Pin,
+                                Mode = dto.Mode,
+                                Value = dto.Value,
+                                Name = dto.Name
+                            };
+                            Gpios.Add(pin);
+                        }
+                        _logger.Information($"Loaded GPIO configuration from {configPath}");
+                        loadedFromFile = true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warning($"Failed to load GPIO config file: {ex.Message}. Falling back to defaults.");
+                }
+            }
+
+            if (!loadedFromFile)
+            {
+                // Default configuration for STM32F411CE (from original GpioModel.cs)
+                var defaults = new[]
+                {
+                    new { Port = 1, Pin = 12, Mode = 3, Value = false, Name = "NSS" },
+                    new { Port = 1, Pin = 13, Mode = 3, Value = false, Name = "SCK" },
+                    new { Port = 1, Pin = 14, Mode = 3, Value = false, Name = "MISO" },
+                    new { Port = 1, Pin = 15, Mode = 3, Value = false, Name = "MOSI" },
+
+                    new { Port = 0, Pin = 6, Mode = 3, Value = false, Name = "PA6" },
+                    new { Port = 2, Pin = 15, Mode = 3, Value = false, Name = "PC15" },
+                    new { Port = 1, Pin = 9, Mode = 3, Value = false, Name = "BUZZER" },
+                    new { Port = 0, Pin = 7, Mode = 3, Value = false, Name = "TRIGGER" },
+
+                    new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "ENA" },
+                    new { Port = 1, Pin = 2, Mode = 3, Value = false, Name = "EN_PWR" },
+                    new { Port = 1, Pin = 0, Mode = 3, Value = false, Name = "EN_HV" },
+                    new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "RELAY" },
+
+                    new { Port = 1, Pin = 5, Mode = 3, Value = false, Name = "TXINV" },
+                    new { Port = 1, Pin = 4, Mode = 3, Value = false, Name = "RXINV" },
+                    new { Port = 2, Pin = 14, Mode = 3, Value = false, Name = "LEDG" },
+                    new { Port = 1, Pin = 10, Mode = 3, Value = false, Name = "LEDR" },
                 };
-                Gpios.Add(pin);
+
+                Gpios.Clear();
+                int index = 0;
+                foreach (var def in defaults)
+                {
+                    var pin = new GpioPinViewModel(_mcuService, _logger)
+                    {
+                        Index = index++,
+                        Port = def.Port,
+                        Pin = def.Pin,
+                        Mode = def.Mode,
+                        Value = def.Value,
+                        Name = def.Name
+                    };
+                    Gpios.Add(pin);
+                }
             }
         }
 
