@@ -223,7 +223,7 @@
                                     IsSnapToTickEnabled="True"
                                     LargeChange="{Binding FrequencyStep}"
                                     Maximum="250000"
-                                    Minimum="100"
+                                    Minimum="0"
                                     SmallChange="{Binding FrequencyStep}"
                                     TickFrequency="{Binding FrequencyStep}"
                                     Value="{Binding Frequency}" />

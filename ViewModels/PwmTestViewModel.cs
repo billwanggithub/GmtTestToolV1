@@ -502,8 +502,8 @@ namespace GmtTestTool.ViewModels
                     targetFrequency = intValue;
                 }
 
-                // 限制範圍 100-250000 Hz
-                targetFrequency = Math.Max(100, Math.Min(250000, targetFrequency));
+                // 限制範圍 0-250000 Hz
+                targetFrequency = Math.Max(0, Math.Min(250000, targetFrequency));
 
                 Frequency = targetFrequency;
 
