@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Services;
+using System;
 using System.Threading.Tasks;
 using System.Windows.Media;
 
@@ -10,6 +11,7 @@ namespace GmtTestTool.ViewModels
     {
         private readonly IMcuService? _mcuService;
         private readonly ILogger? _logger;
+        private bool _isUpdatingFromRead = false;
 
         // Port map for display
         public static readonly string[] PortMap = new[] { "PA", "PB", "PC", "PD", "PE", "PF", "PG", "PH" };
@@ -63,16 +65,12 @@ namespace GmtTestTool.ViewModels
             }
         }
 
-        [RelayCommand]
-        private async Task ToggleValue()
+        partial void OnValueChanged(bool? value)
         {
-            if (IsInput || _mcuService == null) return;
-
-            bool newValue = !(Value ?? false);
-            Value = newValue;
+            if (_isUpdatingFromRead || IsInput) return;
             
-            await _mcuService.SetGpioPinAsync(Port, Pin, newValue ? 1 : 0);
-            _logger?.Debug($"Set GPIO {Name} ({PinName}) to {newValue}");
+            // Fire and forget write to keep UI responsive
+            WriteAsync().ConfigureAwait(false);
         }
 
         [RelayCommand]
@@ -80,11 +78,24 @@ namespace GmtTestTool.ViewModels
         {
             if (_mcuService == null) return;
 
-            bool? result = await _mcuService.ReadGpioPinAsync(Port, Pin);
-            if (result.HasValue)
+            try
             {
-                Value = result.Value;
-                _logger?.Debug($"Read GPIO {Name} ({PinName}): {Value}");
+                bool? result = await _mcuService.ReadGpioPinAsync(Port, Pin);
+                if (result.HasValue)
+                {
+                    _isUpdatingFromRead = true;
+                    Value = result.Value;
+                    _isUpdatingFromRead = false;
+                    _logger?.Debug($"Read GPIO {Name} ({PinName}): {Value}");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger?.Error($"Read GPIO failed: {ex.Message}");
+            }
+            finally
+            {
+                _isUpdatingFromRead = false;
             }
         }
 
@@ -92,8 +103,15 @@ namespace GmtTestTool.ViewModels
         {
             if (_mcuService == null || IsInput || Value == null) return;
 
-            await _mcuService.SetGpioPinAsync(Port, Pin, Value.Value ? 1 : 0);
-            _logger?.Debug($"Write GPIO {Name} ({PinName}): {Value}");
+            try
+            {
+                await _mcuService.SetGpioPinAsync(Port, Pin, Value.Value ? 1 : 0);
+                _logger?.Debug($"Write GPIO {Name} ({PinName}): {Value}");
+            }
+            catch (Exception ex)
+            {
+                _logger?.Error($"Write GPIO failed: {ex.Message}");
+            }
         }
 
         public async Task SetModeAsync()

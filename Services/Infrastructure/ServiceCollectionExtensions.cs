@@ -46,6 +46,9 @@ public static class ServiceCollectionExtensions
         // 註冊系統電源管理服務（Singleton - 用於防止系統休眠）
         services.AddSingleton<ISystemPowerService, SystemPowerService>();
 
+        // 註冊硬體初始化服務（Singleton - 統一管理硬體啟動序列）
+        services.AddSingleton<IHardwareInitializationService, HardwareInitializationService>();
+
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();

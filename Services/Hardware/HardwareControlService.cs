@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Text.RegularExpressions;
 using GmtTestTool.Models;
 using GmtTestTool.Services.Hardware.Pwm;
 
@@ -154,20 +155,27 @@ namespace GmtTestTool.Services
         public async Task SetGpioPinAsync(int port, int pin, int value, CancellationToken cancellationToken = default)
         {
             string command = $"GPIO:set:{port}:{pin}:{value}\n";
+            _logger.Debug($"Sending GPIO Set: {command.Trim()}");
             await _transport.SendCommandAsync(command, cancellationToken);
         }
 
         public async Task<bool?> ReadGpioPinAsync(int port, int pin, CancellationToken cancellationToken = default)
         {
-            string command = $"GPIO:get:{port}:{pin}\n";
+            // 注意：命令必須是 "GPIO:get?:" (帶問號) 才會有回應
+            string command = $"GPIO:get?:{port}:{pin}\n";
             await _transport.SendCommandAsync(command, cancellationToken);
-            
+
             string response = await _transport.ReceiveResponseAsync(cancellationToken);
-            if (int.TryParse(response.Trim(), out int result))
+            _logger.Debug($"GPIO Read Response: '{response}'");
+
+            // 回應格式：單一數字 "0" 或 "1"
+            string cleanResponse = response.Replace("\n", "").Trim();
+            return cleanResponse switch
             {
-                return result == 1;
-            }
-            return null;
+                "1" => true,
+                "0" => false,
+                _ => null,
+            };
         }
 
         public async Task SetGpioModeAsync(int port, int pin, int mode, int initialState, CancellationToken cancellationToken = default)

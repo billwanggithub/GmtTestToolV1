@@ -22,6 +22,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     private readonly ILogger _logger;
     private readonly IServiceProvider _serviceProvider;
     private readonly ITransportLayer _transport;
+    private readonly IHardwareInitializationService _hardwareInitService;
     private readonly TaskCompletionSource<bool> _initialDetectionTcs = new();
     private bool _isInitialAutoDetectActive = false;
     private bool _hasSetInitialDetection = false;
@@ -100,12 +101,18 @@ public partial class UsbConnectionViewModel : ObservableObject
     /// <summary>當前裝置配置</summary>
     public HidDeviceConfig? CurrentDeviceConfig => _usbDeviceManager.CurrentDeviceConfig;
 
-    public UsbConnectionViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, IServiceProvider serviceProvider, ITransportLayer transport)
+    public UsbConnectionViewModel(
+        UsbDeviceManager usbDeviceManager,
+        ILogger logger,
+        IServiceProvider serviceProvider,
+        ITransportLayer transport,
+        IHardwareInitializationService hardwareInitService)
     {
         _usbDeviceManager = usbDeviceManager;
         _logger = logger;
         _serviceProvider = serviceProvider;
         _transport = transport;
+        _hardwareInitService = hardwareInitService;
 
         // 訂閱連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnConnectionStateChanged;
@@ -298,10 +305,26 @@ public partial class UsbConnectionViewModel : ObservableObject
             ConnectionStatus = $"裝置已連接: {deviceName}";
         });
 
-        // 如果是 Normal 模式設備，查詢韌體版本
+        // 如果是 Normal 模式設備，執行自動初始化序列
         if (deviceName == "Normal")
         {
-            _ = Task.Run(async () => await QueryFirmwareVersionAsync());
+            _ = Task.Run(async () =>
+            {
+                // 步驟 1: 查詢韌體版本
+                await QueryFirmwareVersionAsync();
+
+                // 步驟 2: 執行硬體初始化序列 (GPIO → I2C → PWM TIMER 0)
+                _logger.Information("開始執行硬體自動初始化序列...");
+                bool initSuccess = await _hardwareInitService.InitializeHardwareAsync();
+                if (initSuccess)
+                {
+                    _logger.Information("硬體自動初始化序列完成");
+                }
+                else
+                {
+                    _logger.Warning("硬體自動初始化序列部分失敗");
+                }
+            });
         }
     }
 
