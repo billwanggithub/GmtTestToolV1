@@ -1802,6 +1802,149 @@ public partial class RegisterViewViewModel : ObservableObject
         }
     }
 
+    /// <summary>重置值 (Hex 字串)</summary>
+    [ObservableProperty]
+    private string _resetValueHex = "0";
+
+    /// <summary>
+    /// 重置所有可見暫存器為指定值
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
+    private async Task ResetVisibleRegisters()
+    {
+        if (_hardwareService == null)
+            return;
+
+        try
+        {
+            // 解析重置值
+            uint resetValue;
+            try
+            {
+                string hex = ResetValueHex.Trim().ToLower().Replace("0x", "");
+                resetValue = Convert.ToUInt32(hex, 16);
+            }
+            catch
+            {
+                StatusMessage = "無效的重置值 (請輸入 Hex)";
+                return;
+            }
+
+            // 決定要寫入的周邊範圍
+            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
+            string statusTitle;
+
+            if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
+            {
+                peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
+                statusTitle = $"正在重置周邊 {SelectedTreeItem.DisplayName} 為 0x{resetValue:X}...";
+            }
+            else
+            {
+                // 寫入所有「可見」的周邊
+                peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
+                statusTitle = $"正在批次重置可見暫存器為 0x{resetValue:X}...";
+            }
+
+            StatusMessage = statusTitle;
+            _logger.Information($"開始重置暫存器值為 0x{resetValue:X}，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
+
+            // 取得顯示格式
+            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
+            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+
+            int totalCount = 0;
+            int batchCount = 0;
+            int singleCount = 0;
+
+            foreach (var peripheralItem in peripheralsToProcess)
+            {
+                if (peripheralItem.Peripheral == null)
+                    continue;
+
+                // 更新 I2C 設備地址（如果是 I2C 協議）
+                UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
+
+                // 收集可寫入的暫存器（按位址排序）
+                var writableRegisters = peripheralItem.Children
+                    .Where(r => r.Register != null && !r.Register.IsReadOnly)
+                    .OrderBy(r => r.Register!.AddressOffset)
+                    .ToList();
+
+                if (writableRegisters.Count == 0)
+                    continue;
+
+                // 找出連續區段並批次寫入
+                int i = 0;
+                while (i < writableRegisters.Count)
+                {
+                    // 開始一個新的連續區段
+                    var batchRegisters = new List<RegisterItemViewModel> { writableRegisters[i] };
+
+                    // 查找連續的暫存器
+                    while (i + 1 < writableRegisters.Count &&
+                           writableRegisters[i + 1].Register!.AddressOffset ==
+                           writableRegisters[i].Register!.AddressOffset + 1)
+                    {
+                        i++;
+                        batchRegisters.Add(writableRegisters[i]);
+                    }
+
+                    // 執行寫入（單一或批次）
+                    uint startAddress = peripheralItem.Peripheral.BaseAddress +
+                                      batchRegisters[0].Register!.AddressOffset;
+
+                    if (batchRegisters.Count == 1)
+                    {
+                        // 單一寫入
+                        await _hardwareService.WriteRegisterAsync(startAddress, resetValue);
+                        
+                        // 更新 UI
+                        batchRegisters[0].Register!.SetValueFromHardware(resetValue);
+                        batchRegisters[0].SaveCurrentValueAsReference(); // 重置顏色
+
+                        _logger.Debug($"重置 0x{startAddress.ToString(addressFormat)} = " +
+                                    $"0x{resetValue.ToString(valueFormat)}");
+                        singleCount++;
+                    }
+                    else
+                    {
+                        // 批次寫入
+                        // 建立全為 resetValue 的陣列
+                        uint[] values = Enumerable.Repeat(resetValue, batchRegisters.Count).ToArray();
+                        await _hardwareService.WriteMultipleRegistersAsync(startAddress, values);
+
+                        _logger.Information($"批次重置 {batchRegisters.Count} 個暫存器：" +
+                                          $"起始位址=0x{startAddress.ToString(addressFormat)}");
+
+                        for (int j = 0; j < batchRegisters.Count; j++)
+                        {
+                            // 更新 UI
+                            batchRegisters[j].Register!.SetValueFromHardware(resetValue);
+                            batchRegisters[j].SaveCurrentValueAsReference(); // 重置顏色
+
+                            uint addr = startAddress + (uint)j;
+                            _logger.Debug($"  [批次重置] 0x{addr.ToString(addressFormat)} = " +
+                                        $"0x{values[j].ToString(valueFormat)}");
+                        }
+                        batchCount++;
+                    }
+
+                    totalCount += batchRegisters.Count;
+                    i++;
+                }
+            }
+
+            StatusMessage = $"已重置 {totalCount} 個暫存器為 0x{resetValue:X}（{batchCount} 批次 + {singleCount} 單一）";
+            _logger.Notice($"成功重置 {totalCount} 個暫存器為 0x{resetValue:X}");
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"重置失敗: {ex.Message}";
+            _logger.Exception("重置暫存器失敗", ex);
+        }
+    }
+
     /// <summary>
     /// 重置所有暫存器的顏色（設為黑色）
     /// </summary>
