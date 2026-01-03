@@ -24,9 +24,6 @@ public static class ServiceCollectionExtensions
         // 註冊 USB 裝置管理器（Singleton - 全應用唯一）
         services.AddSingleton<UsbDeviceManager>();
 
-        // 註冊硬體服務工廠（Singleton - 用於動態建立硬體服務）
-        services.AddSingleton<HardwareServiceFactory>();
-
         // 註冊傳輸層（Transient - 依賴 UsbDeviceManager）
         services.AddTransient<ITransportLayer, UsbHidTransport>();
 

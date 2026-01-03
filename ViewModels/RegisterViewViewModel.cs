@@ -22,7 +22,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly ILogger _logger;
     private readonly JsonParser _jsonParser;
     private readonly ConsoleViewModel _consoleViewModel;
-    private readonly HardwareServiceFactory _hardwareFactory;
+    private readonly IHardwareControlService _hardwareControlService;
     private readonly UsbDeviceManager _usbDeviceManager;
     private readonly IServiceProvider _serviceProvider;
     private readonly I2cConfigService _i2cConfigService;
@@ -179,7 +179,8 @@ public partial class RegisterViewViewModel : ObservableObject
         IServiceProvider serviceProvider,
         I2cConfigService i2cConfigService,
         RegisterTestViewModel registerTestViewModel,
-        IOperationModeService operationModeService)
+        IOperationModeService operationModeService,
+        IHardwareControlService hardwareControlService)
     {
         _logger = logger;
         _jsonParser = jsonParser;
@@ -189,7 +190,7 @@ public partial class RegisterViewViewModel : ObservableObject
         _i2cConfigService = i2cConfigService;
         _registerTestViewModel = registerTestViewModel;
         _operationModeService = operationModeService;
-        _hardwareFactory = new HardwareServiceFactory(_logger);
+        _hardwareControlService = hardwareControlService;
 
         // 訂閱操作模式變更事件
         _operationModeService.PropertyChanged += OnOperationModeChanged;
@@ -199,10 +200,10 @@ public partial class RegisterViewViewModel : ObservableObject
 
         // 初始化硬體服務（預設 UART）
         _currentProtocol = ProtocolType.UART;
-        _hardwareService = _hardwareFactory.CreateService(
+        _hardwareService = _hardwareControlService.CreateProtocolService(
             _currentProtocol,
             useMock: UseMockService,
-            usbDeviceManager: _usbDeviceManager);
+            deviceAddress: null); // Explicitly pass null for address or omit if default
 
         // 訂閱 USB 連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnUsbConnectionStateChanged;
@@ -1008,11 +1009,10 @@ public partial class RegisterViewViewModel : ObservableObject
             OnPropertyChanged(nameof(CurrentProtocol));
 
             // 創建新的硬體服務
-            _hardwareService = _hardwareFactory.CreateService(
+            _hardwareService = _hardwareControlService.CreateProtocolService(
                 _currentProtocol,
                 useMock: UseMockService,
-                deviceAddress: chipInfo.Address,
-                usbDeviceManager: _usbDeviceManager);
+                deviceAddress: chipInfo.Address);
 
             // 設定硬體服務的格式資訊
             if (_hardwareService != null)

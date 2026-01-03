@@ -1,18 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using GmtTestTool.Models;
 using GmtTestTool.Services.Hardware.Pwm;
 
 namespace GmtTestTool.Services
 {
     /// <summary>
     /// 統一硬體控制服務實作
-    /// 整合了原本 McuService 的通訊協議與 PwmService 的資源管理
+    /// 整合了 McuService (系統控制), PwmService (資源管理) 與 HardwareServiceFactory (協議創建)
     /// </summary>
     public class HardwareControlService : IHardwareControlService
     {
         private readonly ITransportLayer _transport;
+        private readonly UsbDeviceManager _usbDeviceManager;
         private readonly ILogger _logger;
         private readonly List<IPwm> _pwms = new List<IPwm>();
 
@@ -20,17 +23,17 @@ namespace GmtTestTool.Services
 
         public HardwareControlService(
             ITransportLayer transport, 
-            HardwareServiceFactory hardwareFactory, 
             UsbDeviceManager usbDeviceManager,
             ILogger logger)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-            InitializePwms(hardwareFactory, usbDeviceManager);
+            InitializePwms();
         }
 
-        private void InitializePwms(HardwareServiceFactory hardwareFactory, UsbDeviceManager usbDeviceManager)
+        private void InitializePwms()
         {
             // 初始化 MCU Timer PWMs
             // 傳入 this 因為本類別實作了 IMcuService
@@ -40,10 +43,10 @@ namespace GmtTestTool.Services
             // 初始化 Mxxxx Chip PWM
             try 
             {
-                var hardware = hardwareFactory.CreateService(
+                // 使用內部方法創建 Mxxxx 需要的介面
+                var hardware = CreateProtocolService(
                     ProtocolType.UART, 
-                    useMock: false, 
-                    usbDeviceManager: usbDeviceManager
+                    useMock: false
                 );
                 
                 _pwms.Add(new PwmMxxxx(hardware) { Name = "Mxxxx Chip PWM" });
@@ -55,7 +58,98 @@ namespace GmtTestTool.Services
             }
         }
 
-        #region IMcuService 實作 (原 McuService 邏輯)
+        #region Protocol Factory 實作 (原 HardwareServiceFactory 邏輯)
+
+        public IHardwareInterface CreateProtocolService(
+            ProtocolType protocol,
+            bool useMock = true,
+            string? deviceAddress = null)
+        {
+            _logger.Information($"創建硬體服務: 協議={protocol.ToDisplayString()}, Mock={useMock}");
+
+            return protocol switch
+            {
+                ProtocolType.UART => useMock
+                    ? new MockHardwareService(_logger)
+                    : CreateRealUartOverHidService(),
+
+                ProtocolType.I2C => useMock
+                    ? new MockHardwareService(_logger)
+                    : CreateRealI2cOverHidService(deviceAddress ?? "0x00"),
+
+                ProtocolType.USB_HID => useMock
+                    ? new MockHardwareService(_logger)
+                    : CreateRealUsbHidService(),
+
+                ProtocolType.Unknown => new MockHardwareService(_logger),
+
+                _ => throw new NotSupportedException($"不支援的協議類型: {protocol}")
+            };
+        }
+
+        private IHardwareInterface CreateRealUsbHidService()
+        {
+            _logger.Debug("創建 UsbHidService");
+            return new UsbHidService(_usbDeviceManager, _logger);
+        }
+
+        private IHardwareInterface CreateRealUartOverHidService()
+        {
+            _logger.Debug("創建 UartProtocolService + UsbHidTransport");
+            // 創建新的 USB HID 傳輸層實例 (Transient)
+            var transport = new UsbHidTransport(_usbDeviceManager, _logger);
+            // 創建 UART 協議層
+            return new UartProtocolService(transport, _logger);
+        }
+
+        private IHardwareInterface CreateRealI2cOverHidService(string deviceAddress)
+        {
+            _logger.Debug($"創建 I2cProtocolService + UsbHidTransport，設備地址: {deviceAddress}");
+            
+            var transport = new UsbHidTransport(_usbDeviceManager, _logger);
+            var i2cService = new I2cProtocolService(transport, _logger);
+
+            // 載入 I2C 配置 (移植自 Factory)
+            try
+            {
+                var configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json");
+                var config = I2cConfig.LoadFromFile(configPath);
+
+                i2cService.AddressSize = config.AddressSize;
+                i2cService.ValueSize = config.ValueSize;
+                i2cService.DefaultReadDelay = config.ReadDelay;
+                i2cService.DefaultReadTimeout = config.ReadTimeout;
+                i2cService.DefaultWriteDelay = config.WriteDelay;
+                i2cService.DefaultWriteTimeout = config.WriteTimeout;
+                i2cService.BytesPerPage = config.BytesPerPage;
+
+                if (deviceAddress != "0x00")
+                {
+                    if (deviceAddress.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                        i2cService.DeviceAddress = Convert.ToByte(deviceAddress, 16);
+                    else
+                        i2cService.DeviceAddress = byte.Parse(deviceAddress);
+                }
+                else
+                {
+                    i2cService.DeviceAddress = config.DeviceAddress;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning($"載入 i2cconfig.json 失敗，使用預設值: {ex.Message}");
+                if (deviceAddress.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                    i2cService.DeviceAddress = Convert.ToByte(deviceAddress, 16);
+                else
+                    i2cService.DeviceAddress = byte.Parse(deviceAddress);
+            }
+
+            return i2cService;
+        }
+
+        #endregion
+
+        #region IMcuService 實作
 
         public async Task SetGpioPinAsync(int port, int pin, int value, CancellationToken cancellationToken = default)
         {
@@ -101,8 +195,6 @@ namespace GmtTestTool.Services
 
         public async Task WriteMcuBufferAsync(byte[] data, uint startAddress, CancellationToken cancellationToken = default)
         {
-            // 使用混合模式傳送：MEMORY:set:address
-            // 添加 \0 作為命令字串的結束符，確保固件能正確區分命令與數據
             string command = $"MEMORY:set:{startAddress}\0"; 
             await _transport.SendMixedDataAsync(command, data, cancellationToken);
         }

@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
 > **Last Updated:** 2026-01-03
-> **Current Phase:** UI/UX Refinement & Asset Management
+> **Current Phase:** Hardware Architecture Refactoring
 
 ## 🛠 Technical Context (Environment)
 * **OS:** Windows 11
@@ -21,43 +21,39 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **硬體服務架構整合** (2026-01-03):
+    - 建立 `IHardwareControlService` 統一入口，整合 `IMcuService` (系統控制) 與 `IPwmService` (資源管理)。
+    - 移除 `HardwareServiceFactory`，將協議工廠邏輯併入 `HardwareControlService`。
+    - 實作 `McuService` 功能：GPIO、PWM、Relay、System Reset。
+    - 實作 PWM 抽象層：統一管理 `PwmTimer` (MCU) 與 `PwmMxxxx` (Chip) 資源。
+    - 支援 MCU 混合數據傳輸 (`SendMixedDataAsync`)，用於高效記憶體寫入。
+    - 更新 `RegisterViewViewModel` 以使用新的統一服務架構。
 - [x] **UI 品牌化與資源管理** (2026-01-03):
     - 建立 `Assets` 資料夾統一管理圖片與圖示。
-    - 在 `App.xaml` 中設定全域 `Window` 樣式，統一所有視窗的圖示。
-    - 將 `gmt_horizonaltal_logo.png` 加入主視窗頂部，並調整版面使其靠右顯示。
-    - 設定 `GMT_LOGO.ico` 為應用程式的執行檔圖示。
-    - 修正圖片無法顯示的問題，將 `Assets` 資料夾的 Build Action 從 `EmbeddedResource` 改為 `Resource`。
+    - 設定全域 `Window` 樣式與應用程式圖示。
+    - 修正圖片資源的 Build Action 為 `Resource`。
 - [x] **專案檔案清理** (2026-01-03):
-    - 移除未使用的 `assets_temp` 空目錄。
-    - 刪除過時的韌體備份檔案 (`*_org.bin`)。
-    - 刪除不再使用的 `scripts/ChipTest.xml` 和 `scripts/ConvertToXml.cs`。
-    - 清理 `.csproj` 專案檔，移除對已刪除檔案和不存在資料夾的引用。
-    - 將一次性的文件 `ITEMLIST_CONVERSION_COMPLETE.md` 歸檔至 `docs/archive`。
-- [x] **README 更新** (2026-01-03):
-    - 更新專案結構圖，加入 `Assets` 目錄。
-    - 新增「資產管理」章節，說明圖片資源的使用方式。
-    - 修正描述，使文件內容與當前 UI 一致。
+    - 移除未使用的 `assets_temp` 目錄與過時韌體檔案。
+    - 清理 `.csproj` 專案檔。
 - [x] **嵌入式資源系統實作** (2026-01-03):
     - 將 chips 資料夾的 JSON 檔案作為嵌入式資源內建於 EXE。
-    - 實作 `EmbeddedResourceHelper` 提供載入優先順序：文件系統 → 嵌入式資源。
+    - 實作 `EmbeddedResourceHelper` 提供載入優先順序。
 - [x] **單一檔案發布優化** (2026-01-03):
-    - 修正 IL3000 警告 (Assembly.Location 問題)。
-    - 優化 `JsonParser.cs` 的 ScriptOptions 初始化邏輯。
+    - 修正 IL3000 警告與 ScriptOptions 初始化邏輯。
 
 ## 🚧 Current Obstacles / Known Issues (卡點)
-* **Solved:** 修正了 Logo 圖片在主視窗無法顯示的問題。主因為專案檔 (`.csproj`) 中 `Assets` 資料夾的 Build Action 被設為 `EmbeddedResource`，而 WPF 的 `Image` 控制項預期 `Resource`。已修正完畢。
-* **Solved:** 修正了單一檔案發布時的 IL3000 警告 (Assembly.Location 問題)。
-* **Solved:** 修正了 HID 簡單模式下無法將原始數據導向 `FlashQueue` 的邏輯問題。
+* **Resolved:** `HardwareServiceFactory` 造成的服務碎片化問題已解決，現在統一由 `HardwareControlService` 管理所有硬體資源與協議建立。
+* **Note:** `UsbCdcTransport` 目前尚未支援 `SendMixedDataAsync` (拋出 NotSupportedException)，因 CDC 模式協議尚未定義混合傳輸格式。
 
 ## 📝 Handoff Notes (交接筆記)
-* **專案清理與品牌化已完成**:
-    - 專案已移除多個未使用或過時的檔案，結構更加清晰。
-    - 應用程式已加入企業 Logo 與圖示，視覺上更為統一。
-    - 所有 UI 資源皆存放於 `Assets` 資料夾，並設定為 `Resource` 建置動作，可在 XAML 中直接引用。
+* **硬體架構重構完成**:
+    - 現在所有硬體操作 (GPIO, PWM, I2C/UART Register Access) 都透過 `IHardwareControlService` 進行。
+    - `RegisterViewViewModel` 已更新，不再依賴舊的 `HardwareServiceFactory`。
+    - 新增了 `docs/HARDWARE_SERVICES.md` 詳細說明架構與使用方式。
 
 * **下一步計畫**:
-    - 專案維護與品牌化任務已告一段落。
-    - 可繼續進行韌體更新的硬體實測，或根據待辦清單開發新功能。
+    - 驗證新架構下的 I2C/UART 暫存器讀寫功能是否正常 (雖然邏輯已移植，但需實機確認)。
+    - 擴充單元測試以覆蓋 `HardwareControlService` 的邏輯。
 
 ---
 **Instruction for AI:**
