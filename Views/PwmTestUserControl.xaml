@@ -16,7 +16,7 @@
             <Setter Property="Margin" Value="0,0,0,10" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        
+
         <Style x:Key="SubHeaderStyle" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="14" />
@@ -33,9 +33,12 @@
             <Setter Property="BorderBrush" Value="#BDC3C7" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
-        
+
         <!--  大數值顯示樣式  -->
-        <Style x:Key="LargeValueTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource InputTextBoxStyle}">
+        <Style
+            x:Key="LargeValueTextBoxStyle"
+            BasedOn="{StaticResource InputTextBoxStyle}"
+            TargetType="TextBox">
             <Setter Property="FontSize" Value="24" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -73,9 +76,12 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
-        
-        <!-- 微調按鈕樣式 -->
-        <Style x:Key="TuneButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionButtonStyle}">
+
+        <!--  微調按鈕樣式  -->
+        <Style
+            x:Key="TuneButtonStyle"
+            BasedOn="{StaticResource ActionButtonStyle}"
+            TargetType="Button">
             <Setter Property="Background" Value="#95A5A6" />
             <Setter Property="FontSize" Value="12" />
             <Style.Triggers>
@@ -84,9 +90,12 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
-        
-        <!-- 預設值按鈕樣式 -->
-        <Style x:Key="PresetButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionButtonStyle}">
+
+        <!--  預設值按鈕樣式  -->
+        <Style
+            x:Key="PresetButtonStyle"
+            BasedOn="{StaticResource ActionButtonStyle}"
+            TargetType="Button">
             <Setter Property="Background" Value="#9B59B6" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -96,198 +105,349 @@
         </Style>
     </UserControl.Resources>
 
-    <Viewbox Stretch="Fill">
-        <DockPanel Margin="10">
-            <!--  左側：Configuration  -->
-            <Border
-                DockPanel.Dock="Left"
-                Width="300"
-            Margin="0,0,10,0"
-            Padding="15"
+    <DockPanel>
+        <!--  Menu Bar  -->
+        <Menu
+            Margin="0,0,0,0"
             Background="White"
             BorderBrush="#BDC3C7"
             BorderThickness="1"
-            CornerRadius="5">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-                    <TextBlock Text="Configuration" Style="{StaticResource SectionHeaderStyle}"/>
-                </StackPanel>
-
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <!-- Channel Selection -->
-                        <TextBlock Text="PWM Channel" Style="{StaticResource SubHeaderStyle}" Margin="0,0,0,5"/>
-                        <ComboBox ItemsSource="{Binding PwmList}" SelectedIndex="{Binding SelectedPwmIndex}" Margin="0,0,0,10" Padding="5"/>
-                        
-                        <!-- Init Action -->
-                        <Button Command="{Binding InitPwmCommand}" Style="{StaticResource ActionButtonStyle}" Margin="0,0,0,10" Height="35">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🛠️" Margin="0,0,5,0"/>
-                                <TextBlock Text="Initialize PWM"/>
-                            </StackPanel>
-                        </Button>
-                        
-                        <!-- Settings -->
-                        <CheckBox IsChecked="{Binding IsInverted}" Content="Inverted Output" VerticalAlignment="Center" Margin="0,5,0,15" FontSize="14"/>
-
-                        <Separator Background="#ECF0F1" Margin="0,10"/>
-
-                        <!-- Frequency Control -->
-                        <TextBlock Text="Frequency" Style="{StaticResource SectionHeaderStyle}" Margin="0,10,0,10"/>
-                        
-                        <DockPanel Margin="0,0,0,5">
-                            <TextBlock Text="Hz" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="14"/>
-                            <TextBox Text="{Binding Frequency, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
-                                     Style="{StaticResource LargeValueTextBoxStyle}"
-                                     ToolTip="Press TAB after Changed"/>
-                        </DockPanel>
-                        
-                        <Slider Value="{Binding Frequency}"
-                                Maximum="50000"
-                                Minimum="100"
-                                LargeChange="1000"
-                                SmallChange="100"
-                                TickFrequency="1000"
-                                IsSnapToTickEnabled="True"
-                                Margin="0,5,0,15"/>
-
-                        <!-- Info Box -->
-                        <Border Background="#FDFFE6" BorderBrush="#F1C40F" BorderThickness="1" CornerRadius="3" Padding="10" Margin="0,10,0,0">
-                            <StackPanel>
-                                <TextBlock Text="ℹ️ PWM Info" FontWeight="Bold" Foreground="#D35400" Margin="0,0,0,5"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock Text="Resolution:" Grid.Row="0" Grid.Column="0" Margin="0,2,10,2" Foreground="Gray"/>
-                                    <TextBlock Text="{Binding PwmResolution, StringFormat='{}{0:F4} %'}" Grid.Row="0" Grid.Column="1" FontWeight="Bold" HorizontalAlignment="Right"/>
-
-                                    <TextBlock Text="Steps:" Grid.Row="1" Grid.Column="0" Margin="0,2,10,2" Foreground="Gray"/>
-                                    <TextBlock Text="{Binding PwmSteps}" Grid.Row="1" Grid.Column="1" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                    </StackPanel>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
-
-        <!--  右側：Operation (Duty Control)  -->
-        <Border
-            Padding="20"
-            Background="White"
-            BorderBrush="#BDC3C7"
-            BorderThickness="1"
-            CornerRadius="5">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- Header -->
-                    <RowDefinition Height="Auto"/> <!-- Main Duty Control -->
-                    <RowDefinition Height="Auto"/> <!-- Fine Tune -->
-                    <RowDefinition Height="Auto"/> <!-- Presets -->
-                </Grid.RowDefinitions>
-
-                <!-- Header -->
-                <TextBlock Text="Duty Cycle Control" Style="{StaticResource SectionHeaderStyle}" Grid.Row="0"/>
-
-                <!-- Main Duty Slider & Text -->
-                <StackPanel Grid.Row="1" Margin="0,10,0,20">
-                    <DockPanel Margin="0,0,0,10">
-                        <TextBlock Text="Current Duty" VerticalAlignment="Bottom" FontSize="14" Foreground="Gray"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                             <TextBox Text="{Binding Duty, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
-                                     Style="{StaticResource LargeValueTextBoxStyle}"
-                                     Width="150"
-                                     ToolTip="Press TAB after Changed"/>
-                            <TextBlock Text="%" VerticalAlignment="Bottom" Margin="5,0,0,5" FontSize="18" Foreground="Gray"/>
+            DockPanel.Dock="Top">
+            <MenuItem Header="File">
+                <MenuItem Command="{Binding LoadConfigCommand}" Header="Load Config" />
+                <MenuItem Command="{Binding SaveConfigCommand}" Header="Save Config" />
+            </MenuItem>
+        </Menu>
+        <Viewbox Stretch="Fill" DockPanel.Dock="Top">
+            <DockPanel Margin="5">
+                <!--  左側：Configuration  -->
+                <Border
+                    Width="300"
+                    Margin="0,0,10,0"
+                    Padding="15"
+                    Background="White"
+                    BorderBrush="#BDC3C7"
+                    BorderThickness="1"
+                    CornerRadius="5"
+                    DockPanel.Dock="Left">
+                    <DockPanel>
+                        <StackPanel
+                            Margin="0,0,0,10"
+                            DockPanel.Dock="Top"
+                            Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="Configuration" />
                         </StackPanel>
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <!--  Channel Selection  -->
+                                <TextBlock
+                                    Margin="0,0,0,5"
+                                    Style="{StaticResource SubHeaderStyle}"
+                                    Text="PWM Channel" />
+                                <ComboBox
+                                    Margin="0,0,0,10"
+                                    Padding="5"
+                                    ItemsSource="{Binding PwmList}"
+                                    SelectedIndex="{Binding SelectedPwmIndex}" />
+
+                                <!--  Init Action  -->
+                                <Button
+                                    Height="35"
+                                    Margin="0,0,0,10"
+                                    Command="{Binding InitPwmCommand}"
+                                    Style="{StaticResource ActionButtonStyle}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Margin="0,0,5,0" Text="🛠️" />
+                                        <TextBlock Text="Initialize PWM" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!--  Settings  -->
+                                <CheckBox
+                                    Margin="0,5,0,15"
+                                    VerticalAlignment="Center"
+                                    Content="Inverted Output"
+                                    FontSize="14"
+                                    IsChecked="{Binding IsInverted}" />
+
+                                <Separator Margin="0,10" Background="#ECF0F1" />
+
+                                <!--  Frequency Control  -->
+                                <TextBlock
+                                    Margin="0,10,0,10"
+                                    Style="{StaticResource SectionHeaderStyle}"
+                                    Text="Frequency" />
+
+                                <DockPanel Margin="0,0,0,5">
+                                    <TextBlock
+                                        Margin="5,0,0,0"
+                                        VerticalAlignment="Center"
+                                        DockPanel.Dock="Right"
+                                        FontSize="14"
+                                        Text="Hz" />
+                                    <TextBox
+                                        Style="{StaticResource LargeValueTextBoxStyle}"
+                                        Text="{Binding Frequency, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
+                                        ToolTip="Press TAB after Changed" />
+                                </DockPanel>
+
+                                <Slider
+                                    Margin="0,5,0,15"
+                                    IsSnapToTickEnabled="True"
+                                    LargeChange="1000"
+                                    Maximum="50000"
+                                    Minimum="100"
+                                    SmallChange="100"
+                                    TickFrequency="1000"
+                                    Value="{Binding Frequency}" />
+
+                                <!--  Info Box  -->
+                                <Border
+                                    Margin="0,10,0,0"
+                                    Padding="10"
+                                    Background="#FDFFE6"
+                                    BorderBrush="#F1C40F"
+                                    BorderThickness="1"
+                                    CornerRadius="3">
+                                    <StackPanel>
+                                        <TextBlock
+                                            Margin="0,0,0,5"
+                                            FontWeight="Bold"
+                                            Foreground="#D35400"
+                                            Text="ℹ️ PWM Info" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <TextBlock
+                                                Grid.Row="0"
+                                                Grid.Column="0"
+                                                Margin="0,2,10,2"
+                                                Foreground="Gray"
+                                                Text="Resolution:" />
+                                            <TextBlock
+                                                Grid.Row="0"
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Right"
+                                                FontWeight="Bold"
+                                                Text="{Binding PwmResolution, StringFormat='{}{0:F4} %'}" />
+
+                                            <TextBlock
+                                                Grid.Row="1"
+                                                Grid.Column="0"
+                                                Margin="0,2,10,2"
+                                                Foreground="Gray"
+                                                Text="Steps:" />
+                                            <TextBlock
+                                                Grid.Row="1"
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Right"
+                                                FontWeight="Bold"
+                                                Text="{Binding PwmSteps}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                            </StackPanel>
+                        </ScrollViewer>
                     </DockPanel>
+                </Border>
 
-                    <Slider Value="{Binding Duty}"
-                            Maximum="100"
-                            Minimum="0"
-                            LargeChange="1"
-                            SmallChange="0.1"
-                            TickFrequency="1"
-                            IsSnapToTickEnabled="True"
-                            Height="30"
-                            AutoToolTipPlacement="TopLeft"/>
-                            
-                    <UniformGrid Columns="3">
-                        <TextBlock Text="0%" Foreground="Gray"/>
-                        <TextBlock Text="50%" Foreground="Gray" HorizontalAlignment="Center"/>
-                        <TextBlock Text="100%" Foreground="Gray" HorizontalAlignment="Right"/>
-                    </UniformGrid>
-                </StackPanel>
+                <!--  右側：Operation (Duty Control)  -->
+                <Border
+                    Padding="20"
+                    Background="White"
+                    BorderBrush="#BDC3C7"
+                    BorderThickness="1"
+                    CornerRadius="5">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <!--  Header  -->
+                            <RowDefinition Height="Auto" />
+                            <!--  Main Duty Control  -->
+                            <RowDefinition Height="Auto" />
+                            <!--  Fine Tune  -->
+                            <RowDefinition Height="Auto" />
+                            <!--  Presets  -->
+                        </Grid.RowDefinitions>
 
-                <!-- Fine Tune Buttons -->
-                <GroupBox Header="Fine Tune" Grid.Row="2" Margin="0,0,0,20" BorderBrush="#BDC3C7">
-                    <UniformGrid Columns="6" Margin="5">
-                        <Button Command="{Binding FineTunePwmCommand}" CommandParameter="-10" Content="-10" Style="{StaticResource TuneButtonStyle}"/>
-                        <Button Command="{Binding FineTunePwmCommand}" CommandParameter="-1" Content="-1" Style="{StaticResource TuneButtonStyle}"/>
-                        <Button Command="{Binding FineTunePwmCommand}" CommandParameter="-0.1" Content="-0.1" Style="{StaticResource TuneButtonStyle}"/>
-                        <Button Command="{Binding FineTunePwmCommand}" CommandParameter="+0.1" Content="+0.1" Style="{StaticResource TuneButtonStyle}"/>
-                        <Button Command="{Binding FineTunePwmCommand}" CommandParameter="+1" Content="+1" Style="{StaticResource TuneButtonStyle}"/>
-                        <Button Command="{Binding FineTunePwmCommand}" CommandParameter="+10" Content="+10" Style="{StaticResource TuneButtonStyle}"/>
-                    </UniformGrid>
-                </GroupBox>
+                        <!--  Header  -->
+                        <TextBlock
+                            Grid.Row="0"
+                            Style="{StaticResource SectionHeaderStyle}"
+                            Text="Duty Cycle Control" />
 
-                <!-- Presets (Stacked) -->
-                <StackPanel Grid.Row="3">
-                    <!-- Fixed Presets -->
-                    <GroupBox Header="Quick Set" BorderBrush="#BDC3C7">
-                        <UniformGrid Columns="5" Margin="5">
-                            <Button Command="{Binding SetPwmCommand}" CommandParameter="0" Content="0%" Style="{StaticResource PresetButtonStyle}" Background="#E74C3C"/>
-                            <Button Command="{Binding SetPwmCommand}" CommandParameter="25" Content="25%" Style="{StaticResource PresetButtonStyle}"/>
-                            <Button Command="{Binding SetPwmCommand}" CommandParameter="50" Content="50%" Style="{StaticResource PresetButtonStyle}"/>
-                            <Button Command="{Binding SetPwmCommand}" CommandParameter="75" Content="75%" Style="{StaticResource PresetButtonStyle}"/>
-                            <Button Command="{Binding SetPwmCommand}" CommandParameter="100" Content="100%" Style="{StaticResource PresetButtonStyle}"/>
-                        </UniformGrid>
-                    </GroupBox>
-                    
-                    <!-- User Presets -->
-                    <GroupBox Header="Custom Presets" Margin="0,15,0,0" BorderBrush="#BDC3C7">
-                        <ItemsControl ItemsSource="{Binding PresetItems}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="3" Margin="5"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="2">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N1}"
-                                                 Style="{StaticResource InputTextBoxStyle}"
-                                                 HorizontalContentAlignment="Center"
-                                                 ToolTip="Press Enter/Tab to Save"/>
-                                        <Button Grid.Column="1"
-                                                Command="{Binding DataContext.SetPwmCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding Value}"
-                                                Content="Set"
-                                                Style="{StaticResource ActionButtonStyle}"
-                                                Margin="4,0,0,0"
-                                                MinWidth="45"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </GroupBox>
-                </StackPanel>
+                        <!--  Main Duty Slider & Text  -->
+                        <StackPanel Grid.Row="1" Margin="0,10,0,20">
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock
+                                    VerticalAlignment="Bottom"
+                                    FontSize="14"
+                                    Foreground="Gray"
+                                    Text="Current Duty" />
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <TextBox
+                                        Width="150"
+                                        Style="{StaticResource LargeValueTextBoxStyle}"
+                                        Text="{Binding Duty, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
+                                        ToolTip="Press TAB after Changed" />
+                                    <TextBlock
+                                        Margin="5,0,0,5"
+                                        VerticalAlignment="Bottom"
+                                        FontSize="18"
+                                        Foreground="Gray"
+                                        Text="%" />
+                                </StackPanel>
+                            </DockPanel>
 
-            </Grid>
-        </Border>
+                            <Slider
+                                Height="30"
+                                AutoToolTipPlacement="TopLeft"
+                                IsSnapToTickEnabled="True"
+                                LargeChange="1"
+                                Maximum="100"
+                                Minimum="0"
+                                SmallChange="0.1"
+                                TickFrequency="1"
+                                Value="{Binding Duty}" />
 
-        </DockPanel>
-    </Viewbox>
+                            <UniformGrid Columns="3">
+                                <TextBlock Foreground="Gray" Text="0%" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    Foreground="Gray"
+                                    Text="50%" />
+                                <TextBlock
+                                    HorizontalAlignment="Right"
+                                    Foreground="Gray"
+                                    Text="100%" />
+                            </UniformGrid>
+                        </StackPanel>
+
+                        <!--  Fine Tune Buttons  -->
+                        <GroupBox
+                            Grid.Row="2"
+                            Margin="0,0,0,20"
+                            BorderBrush="#BDC3C7"
+                            Header="Fine Tune">
+                            <UniformGrid Margin="5" Columns="6">
+                                <Button
+                                    Command="{Binding FineTunePwmCommand}"
+                                    CommandParameter="-10"
+                                    Content="-10"
+                                    Style="{StaticResource TuneButtonStyle}" />
+                                <Button
+                                    Command="{Binding FineTunePwmCommand}"
+                                    CommandParameter="-1"
+                                    Content="-1"
+                                    Style="{StaticResource TuneButtonStyle}" />
+                                <Button
+                                    Command="{Binding FineTunePwmCommand}"
+                                    CommandParameter="-0.1"
+                                    Content="-0.1"
+                                    Style="{StaticResource TuneButtonStyle}" />
+                                <Button
+                                    Command="{Binding FineTunePwmCommand}"
+                                    CommandParameter="+0.1"
+                                    Content="+0.1"
+                                    Style="{StaticResource TuneButtonStyle}" />
+                                <Button
+                                    Command="{Binding FineTunePwmCommand}"
+                                    CommandParameter="+1"
+                                    Content="+1"
+                                    Style="{StaticResource TuneButtonStyle}" />
+                                <Button
+                                    Command="{Binding FineTunePwmCommand}"
+                                    CommandParameter="+10"
+                                    Content="+10"
+                                    Style="{StaticResource TuneButtonStyle}" />
+                            </UniformGrid>
+                        </GroupBox>
+
+                        <!--  Presets (Stacked)  -->
+                        <StackPanel Grid.Row="3">
+                            <!--  Fixed Presets  -->
+                            <GroupBox BorderBrush="#BDC3C7" Header="Quick Set">
+                                <UniformGrid Margin="5" Columns="5">
+                                    <Button
+                                        Background="#E74C3C"
+                                        Command="{Binding SetPwmCommand}"
+                                        CommandParameter="0"
+                                        Content="0%"
+                                        Style="{StaticResource PresetButtonStyle}" />
+                                    <Button
+                                        Command="{Binding SetPwmCommand}"
+                                        CommandParameter="25"
+                                        Content="25%"
+                                        Style="{StaticResource PresetButtonStyle}" />
+                                    <Button
+                                        Command="{Binding SetPwmCommand}"
+                                        CommandParameter="50"
+                                        Content="50%"
+                                        Style="{StaticResource PresetButtonStyle}" />
+                                    <Button
+                                        Command="{Binding SetPwmCommand}"
+                                        CommandParameter="75"
+                                        Content="75%"
+                                        Style="{StaticResource PresetButtonStyle}" />
+                                    <Button
+                                        Command="{Binding SetPwmCommand}"
+                                        CommandParameter="100"
+                                        Content="100%"
+                                        Style="{StaticResource PresetButtonStyle}" />
+                                </UniformGrid>
+                            </GroupBox>
+
+                            <!--  User Presets  -->
+                            <GroupBox
+                                Margin="0,15,0,0"
+                                BorderBrush="#BDC3C7"
+                                Header="Custom Presets">
+                                <ItemsControl ItemsSource="{Binding PresetItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Margin="5" Columns="3" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox
+                                                    HorizontalContentAlignment="Center"
+                                                    Style="{StaticResource InputTextBoxStyle}"
+                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N1}"
+                                                    ToolTip="Press Enter/Tab to Save" />
+                                                <Button
+                                                    Grid.Column="1"
+                                                    MinWidth="45"
+                                                    Margin="4,0,0,0"
+                                                    Command="{Binding DataContext.SetPwmCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Value}"
+                                                    Content="Set"
+                                                    Style="{StaticResource ActionButtonStyle}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </GroupBox>
+                        </StackPanel>
+
+                    </Grid>
+                </Border>
+
+            </DockPanel>
+        </Viewbox>
+    </DockPanel>
 </UserControl>

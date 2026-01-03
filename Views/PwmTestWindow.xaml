@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:views="clr-namespace:GmtTestTool.Views"
     Title="PWM 測試工具"
-    Width="1000"
+    Width="960"
     Height="700"
     Background="#F5F5F5"
     WindowStartupLocation="CenterScreen"

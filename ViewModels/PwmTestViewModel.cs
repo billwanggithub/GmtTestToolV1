@@ -93,12 +93,12 @@ namespace GmtTestTool.ViewModels
             {
                 foreach (var val in _pwmConfig.PresetDuties)
                 {
-                    PresetItems.Add(new PwmPresetItem(val, SaveConfig));
+                    PresetItems.Add(new PwmPresetItem(val, AutoSavePresets));
                 }
             }
 
             // 確保設定檔存在 (如果第一次運行)
-            SaveConfig();
+            AutoSavePresets();
 
             // 計算解析度和步數
             UpdateResolution();
@@ -117,11 +117,67 @@ namespace GmtTestTool.ViewModels
             _logger.Information("PWM 測試視圖已初始化");
         }
 
-        private void SaveConfig()
+        /// <summary>
+        /// 自動儲存預設值 (僅儲存預設值列表，不更新頻率、佔空比)
+        /// </summary>
+        private void AutoSavePresets()
         {
-            // 僅儲存預設值列表，不更新頻率、佔空比與反相設定 (保持設定檔中的原始值)
             _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
             _pwmConfig.SaveToFile(_configPath);
+        }
+
+        /// <summary>
+        /// 載入配置命令 (手動)
+        /// </summary>
+        [RelayCommand]
+        private void LoadConfig()
+        {
+            try
+            {
+                _pwmConfig = PwmConfig.LoadFromFile(_configPath);
+                
+                Frequency = _pwmConfig.Frequency;
+                Duty = _pwmConfig.Duty;
+                IsInverted = _pwmConfig.IsInverted;
+
+                // 更新預設值列表
+                PresetItems.Clear();
+                if (_pwmConfig.PresetDuties != null)
+                {
+                    foreach (var val in _pwmConfig.PresetDuties)
+                    {
+                        PresetItems.Add(new PwmPresetItem(val, AutoSavePresets));
+                    }
+                }
+
+                _logger.Information("已手動載入 PWM 配置");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"載入配置失敗: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 儲存配置命令 (手動，包含頻率與佔空比)
+        /// </summary>
+        [RelayCommand]
+        private void SaveConfig()
+        {
+            try
+            {
+                _pwmConfig.Frequency = Frequency;
+                _pwmConfig.Duty = Duty;
+                _pwmConfig.IsInverted = IsInverted;
+                _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
+                
+                _pwmConfig.SaveToFile(_configPath);
+                _logger.Information("已手動儲存 PWM 配置 (含頻率/佔空比)");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"儲存配置失敗: {ex.Message}");
+            }
         }
 
         /// <summary>
