@@ -122,14 +122,14 @@ namespace GmtTestTool.Services
                 // 嘗試從 gpioconfig.json 載入配置
                 string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "gpioconfig.json");
                 bool loadedFromFile = false;
-                System.Collections.Generic.List<GpioConfigDto> gpioConfigs = null;
+                System.Collections.Generic.List<GpioConfigDto>? gpioConfigs = null;
 
                 if (File.Exists(configPath))
                 {
                     try
                     {
                         string json = File.ReadAllText(configPath);
-                        gpioConfigs = Newtonsoft.Json.JsonConvert.DeserializeObject<System.Collections.Generic.List<GpioConfigDto>>(json);
+                        gpioConfigs = Newtonsoft.Json.JsonConvert.DeserializeObject<System.Collections.Generic.List<GpioConfigDto>?>(json);
                         
                         if (gpioConfigs != null && gpioConfigs.Count > 0)
                         {
