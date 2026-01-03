@@ -164,6 +164,7 @@ public async Task UseUartBatchAsync(IHardwareControlService hardware)
 | :--- | :--- |
 | `CreateProtocolService(...)` | 建立特定協議 (UART/I2C/HID) 的硬體服務實作 |
 | `Pwms` (Property) | 取得目前系統中所有可用的 `IPwm` 實例清單 |
+| `InitPwmAsync(...)` | 初始化 PWM (發送 `PWM:init` 指令) |
 | `SetGpioPinAsync(...)` | 設定 MCU GPIO 輸出 |
 | `WriteMcuBufferAsync(...)` | 寫入位元組資料到 MCU 緩衝區（混合封包） |
 | `ReadFlashAsync(...)` | 從 MCU Flash 讀取資料 |

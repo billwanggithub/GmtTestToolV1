@@ -25,6 +25,18 @@ namespace GmtTestTool.Services.Hardware.Pwm
             Name = $"MCU Timer {_pwmIndex}";
         }
 
+        public async Task InitializeAsync(decimal frequency, decimal duty, bool inverted = false)
+        {
+            Frequency = frequency;
+            Duty = duty;
+            IsInverted = inverted;
+
+            decimal finalDuty = inverted ? (100 - duty) : duty;
+
+            // 呼叫 MCU 服務初始化 PWM (PWM:init)
+            await _mcuService.InitPwmAsync(_pwmIndex, Channel, frequency, finalDuty);
+        }
+
         public async Task SetAsync(decimal frequency, decimal duty, bool inverted = false)
         {
             Frequency = frequency;

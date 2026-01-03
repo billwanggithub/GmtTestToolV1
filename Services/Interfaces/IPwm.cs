@@ -34,6 +34,11 @@ namespace GmtTestTool.Services
         bool IsInverted { get; set; }
 
         /// <summary>
+        /// 初始化 PWM 參數並輸出 (通常用於第一次啟動)
+        /// </summary>
+        Task InitializeAsync(decimal frequency, decimal duty, bool inverted = false);
+
+        /// <summary>
         /// 設定 PWM 參數並輸出
         /// </summary>
         Task SetAsync(decimal frequency, decimal duty, bool inverted = false);

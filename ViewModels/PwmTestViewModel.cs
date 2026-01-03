@@ -1,0 +1,411 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Threading.Tasks;
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GmtTestTool.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GmtTestTool.ViewModels
+{
+    /// <summary>
+    /// PWM 測試 ViewModel
+    /// 提供 PWM 控制和測試功能，完全匹配原始 PwmPage.xaml 佈局
+    /// </summary>
+    public partial class PwmTestViewModel : ObservableObject, IDisposable
+    {
+        private readonly ILogger _logger;
+        private readonly UsbDeviceManager _usbDeviceManager;
+        private readonly IPwmService? _pwmService;
+
+        public PwmTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, IServiceProvider serviceProvider)
+        {
+            _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+            // 從 DI 獲取 PWM 服務
+            _pwmService = serviceProvider.GetService(typeof(IPwmService)) as IPwmService;
+
+            // 初始化 PWM 列表
+            PwmList = new ObservableCollection<string>();
+
+            // 如果有可用的 PWM 服務，從中載入
+            if (_pwmService != null && _pwmService.Pwms != null)
+            {
+                foreach (var pwm in _pwmService.Pwms)
+                {
+                    PwmList.Add(pwm.Name ?? $"PWM Channel {pwm.Channel}");
+                }
+            }
+
+            // 如果沒有 PWM 或為空，添加預設選項
+            if (PwmList.Count == 0)
+            {
+                PwmList.Add("PWM Channel 1");
+                PwmList.Add("PWM Channel 2");
+                PwmList.Add("PWM Channel 3");
+                PwmList.Add("PWM Channel 4");
+            }
+
+            SelectedPwmIndex = 0;
+
+            // 初始化預設值
+            Frequency = 1000.0;  // 1 kHz
+            Duty = 0.0;          // 0% (初始占空比為0)
+            IsInverted = false;
+
+            // 初始化預設占空比
+            PresetDuty = new ObservableCollection<double> { 10.0, 30.0, 60.0, 90.0 };
+
+            // 計算解析度和步數
+            UpdateResolution();
+
+            // 訂閱 USB 設備連接事件
+            _usbDeviceManager.DeviceConnected += OnUsbDeviceConnected;
+
+            // 如果已經連接且為 Normal 模式，立即執行自動初始化
+            if (_usbDeviceManager.IsConnected && 
+                _usbDeviceManager.ConnectedDeviceName != null && 
+                _usbDeviceManager.ConnectedDeviceName.Contains("Normal", StringComparison.OrdinalIgnoreCase))
+            {
+                _ = AutoInitializePwm0();
+            }
+
+            _logger.Information("PWM 測試視圖已初始化");
+        }
+
+        /// <summary>
+        /// 取得當前選中的 PWM 實例
+        /// </summary>
+        private IPwm? GetCurrentPwm()
+        {
+            if (_pwmService?.Pwms == null)
+                return null;
+
+            int index = 0;
+            foreach (var pwm in _pwmService.Pwms)
+            {
+                if (index == SelectedPwmIndex)
+                    return pwm;
+                index++;
+            }
+
+            return null;
+        }
+
+        #region 屬性
+
+        /// <summary>
+        /// PWM 通道列表
+        /// </summary>
+        public ObservableCollection<string> PwmList { get; }
+
+        /// <summary>
+        /// 選中的 PWM 索引
+        /// </summary>
+        [ObservableProperty]
+        private int _selectedPwmIndex;
+
+        /// <summary>
+        /// 頻率 (Hz)
+        /// </summary>
+        [ObservableProperty]
+        private double _frequency;
+
+        partial void OnFrequencyChanged(double value)
+        {
+            _logger.Information($"PWM 頻率變更為 {value:N1} Hz");
+            UpdateResolution();
+        }
+
+        /// <summary>
+        /// 占空比 (%)
+        /// </summary>
+        [ObservableProperty]
+        private double _duty;
+
+        partial void OnDutyChanged(double value)
+        {
+            _logger.Information($"PWM 占空比變更為 {value:N1}%");
+        }
+
+        /// <summary>
+        /// 是否反相
+        /// </summary>
+        [ObservableProperty]
+        private bool _isInverted;
+
+        partial void OnIsInvertedChanged(bool value)
+        {
+            _logger.Information($"PWM 反相設定為 {value}");
+        }
+
+        /// <summary>
+        /// 預設占空比陣列
+        /// </summary>
+        public ObservableCollection<double> PresetDuty { get; }
+
+        /// <summary>
+        /// PWM 解析度 (%)
+        /// </summary>
+        [ObservableProperty]
+        private double _pwmResolution;
+
+        /// <summary>
+        /// PWM 步數
+        /// </summary>
+        [ObservableProperty]
+        private int _pwmSteps;
+
+        #endregion
+
+        #region 命令
+
+        /// <summary>
+        /// 初始化 PWM
+        /// </summary>
+        [RelayCommand]
+        private async Task InitPwm()
+        {
+            try
+            {
+                _logger.Information($"初始化 PWM - 通道 {SelectedPwmIndex + 1}");
+
+                var pwm = GetCurrentPwm();
+                if (pwm != null)
+                {
+                    // 調用 PWM InitializeAsync 方法 (發送 PWM:init)
+                    await pwm.InitializeAsync((decimal)Frequency, (decimal)Duty, IsInverted);
+                    _logger.Information($"PWM 初始化成功 - 頻率: {Frequency:N1} Hz, 占空比: {Duty:N1}%");
+                }
+                else
+                {
+                    _logger.Warning("PWM 實例未可用，使用模擬模式");
+                    // 模擬模式
+                    await Task.Delay(100);
+                }
+
+                UpdateResolution();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"初始化 PWM 失敗: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 微調 PWM 占空比
+        /// </summary>
+        [RelayCommand]
+        private async Task FineTunePwm(string parameter)
+        {
+            try
+            {
+                if (double.TryParse(parameter, out double adjustment))
+                {
+                    double newDuty = Duty + adjustment;
+
+                    // 限制範圍 0-100
+                    newDuty = Math.Max(0, Math.Min(100, newDuty));
+
+                    Duty = newDuty;
+
+                    _logger.Information($"微調 PWM: {(adjustment >= 0 ? "+" : "")}{adjustment} → {newDuty:N1}%");
+
+                    // 套用到硬體
+                    var pwm = GetCurrentPwm();
+                    if (pwm != null)
+                    {
+                        await pwm.SetAsync((decimal)Frequency, (decimal)Duty, IsInverted);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"微調 PWM 失敗: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 設定 PWM 占空比到特定值
+        /// </summary>
+        [RelayCommand]
+        private async Task SetPwm(object parameter)
+        {
+            try
+            {
+                double targetDuty = 0;
+
+                // 處理參數（可能是 string 或 double）
+                if (parameter is string strValue)
+                {
+                    if (!double.TryParse(strValue, out targetDuty))
+                    {
+                        _logger.Warning($"無法解析占空比值: {strValue}");
+                        return;
+                    }
+                }
+                else if (parameter is double doubleValue)
+                {
+                    targetDuty = doubleValue;
+                }
+                else if (parameter is int intValue)
+                {
+                    targetDuty = intValue;
+                }
+
+                // 限制範圍 0-100
+                targetDuty = Math.Max(0, Math.Min(100, targetDuty));
+
+                Duty = targetDuty;
+
+                _logger.Information($"設定 PWM 占空比為 {targetDuty:N1}%");
+
+                // 套用到硬體
+                var pwm = GetCurrentPwm();
+                if (pwm != null)
+                {
+                    await pwm.SetAsync((decimal)Frequency, (decimal)Duty, IsInverted);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"設定 PWM 失敗: {ex.Message}");
+            }
+        }
+
+        #endregion
+
+        #region 輔助方法
+
+        /// <summary>
+        /// USB 設備連接事件處理器
+        /// </summary>
+        private void OnUsbDeviceConnected(object? sender, string deviceName)
+        {
+            if (deviceName != null && deviceName.Contains("Normal", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.Information($"檢測到 Normal 模式 USB 設備連接: {deviceName}，準備自動初始化 PWM0");
+                // 異步執行自動初始化，避免阻塞事件處理
+                _ = AutoInitializePwm0();
+            }
+            else
+            {
+                _logger.Debug($"檢測到 USB 設備連接 ({deviceName})，非 Normal 模式，跳過 PWM 自動初始化");
+            }
+        }
+
+        /// <summary>
+        /// 自動初始化 Timer PWM 0（頻率 1000 Hz，占空比 0%）
+        /// 注意：只初始化 MCU Timer PWM，不初始化 Chip PWM
+        /// </summary>
+        private async Task AutoInitializePwm0()
+        {
+            try
+            {
+                // 確保在 UI 線程上更新
+                await System.Windows.Application.Current.Dispatcher.InvokeAsync(async () =>
+                {
+                    _logger.Information("開始自動初始化 Timer PWM 0...");
+
+                    // 選擇 PWM0 (索引 0)
+                    SelectedPwmIndex = 0;
+
+                    // 執行初始化前先檢查 PWM 類型
+                    var pwm = GetCurrentPwm();
+                    if (pwm == null)
+                    {
+                        _logger.Warning("⚠️ PWM 實例未可用，自動初始化失敗");
+                        return;
+                    }
+
+                    // 檢查是否為 Timer PWM（而非 Chip PWM）
+                    if (pwm.Name != null && pwm.Name.Contains("Chip PWM"))
+                    {
+                        _logger.Warning($"⚠️ 跳過自動初始化：檢測到 Chip PWM ({pwm.Name})，只自動初始化 Timer PWM");
+                        return;
+                    }
+
+                    // 確認是 Timer PWM 後才繼續初始化
+                    _logger.Information($"📍 檢測到 {pwm.Name ?? "未知 PWM"}，開始初始化...");
+
+                    // 設定頻率為 1000 Hz
+                    Frequency = 1000.0;
+
+                    // 設定占空比為 0%
+                    Duty = 0.0;
+
+                    // 設定為非反相
+                    IsInverted = false;
+
+                    // 等待一小段時間確保屬性更新完成
+                    await Task.Delay(100);
+
+                    // 執行初始化
+                    await pwm.InitializeAsync((decimal)Frequency, (decimal)Duty, IsInverted);
+                    _logger.Information($"✅ {pwm.Name} 自動初始化成功 - 頻率: {Frequency:N1} Hz, 占空比: {Duty:N1}%");
+
+                    UpdateResolution();
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"❌ Timer PWM 0 自動初始化失敗: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 更新解析度和步數
+        /// 假設 PWM 基於 72 MHz 系統時鐘，16 位計數器
+        /// </summary>
+        private void UpdateResolution()
+        {
+            try
+            {
+                // 根據 PWM_TECHNICAL_GUIDE.md，系統時鐘為 96 MHz
+                const double systemClock = 96_000_000.0;
+                const int prescaler = 72; // 預設分頻器
+
+                if (Frequency > 0)
+                {
+                    // ARR = (SystemClock / (Prescaler * Frequency)) - 1
+                    double arr = (systemClock / (prescaler * Frequency)) - 1;
+
+                    // 限制在 16 位範圍內
+                    arr = Math.Min(arr, 65535);
+
+                    PwmSteps = (int)arr + 1;
+
+                    // 解析度 = 100% / Steps
+                    PwmResolution = 100.0 / PwmSteps;
+                }
+                else
+                {
+                    PwmSteps = 0;
+                    PwmResolution = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"更新解析度失敗: {ex.Message}");
+                PwmSteps = 0;
+                PwmResolution = 0;
+            }
+        }
+
+        /// <summary>
+        /// 釋放資源
+        /// </summary>
+        public void Dispose()
+        {
+            // 取消訂閱 USB 事件
+            if (_usbDeviceManager != null)
+            {
+                _usbDeviceManager.DeviceConnected -= OnUsbDeviceConnected;
+            }
+        }
+
+        #endregion
+    }
+}

@@ -24,6 +24,11 @@ namespace GmtTestTool.Services
         public bool IsConnected => _currentDevice?.IsConnected ?? false;
 
         /// <summary>
+        /// 當前連接的裝置名稱
+        /// </summary>
+        public string? ConnectedDeviceName { get; private set; }
+
+        /// <summary>
         /// 當前連接狀態
         /// </summary>
         public HidConnectionState ConnectionState => _currentDevice?.ConnectionState ?? HidConnectionState.Disconnected;
@@ -185,6 +190,8 @@ namespace GmtTestTool.Services
                         string displayName = !string.IsNullOrWhiteSpace(deviceName)
                             ? deviceName
                             : $"VID:0x{vid:X4} PID:0x{pid:X4}";
+                        
+                        ConnectedDeviceName = displayName;
                         DeviceConnected?.Invoke(this, displayName);
                     },
                     OnDeviceRemoved = async () =>
@@ -241,6 +248,7 @@ namespace GmtTestTool.Services
                 _currentDevice.Disconnect();
                 _currentDevice.Dispose();
                 _currentDevice = null;
+                ConnectedDeviceName = null;
 
                 _logger.Information("USB 裝置已斷開");
             }

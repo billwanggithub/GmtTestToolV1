@@ -21,11 +21,17 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **I2C/UART 測試工具佈局重排與格式優化** (2026-01-03):
+    - 重新佈局 `I2cTestUserControl.xaml` 使其與 `UartTestUserControl.xaml` 風格一致，將配置移至左側並將讀寫區改為左右並列。
+    - 兩者均新增寫入格式 (Hex, String) 與讀取格式 (Hex, Decimal, String) 的動態切換支援，將 CheckBox 替換為 ComboBox。
+    - 統一工具列與配置面板介面，提升操作一致性。
 - [x] **硬體服務架構整合** (2026-01-03):
     - 建立 `IHardwareControlService` 統一入口，整合 `IMcuService` (系統控制) 與 `IPwmService` (資源管理)。
     - 移除 `HardwareServiceFactory`，將協議工廠邏輯併入 `HardwareControlService`。
     - 實作 `McuService` 功能：GPIO、PWM、Relay、System Reset。
     - 實作 PWM 抽象層：統一管理 `PwmTimer` (MCU) 與 `PwmMxxxx` (Chip) 資源。
+- [x] 實作 PWM 初始化指令 `PWM:init` 與自動連線初始化流程 (Normal 模式限定)。
+- [x] 修正 PWM 系統時鐘頻率為 96MHz 以符合硬體規格。
     - 支援 MCU 混合數據傳輸 (`SendMixedDataAsync`)，用於高效記憶體寫入。
     - 更新 `RegisterViewViewModel` 以使用新的統一服務架構。
 - [x] **UI 品牌化與資源管理** (2026-01-03):
@@ -51,8 +57,13 @@
     - `RegisterViewViewModel` 已更新，不再依賴舊的 `HardwareServiceFactory`。
     - 新增了 `docs/HARDWARE_SERVICES.md` 詳細說明架構與使用方式。
 
+* **UI 介面一致性提升完成**:
+    - I2C 與 UART 測試工具現在擁有相同的佈局邏輯與資料格式控制功能。
+    - 支援了更豐富的資料顯示格式（Hex, Decimal, String），便於除錯。
+
 * **下一步計畫**:
     - 驗證新架構下的 I2C/UART 暫存器讀寫功能是否正常 (雖然邏輯已移植，但需實機確認)。
+    - 實作「多封包快取優化」以提升大量資料讀寫效能。
     - 擴充單元測試以覆蓋 `HardwareControlService` 的邏輯。
 
 ---

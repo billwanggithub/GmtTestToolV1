@@ -27,6 +27,7 @@ public partial class MainViewModel : ObservableObject
     private I2cTestWindow? _i2cTestWindow;
     private HidTestWindow? _hidTestWindow;
     private UartTestWindow? _uartTestWindow;
+    private PwmTestWindow? _pwmTestWindow;
     private FirmwareUpdateWindow? _firmwareUpdateWindow;
     private RegisterViewWindow? _registerViewWindow;
 
@@ -264,6 +265,7 @@ public partial class MainViewModel : ObservableObject
         _i2cTestWindow?.Close();
         _hidTestWindow?.Close();
         _uartTestWindow?.Close();
+        _pwmTestWindow?.Close();
         _firmwareUpdateWindow?.Close();
         _registerViewWindow?.Close();
     }
@@ -422,7 +424,33 @@ public partial class MainViewModel : ObservableObject
 
         }
 
-    
+    /// <summary>
+    /// 打開 PWM 測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenPwmTest()
+    {
+        if (_pwmTestWindow == null || !_pwmTestWindow.IsLoaded)
+        {
+            // 從 DI 容器獲取 PwmTestWindow
+            _pwmTestWindow = _serviceProvider.GetRequiredService<PwmTestWindow>();
+
+            _pwmTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("PWM 測試窗口已關閉");
+                _pwmTestWindow = null;
+            };
+            _pwmTestWindow.Show();
+
+            _logger.Information("PWM 測試窗口已開啟");
+        }
+        else
+        {
+            _pwmTestWindow.Activate();
+        }
+    }
+
+
 
         /// <summary>
 
