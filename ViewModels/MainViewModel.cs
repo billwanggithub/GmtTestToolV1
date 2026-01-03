@@ -26,10 +26,11 @@ public partial class MainViewModel : ObservableObject
     private UsbConnectionWindow? _usbConnectionWindow;
     private I2cTestWindow? _i2cTestWindow;
     private HidTestWindow? _hidTestWindow;
-    private UartTestWindow? _uartTestWindow;
-    private PwmTestWindow? _pwmTestWindow;
-    private FirmwareUpdateWindow? _firmwareUpdateWindow;
-    private RegisterViewWindow? _registerViewWindow;
+        private UartTestWindow? _uartTestWindow;
+        private PwmTestWindow? _pwmTestWindow;
+        private GpioTestWindow? _gpioTestWindow;
+        private FirmwareUpdateWindow? _firmwareUpdateWindow;
+        private RegisterViewWindow? _registerViewWindow;
 
     private bool _isCheckingFirmware = false;
 
@@ -263,14 +264,14 @@ public partial class MainViewModel : ObservableObject
         _chipsEditorWindow?.Close();
         _usbConnectionWindow?.Close();
         _i2cTestWindow?.Close();
-        _hidTestWindow?.Close();
-        _uartTestWindow?.Close();
-        _pwmTestWindow?.Close();
-        _firmwareUpdateWindow?.Close();
-        _registerViewWindow?.Close();
-    }
-
-    /// <summary>
+                    _hidTestWindow?.Close();
+                    _uartTestWindow?.Close();
+                    _pwmTestWindow?.Close();
+                    _gpioTestWindow?.Close();
+                    _firmwareUpdateWindow?.Close();
+                    _registerViewWindow?.Close();
+                }
+            /// <summary>
     /// 打開晶片編輯器窗口
     /// </summary>
     [RelayCommand]
@@ -424,33 +425,58 @@ public partial class MainViewModel : ObservableObject
 
         }
 
-    /// <summary>
-    /// 打開 PWM 測試窗口
-    /// </summary>
-    [RelayCommand]
-    private void OpenPwmTest()
-    {
-        if (_pwmTestWindow == null || !_pwmTestWindow.IsLoaded)
-        {
-            // 從 DI 容器獲取 PwmTestWindow
-            _pwmTestWindow = _serviceProvider.GetRequiredService<PwmTestWindow>();
-
-            _pwmTestWindow.Closed += (s, e) =>
+            /// <summary>
+            /// 打開 PWM 測試窗口
+            /// </summary>
+            [RelayCommand]
+            private void OpenPwmTest()
             {
-                _logger.Information("PWM 測試窗口已關閉");
-                _pwmTestWindow = null;
-            };
-            _pwmTestWindow.Show();
-
-            _logger.Information("PWM 測試窗口已開啟");
-        }
-        else
-        {
-            _pwmTestWindow.Activate();
-        }
-    }
-
-
+                if (_pwmTestWindow == null || !_pwmTestWindow.IsLoaded)
+                {
+                    // 從 DI 容器獲取 PwmTestWindow
+                    _pwmTestWindow = _serviceProvider.GetRequiredService<PwmTestWindow>();
+    
+                    _pwmTestWindow.Closed += (s, e) =>
+                    {
+                        _logger.Information("PWM 測試窗口已關閉");
+                        _pwmTestWindow = null;
+                    };
+                    _pwmTestWindow.Show();
+    
+                    _logger.Information("PWM 測試窗口已開啟");
+                }
+                else
+                {
+                    _pwmTestWindow.Activate();
+                }
+            }
+    
+            /// <summary>
+            /// 打開 GPIO 測試窗口
+            /// </summary>
+            [RelayCommand]
+            private void OpenGpioTest()
+            {
+                if (_gpioTestWindow == null || !_gpioTestWindow.IsLoaded)
+                {
+                    // 從 DI 容器獲取 GpioTestWindow
+                    _gpioTestWindow = _serviceProvider.GetRequiredService<GpioTestWindow>();
+    
+                    _gpioTestWindow.Closed += (s, e) =>
+                    {
+                        _logger.Information("GPIO 測試窗口已關閉");
+                        _gpioTestWindow = null;
+                    };
+                    _gpioTestWindow.Show();
+    
+                    _logger.Information("GPIO 測試窗口已開啟");
+                }
+                else
+                {
+                    _gpioTestWindow.Activate();
+                }
+            }
+    
 
         /// <summary>
 

@@ -39,11 +39,13 @@
                         <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
                         <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
                         <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
-                        <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
-                        <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
-                        <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM 測試" />
-                        <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
-                    </MenuItem>
+                                                    <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
+                                                    <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
+                                                    <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM 測試" />
+                                                    <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
+                                                    <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
+                                                </MenuItem>
+                        
                 </Menu>
             </StackPanel>
 

@@ -170,6 +170,13 @@ namespace GmtTestTool.Services
             return null;
         }
 
+        public async Task SetGpioModeAsync(int port, int pin, int mode, int initialState, CancellationToken cancellationToken = default)
+        {
+            // GPIO:mode1:[port]:[pin]:[mode]:[state]
+            string command = $"GPIO:mode1:{port}:{pin}:{mode}:{initialState}\n";
+            await _transport.SendCommandAsync(command, cancellationToken);
+        }
+
         public async Task TriggerPulseAsync(int port, int pin, int durationMs, CancellationToken cancellationToken = default)
         {
             string command = $"GPIO:pulse:{port}:{pin}:{durationMs}\n";

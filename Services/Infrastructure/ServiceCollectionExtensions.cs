@@ -60,25 +60,24 @@ public static class ServiceCollectionExtensions
         services.AddTransient<I2cTestViewModel>();  // I2C 測試 ViewModel
         services.AddTransient<HidTestViewModel>();  // HID 測試 ViewModel
         services.AddTransient<UartTestViewModel>(); // UART 測試 ViewModel
-        services.AddTransient<PwmTestViewModel>(); // PWM 測試 ViewModel
-        services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
-        services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
-        services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel
-
-        // 註冊 Windows（Transient - 按需創建）
-        services.AddTransient<MainWindow>();
-        services.AddTransient<ConsoleWindow>();
-        services.AddTransient<ChipsEditorWindow>();
-        services.AddTransient<RegisterViewWindow>();  // 獨立的暫存器檢視器窗口
-        services.AddTransient<UsbConnectionWindow>();  // USB 連接管理窗口
-        services.AddTransient<ProgressWindow>();  // 進度視窗
-        services.AddTransient<I2cTestWindow>();  // I2C 測試視窗
-        services.AddTransient<HidTestWindow>();  // HID 測試視窗
-        services.AddTransient<UartTestWindow>();  // UART 測試視窗
-        services.AddTransient<PwmTestWindow>();  // PWM 測試視窗
-        services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
-        services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗
-        services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
+                    services.AddTransient<PwmTestViewModel>(); // PWM 測試 ViewModel
+                    services.AddTransient<GpioTestViewModel>(); // GPIO 測試 ViewModel
+                    services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
+                    services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
+                    services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel
+        
+                                // 註冊 View
+                                services.AddTransient<MainWindow>();
+                                services.AddTransient<ProgressWindow>();
+                                services.AddTransient<ConsoleWindow>();                    services.AddTransient<ChipsEditorWindow>();
+                    services.AddTransient<UsbConnectionWindow>();
+                    services.AddTransient<I2cTestWindow>();  // I2C 測試視窗
+                    services.AddTransient<HidTestWindow>();  // HID 測試視窗
+                    services.AddTransient<UartTestWindow>();  // UART 測試視窗
+                    services.AddTransient<PwmTestWindow>();  // PWM 測試視窗
+                    services.AddTransient<GpioTestWindow>();  // GPIO 測試視窗
+                    services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
+                    services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗        services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
         services.AddTransient<FirmwareUpdateWindow>(); // 韌體更新視窗
 
         return services;

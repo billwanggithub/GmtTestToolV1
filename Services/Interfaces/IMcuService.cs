@@ -24,6 +24,15 @@ namespace GmtTestTool.Services
         Task<bool?> ReadGpioPinAsync(int port, int pin, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// 設定 GPIO 模式
+        /// </summary>
+        /// <param name="port">Port Index</param>
+        /// <param name="pin">Pin Number</param>
+        /// <param name="mode">Mode (0-6)</param>
+        /// <param name="initialState">Initial State (0/1)</param>
+        Task SetGpioModeAsync(int port, int pin, int mode, int initialState, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 發送脈衝訊號 (射後不理)
         /// </summary>
         Task TriggerPulseAsync(int port, int pin, int durationMs, CancellationToken cancellationToken = default);

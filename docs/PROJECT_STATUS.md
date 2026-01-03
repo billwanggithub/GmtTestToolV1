@@ -21,6 +21,10 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **PWM 測試工具即時同步實作** (2026-01-03):
+    - 在 `PwmTestViewModel` 中實作 `ApplyPwmSettingsAsync`，當頻率、佔空比、反相設定或通道變更時，自動且即時地將設定同步至硬體。
+    - 移除微調與設定指令中多餘的硬體呼叫，改由屬性變更事件觸發。
+    - 更新 `README.md` 強調 PWM 工具的即時同步與高精度微調特性。
 - [x] **I2C/UART 測試工具佈局重排與格式優化** (2026-01-03):
     - 重新佈局 `I2cTestUserControl.xaml` 使其與 `UartTestUserControl.xaml` 風格一致，將配置移至左側並將讀寫區改為左右並列。
     - 兩者均新增寫入格式 (Hex, String) 與讀取格式 (Hex, Decimal, String) 的動態切換支援，將 CheckBox 替換為 ComboBox。
@@ -32,6 +36,10 @@
     - 實作 PWM 抽象層：統一管理 `PwmTimer` (MCU) 與 `PwmMxxxx` (Chip) 資源。
 - [x] 實作 PWM 初始化指令 `PWM:init` 與自動連線初始化流程 (Normal 模式限定)。
 - [x] 修正 PWM 系統時鐘頻率為 96MHz 以符合硬體規格。
+- [x] **GPIO 測試工具實作** (2026-01-03):
+    - 參考舊專案 `GpioPage.xaml`，實作了功能一致的 `GpioTestUserControl` 與 ViewModel。
+    - 支援 GPIO 模式切換 (`GPIO:mode1` 指令)、讀寫控制、以及配置的儲存與載入。
+    - 內建 STM32F411CE 的預設 GPIO 列表。
     - 支援 MCU 混合數據傳輸 (`SendMixedDataAsync`)，用於高效記憶體寫入。
     - 更新 `RegisterViewViewModel` 以使用新的統一服務架構。
 - [x] **UI 品牌化與資源管理** (2026-01-03):
@@ -60,6 +68,7 @@
 * **UI 介面一致性提升完成**:
     - I2C 與 UART 測試工具現在擁有相同的佈局邏輯與資料格式控制功能。
     - 支援了更豐富的資料顯示格式（Hex, Decimal, String），便於除錯。
+    - PWM 測試工具現在支援即時硬體同步，無需手動點擊「設定」按鈕即可反應變更，提供更流暢的操作體驗。
 
 * **下一步計畫**:
     - 驗證新架構下的 I2C/UART 暫存器讀寫功能是否正常 (雖然邏輯已移植，但需實機確認)。

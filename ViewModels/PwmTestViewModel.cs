@@ -107,6 +107,12 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private int _selectedPwmIndex;
 
+        partial void OnSelectedPwmIndexChanged(int value)
+        {
+            _logger.Information($"選中 PWM 通道變更為 {value + 1}");
+            _ = ApplyPwmSettingsAsync();
+        }
+
         /// <summary>
         /// 頻率 (Hz)
         /// </summary>
@@ -117,6 +123,7 @@ namespace GmtTestTool.ViewModels
         {
             _logger.Information($"PWM 頻率變更為 {value:N1} Hz");
             UpdateResolution();
+            _ = ApplyPwmSettingsAsync();
         }
 
         /// <summary>
@@ -128,6 +135,7 @@ namespace GmtTestTool.ViewModels
         partial void OnDutyChanged(double value)
         {
             _logger.Information($"PWM 占空比變更為 {value:N1}%");
+            _ = ApplyPwmSettingsAsync();
         }
 
         /// <summary>
@@ -139,6 +147,7 @@ namespace GmtTestTool.ViewModels
         partial void OnIsInvertedChanged(bool value)
         {
             _logger.Information($"PWM 反相設定為 {value}");
+            _ = ApplyPwmSettingsAsync();
         }
 
         /// <summary>
@@ -212,13 +221,8 @@ namespace GmtTestTool.ViewModels
                     Duty = newDuty;
 
                     _logger.Information($"微調 PWM: {(adjustment >= 0 ? "+" : "")}{adjustment} → {newDuty:N1}%");
-
-                    // 套用到硬體
-                    var pwm = GetCurrentPwm();
-                    if (pwm != null)
-                    {
-                        await pwm.SetAsync((decimal)Frequency, (decimal)Duty, IsInverted);
-                    }
+                    
+                    // 注意：這裡不再需要手動呼叫 pwm.SetAsync，因為 Duty 屬性變更會觸發 OnDutyChanged 繼而呼叫 ApplyPwmSettingsAsync
                 }
             }
             catch (Exception ex)
@@ -262,12 +266,7 @@ namespace GmtTestTool.ViewModels
 
                 _logger.Information($"設定 PWM 占空比為 {targetDuty:N1}%");
 
-                // 套用到硬體
-                var pwm = GetCurrentPwm();
-                if (pwm != null)
-                {
-                    await pwm.SetAsync((decimal)Frequency, (decimal)Duty, IsInverted);
-                }
+                // 注意：這裡不再需要手動呼叫 pwm.SetAsync，因為 Duty 屬性變更會觸發 OnDutyChanged 繼而呼叫 ApplyPwmSettingsAsync
             }
             catch (Exception ex)
             {
@@ -280,8 +279,26 @@ namespace GmtTestTool.ViewModels
         #region 輔助方法
 
         /// <summary>
-        /// USB 設備連接事件處理器
+        /// 將當前 UI 設定套用到硬體
         /// </summary>
+        private async Task ApplyPwmSettingsAsync()
+        {
+            // 只有在已連接時才發送指令
+            if (!_usbDeviceManager.IsConnected) return;
+
+            try
+            {
+                var pwm = GetCurrentPwm();
+                if (pwm != null)
+                {
+                    await pwm.SetAsync((decimal)Frequency, (decimal)Duty, IsInverted);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"套用 PWM 設定失敗: {ex.Message}");
+            }
+        }
         private void OnUsbDeviceConnected(object? sender, string deviceName)
         {
             if (deviceName != null && deviceName.Contains("Normal", StringComparison.OrdinalIgnoreCase))
