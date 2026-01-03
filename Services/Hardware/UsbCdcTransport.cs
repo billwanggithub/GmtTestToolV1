@@ -150,6 +150,15 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 發送混合數據（命令 + 二進位資料）
+        /// 目前 CDC 模式不支援此功能 (這是 HID 特有的封包格式)
+        /// </summary>
+        public Task SendMixedDataAsync(string command, byte[] data, CancellationToken cancellationToken = default)
+        {
+            throw new NotSupportedException("USB CDC 模式目前不支援混合數據傳輸 (HID Mixed Data)");
+        }
+
+        /// <summary>
         /// 發送 Flash 資料（用於韌體更新）
         /// 目前 CDC 模式不支援此功能
         /// </summary>

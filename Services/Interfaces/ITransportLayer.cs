@@ -55,6 +55,12 @@ namespace GmtTestTool.Services
         Task<byte[]> ReceiveFlashDataAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// 發送混合數據（命令 + 二進位資料）
+        /// Header = 0xA1, Type = 0x01
+        /// </summary>
+        Task SendMixedDataAsync(string command, byte[] data, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 發送命令字串（便捷方法）
         /// </summary>
         /// <param name="command">命令字串</param>

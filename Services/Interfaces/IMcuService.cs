@@ -1,0 +1,60 @@
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace GmtTestTool.Services
+{
+    /// <summary>
+    /// MCU 控制服務介面
+    /// 負責處理所有與 MCU 相關的通訊協議（SCPI 命令封裝）
+    /// </summary>
+    public interface IMcuService
+    {
+        /// <summary>
+        /// 設定 GPIO 腳位輸出
+        /// </summary>
+        /// <param name="port">Port Index (0=PA, 1=PB...)</param>
+        /// <param name="pin">Pin Number</param>
+        /// <param name="value">0 or 1</param>
+        Task SetGpioPinAsync(int port, int pin, int value, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 讀取 GPIO 腳位輸入
+        /// </summary>
+        /// <returns>True if High, False if Low, Null if failed</returns>
+        Task<bool?> ReadGpioPinAsync(int port, int pin, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 發送脈衝訊號 (射後不理)
+        /// </summary>
+        Task TriggerPulseAsync(int port, int pin, int durationMs, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 設定 PWM 輸出 (通用 Timer)
+        /// </summary>
+        /// <param name="index">PWM Index</param>
+        /// <param name="channel">Channel Index</param>
+        /// <param name="frequency">頻率 (Hz)</param>
+        /// <param name="duty">佔空比 (0-100)</param>
+        Task SetPwmAsync(int index, int channel, decimal frequency, decimal duty, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 設定繼電器
+        /// </summary>
+        Task SetRelayAsync(bool enable, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 重置 MCU
+        /// </summary>
+        Task ResetAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 寫入 MCU 記憶體緩衝區
+        /// </summary>
+        Task WriteMcuBufferAsync(byte[] data, uint startAddress, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 讀取 Flash 內容
+        /// </summary>
+        Task<byte[]> ReadFlashAsync(uint address, int length, CancellationToken cancellationToken = default);
+    }
+}

@@ -172,6 +172,21 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 發送混合數據（命令 + 二進位資料）
+        /// Header = 0xA1, Type = 0x01
+        /// </summary>
+        public async Task SendMixedDataAsync(string command, byte[] data, CancellationToken cancellationToken = default)
+        {
+            ThrowIfNotConnected();
+
+            var device = _deviceManager.CurrentDevice;
+            if (device == null)
+                throw new InvalidOperationException("USB 裝置實例為 null");
+
+            await device.SendMixedDataAsync(command, data, cancellationToken);
+        }
+
+        /// <summary>
         /// 發送命令字串
         /// </summary>
         public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)

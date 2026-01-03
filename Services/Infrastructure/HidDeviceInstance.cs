@@ -558,6 +558,67 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 發送混合數據（命令 + 二進位資料）
+        /// Header = 0xA1, Type = 0x01
+        /// 用於 WriteMcuBuffer 等操作
+        /// </summary>
+        public async Task SendMixedDataAsync(string command, byte[] data, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            if (_stream == null)
+                throw new InvalidOperationException("裝置未連接");
+
+            if (!_isAuthenticated)
+                throw new InvalidOperationException("裝置未認證");
+
+            // 準備數據：Command (ASCII) + Data (Binary)
+            var cmdBytes = Encoding.ASCII.GetBytes(command);
+            var totalPayload = new byte[cmdBytes.Length + data.Length];
+            Array.Copy(cmdBytes, 0, totalPayload, 0, cmdBytes.Length);
+            Array.Copy(data, 0, totalPayload, cmdBytes.Length, data.Length);
+
+            await _hidLock.WaitAsync(cancellationToken);
+            try
+            {
+                if (_config.UseReportHeader)
+                {
+                    // 64 Bytes: [ReportID(0)] [Header(1)] [Length(2)] [Type(3)] [Payload(4..63)]
+                    // 有效負載空間 = 60 Bytes
+                    const int maxDataPerPacket = 60; 
+                    int offset = 0;
+                    int remaining = totalPayload.Length;
+
+                    while (remaining > 0)
+                    {
+                        int chunkSize = Math.Min(remaining, maxDataPerPacket);
+                        var dataOut = new byte[_config.ReportSize + 1]; // +1 用於 Report ID
+
+                        dataOut[0] = 0x00; // Report ID (由 HID 驅動處理)
+                        dataOut[1] = 0xA1; // Header
+                        dataOut[2] = (byte)chunkSize;
+                        dataOut[3] = 0x01; // Type = 0x01 (Mixed/Memory Data)
+
+                        Array.Copy(totalPayload, offset, dataOut, 4, chunkSize);
+
+                        await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+
+                        offset += chunkSize;
+                        remaining -= chunkSize;
+                    }
+                }
+                else
+                {
+                    throw new NotSupportedException("混合數據傳輸僅支援 ReportHeader 模式");
+                }
+            }
+            finally
+            {
+                _hidLock.Release();
+            }
+        }
+
+        /// <summary>
         /// 讀取原始 HID 報告而不先發送命令
         /// 用於低階讀取操作以獲取完整的原始報告資料
         /// 通過 semaphore 鎖實現執行緒安全

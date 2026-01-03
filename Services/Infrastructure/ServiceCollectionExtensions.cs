@@ -30,7 +30,14 @@ public static class ServiceCollectionExtensions
         // 註冊傳輸層（Transient - 依賴 UsbDeviceManager）
         services.AddTransient<ITransportLayer, UsbHidTransport>();
 
-        // 註冊韌體更新服務
+        // 註冊統一硬體控制服務 (Scoped)
+        services.AddScoped<IHardwareControlService, HardwareControlService>();
+        
+        // 映射舊有介面到統一實例
+        services.AddScoped<IMcuService>(sp => sp.GetRequiredService<IHardwareControlService>());
+        services.AddScoped<IPwmService>(sp => sp.GetRequiredService<IHardwareControlService>());
+
+        // 註冊韌體更新服務 (Singleton - 全應用唯一)
         services.AddSingleton<IFirmwareUpdateService, FirmwareUpdateService>();
 
         // 註冊 I2C 配置共享服務（Singleton - 實現視圖間參數同步）
