@@ -28,7 +28,7 @@
 *   **GUI 編輯介面**：內建完整的編輯器，支援新增、刪除、重排 Device、Chip、Peripheral、Register 與 Field。
 *   **屬性設定**：直觀配置位址 (Address)、位元遮罩 (Mask)、預設值與存取權限。
 
-### 4. 測試與除錯工具
+### 5. 測試與除錯工具
 *   **韌體更新工具 (Firmware Update)**：
     *   **完整協議支援**：內建對應 `BootLoader.cs` 的通訊協定，支援進入 Bootloader、Flash 擦除、數據燒錄與重置。
     *   **數據編碼**：自動進行 `XOR 0xFF` 編碼以符合傳輸規格。
@@ -44,7 +44,12 @@
 *   **I2C 測試工具**：提供底層 I2C 指令發送，支援調整時脈、延遲與超時。
 *   **標籤欄位監控 (Tagged Fields)**：利用 Tag 屬性跨暫存器監控特定功能的位元狀態（如 Error、Status）。
 
-### 5. 硬體通訊與安全
+### 6. 硬體通訊與安全
+*   **統一硬體控制服務 (`IHardwareControlService`)**：
+    *   **單一入口**：整合 MCU 控制、PWM 管理與暫存器通訊協議建立，簡化開發流程。
+    *   **MCU 系統控制**：直接存取 GPIO、Relay、System Reset 與 Memory/Flash。
+    *   **PWM 資源管理**：統一管理 MCU Timer 與外部晶片 (UART/I2C) 的 PWM 通道。
+    *   **混合數據傳輸**：支援 HID 混合封包 (Mixed Data Report)，高效傳輸 MCU 記憶體數據。
 *   **多協定分層架構**：支援 UART/I2C over USB/HID 與 UART over USB/CDC (Virtual COM)。
 *   **事件驅動 HID**：採用非輪詢讀取機制，極低 CPU 佔用且即時響應（支援 ID 0xA1, 0xA2, 0xA3, 0xB0）。
 *   **自動連線與熱插拔**：背景掃描 USB 裝置，支援斷線自動重連。
@@ -75,6 +80,8 @@ GmtTestTool/
 ├── ViewModels/                  # MVVM 邏輯層
 ├── Views/                       # WPF 視窗與自定義控制項
 ├── Services/                    # 核心服務 (硬體通訊、韌體更新、電源管理)
+│   ├── Hardware/                # 硬體實作 (McuService, PwmService, Transport)
+│   └── Interfaces/              # 服務介面 (IHardwareControlService, IPwm)
 ├── Helpers/                     # 輔助工具 (CRC, Register Lookup, 嵌入式資源)
 ├── chips/                       # 晶片定義檔 (作為嵌入式資源，可被覆蓋)
 ├── configuration/               # 設定檔 (usb, i2c, uart, system)
@@ -106,4 +113,4 @@ GmtTestTool/
 透過「工具箱 -> 韌體更新」進入介面，選擇 `.bin` 檔案後即可開始自動更新流程。過程中可透過「控制台」觀察詳細通訊日誌。
 
 ---
-*文件更新日期：2026-01-03 (Updated Startup Flow)*
+*文件更新日期：2026-01-03 (Hardware Architecture Refactored)*
