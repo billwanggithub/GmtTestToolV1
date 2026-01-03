@@ -43,6 +43,10 @@ namespace GmtTestTool.ViewModels
             AddressLengthList = new ObservableCollection<string> { "8 bits", "16 bits" };
             AddressLengthIndex = AddressSize == 16 ? 1 : 0;
 
+            // 初始化格式選項
+            WriteFormatList = new ObservableCollection<string> { "Hex", "String" };
+            ReadFormatList = new ObservableCollection<string> { "Hex", "Decimal", "String" };
+
             // 初始化 I2C 服務
             InitializeI2cService();
         }
@@ -288,14 +292,17 @@ namespace GmtTestTool.ViewModels
             if (string.IsNullOrEmpty(value))
                 return;
 
-            // 移除非十六進位字元
-            string text = value.Replace(",", " ").Replace(" ", "");
-            text = Regex.Replace(text, @"[^a-fA-F0-9\n ]", string.Empty).ToUpper();
-
-            // 避免無限迴圈
-            if (text != value)
+            if (WriteFormat == "Hex")
             {
-                WriteData = text;
+                // 移除非十六進位字元
+                string text = value.Replace(",", " ").Replace(" ", "");
+                text = Regex.Replace(text, @"[^a-fA-F0-9\n ]", string.Empty).ToUpper();
+
+                // 避免無限迴圈
+                if (text != value)
+                {
+                    WriteData = text;
+                }
             }
         }
 
@@ -309,10 +316,16 @@ namespace GmtTestTool.ViewModels
         private SolidColorBrush _statusColor = Brushes.Green;
 
         [ObservableProperty]
-        private bool _isWriteHex = true;
+        private string _writeFormat = "Hex";
 
         [ObservableProperty]
-        private bool _isReadHex = true;
+        private string _readFormat = "Hex";
+
+        [ObservableProperty]
+        private ObservableCollection<string> _writeFormatList;
+
+        [ObservableProperty]
+        private ObservableCollection<string> _readFormatList;
 
         [ObservableProperty]
         private bool _isAutoScroll = true;
@@ -397,25 +410,38 @@ namespace GmtTestTool.ViewModels
 
                 UpdateStatus("正在寫入...", Brushes.Orange);
 
-                // 移除非十六進位字元
-                string hexData = Regex.Replace(WriteData, @"[^a-fA-F0-9]", string.Empty).ToUpper();
-
-                // 計算實際資料長度
-                int byteCount = hexData.Length / 2;
-                if (byteCount == 0)
+                byte[] dataBytes;
+                if (WriteFormat == "Hex")
                 {
-                    UpdateStatus("寫入資料格式錯誤", Brushes.Red);
-                    return;
+                    // 移除非十六進位字元
+                    string hexData = Regex.Replace(WriteData, @"[^a-fA-F0-9]", string.Empty).ToUpper();
+
+                    // 計算實際資料長度
+                    int byteCount = hexData.Length / 2;
+                    if (byteCount == 0)
+                    {
+                        UpdateStatus("寫入資料格式錯誤", Brushes.Red);
+                        return;
+                    }
+
+                    // 限制為指定長度
+                    int actualByteCount = Math.Min(byteCount, (int)DataLength);
+
+                    // 轉換為 byte 陣列
+                    dataBytes = new byte[actualByteCount];
+                    for (int i = 0; i < actualByteCount; i++)
+                    {
+                        dataBytes[i] = Convert.ToByte(hexData.Substring(i * 2, 2), 16);
+                    }
                 }
-
-                // 限制為指定長度
-                int actualByteCount = Math.Min(byteCount, (int)DataLength);
-
-                // 轉換為 byte 陣列
-                byte[] dataBytes = new byte[actualByteCount];
-                for (int i = 0; i < actualByteCount; i++)
+                else
                 {
-                    dataBytes[i] = Convert.ToByte(hexData.Substring(i * 2, 2), 16);
+                    // 字串格式
+                    dataBytes = Encoding.ASCII.GetBytes(WriteData);
+                    if (dataBytes.Length > DataLength)
+                    {
+                        dataBytes = dataBytes.Take((int)DataLength).ToArray();
+                    }
                 }
 
                 // 轉換為 uint 陣列（假設每個暫存器為 1 byte）
@@ -425,8 +451,8 @@ namespace GmtTestTool.ViewModels
                 await _i2cService.WriteMultipleRegistersAsync(RegisterAddress, values);
 
                 string addrFormat = AddressSize == 16 ? "X4" : "X2";
-                UpdateStatus($"寫入成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {actualByteCount} bytes", Brushes.Green);
-                _logger.Information($"I2C 寫入完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {actualByteCount} bytes");
+                UpdateStatus($"寫入成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes", Brushes.Green);
+                _logger.Information($"I2C 寫入完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes");
             }
             catch (Exception ex)
             {
@@ -474,7 +500,7 @@ namespace GmtTestTool.ViewModels
                     sb.Append($"[{DateTime.Now:HH:mm:ss.fff}] ");
                 }
 
-                if (IsReadHex)
+                if (ReadFormat == "Hex")
                 {
                     // 十六進位格式
                     foreach (var value in values)
@@ -484,13 +510,19 @@ namespace GmtTestTool.ViewModels
                         sb.Append(value.ToString(format) + " ");
                     }
                 }
-                else
+                else if (ReadFormat == "Decimal")
                 {
                     // 十進位格式
                     foreach (var value in values)
                     {
                         sb.Append($"{value} ");
                     }
+                }
+                else if (ReadFormat == "String")
+                {
+                    // 字串格式
+                    byte[] bytes = values.Select(v => (byte)v).ToArray();
+                    sb.Append(Encoding.ASCII.GetString(bytes));
                 }
 
                 sb.AppendLine();

@@ -58,310 +58,186 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="10">
-        <!--  標題列  -->
+    <DockPanel Margin="5">
+        <!--  左側：Configuration (GroupBox 風格)  -->
         <Border
-            Margin="0,0,0,10"
+            DockPanel.Dock="Left"
+            Width="280"
+            Margin="0,0,5,0"
             Padding="10"
-            Background="#2C3E50"
-            CornerRadius="5"
-            DockPanel.Dock="Top">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock
-                    FontSize="16"
-                    FontWeight="Bold"
-                    Foreground="White"
-                    Text="I2C 測試工具" />
-                <TextBlock
-                    Margin="20,0,0,0"
-                    FontSize="12"
-                    Foreground="{Binding StatusColor}"
-                    Text="{Binding Status}"
-                    VerticalAlignment="Center" />
-            </StackPanel>
+            Background="White"
+            BorderBrush="Gray"
+            BorderThickness="1"
+            CornerRadius="3">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="Configuration" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
+                    <Button Command="{Binding SetI2cSettingCommand}" Content="Apply" Margin="10,0,0,0" Style="{StaticResource ActionButtonStyle}" Height="24" FontSize="11"/>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- Basic Settings -->
+                        <TextBlock Text="Basic" FontWeight="Bold" Margin="0,5,0,5"/>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Clock (Hz)" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding Clock, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InputTextBoxStyle}" Background="#E0F7FA" FontWeight="Bold"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Dev Addr (Hex)" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding DeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+
+                        <!-- Register Settings -->
+                        <TextBlock Text="Register" FontWeight="Bold" Margin="0,15,0,5"/>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Address (Hex)" VerticalAlignment="Center"/>
+                            <TextBox Style="{StaticResource InputTextBoxStyle}">
+                                <TextBox.Text>
+                                    <Binding
+                                        ConverterCulture="en-US"
+                                        Mode="TwoWay"
+                                        Path="RegisterAddress"
+                                        StringFormat="X4"
+                                        UpdateSourceTrigger="PropertyChanged" />
+                                </TextBox.Text>
+                            </TextBox>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Addr Length" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding AddressLengthList}" SelectedIndex="{Binding AddressLengthIndex}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Data Length" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding DataLength, Mode=TwoWay}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+
+                        <!-- Advanced Settings -->
+                        <TextBlock Text="Advanced" FontWeight="Bold" Margin="0,15,0,5"/>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Addr Size" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding AddressSize}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Val Size" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding ValueSize}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Write Delay" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding WriteDelay}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Read Timeout" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding ReadTimeout}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Read Delay" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding ReadDelay}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Page Size" VerticalAlignment="Center"/>
+                            <TextBox Text="{Binding BytesPerPage}" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+                        
+                        <!-- Config Files -->
+                        <UniformGrid Columns="2" Margin="0,15,0,0">
+                            <Button Command="{Binding LoadConfigCommand}" Content="Load Config" Style="{StaticResource ActionButtonStyle}" Background="#27AE60" FontSize="11"/>
+                            <Button Command="{Binding SaveConfigCommand}" Content="Save Config" Style="{StaticResource ActionButtonStyle}" Background="#E67E22" FontSize="11"/>
+                        </UniformGrid>
+                         
+                        <!-- Status -->
+                        <TextBlock Text="{Binding Status}" Foreground="{Binding StatusColor}" TextWrapping="Wrap" Margin="0,10,0,0" FontSize="11"/>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
 
-        <!--  主要內容  -->
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="350" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <!--  左側：設定面板  -->
+        <!--  右側：Test Area (Split Write/Read)  -->
+        <UniformGrid Columns="2">
+            <!--  Write Area (Left)  -->
             <Border
-                Grid.Column="0"
-                Margin="0,0,10,0"
-                Padding="15"
+                Margin="0,0,2,0"
+                Padding="5"
                 Background="White"
-                CornerRadius="5">
+                BorderBrush="Gray"
+                BorderThickness="2"
+                CornerRadius="6">
                 <DockPanel>
-                    <!--  配置按鈕  -->
-                    <UniformGrid
-                        Margin="0,10,0,0"
-                        DockPanel.Dock="Bottom"
-                        Rows="1">
-                        <Button
-                            Background="#27AE60"
-                            Command="{Binding LoadConfigCommand}"
-                            Content="載入配置"
-                            Style="{StaticResource ActionButtonStyle}" />
-                        <Button
-                            Background="#E67E22"
-                            Command="{Binding SaveConfigCommand}"
-                            Content="儲存配置"
-                            Style="{StaticResource ActionButtonStyle}" />
-                    </UniformGrid>
-
-                    <!--  設定項目  -->
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel>
-                            <!--  I2C 設定群組  -->
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="I2C 通訊設定" />
-                            <Border
-                                Margin="0,0,0,10"
-                                Padding="10"
-                                BorderBrush="#BDC3C7"
-                                BorderThickness="1"
-                                CornerRadius="3">
-                                <StackPanel>
-                                    <!--  時鐘頻率  -->
-                                    <TextBlock Margin="0,5" Text="時鐘頻率 (Hz)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding Clock, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  設備位址  -->
-                                    <TextBlock Margin="0,5" Text="設備位址 (8-bit Hex)" />
-                                    <TextBox
-                                        Style="{StaticResource InputTextBoxStyle}"
-                                        Text="{Binding DeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  設定按鈕  -->
-                                    <Button
-                                        Margin="0,10,0,0"
-                                        Command="{Binding SetI2cSettingCommand}"
-                                        Content="應用 I2C 設定"
-                                        Style="{StaticResource ActionButtonStyle}" />
-                                </StackPanel>
-                            </Border>
-
-                            <!--  暫存器設定  -->
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="暫存器設定" />
-                            <Border
-                                Margin="0,0,0,10"
-                                Padding="10"
-                                BorderBrush="#BDC3C7"
-                                BorderThickness="1"
-                                CornerRadius="3">
-                                <StackPanel>
-                                    <!--  暫存器位址  -->
-                                    <TextBlock Margin="0,5" Text="暫存器位址 (Hex)" />
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox
-                                            Grid.Column="0"
-                                            Margin="0,0,5,0"
-                                            Style="{StaticResource InputTextBoxStyle}">
-                                            <TextBox.Text>
-                                                <Binding
-                                                    ConverterCulture="en-US"
-                                                    Mode="TwoWay"
-                                                    Path="RegisterAddress"
-                                                    StringFormat="X4"
-                                                    UpdateSourceTrigger="PropertyChanged" />
-                                            </TextBox.Text>
-                                        </TextBox>
-                                        <ComboBox
-                                            Grid.Column="1"
-                                            MinWidth="80"
-                                            ItemsSource="{Binding AddressLengthList}"
-                                            SelectedIndex="{Binding AddressLengthIndex}" />
-                                    </Grid>
-
-                                    <!--  資料長度  -->
-                                    <TextBlock Margin="0,5" Text="資料長度 (bytes)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding DataLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
-                            </Border>
-
-                            <!--  進階設定  -->
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="進階設定" />
-                            <Border
-                                Padding="10"
-                                BorderBrush="#BDC3C7"
-                                BorderThickness="1"
-                                CornerRadius="3">
-                                <StackPanel>
-                                    <!--  位址寬度  -->
-                                    <TextBlock Margin="0,5" Text="位址寬度 (bits)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding AddressSize, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  數值寬度  -->
-                                    <TextBlock Margin="0,5" Text="數值寬度 (bits)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding ValueSize, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  寫入延遲  -->
-                                    <TextBlock Margin="0,5" Text="寫入延遲 (ms)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding WriteDelay, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  讀取超時  -->
-                                    <TextBlock Margin="0,5" Text="讀取超時 (ms)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding ReadTimeout, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  讀取延遲  -->
-                                    <TextBlock Margin="0,5" Text="讀取延遲 (ms)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding ReadDelay, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  寫入超時  -->
-                                    <TextBlock Margin="0,5" Text="寫入超時 (ms)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding WriteTimeout, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-
-                                    <!--  頁大小  -->
-                                    <TextBlock Margin="0,5" Text="EEPROM 頁大小 (bytes)" />
-                                    <TextBox Style="{StaticResource InputTextBoxStyle}" Text="{Binding BytesPerPage, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                                </StackPanel>
-                            </Border>
+                    <!-- Toolbar Top -->
+                    <Border DockPanel.Dock="Top" BorderBrush="Blue" BorderThickness="1" Margin="2">
+                        <StackPanel Orientation="Horizontal" Margin="2">
+                            <Button Command="{Binding WriteI2cDataCommand}" Content="Write" Style="{StaticResource ActionButtonStyle}" Background="#E74C3C"/>
+                            <Button Command="{Binding LoadDataFileCommand}" Content="Load File" Style="{StaticResource ActionButtonStyle}" Background="#95A5A6"/>
+                            <Button Command="{Binding SaveDataFileCommand}" Content="Save File" Style="{StaticResource ActionButtonStyle}" Background="#95A5A6"/>
                         </StackPanel>
-                    </ScrollViewer>
+                    </Border>
+                    
+                    <!-- Settings -->
+                    <Border DockPanel.Dock="Top" BorderBrush="Blue" BorderThickness="1" Margin="2">
+                        <StackPanel Orientation="Horizontal" Margin="5">
+                            <TextBlock Text="Format:" VerticalAlignment="Center" Margin="5,0"/>
+                            <ComboBox ItemsSource="{Binding WriteFormatList}" SelectedValue="{Binding WriteFormat}" Width="80"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Input Box -->
+                    <TextBox
+                        Text="{Binding WriteData, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                        AcceptsReturn="True"
+                        TextWrapping="Wrap"
+                        VerticalScrollBarVisibility="Auto"
+                        FontFamily="Consolas"
+                        FontSize="14"
+                        Margin="5"
+                        BorderThickness="1"
+                        Background="#FAFAFA"/>
                 </DockPanel>
             </Border>
 
-            <!--  右側：資料測試面板  -->
-            <Grid Grid.Column="1">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!--  寫入面板  -->
-                <Border
-                    Grid.Row="0"
-                    Margin="0,0,0,5"
-                    Padding="15"
-                    Background="White"
-                    CornerRadius="5">
-                    <DockPanel>
-                        <TextBlock
-                            DockPanel.Dock="Top"
-                            Style="{StaticResource SectionHeaderStyle}"
-                            Text="寫入資料" />
-
-                        <!--  寫入控制按鈕  -->
-                        <StackPanel
-                            Margin="0,5"
-                            DockPanel.Dock="Top"
-                            Orientation="Horizontal">
-                            <Button
-                                Background="#E74C3C"
-                                Command="{Binding WriteI2cDataCommand}"
-                                Content="寫入"
-                                Style="{StaticResource ActionButtonStyle}" />
-                            <Button
-                                Background="#95A5A6"
-                                Command="{Binding LoadDataFileCommand}"
-                                Content="載入檔案"
-                                Style="{StaticResource ActionButtonStyle}" />
-                            <Button
-                                Background="#95A5A6"
-                                Command="{Binding SaveDataFileCommand}"
-                                Content="儲存檔案"
-                                Style="{StaticResource ActionButtonStyle}" />
-                            <CheckBox
-                                Margin="10,0,0,0"
-                                Content="Hex"
-                                IsChecked="{Binding IsWriteHex}"
-                                IsEnabled="False"
-                                VerticalAlignment="Center" />
+            <!--  Read Area (Right)  -->
+            <Border
+                Margin="2,0,0,0"
+                Padding="5"
+                Background="White"
+                BorderBrush="Gray"
+                BorderThickness="2"
+                CornerRadius="6">
+                <DockPanel>
+                     <!-- Toolbar Top -->
+                    <Border DockPanel.Dock="Top" BorderBrush="Blue" BorderThickness="1" Margin="2">
+                        <StackPanel Orientation="Horizontal" Margin="2">
+                            <Button Command="{Binding ReadI2cDataCommand}" Content="Read" Style="{StaticResource ActionButtonStyle}" Background="#27AE60"/>
+                            <Button Command="{Binding ClearReadDataCommand}" Content="Clear" Style="{StaticResource ActionButtonStyle}"/>
                         </StackPanel>
+                    </Border>
 
-                        <!--  寫入資料輸入框  -->
-                        <Border
-                            Margin="0,5"
-                            BorderBrush="#BDC3C7"
-                            BorderThickness="1"
-                            CornerRadius="3">
-                            <TextBox
-                                Padding="5"
-                                AcceptsReturn="True"
-                                Background="#FAFAFA"
-                                FontFamily="Consolas"
-                                FontSize="14"
-                                Text="{Binding WriteData, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                TextWrapping="Wrap"
-                                VerticalScrollBarVisibility="Auto" />
-                        </Border>
-                    </DockPanel>
-                </Border>
-
-                <!--  讀取面板  -->
-                <Border
-                    Grid.Row="1"
-                    Margin="0,5,0,0"
-                    Padding="15"
-                    Background="White"
-                    CornerRadius="5">
-                    <DockPanel>
-                        <TextBlock
-                            DockPanel.Dock="Top"
-                            Style="{StaticResource SectionHeaderStyle}"
-                            Text="讀取資料" />
-
-                        <!--  讀取控制按鈕  -->
-                        <StackPanel
-                            Margin="0,5"
-                            DockPanel.Dock="Top"
-                            Orientation="Horizontal">
-                            <Button
-                                Background="#27AE60"
-                                Command="{Binding ReadI2cDataCommand}"
-                                Content="讀取"
-                                Style="{StaticResource ActionButtonStyle}" />
-                            <Button
-                                Background="#95A5A6"
-                                Command="{Binding ClearReadDataCommand}"
-                                Content="清除"
-                                Style="{StaticResource ActionButtonStyle}" />
-                            <CheckBox
-                                Margin="10,0,0,0"
-                                Content="Hex"
-                                IsChecked="{Binding IsReadHex}"
-                                VerticalAlignment="Center" />
-                            <CheckBox
-                                Margin="10,0,0,0"
-                                Content="自動捲動"
-                                IsChecked="{Binding IsAutoScroll}"
-                                VerticalAlignment="Center" />
-                            <CheckBox
-                                Margin="10,0,0,0"
-                                Content="時間戳記"
-                                IsChecked="{Binding IsAddTimeStamp}"
-                                VerticalAlignment="Center" />
+                    <!-- Settings -->
+                    <Border DockPanel.Dock="Top" BorderBrush="Blue" BorderThickness="1" Margin="2">
+                        <StackPanel Orientation="Horizontal" Margin="5">
+                            <TextBlock Text="Format:" VerticalAlignment="Center" Margin="5,0"/>
+                            <ComboBox ItemsSource="{Binding ReadFormatList}" SelectedValue="{Binding ReadFormat}" Width="90"/>
+                            <CheckBox IsChecked="{Binding IsAutoScroll}" Content="Refresh" VerticalAlignment="Center" Margin="10,0"/>
+                            <CheckBox IsChecked="{Binding IsAddTimeStamp}" Content="Time" VerticalAlignment="Center" Margin="10,0"/>
                         </StackPanel>
+                    </Border>
 
-                        <!--  讀取資料顯示框  -->
-                        <Border
-                            Margin="0,5"
-                            BorderBrush="#BDC3C7"
-                            BorderThickness="1"
-                            CornerRadius="3">
-                            <TextBox
-                                x:Name="ReadDataTextBox"
-                                Padding="5"
-                                AcceptsReturn="True"
-                                Background="#F9F9F9"
-                                FontFamily="Consolas"
-                                FontSize="14"
-                                IsReadOnly="True"
-                                Text="{Binding ReadData, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                TextChanged="ReadDataTextBox_TextChanged"
-                                TextWrapping="Wrap"
-                                VerticalScrollBarVisibility="Auto" />
-                        </Border>
-                    </DockPanel>
-                </Border>
-            </Grid>
-        </Grid>
+                    <!-- Output Box -->
+                    <TextBox
+                        x:Name="ReadDataTextBox"
+                        Text="{Binding ReadData, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsReadOnly="True"
+                        TextChanged="ReadDataTextBox_TextChanged"
+                        AcceptsReturn="True"
+                        TextWrapping="Wrap"
+                        VerticalScrollBarVisibility="Auto"
+                        FontFamily="Consolas"
+                        FontSize="14"
+                        Margin="5"
+                        BorderThickness="1"
+                        Background="#F9F9F9"/>
+                </DockPanel>
+            </Border>
+        </UniformGrid>
     </DockPanel>
 </UserControl>
