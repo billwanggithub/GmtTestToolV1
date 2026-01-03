@@ -105,29 +105,9 @@ public partial class RegisterViewUserControl : UserControl
     /// </summary>
     private void TextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (sender is TextBox textBox)
+        if (sender is System.Windows.FrameworkElement element && e.Key == System.Windows.Input.Key.Enter)
         {
-            // 檢查是否按下 Enter 鍵
-            if (e.Key == System.Windows.Input.Key.Enter)
-            {
-                // 強制更新綁定
-                var bindingExpression = textBox.GetBindingExpression(TextBox.TextProperty);
-                bindingExpression?.UpdateSource();
-
-                // 全選文字,方便繼續編輯
-                textBox.SelectAll();
-
-                e.Handled = true; // 防止發出 beep 聲
-            }
-            // Tab 鍵:更新綁定並讓 WPF 自動處理焦點移動
-            else if (e.Key == System.Windows.Input.Key.Tab)
-            {
-                // 強制更新綁定
-                var bindingExpression = textBox.GetBindingExpression(TextBox.TextProperty);
-                bindingExpression?.UpdateSource();
-
-                // Tab 鍵讓 WPF 自動處理焦點移動(不設定 e.Handled)
-            }
+            element.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Next));
         }
     }
 

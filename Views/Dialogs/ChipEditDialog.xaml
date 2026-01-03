@@ -39,31 +39,31 @@
 
                 <!-- 名稱 -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="名稱 *：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- Protocol -->
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="通訊協定：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="1" Grid.Column="1" x:Name="ProtocolTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="ProtocolTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- Address -->
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="裝置位址：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="2" Grid.Column="1" x:Name="AddressTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="AddressTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- HardwareVersion -->
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="硬體版本：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="3" Grid.Column="1" x:Name="HardwareVersionTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="3" Grid.Column="1" x:Name="HardwareVersionTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- RegisterVersion -->
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="暫存器版本：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="4" Grid.Column="1" x:Name="RegisterVersionTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="4" Grid.Column="1" x:Name="RegisterVersionTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- AddressSize -->
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="位址寬度 (bits)：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="5" Grid.Column="1" x:Name="AddressSizeTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="5" Grid.Column="1" x:Name="AddressSizeTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- ValueSize -->
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="數值寬度 (bits)：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="6" Grid.Column="1" x:Name="ValueSizeTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="6" Grid.Column="1" x:Name="ValueSizeTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- Description -->
                 <TextBlock Grid.Row="7" Grid.Column="0" Text="描述：" VerticalAlignment="Top" Margin="0,5"/>

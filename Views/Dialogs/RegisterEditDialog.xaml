@@ -38,19 +38,19 @@
 
                 <!-- 名稱 -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="名稱 *：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- Tag -->
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="標籤：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TagTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TagTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- DisplayName -->
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="顯示名稱：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="2" Grid.Column="1" x:Name="DisplayNameTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="DisplayNameTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- AddressOffset -->
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="位址偏移 *：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="3" Grid.Column="1" x:Name="AddressOffsetHexTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="3" Grid.Column="1" x:Name="AddressOffsetHexTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- Access -->
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="存取模式：" VerticalAlignment="Center" Margin="0,5"/>
@@ -62,7 +62,7 @@
 
                 <!-- ResetValue -->
                 <TextBlock Grid.Row="5" Grid.Column="0" Text="重置值 *：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="5" Grid.Column="1" x:Name="ResetValueHexTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="5" Grid.Column="1" x:Name="ResetValueHexTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- Description -->
                 <TextBlock Grid.Row="6" Grid.Column="0" Text="描述：" VerticalAlignment="Top" Margin="0,5"/>

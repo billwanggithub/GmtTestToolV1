@@ -80,7 +80,7 @@
                         <!-- Baud Rate -->
                         <UniformGrid Columns="2" Margin="0,5">
                             <TextBlock Text="Baud" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding BaudRate, Mode=TwoWay}" Style="{StaticResource InputTextBoxStyle}" Background="#E0F7FA" FontWeight="Bold"/>
+                            <TextBox Text="{Binding BaudRate, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}" Background="#E0F7FA" FontWeight="Bold"/>
                         </UniformGrid>
 
                         <!-- Parity -->
@@ -105,11 +105,11 @@
                         <TextBlock Text="Advanced" FontWeight="Bold" Margin="0,15,0,5"/>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Addr Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding AddressSize}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding AddressSize, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Val Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding ValueSize}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding ValueSize, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         
                          <!-- Config Files -->
@@ -158,7 +158,7 @@
 
                     <!-- Input Box -->
                     <TextBox
-                        Text="{Binding SendData, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        Text="{Binding SendData, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                         AcceptsReturn="True"
                         TextWrapping="Wrap"
                         VerticalScrollBarVisibility="Auto"

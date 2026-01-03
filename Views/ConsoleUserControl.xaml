@@ -159,7 +159,8 @@
                         Background="#3F3F46"
                         BorderBrush="#555555"
                         Foreground="White"
-                        Text="{Binding MaxLineCount, UpdateSourceTrigger=PropertyChanged}"
+                        KeyDown="TextBox_KeyDown"
+                        Text="{Binding MaxLineCount, UpdateSourceTrigger=LostFocus}"
                         TextAlignment="Right" />
                 </StackPanel>
                 <Separator />

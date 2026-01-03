@@ -81,25 +81,25 @@
                         <TextBlock Text="Basic" FontWeight="Bold" Margin="0,5,0,5"/>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Clock (Hz)" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding Clock, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InputTextBoxStyle}" Background="#E0F7FA" FontWeight="Bold"/>
+                            <TextBox Text="{Binding Clock, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}" Background="#E0F7FA" FontWeight="Bold"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Dev Addr (Hex)" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding DeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding DeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
 
                         <!-- Register Settings -->
                         <TextBlock Text="Register" FontWeight="Bold" Margin="0,15,0,5"/>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Address (Hex)" VerticalAlignment="Center"/>
-                            <TextBox Style="{StaticResource InputTextBoxStyle}">
+                            <TextBox Style="{StaticResource InputTextBoxStyle}" KeyDown="TextBox_KeyDown">
                                 <TextBox.Text>
                                     <Binding
                                         ConverterCulture="en-US"
                                         Mode="TwoWay"
                                         Path="RegisterAddress"
                                         StringFormat="X4"
-                                        UpdateSourceTrigger="PropertyChanged" />
+                                        UpdateSourceTrigger="LostFocus" />
                                 </TextBox.Text>
                             </TextBox>
                         </UniformGrid>
@@ -109,34 +109,34 @@
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Data Length" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding DataLength, Mode=TwoWay}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding DataLength, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
 
                         <!-- Advanced Settings -->
                         <TextBlock Text="Advanced" FontWeight="Bold" Margin="0,15,0,5"/>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Addr Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding AddressSize}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding AddressSize, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Val Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding ValueSize}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding ValueSize, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Write Delay" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding WriteDelay}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding WriteDelay, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Read Timeout" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding ReadTimeout}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding ReadTimeout, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Read Delay" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding ReadDelay}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding ReadDelay, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Page Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding BytesPerPage}" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding BytesPerPage, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
                         
                         <!-- Config Files -->

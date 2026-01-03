@@ -37,24 +37,24 @@
 
                 <!-- 名稱 -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="名稱 *：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- Tag -->
                 <TextBlock Grid.Row="1" Grid.Column="0" Text="標籤：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TagTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="1" Grid.Column="1" x:Name="TagTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- GroupName -->
                 <TextBlock Grid.Row="2" Grid.Column="0" Text="群組名稱：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="2" Grid.Column="1" x:Name="GroupNameTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="2" Grid.Column="1" x:Name="GroupNameTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- BaseAddress -->
                 <TextBlock Grid.Row="3" Grid.Column="0" Text="基底位址 *：" VerticalAlignment="Center" Margin="0,5"/>
-                <TextBox Grid.Row="3" Grid.Column="1" x:Name="BaseAddressHexTextBox" Margin="0,5"/>
+                <TextBox Grid.Row="3" Grid.Column="1" x:Name="BaseAddressHexTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
 
                 <!-- I2C Device Address -->
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="I2C 設備地址：" VerticalAlignment="Center" Margin="0,5"
                            ToolTip="I2C 8-bit 設備地址（例如 0x90），留空則使用預設值 0x90"/>
-                <TextBox Grid.Row="4" Grid.Column="1" x:Name="I2cDeviceAddressHexTextBox" Margin="0,5"
+                <TextBox Grid.Row="4" Grid.Column="1" x:Name="I2cDeviceAddressHexTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"
                          ToolTip="I2C 8-bit 設備地址（例如 0x90），留空則使用預設值 0x90"/>
 
                 <!-- Description -->

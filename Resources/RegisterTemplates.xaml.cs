@@ -21,19 +21,11 @@ namespace GmtTestTool.Resources
 
         private void TextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (sender is TextBox textBox)
+            if (e.Key == System.Windows.Input.Key.Enter)
             {
-                if (e.Key == System.Windows.Input.Key.Enter)
+                if (sender is System.Windows.FrameworkElement element)
                 {
-                    var bindingExpression = textBox.GetBindingExpression(TextBox.TextProperty);
-                    bindingExpression?.UpdateSource();
-                    textBox.SelectAll();
-                    e.Handled = true;
-                }
-                else if (e.Key == System.Windows.Input.Key.Tab)
-                {
-                    var bindingExpression = textBox.GetBindingExpression(TextBox.TextProperty);
-                    bindingExpression?.UpdateSource();
+                    element.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Next));
                 }
             }
         }

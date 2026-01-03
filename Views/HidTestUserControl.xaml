@@ -124,7 +124,8 @@
                             <TextBlock Margin="0,10,0,5" Text="資料長度 (bytes)" />
                             <TextBox
                                 Style="{StaticResource InputTextBoxStyle}"
-                                Text="{Binding DataLength, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                KeyDown="TextBox_KeyDown"
+                                Text="{Binding DataLength, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
 
                             <!--  換行符  -->
                             <TextBlock Margin="0,10,0,5" Text="換行符" />
@@ -248,7 +249,7 @@
                                 Background="#FAFAFA"
                                 FontFamily="Consolas"
                                 FontSize="14"
-                                Text="{Binding SendData, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                Text="{Binding SendData, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                 TextWrapping="Wrap"
                                 VerticalScrollBarVisibility="Auto" />
                         </Border>

@@ -28,7 +28,7 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock Grid.Column="0" Text="名稱：" VerticalAlignment="Center"/>
-            <TextBox Grid.Column="1" x:Name="NameTextBox" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" x:Name="NameTextBox" KeyDown="TextBox_KeyDown" VerticalAlignment="Center"/>
         </Grid>
 
         <!-- 按鈕區 -->

@@ -31,8 +31,19 @@ public partial class DeviceEditDialog : Window
         {
             Source = viewModel,
             Mode = System.Windows.Data.BindingMode.TwoWay,
-            UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged
+            UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.LostFocus
         });
+    }
+
+    private void TextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            if (sender is System.Windows.FrameworkElement element)
+            {
+                element.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Next));
+            }
+        }
     }
 
     /// <summary>

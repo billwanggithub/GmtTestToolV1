@@ -235,7 +235,8 @@
                                 Grid.Row="0"
                                 Grid.Column="1"
                                 Margin="0,0,0,5"
-                                Text="{Binding I2cBytesPerPage, UpdateSourceTrigger=PropertyChanged}" />
+                                KeyDown="TextBox_KeyDown"
+                                Text="{Binding I2cBytesPerPage, UpdateSourceTrigger=LostFocus}" />
 
                             <TextBlock
                                 Grid.Row="1"
@@ -247,7 +248,8 @@
                                 Grid.Row="1"
                                 Grid.Column="1"
                                 Margin="0,0,0,5"
-                                Text="{Binding I2cReadDelay, UpdateSourceTrigger=PropertyChanged}" />
+                                KeyDown="TextBox_KeyDown"
+                                Text="{Binding I2cReadDelay, UpdateSourceTrigger=LostFocus}" />
 
                             <TextBlock
                                 Grid.Row="2"
@@ -258,7 +260,8 @@
                             <TextBox
                                 Grid.Row="2"
                                 Grid.Column="1"
-                                Text="{Binding I2cWriteDelay, UpdateSourceTrigger=PropertyChanged}" />
+                                KeyDown="TextBox_KeyDown"
+                                Text="{Binding I2cWriteDelay, UpdateSourceTrigger=LostFocus}" />
                         </Grid>
                     </MenuItem>
                 </MenuItem>
@@ -285,7 +288,8 @@
                                 Grid.Row="0"
                                 Grid.Column="1"
                                 Margin="0,0,0,5"
-                                Text="{Binding UartReadDelay, UpdateSourceTrigger=PropertyChanged}" />
+                                KeyDown="TextBox_KeyDown"
+                                Text="{Binding UartReadDelay, UpdateSourceTrigger=LostFocus}" />
 
                             <TextBlock
                                 Grid.Row="1"
@@ -296,7 +300,8 @@
                             <TextBox
                                 Grid.Row="1"
                                 Grid.Column="1"
-                                Text="{Binding UartWriteDelay, UpdateSourceTrigger=PropertyChanged}" />
+                                KeyDown="TextBox_KeyDown"
+                                Text="{Binding UartWriteDelay, UpdateSourceTrigger=LostFocus}" />
                         </Grid>
                     </MenuItem>
                 </MenuItem>
@@ -377,7 +382,8 @@
                     Width="60"
                     VerticalAlignment="Center"
                     Style="{StaticResource ModernTextBoxStyle}"
-                    Text="{Binding ResetValueHex, UpdateSourceTrigger=PropertyChanged}" />
+                    KeyDown="TextBox_KeyDown"
+                    Text="{Binding ResetValueHex, UpdateSourceTrigger=LostFocus}" />
                 <Button
                     Margin="4,0,0,0"
                     Command="{Binding ResetVisibleRegistersCommand}"
@@ -411,7 +417,8 @@
                 <TextBox
                     Width="200"
                     VerticalAlignment="Center"
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    KeyDown="TextBox_KeyDown"
+                    Text="{Binding SearchText, UpdateSourceTrigger=LostFocus}" />
             </ToolBar>
         </ToolBarTray>
 

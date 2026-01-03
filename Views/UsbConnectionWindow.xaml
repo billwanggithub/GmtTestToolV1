@@ -173,7 +173,8 @@
                 <TextBox
                     Grid.Row="0"
                     Grid.Column="1"
-                    Text="{Binding VendorId, UpdateSourceTrigger=PropertyChanged}" />
+                    KeyDown="TextBox_KeyDown"
+                    Text="{Binding VendorId, UpdateSourceTrigger=LostFocus}" />
 
                 <TextBlock
                     Grid.Row="0"
@@ -184,7 +185,8 @@
                 <TextBox
                     Grid.Row="0"
                     Grid.Column="3"
-                    Text="{Binding ProductId, UpdateSourceTrigger=PropertyChanged}" />
+                    KeyDown="TextBox_KeyDown"
+                    Text="{Binding ProductId, UpdateSourceTrigger=LostFocus}" />
 
                 <!--  認證命令  -->
                 <TextBlock
@@ -197,7 +199,8 @@
                     Grid.Row="1"
                     Grid.Column="1"
                     Grid.ColumnSpan="3"
-                    Text="{Binding AuthCommand, UpdateSourceTrigger=PropertyChanged}"
+                    KeyDown="TextBox_KeyDown"
+                    Text="{Binding AuthCommand, UpdateSourceTrigger=LostFocus}"
                     ToolTip="選填：裝置連接後需要發送的認證命令" />
 
                 <!--  預期回應  -->
@@ -211,7 +214,8 @@
                     Grid.Row="2"
                     Grid.Column="1"
                     Grid.ColumnSpan="3"
-                    Text="{Binding AuthResponse, UpdateSourceTrigger=PropertyChanged}"
+                    KeyDown="TextBox_KeyDown"
+                    Text="{Binding AuthResponse, UpdateSourceTrigger=LostFocus}"
                     ToolTip="選填：認證命令的預期回應，用於驗證連接" />
 
                 <!--  自動連接設定  -->

@@ -44,23 +44,23 @@
 
                         <!-- 名稱 -->
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="名稱 *：" VerticalAlignment="Center" Margin="5"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" Margin="5"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="NameTextBox" KeyDown="TextBox_KeyDown" Margin="5"/>
 
                         <!-- Tag -->
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="標籤：" VerticalAlignment="Center" Margin="5"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="TagTextBox" Margin="5"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="TagTextBox" KeyDown="TextBox_KeyDown" Margin="5"/>
 
                         <!-- BitOffset -->
                         <TextBlock Grid.Row="2" Grid.Column="0" Text="位元偏移 *：" VerticalAlignment="Center" Margin="5"/>
                         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="5">
-                            <TextBox x:Name="BitOffsetTextTextBox" Width="100"/>
+                            <TextBox x:Name="BitOffsetTextTextBox" KeyDown="TextBox_KeyDown" Width="100"/>
                             <TextBlock Text="(0-31)" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="Gray"/>
                         </StackPanel>
 
                         <!-- BitWidth -->
                         <TextBlock Grid.Row="3" Grid.Column="0" Text="位元寬度 *：" VerticalAlignment="Center" Margin="5"/>
                         <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="5">
-                            <TextBox x:Name="BitWidthTextTextBox" Width="100"/>
+                            <TextBox x:Name="BitWidthTextTextBox" KeyDown="TextBox_KeyDown" Width="100"/>
                             <TextBlock Text="(1-32)" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="Gray"/>
                         </StackPanel>
 
@@ -137,24 +137,24 @@
 
                                 <!-- Start -->
                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="Start：" VerticalAlignment="Center" Margin="0,5"/>
-                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="FormulaStartTextBox" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="FormulaStartTextBox" KeyDown="TextBox_KeyDown" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
 
                                 <!-- Count -->
                                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Count：" VerticalAlignment="Center" Margin="0,5"/>
-                                <TextBox Grid.Row="2" Grid.Column="1" x:Name="FormulaCountTextBox" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
+                                <TextBox Grid.Row="2" Grid.Column="1" x:Name="FormulaCountTextBox" KeyDown="TextBox_KeyDown" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
 
                                 <!-- Step -->
                                 <TextBlock Grid.Row="3" Grid.Column="0" Text="Step：" VerticalAlignment="Center" Margin="0,5"/>
-                                <TextBox Grid.Row="3" Grid.Column="1" x:Name="FormulaStepTextBox" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
+                                <TextBox Grid.Row="3" Grid.Column="1" x:Name="FormulaStepTextBox" KeyDown="TextBox_KeyDown" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
 
                                 <!-- Offset -->
                                 <TextBlock Grid.Row="4" Grid.Column="0" Text="Offset：" VerticalAlignment="Center" Margin="0,5"/>
-                                <TextBox Grid.Row="4" Grid.Column="1" x:Name="FormulaOffsetTextBox" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
+                                <TextBox Grid.Row="4" Grid.Column="1" x:Name="FormulaOffsetTextBox" KeyDown="TextBox_KeyDown" Width="100" HorizontalAlignment="Left" Margin="0,5"/>
 
                                 <!-- Format -->
                                 <TextBlock Grid.Row="5" Grid.Column="0" Text="Format：" VerticalAlignment="Center" Margin="0,5"/>
                                 <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal">
-                                    <TextBox x:Name="FormulaFormatTextBox" Width="100" Margin="0,5"/>
+                                    <TextBox x:Name="FormulaFormatTextBox" KeyDown="TextBox_KeyDown" Width="100" Margin="0,5"/>
                                     <TextBlock Text="(如 F3 = 3位小數)" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="Gray"/>
                                 </StackPanel>
                             </Grid>
