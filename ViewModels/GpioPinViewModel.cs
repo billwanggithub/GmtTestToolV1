@@ -30,6 +30,9 @@ namespace GmtTestTool.ViewModels
         private int _pin;
 
         [ObservableProperty]
+        private int _index;
+
+        [ObservableProperty]
         private string _name = "";
 
         [ObservableProperty]
@@ -72,6 +75,7 @@ namespace GmtTestTool.ViewModels
             _logger?.Debug($"Set GPIO {Name} ({PinName}) to {newValue}");
         }
 
+        [RelayCommand]
         public async Task ReadAsync()
         {
             if (_mcuService == null) return;

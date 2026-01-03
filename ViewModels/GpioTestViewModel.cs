@@ -60,10 +60,12 @@ namespace GmtTestTool.ViewModels
             };
 
             Gpios.Clear();
+            int index = 0;
             foreach (var def in defaults)
             {
                 var pin = new GpioPinViewModel(_mcuService, _logger)
                 {
+                    Index = index++,
                     Port = def.Port,
                     Pin = def.Pin,
                     Mode = def.Mode,
