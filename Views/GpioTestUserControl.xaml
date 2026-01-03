@@ -10,7 +10,7 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         
         <DataTemplate DataType="{x:Type vm:GpioPinViewModel}">
-            <Border BorderBrush="Black" BorderThickness="1" Margin="3" Padding="5" Background="White">
+            <Border BorderBrush="Black" BorderThickness="1" Margin="3" Padding="5" Background="White" Width="390">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- Index -->
                     <TextBlock Text="{Binding Index}" FontWeight="Bold" Width="20" VerticalAlignment="Center" Margin="0,0,5,0"/>
@@ -23,10 +23,9 @@
                             Background="LightGreen" BorderThickness="0" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Grid>
-                                    <Ellipse Fill="{TemplateBinding Background}"/>
+                                <Border CornerRadius="10" Background="{TemplateBinding Background}">
                                     <TextBlock Text="R" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="10"/>
-                                </Grid>
+                                </Border>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
@@ -53,27 +52,32 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <!-- Top Toolbar -->
-        <Border DockPanel.Dock="Top" Background="DarkBlue" Padding="5">
-            <StackPanel Orientation="Horizontal">
-                <Button Command="{Binding InitCommand}" Margin="2" Padding="10,5" Background="Orange" Foreground="Black" FontWeight="Bold" Content="Init"/>
-                <Button Command="{Binding ReadAllCommand}" Margin="2" Padding="10,5" Background="LightGreen" Foreground="Black" FontWeight="Bold" Content="Read"/>
-                <Button Command="{Binding WriteAllCommand}" Margin="2" Padding="10,5" Background="LightPink" Foreground="Black" FontWeight="Bold" Content="Write"/>
-                <Button Command="{Binding LoadCommand}" Margin="2" Padding="10,5" Background="Purple" Foreground="White" FontWeight="Bold" Content="Load"/>
-                <Button Command="{Binding SaveCommand}" Margin="2" Padding="10,5" Background="Red" Foreground="White" FontWeight="Bold" Content="Save"/>
-                <CheckBox IsChecked="{Binding IsModeVisible}" Foreground="White" VerticalAlignment="Center" Margin="10,0" Content="Mode"/>
-            </StackPanel>
-        </Border>
+        <Viewbox Stretch="Fill">
+            <DockPanel Width="800" Height="600">
+                <!-- Top Toolbar -->
+                <Border DockPanel.Dock="Top" Background="DarkBlue" Padding="5">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Command="{Binding InitCommand}" Margin="2" Padding="10,5" Background="Orange" Foreground="Black" FontWeight="Bold" Content="Init"/>
+                        <Button Command="{Binding ReadAllCommand}" Margin="2" Padding="10,5" Background="LightGreen" Foreground="Black" FontWeight="Bold" Content="Read"/>
+                        <Button Command="{Binding WriteAllCommand}" Margin="2" Padding="10,5" Background="LightPink" Foreground="Black" FontWeight="Bold" Content="Write"/>
+                        <Button Command="{Binding LoadCommand}" Margin="2" Padding="10,5" Background="Purple" Foreground="White" FontWeight="Bold" Content="Load"/>
+                        <Button Command="{Binding SaveCommand}" Margin="2" Padding="10,5" Background="Red" Foreground="White" FontWeight="Bold" Content="Save"/>
+                        <CheckBox IsChecked="{Binding IsModeVisible}" Foreground="White" VerticalAlignment="Center" Margin="10,0" Content="Mode"/>
+                    </StackPanel>
+                </Border>
 
-        <!-- Main Content -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Gpios}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="2" VerticalAlignment="Top"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-        </ScrollViewer>
+                <!-- Main Content -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Gpios}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Top"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                        
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Viewbox>
     </DockPanel>
 </UserControl>
