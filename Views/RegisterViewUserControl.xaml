@@ -185,16 +185,9 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
+    <DockPanel>
         <!--  選單列  -->
-        <Menu Grid.Row="0">
+        <Menu DockPanel.Dock="Top">
             <!--  檔案選單  -->
             <MenuItem Header="檔案(_F)">
                 <MenuItem Command="{Binding LoadFileCommand}" Header="載入檔案(_O)" />
@@ -335,7 +328,7 @@
         </Menu>
 
         <!--  工具列  -->
-        <ToolBarTray Grid.Row="1">
+        <ToolBarTray DockPanel.Dock="Top">
             <ToolBar>
                 <!--  Chip 選擇  -->
                 <TextBlock
@@ -422,8 +415,30 @@
             </ToolBar>
         </ToolBarTray>
 
+        <!--  狀態列  -->
+        <StatusBar
+            DockPanel.Dock="Bottom"
+            Height="28"
+            Background="{StaticResource BackgroundBrush}"
+            BorderBrush="{StaticResource BorderBrush}"
+            BorderThickness="0,1,0,0">
+            <StatusBarItem>
+                <TextBlock Foreground="{StaticResource TextPrimaryBrush}" Text="{Binding StatusMessage}" />
+            </StatusBarItem>
+            <Separator Margin="8,4" />
+            <StatusBarItem>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}" Text="協議: " />
+                    <TextBlock
+                        FontWeight="SemiBold"
+                        Foreground="{StaticResource PrimaryBrush}"
+                        Text="{Binding CurrentProtocol}" />
+                </StackPanel>
+            </StatusBarItem>
+        </StatusBar>
+
         <!--  主要內容區域  -->
-        <Grid Grid.Row="2">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="300" />
@@ -747,27 +762,5 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-
-        <!--  狀態列  -->
-        <StatusBar
-            Grid.Row="3"
-            Height="28"
-            Background="{StaticResource BackgroundBrush}"
-            BorderBrush="{StaticResource BorderBrush}"
-            BorderThickness="0,1,0,0">
-            <StatusBarItem>
-                <TextBlock Foreground="{StaticResource TextPrimaryBrush}" Text="{Binding StatusMessage}" />
-            </StatusBarItem>
-            <Separator Margin="8,4" />
-            <StatusBarItem>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}" Text="協議: " />
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Foreground="{StaticResource PrimaryBrush}"
-                        Text="{Binding CurrentProtocol}" />
-                </StackPanel>
-            </StatusBarItem>
-        </StatusBar>
-    </Grid>
+    </DockPanel>
 </UserControl>

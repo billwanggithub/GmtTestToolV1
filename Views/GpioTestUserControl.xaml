@@ -5,79 +5,106 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
+             d:DesignHeight="600" d:DesignWidth="800">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
-        
+
+        <!-- Toolbar Button Style -->
+        <Style x:Key="ToolbarButtonStyle" TargetType="Button">
+            <Setter Property="Padding" Value="10,2"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <DataTemplate DataType="{x:Type vm:GpioPinViewModel}">
-            <Border BorderBrush="Black" BorderThickness="1" Margin="3" Padding="5" Background="White" Width="390">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Border BorderBrush="Black" BorderThickness="1" Margin="4" Padding="5" Background="White">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" /> <!-- Index -->
+                        <ColumnDefinition Width="Auto" /> <!-- PinName -->
+                        <ColumnDefinition Width="Auto" /> <!-- Read Button -->
+                        <ColumnDefinition Width="Auto" /> <!-- Checkbox -->
+                        <ColumnDefinition Width="*" />    <!-- Name -->
+                        <ColumnDefinition Width="Auto" /> <!-- Mode -->
+                    </Grid.ColumnDefinitions>
+
                     <!-- Index -->
-                    <TextBlock Text="{Binding Index}" FontWeight="Bold" Width="20" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                    
+                    <TextBlock Grid.Column="0" Text="{Binding Index}" FontWeight="Bold" Width="20" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="14"/>
+
                     <!-- Pin Name -->
-                    <TextBlock Text="{Binding PinName}" FontFamily="Consolas" Width="55" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                    
+                    <TextBlock Grid.Column="1" Text="{Binding PinName, StringFormat='[{0}]'}" FontFamily="Consolas" Width="60" VerticalAlignment="Center" Margin="0,0,5,0" FontSize="14"/>
+
                     <!-- Read Button (R) -->
-                    <Button Command="{Binding ReadCommand}" Width="20" Height="20" Margin="0,0,10,0"
-                            Background="LightGreen" BorderThickness="0" Cursor="Hand">
+                    <Button Grid.Column="2" Command="{Binding ReadCommand}" Width="24" Height="24" Margin="0,0,10,0"
+                            Background="#90EE90" BorderThickness="0" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border CornerRadius="10" Background="{TemplateBinding Background}">
-                                    <TextBlock Text="R" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="10"/>
+                                <Border CornerRadius="12" Background="{TemplateBinding Background}">
+                                    <TextBlock Text="R" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="12"/>
                                 </Border>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
-                    
+
                     <!-- Value Checkbox -->
-                    <CheckBox IsChecked="{Binding Value}" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <CheckBox Grid.Column="3" IsChecked="{Binding Value}" VerticalAlignment="Center" Margin="0,0,10,0">
                         <CheckBox.LayoutTransform>
-                            <ScaleTransform ScaleX="1.2" ScaleY="1.2"/>
+                            <ScaleTransform ScaleX="1.5" ScaleY="1.5"/>
                         </CheckBox.LayoutTransform>
                     </CheckBox>
-                    
+
                     <!-- Name -->
-                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                    
-                     <!-- Mode (Optional/Visible only if checked) -->
-                     <ComboBox ItemsSource="{x:Static vm:GpioPinViewModel.ModeMap}" 
+                    <TextBlock Grid.Column="4" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="14"/>
+
+                    <!-- Mode (Optional/Visible only if checked) -->
+                    <ComboBox Grid.Column="5" ItemsSource="{x:Static vm:GpioPinViewModel.ModeMap}" 
                               SelectedIndex="{Binding Mode}" 
-                              Margin="10,0" VerticalAlignment="Center"
+                              Margin="5,0,0,0" VerticalAlignment="Center"
                               Visibility="{Binding DataContext.IsModeVisible, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}"
-                              Width="120"/>
-                </StackPanel>
+                              Width="100"/>
+                </Grid>
             </Border>
         </DataTemplate>
     </UserControl.Resources>
 
-    <DockPanel>
-        <Viewbox Stretch="Fill">
-            <DockPanel Width="800" Height="600">
-                <!-- Top Toolbar -->
-                <Border DockPanel.Dock="Top" Background="DarkBlue" Padding="5">
-                    <StackPanel Orientation="Horizontal">
-                        <Button Command="{Binding InitCommand}" Margin="2" Padding="10,5" Background="Orange" Foreground="Black" FontWeight="Bold" Content="Init"/>
-                        <Button Command="{Binding ReadAllCommand}" Margin="2" Padding="10,5" Background="LightGreen" Foreground="Black" FontWeight="Bold" Content="Read"/>
-                        <Button Command="{Binding WriteAllCommand}" Margin="2" Padding="10,5" Background="LightPink" Foreground="Black" FontWeight="Bold" Content="Write"/>
-                        <Button Command="{Binding LoadCommand}" Margin="2" Padding="10,5" Background="Purple" Foreground="White" FontWeight="Bold" Content="Load"/>
-                        <Button Command="{Binding SaveCommand}" Margin="2" Padding="10,5" Background="Red" Foreground="White" FontWeight="Bold" Content="Save"/>
-                        <CheckBox IsChecked="{Binding IsModeVisible}" Foreground="White" VerticalAlignment="Center" Margin="10,0" Content="Mode"/>
-                    </StackPanel>
-                </Border>
+    <DockPanel Background="#F0F0F0">
+        <!-- Top Toolbar -->
+        <Border DockPanel.Dock="Top" Background="#000080" Padding="5">
+            <StackPanel Orientation="Horizontal">
+                <Button Command="{Binding InitCommand}" Style="{StaticResource ToolbarButtonStyle}" Background="#FFA500" Foreground="Black" Content="Init"/>
+                <Button Command="{Binding ReadAllCommand}" Style="{StaticResource ToolbarButtonStyle}" Background="#90EE90" Foreground="Black" Content="Read"/>
+                <Button Command="{Binding WriteAllCommand}" Style="{StaticResource ToolbarButtonStyle}" Background="#FFC0CB" Foreground="Black" Content="Write"/>
+                <Button Command="{Binding LoadCommand}" Style="{StaticResource ToolbarButtonStyle}" Background="Purple" Foreground="White" Content="Load"/>
+                <Button Command="{Binding SaveCommand}" Style="{StaticResource ToolbarButtonStyle}" Background="Red" Foreground="White" Content="Save"/>
+                <CheckBox IsChecked="{Binding IsModeVisible}" Foreground="White" VerticalAlignment="Center" Margin="10,0" Content="Mode" FontSize="14" FontWeight="Bold">
+                    <CheckBox.LayoutTransform>
+                        <ScaleTransform ScaleX="1.2" ScaleY="1.2"/>
+                    </CheckBox.LayoutTransform>
+                </CheckBox>
+            </StackPanel>
+        </Border>
 
-                <!-- Main Content -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding Gpios}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Top"/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                        
-                    </ItemsControl>
-                </ScrollViewer>
-            </DockPanel>
-        </Viewbox>
+        <!-- Main Content -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="5">
+            <ItemsControl ItemsSource="{Binding Gpios}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="2"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </ScrollViewer>
     </DockPanel>
 </UserControl>

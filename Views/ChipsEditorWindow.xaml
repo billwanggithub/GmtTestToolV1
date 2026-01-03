@@ -16,18 +16,9 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <!--  工具列  -->
-            <RowDefinition Height="*" />
-            <!--  主內容  -->
-            <RowDefinition Height="Auto" />
-            <!--  狀態列  -->
-        </Grid.RowDefinitions>
-
+    <DockPanel>
         <!--  工具列  -->
-        <ToolBarTray Grid.Row="0" Background="#F0F0F0">
+        <ToolBarTray DockPanel.Dock="Top" Background="#F0F0F0">
             <ToolBar>
                 <Button Command="{Binding LoadJsonFileCommand}" ToolTip="載入 JSON 檔案">
                     <StackPanel Orientation="Horizontal">
@@ -181,8 +172,19 @@
             </ToolBar>
         </ToolBarTray>
 
+        <!--  狀態列  -->
+        <StatusBar DockPanel.Dock="Bottom" Background="#F0F0F0">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusMessage}" />
+            </StatusBarItem>
+            <Separator />
+            <StatusBarItem>
+                <TextBlock Text="{Binding CurrentFilePath, StringFormat='檔案：{0}'}" />
+            </StatusBarItem>
+        </StatusBar>
+
         <!--  主內容區  -->
-        <Grid Grid.Row="1" Margin="10">
+        <Grid Margin="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" />
                 <ColumnDefinition Width="5" />
@@ -313,16 +315,5 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-
-        <!--  狀態列  -->
-        <StatusBar Grid.Row="2" Background="#F0F0F0">
-            <StatusBarItem>
-                <TextBlock Text="{Binding StatusMessage}" />
-            </StatusBarItem>
-            <Separator />
-            <StatusBarItem>
-                <TextBlock Text="{Binding CurrentFilePath, StringFormat='檔案：{0}'}" />
-            </StatusBarItem>
-        </StatusBar>
-    </Grid>
+    </DockPanel>
 </Window>

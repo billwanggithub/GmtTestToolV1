@@ -77,6 +77,7 @@ public static class ServiceCollectionExtensions
                     services.AddTransient<PwmTestWindow>();  // PWM 測試視窗
                     services.AddTransient<GpioTestWindow>();  // GPIO 測試視窗
                     services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
+                    services.AddTransient<RegisterViewWindow>(); // 暫存器檢視器視窗
                     services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗        services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
         services.AddTransient<FirmwareUpdateWindow>(); // 韌體更新視窗
 

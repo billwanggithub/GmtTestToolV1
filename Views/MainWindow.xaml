@@ -18,7 +18,16 @@
 
     <DockPanel>
         <!--  MainWindow 工具列 - 停靠在頂部  -->
-        <Grid DockPanel.Dock="Top" Background="#F8F8F8">
+        <DockPanel DockPanel.Dock="Top" Background="#F8F8F8">
+            <!-- Company Logo -->
+            <Image
+                DockPanel.Dock="Right"
+                Height="40"
+                Margin="0,0,10,0"
+                VerticalAlignment="Center"
+                Source="/Assets/gmt_horizonaltal_logo.png"
+                Stretch="Uniform" />
+
             <StackPanel Orientation="Horizontal">
                 <ToolBarTray VerticalAlignment="Center" Background="Transparent">
                     <ToolBar>
@@ -48,16 +57,7 @@
                         
                 </Menu>
             </StackPanel>
-
-            <!-- Company Logo -->
-            <Image
-                Height="40"
-                Margin="0,0,10,0"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Center"
-                Source="/Assets/gmt_horizonaltal_logo.png"
-                Stretch="Uniform" />
-        </Grid>
+        </DockPanel>
         <!--  狀態列 - 停靠在底部  -->
         <StatusBar Background="#F0F0F0" DockPanel.Dock="Bottom">
             <!--  USB 連接狀態  -->
