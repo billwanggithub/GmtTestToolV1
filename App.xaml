@@ -9,7 +9,7 @@
                 <ResourceDictionary Source="Resources/RegisterTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 全域視窗樣式，設定統一圖示 -->
+            <!--  全域視窗樣式，設定統一圖示  -->
             <Style TargetType="Window">
                 <Setter Property="Icon" Value="/Assets/GMT_LOGO.ico" />
             </Style>
