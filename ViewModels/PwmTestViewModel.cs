@@ -1,14 +1,38 @@
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GmtTestTool.Models;
 using GmtTestTool.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GmtTestTool.ViewModels
 {
+    /// <summary>
+    /// PWM 預設值項目 ViewModel
+    /// </summary>
+    public partial class PwmPresetItem : ObservableObject
+    {
+        [ObservableProperty]
+        private double _value;
+
+        private readonly Action _onChanged;
+
+        public PwmPresetItem(double value, Action onChanged)
+        {
+            _value = value;
+            _onChanged = onChanged;
+        }
+
+        partial void OnValueChanged(double value)
+        {
+            _onChanged?.Invoke();
+        }
+    }
+
     /// <summary>
     /// PWM 測試 ViewModel
     /// 提供 PWM 控制和測試功能，完全匹配原始 PwmPage.xaml 佈局
@@ -18,11 +42,19 @@ namespace GmtTestTool.ViewModels
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
         private readonly IPwmService? _pwmService;
+        private readonly string _configPath;
+        private PwmConfig _pwmConfig;
 
         public PwmTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, IServiceProvider serviceProvider)
         {
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+            // 設定檔路徑
+            _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "pwmconfig.json");
+
+            // 載入配置
+            _pwmConfig = PwmConfig.LoadFromFile(_configPath);
 
             // 從 DI 獲取 PWM 服務
             _pwmService = serviceProvider.GetService(typeof(IPwmService)) as IPwmService;
@@ -50,13 +82,23 @@ namespace GmtTestTool.ViewModels
 
             SelectedPwmIndex = 0;
 
-            // 初始化預設值
-            Frequency = 1000.0;  // 1 kHz
-            Duty = 0.0;          // 0% (初始占空比為0)
-            IsInverted = false;
+            // 初始化預設值 (從 Config)
+            Frequency = _pwmConfig.Frequency;
+            Duty = _pwmConfig.Duty;
+            IsInverted = _pwmConfig.IsInverted;
 
-            // 初始化預設占空比
-            PresetDuty = new ObservableCollection<double> { 10.0, 30.0, 60.0, 90.0 };
+            // 初始化預設占空比集合
+            PresetItems = new ObservableCollection<PwmPresetItem>();
+            if (_pwmConfig.PresetDuties != null)
+            {
+                foreach (var val in _pwmConfig.PresetDuties)
+                {
+                    PresetItems.Add(new PwmPresetItem(val, SaveConfig));
+                }
+            }
+
+            // 確保設定檔存在 (如果第一次運行)
+            SaveConfig();
 
             // 計算解析度和步數
             UpdateResolution();
@@ -73,6 +115,13 @@ namespace GmtTestTool.ViewModels
             }
 
             _logger.Information("PWM 測試視圖已初始化");
+        }
+
+        private void SaveConfig()
+        {
+            // 僅儲存預設值列表，不更新頻率、佔空比與反相設定 (保持設定檔中的原始值)
+            _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
+            _pwmConfig.SaveToFile(_configPath);
         }
 
         /// <summary>
@@ -151,9 +200,9 @@ namespace GmtTestTool.ViewModels
         }
 
         /// <summary>
-        /// 預設占空比陣列
+        /// 預設占空比項目集合
         /// </summary>
-        public ObservableCollection<double> PresetDuty { get; }
+        public ObservableCollection<PwmPresetItem> PresetItems { get; }
 
         /// <summary>
         /// PWM 解析度 (%)
@@ -180,6 +229,9 @@ namespace GmtTestTool.ViewModels
             try
             {
                 _logger.Information($"初始化 PWM - 通道 {SelectedPwmIndex + 1}");
+
+                // 安全起見，初始化時強制將佔空比設為 0%
+                Duty = 0;
 
                 var pwm = GetCurrentPwm();
                 if (pwm != null)
@@ -299,6 +351,7 @@ namespace GmtTestTool.ViewModels
                 _logger.Error($"套用 PWM 設定失敗: {ex.Message}");
             }
         }
+
         private void OnUsbDeviceConnected(object? sender, string deviceName)
         {
             if (deviceName != null && deviceName.Contains("Normal", StringComparison.OrdinalIgnoreCase))
@@ -314,7 +367,8 @@ namespace GmtTestTool.ViewModels
         }
 
         /// <summary>
-        /// 自動初始化 Timer PWM 0（頻率 1000 Hz，占空比 0%）
+        /// 自動初始化 Timer PWM 0
+        /// 參數優先使用 pwmconfig.json 中的設定
         /// 注意：只初始化 MCU Timer PWM，不初始化 Chip PWM
         /// </summary>
         private async Task AutoInitializePwm0()
@@ -347,21 +401,17 @@ namespace GmtTestTool.ViewModels
                     // 確認是 Timer PWM 後才繼續初始化
                     _logger.Information($"📍 檢測到 {pwm.Name ?? "未知 PWM"}，開始初始化...");
 
-                    // 設定頻率為 1000 Hz
-                    Frequency = 1000.0;
-
-                    // 設定占空比為 0%
-                    Duty = 0.0;
-
-                    // 設定為非反相
-                    IsInverted = false;
+                    // 從 Config 恢復設定
+                    Frequency = _pwmConfig.Frequency;
+                    Duty = _pwmConfig.Duty;
+                    IsInverted = _pwmConfig.IsInverted;
 
                     // 等待一小段時間確保屬性更新完成
                     await Task.Delay(100);
 
                     // 執行初始化
                     await pwm.InitializeAsync((decimal)Frequency, (decimal)Duty, IsInverted);
-                    _logger.Information($"✅ {pwm.Name} 自動初始化成功 - 頻率: {Frequency:N1} Hz, 占空比: {Duty:N1}%");
+                    _logger.Information($"✅ {pwm.Name} 自動初始化成功 - 頻率: {Frequency:N1} Hz, 占空比: {Duty:N1}%, 反相: {IsInverted}");
 
                     UpdateResolution();
                 });
@@ -426,3 +476,4 @@ namespace GmtTestTool.ViewModels
         #endregion
     }
 }
+

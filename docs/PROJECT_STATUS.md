@@ -25,6 +25,20 @@
     - 在 `PwmTestViewModel` 中實作 `ApplyPwmSettingsAsync`，當頻率、佔空比、反相設定或通道變更時，自動且即時地將設定同步至硬體。
     - 移除微調與設定指令中多餘的硬體呼叫，改由屬性變更事件觸發。
     - 更新 `README.md` 強調 PWM 工具的即時同步與高精度微調特性。
+- [x] **PWM 測試工具介面優化** (2026-01-03):
+    - 採用 "Left Config / Right Operation" 標準佈局，與 I2C/UART 工具風格統一。
+    - 將頻率設定移至左側配置區，突顯右側 Duty Cycle 操作區。
+    - 優化微調按鈕與預設值群組的視覺排列。
+- [x] **PWM 設定持久化 (`pwmconfig.json`)** (2026-01-03):
+    - 建立 `PwmConfig` 模型，支援儲存頻率、佔空比、極性與自定義預設值列表。
+    - 程式啟動時自動載入 `configuration/pwmconfig.json`，若不存在則建立預設設定。
+    - 實作 PWM 參數變更後的自動存檔機制。
+    - UI 支援動態載入預設佔空比按鈕 (Default: 10%~90%)，並可直接編輯與儲存。
+    - 修正 `PwmConfig` 反序列化時的重複項目問題 (ObjectCreationHandling.Replace)。
+- [x] **PWM 測試工具佈局響應式優化** (2026-01-03):
+    - 引入 `SizeToContent` 並移除固定視窗大小，解決彈出視窗時底部留白問題。
+    - 恢復 `Viewbox` 容器並設定 `Stretch="Uniform"`，確保視窗縮小時內容可等比例縮放而不被裁切。
+    - 調整預設值區域佈局，將「自定義預設值」移至「快速設定」下方，解決文字被遮擋問題。
 - [x] **I2C/UART 測試工具佈局重排與格式優化** (2026-01-03):
     - 重新佈局 `I2cTestUserControl.xaml` 使其與 `UartTestUserControl.xaml` 風格一致，將配置移至左側並將讀寫區改為左右並列。
     - 兩者均新增寫入格式 (Hex, String) 與讀取格式 (Hex, Decimal, String) 的動態切換支援，將 CheckBox 替換為 ComboBox。
