@@ -150,7 +150,8 @@
                     <!-- Settings -->
                     <Border DockPanel.Dock="Top" BorderBrush="Blue" BorderThickness="1" Margin="2">
                         <StackPanel Orientation="Horizontal" Margin="5">
-                            <CheckBox IsChecked="{Binding IsSendHex}" Content="Hex" VerticalAlignment="Center" Margin="5,0"/>
+                            <TextBlock Text="Format:" VerticalAlignment="Center" Margin="5,0"/>
+                            <ComboBox ItemsSource="{Binding WriteFormatList}" SelectedValue="{Binding WriteFormat}" Width="80"/>
                             <CheckBox Content="Repeat" IsEnabled="False" VerticalAlignment="Center" Margin="10,0" ToolTip="Not implemented yet"/>
                         </StackPanel>
                     </Border>
@@ -189,7 +190,8 @@
                     <!-- Settings -->
                     <Border DockPanel.Dock="Top" BorderBrush="Blue" BorderThickness="1" Margin="2">
                         <StackPanel Orientation="Horizontal" Margin="5">
-                            <CheckBox IsChecked="{Binding IsReceiveHex}" Content="Hex" VerticalAlignment="Center" Margin="5,0"/>
+                            <TextBlock Text="Format:" VerticalAlignment="Center" Margin="5,0"/>
+                            <ComboBox ItemsSource="{Binding ReadFormatList}" SelectedValue="{Binding ReadFormat}" Width="90"/>
                             <CheckBox IsChecked="{Binding IsAutoScroll}" Content="Refresh" VerticalAlignment="Center" Margin="10,0"/>
                             <CheckBox IsChecked="{Binding IsAddTimeStamp}" Content="Time" VerticalAlignment="Center" Margin="10,0"/>
                         </StackPanel>

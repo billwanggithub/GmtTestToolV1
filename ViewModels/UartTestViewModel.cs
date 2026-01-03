@@ -33,6 +33,10 @@ namespace GmtTestTool.ViewModels
             ParityList = new ObservableCollection<string> { "None", "Odd", "Even" };
             StopBitsList = new ObservableCollection<string> { "1", "2" };
             AddressLengthList = new ObservableCollection<string> { "8 bits", "16 bits" };
+
+            // 初始化格式選項
+            WriteFormatList = new ObservableCollection<string> { "Hex", "String" };
+            ReadFormatList = new ObservableCollection<string> { "Hex", "Decimal", "String" };
             
             // 載入配置
             LoadConfig();
@@ -113,11 +117,15 @@ namespace GmtTestTool.ViewModels
                 }
 
                 string displayString;
-                if (IsReceiveHex)
+                if (ReadFormat == "Hex")
                 {
                     displayString = BitConverter.ToString(data).Replace("-", " ");
                 }
-                else
+                else if (ReadFormat == "Decimal")
+                {
+                    displayString = string.Join(" ", data.Select(b => b.ToString()));
+                }
+                else if (ReadFormat == "String")
                 {
                     try
                     {
@@ -129,6 +137,10 @@ namespace GmtTestTool.ViewModels
                     {
                         displayString = "(Decode Error)";
                     }
+                }
+                else
+                {
+                    displayString = "";
                 }
 
                 sb.Append(displayString);
@@ -286,26 +298,29 @@ namespace GmtTestTool.ViewModels
         private string _sendData = "";
 
         [ObservableProperty]
-        private bool _isSendHex = false;
+        private string _writeFormat = "Hex";
+
+        [ObservableProperty]
+        private string _readFormat = "Hex";
+
+        [ObservableProperty]
+        private ObservableCollection<string> _writeFormatList;
+
+        [ObservableProperty]
+        private ObservableCollection<string> _readFormatList;
 
         partial void OnSendDataChanged(string value)
         {
-            if (IsSendHex && !string.IsNullOrEmpty(value))
+            if (WriteFormat == "Hex" && !string.IsNullOrEmpty(value))
             {
                 string text = value.Replace(" ", "").Replace("\n", "").Replace("\r", "");
                 string filtered = Regex.Replace(text, @"[^a-fA-F0-9]", "").ToUpper();
-                if (filtered != value.Replace(" ", "").Replace("\n", "").Replace("\r", ""))
-                {
-                    // 這裡不做強制替換以免影響使用者輸入體驗，但在發送時會處理
-                }
+                // 這裡不做強制替換以免影響使用者輸入體驗，但在發送時會處理
             }
         }
 
         [ObservableProperty]
         private string _receiveData = "";
-
-        [ObservableProperty]
-        private bool _isReceiveHex = true;
 
         [ObservableProperty]
         private bool _isAutoScroll = true;
@@ -422,14 +437,19 @@ namespace GmtTestTool.ViewModels
                 UpdateStatus("正在發送...", Brushes.Orange);
 
                 string hexString;
-                if (IsSendHex)
+                if (WriteFormat == "Hex")
                 {
                     hexString = Regex.Replace(SendData, @"[^a-fA-F0-9]", "");
+                    if (hexString.Length % 2 != 0)
+                    {
+                        UpdateStatus("Hex 字串長度必須為偶數", Brushes.Red);
+                        return;
+                    }
                 }
                 else
                 {
                     // 文字模式轉 Hex
-                    byte[] bytes = Encoding.UTF8.GetBytes(SendData); // 這裡使用 UTF-8，視需求可改 ASCII
+                    byte[] bytes = Encoding.UTF8.GetBytes(SendData);
                     hexString = BitConverter.ToString(bytes).Replace("-", "");
                 }
 
