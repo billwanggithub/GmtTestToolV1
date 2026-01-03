@@ -11,5 +11,17 @@ namespace GmtTestTool.Views
         {
             InitializeComponent();
         }
+
+        private void TextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Enter)
+            {
+                if (sender is System.Windows.FrameworkElement element)
+                {
+                    // 移動焦點以觸發 LostFocus 綁定更新
+                    element.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Next));
+                }
+            }
+        }
     }
 }

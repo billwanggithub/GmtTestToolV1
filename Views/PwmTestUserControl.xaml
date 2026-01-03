@@ -187,6 +187,7 @@
                                         FontSize="14"
                                         Text="Hz" />
                                     <TextBox
+                                        KeyDown="TextBox_KeyDown"
                                         Style="{StaticResource LargeValueTextBoxStyle}"
                                         Text="{Binding Frequency, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
                                         ToolTip="Press TAB after Changed" />
@@ -209,13 +210,14 @@
                                         Foreground="Gray"
                                         Text="Hz" />
                                     <TextBox
+                                        KeyDown="TextBox_KeyDown"
                                         Padding="3"
                                         HorizontalContentAlignment="Center"
                                         VerticalContentAlignment="Center"
                                         FontSize="12"
                                         Style="{StaticResource InputTextBoxStyle}"
-                                        Text="{Binding FrequencyStep, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N0}"
-                                        ToolTip="Frequency slider step size" />
+                                        Text="{Binding FrequencyStep, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N0}"
+                                        ToolTip="Press TAB/Enter to apply step size" />
                                 </DockPanel>
 
                                 <Slider
@@ -251,8 +253,9 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBox
                                                     HorizontalContentAlignment="Center"
+                                                    KeyDown="TextBox_KeyDown"
                                                     Style="{StaticResource InputTextBoxStyle}"
-                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N0}"
+                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N0}"
                                                     ToolTip="Press Enter/Tab to Save" />
                                                 <Button
                                                     Grid.Column="1"
@@ -362,6 +365,7 @@
                                     Text="Current Duty" />
                                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                                     <TextBox
+                                        KeyDown="TextBox_KeyDown"
                                         Width="150"
                                         Style="{StaticResource LargeValueTextBoxStyle}"
                                         Text="{Binding Duty, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
@@ -493,8 +497,9 @@
                                                 </Grid.ColumnDefinitions>
                                                 <TextBox
                                                     HorizontalContentAlignment="Center"
+                                                    KeyDown="TextBox_KeyDown"
                                                     Style="{StaticResource InputTextBoxStyle}"
-                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, StringFormat=N1}"
+                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
                                                     ToolTip="Press Enter/Tab to Save" />
                                                 <Button
                                                     Grid.Column="1"
