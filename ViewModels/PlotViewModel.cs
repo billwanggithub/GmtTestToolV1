@@ -1021,26 +1021,17 @@ namespace GmtTestTool.ViewModels
                  return new Coordinates(targetX, targetY);
             }
 
-            var xAxis = _plot.Axes.Bottom;
-            var yAxis = SelectedSignal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
-            
-            // 獲取目標位置的像素，用於計算「視覺上」最近的點
-            Pixel targetPixel = _plot.GetPixel(new Coordinates(targetX, targetY), xAxis, yAxis);
-
+            // 尋找與目標 X 最近的數據點 (X 軸優先吸附，防止跨 X 軸跳躍)
             Coordinates nearest = SelectedSignal.DisplayData[0];
-            double minDistSq = double.MaxValue;
+            double minDx = Math.Abs(nearest.X - targetX);
 
-            // 遍歷當前顯示的數據點 (DisplayData 已優化過點數，適合快速搜尋)
+            // 遍歷當前顯示的數據點
             foreach (var pt in SelectedSignal.DisplayData)
             {
-                Pixel ptPixel = _plot.GetPixel(pt, xAxis, yAxis);
-                double dx = ptPixel.X - targetPixel.X;
-                double dy = ptPixel.Y - targetPixel.Y;
-                double dSq = dx * dx + dy * dy;
-
-                if (dSq < minDistSq)
+                double dx = Math.Abs(pt.X - targetX);
+                if (dx < minDx)
                 {
-                    minDistSq = dSq;
+                    minDx = dx;
                     nearest = pt;
                 }
             }
