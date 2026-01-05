@@ -565,6 +565,26 @@ namespace GmtTestTool.ViewModels
             RequestRefresh();
         }
 
+        /// <summary>
+        /// Updates the entire data list for a specified signal. 
+        /// If the data list is null, clears the signal data.
+        /// </summary>
+        public void UpdateSignalData(string signalName, IEnumerable<Coordinates>? data)
+        {
+            var signal = Signals.FirstOrDefault(s => s.Name == signalName);
+            if (signal == null) return;
+
+            signal.ScatterData.Clear();
+            if (data != null)
+            {
+                signal.ScatterData.AddRange(data);
+            }
+
+            UpdateTotalPointCount();
+            UpdateAxisLimits();
+            RequestRefresh();
+        }
+
         private async Task LogDataToFile(string path, double x, double y)
         {
             try
