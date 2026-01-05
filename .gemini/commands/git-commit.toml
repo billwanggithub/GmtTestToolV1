@@ -1,0 +1,31 @@
+name = "commit"
+description = "使用 Gemini 分析變更並自動執行 Git Commit（含詳細說明）"
+
+# 定義執行指令時的流程
+[[steps]]
+# 第一步：獲取 Git Diff
+type = "shell"
+command = "git diff --cached"
+output_as = "git_diff"
+
+[[steps]]
+# 第二步：傳送給 AI 生成 Commit Message
+type = "ai"
+prompt = """
+你是一個專業的軟體工程師。請根據提供的 `git diff` 內容撰寫 Git Commit 訊息。
+
+要求規範：
+1. **標題 (Subject)**：符合 Conventional Commits 格式（例如：feat: 增加登入功能）。
+2. **本體 (Body)**：如果變更較多，請列出簡短的項目符號說明「為什麼」做了這些變更，以及變更的關鍵點。
+3. **語言**：請使用正體中文。
+4. **格式**：只輸出 Commit 訊息文字本身，不要包含 ``` 標籤。
+
+Git Diff 內容：
+{{steps.git_diff.output}}
+"""
+output_as = "commit_message"
+
+[[steps]]
+# 第三步：確認並執行 Commit
+type = "shell"
+command = "git commit -m \"{{steps.commit_message.output}}\""
