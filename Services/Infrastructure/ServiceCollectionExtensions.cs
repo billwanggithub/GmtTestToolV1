@@ -78,6 +78,7 @@ public static class ServiceCollectionExtensions
                             services.AddSingleton<PlotViewModel>(); // Plot Module ViewModel (Singleton for API consistency)
                             services.AddTransient<PlotTestViewModel>(); // Plot Module Test ViewModel
                             services.AddTransient<PlotApiDemoViewModel>(); // Plot API Demo ViewModel
+                            services.AddTransient<PlotBatchUpdateDemoViewModel>(); // Plot Batch Update Demo ViewModel
                             
                             // 註冊 View
                             services.AddTransient<MainWindow>();                                services.AddTransient<ProgressWindow>();

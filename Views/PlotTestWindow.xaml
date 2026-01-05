@@ -15,9 +15,21 @@
         </Grid.RowDefinitions>
 
         <StackPanel Orientation="Horizontal" Margin="10">
-            <TextBlock Text="Simulation:" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <Button Content="Start" Command="{Binding StartSimulationCommand}" Width="80" Margin="5"/>
-            <Button Content="Stop" Command="{Binding StopSimulationCommand}" Width="80" Margin="5"/>
+            <GroupBox Header="Signal Simulation (AddPoint)" Foreground="White" Margin="0,0,10,0">
+                <StackPanel Orientation="Horizontal" Margin="5">
+                    <Button Content="Start" Command="{Binding StartSimulationCommand}" Width="80" Margin="5"/>
+                    <Button Content="Stop" Command="{Binding StopSimulationCommand}" Width="80" Margin="5"/>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Batch Update Demo (UpdateSignalData)" Foreground="White">
+                <StackPanel Orientation="Horizontal" Margin="5">
+                    <Button Content="Start Batch" Command="{Binding BatchDemo.StartBatchSimulationCommand}" Width="100" Margin="5"/>
+                    <Button Content="Stop Batch" Command="{Binding BatchDemo.StopBatchSimulationCommand}" Width="100" Margin="5"/>
+                    <TextBlock Text="{Binding BatchDemo.BufferCount, StringFormat='Buffer: {0}'}" 
+                               Foreground="#AAA" VerticalAlignment="Center" Margin="5,0"/>
+                </StackPanel>
+            </GroupBox>
         </StackPanel>
 
         <!-- The Plot Module -->

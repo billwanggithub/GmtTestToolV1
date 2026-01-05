@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Models;
+using GmtTestTool.Services;
 using GmtTestTool.Services.Interfaces;
 using ScottPlot;
 using ScottPlot.Plottables;
@@ -19,6 +20,7 @@ namespace GmtTestTool.ViewModels
 {
     public partial class PlotViewModel : ObservableObject, IDisposable, IRecipient<PlotMessage>
     {
+        private readonly ILogger _logger;
         private readonly SemaphoreSlim _plotLock = new(1, 1);
         private readonly IDecimationService _decimationService;
         private ScottPlot.Plot? _plot;
@@ -27,8 +29,9 @@ namespace GmtTestTool.ViewModels
         private bool _needsRefresh = false;
         private bool _needsAutoScale = false;
 
-        // Thread-safe buffer for incoming data points to avoid Dispatcher congestion
+        // Thread-safe buffers for incoming data to avoid Dispatcher congestion
         private readonly ConcurrentQueue<AddDataPointPayload> _dataBuffer = new();
+        private readonly ConcurrentQueue<UpdateSignalDataPayload> _batchUpdateBuffer = new();
 
         [ObservableProperty]
         private bool _isDecimationEnabled = true;
@@ -259,9 +262,10 @@ namespace GmtTestTool.ViewModels
         private ScottPlot.Plottables.Text? _tooltip1;
         private ScottPlot.Plottables.Text? _tooltip2;
 
-        public PlotViewModel(IDecimationService decimationService)
+        public PlotViewModel(IDecimationService decimationService, ILogger logger)
         {
             _decimationService = decimationService;
+            _logger = logger;
             // Register early to avoid losing API messages during startup
             WeakReferenceMessenger.Default.Register<PlotMessage>(this);
         }
@@ -297,6 +301,13 @@ namespace GmtTestTool.ViewModels
             while (_dataBuffer.TryDequeue(out var data))
             {
                 AddDataPoint(data.SignalName, data.X, data.Y);
+                hasNewData = true;
+            }
+
+            // 2. Process all pending batch updates
+            while (_batchUpdateBuffer.TryDequeue(out var batch))
+            {
+                UpdateSignalData(batch.SignalName, batch.Data);
                 hasNewData = true;
             }
 
@@ -371,13 +382,22 @@ namespace GmtTestTool.ViewModels
 
         public void Receive(PlotMessage message)
         {
-            // PERFORMANCE: Handle DataPoints via high-speed buffer without hitting Dispatcher
+            // PERFORMANCE: Handle Data via high-speed buffers without hitting Dispatcher
             if (message.Command == PlotCommandType.AddDataPoint && message.Payload is AddDataPointPayload addData)
             {
                 _dataBuffer.Enqueue(addData);
                 _needsRefresh = true;
                 return;
             }
+            
+            if (message.Command == PlotCommandType.UpdateSignalData && message.Payload is UpdateSignalDataPayload updateData)
+            {
+                _batchUpdateBuffer.Enqueue(updateData);
+                _needsRefresh = true;
+                return;
+            }
+
+            _logger.Information($"PlotViewModel 接收到指令: {message.Command}");
 
             // Other control commands still use Dispatcher but are less frequent
             App.Current.Dispatcher.InvokeAsync(async () =>
@@ -745,6 +765,7 @@ namespace GmtTestTool.ViewModels
         /// <summary>
         /// Updates the entire data list for a specified signal. 
         /// If the data list is null, clears the signal data.
+        /// Respects the MaxDisplayPoints setting.
         /// </summary>
         public void UpdateSignalData(string signalName, IEnumerable<Coordinates>? data)
         {
@@ -754,7 +775,17 @@ namespace GmtTestTool.ViewModels
             signal.RawData.Clear();
             if (data != null)
             {
-                signal.RawData.AddRange(data);
+                // TRUNCATION LOGIC: Only take the last MaxDisplayPoints to respect UI limits
+                var dataList = data.ToList();
+                _logger.Information($"PlotViewModel 批次更新訊號 {signalName}: {dataList.Count} 點");
+                if (dataList.Count > MaxDisplayPoints)
+                {
+                    signal.RawData.AddRange(dataList.GetRange(dataList.Count - MaxDisplayPoints, MaxDisplayPoints));
+                }
+                else
+                {
+                    signal.RawData.AddRange(dataList);
+                }
             }
 
             UpdateTotalPointCount();

@@ -25,5 +25,10 @@ namespace GmtTestTool.Models
         // 優化設定
         public const int DecimationThreshold = 5000; // 超過此點數觸發抽取
         public const int DefaultDecimatedPoints = 2000; // 抽取後的目標點數 (對應螢幕解析度)
+
+        // 批次更新示範常數
+        public const string BatchUpdateDemoSignal = "Batch Update Demo";
+        public const int BatchDemoUpdateIntervalMs = 100;
+        public const int BatchDemoPointsPerTick = 250;
     }
 }

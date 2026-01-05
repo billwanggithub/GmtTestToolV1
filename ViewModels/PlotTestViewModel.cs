@@ -24,13 +24,18 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private PlotViewModel _plotVM;
 
+        [ObservableProperty]
+        private PlotBatchUpdateDemoViewModel _batchDemo;
+
         /// <summary>
-        /// 建構函式：注入 PlotViewModel (用於 UI 綁定) 與 IPlotService (用於操作)
+        /// 建構函式：注入所需 VM 與服務
         /// </summary>
-        public PlotTestViewModel(PlotViewModel plotVM, IPlotService plotService)
+        public PlotTestViewModel(PlotViewModel plotVM, IPlotService plotService, PlotBatchUpdateDemoViewModel batchDemo)
         {
             _plotVM = plotVM;
             _plotService = plotService;
+            _batchDemo = batchDemo;
+            // SetupDemo() will be called by the View when ready
         }
 
         /// <summary>
