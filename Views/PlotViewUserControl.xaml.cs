@@ -10,8 +10,7 @@ namespace GmtTestTool.Views
     public partial class PlotViewUserControl : UserControl
     {
         private PlotViewModel? _viewModel;
-        private bool _isDragging1;
-        private bool _isDragging2;
+        private AxisLimits _lockedLimits; // 用於鎖定圖表背景
 
         public PlotViewUserControl()
         {
@@ -21,7 +20,8 @@ namespace GmtTestTool.Views
             // 禁用 ScottPlot 內建選單，改用 XAML 定義的 ContextMenu
             WpfPlot1.Menu = null;
             
-            WpfPlot1.MouseDown += WpfPlot1_MouseDown;
+            // 使用最廣泛的 Preview 事件以確保攔截優先權
+            WpfPlot1.PreviewMouseDown += WpfPlot1_MouseDown;
             WpfPlot1.MouseMove += WpfPlot1_MouseMove;
             WpfPlot1.MouseUp += WpfPlot1_MouseUp;
         }
@@ -42,52 +42,29 @@ namespace GmtTestTool.Views
         {
             if (_viewModel == null || !_viewModel.AreMarkersVisible) return;
 
-            // Priority: Cursor Dragging (Left Click)
-            // If dragging cursor, we handle it and consume event so ScottPlot doesn't Pan.
-            var mousePos = e.GetPosition(WpfPlot1);
-            var mousePoint = new Pixel((float)mousePos.X, (float)mousePos.Y);
-            
-            // Get pixel positions of cursors to perform accurate hit-testing
-            var c1Pix = WpfPlot1.Plot.GetPixel(new Coordinates(_viewModel.Cursor1X, _viewModel.Cursor1Y));
-            var c2Pix = WpfPlot1.Plot.GetPixel(new Coordinates(_viewModel.Cursor2X, _viewModel.Cursor2Y));
-
-            double threshold = Models.PlotConstants.CursorGrabPadding; 
-            double dist1 = Math.Sqrt(Math.Pow(mousePoint.X - c1Pix.X, 2) + Math.Pow(mousePoint.Y - c1Pix.Y, 2));
-            double dist2 = Math.Sqrt(Math.Pow(mousePoint.X - c2Pix.X, 2) + Math.Pow(mousePoint.Y - c2Pix.Y, 2));
-
-            if (dist1 < threshold)
-            {
-                _isDragging1 = true;
-                _viewModel.IsDraggingCursor1 = true;
-                
-                // IMPORTANT: Disable ScottPlot built-in interaction to prevent Panning while dragging cursor
-                try { ((dynamic)WpfPlot1).Interaction.Disable(); } catch { }
-                WpfPlot1.CaptureMouse();
-                
-                e.Handled = true; 
-                return;
-            }
-            else if (dist2 < threshold)
-            {
-                _isDragging2 = true;
-                _viewModel.IsDraggingCursor2 = true;
-                
-                // IMPORTANT: Disable ScottPlot built-in interaction to prevent Panning while dragging cursor
-                try { ((dynamic)WpfPlot1).Interaction.Disable(); } catch { }
-                WpfPlot1.CaptureMouse();
-                
-                e.Handled = true;
-                return;
-            }
-
-            // Signal Selection (Hit-Testing)
             if (e.LeftButton == MouseButtonState.Pressed)
             {
-                var nearest = _viewModel.GetNearestSignal(mousePoint);
-                if (nearest != null)
+                var mousePos = e.GetPosition(WpfPlot1);
+                var mousePixel = new Pixel((float)mousePos.X, (float)mousePos.Y);
+                
+                int hitIndex = _viewModel.HitTestCursors(mousePixel);
+                if (hitIndex != -1)
                 {
-                    _viewModel.SelectedSignal = nearest;
-                    WpfPlot1.Refresh();
+                    // 禁用 ScottPlot 內建互動
+                    try { ((dynamic)WpfPlot1).Interaction.Disable(); } catch { }
+
+                    if (hitIndex == 0) _viewModel.IsDraggingCursor1 = true;
+                    else _viewModel.IsDraggingCursor2 = true;
+
+                    _viewModel.ActiveCursorIndex = hitIndex;
+
+                    // 紀錄當前邊界並強制鎖定
+                    _lockedLimits = WpfPlot1.Plot.Axes.GetLimits();
+                    
+                    WpfPlot1.CaptureMouse();
+                    Mouse.OverrideCursor = Cursors.SizeAll;
+                    
+                    e.Handled = true;
                 }
             }
         }
@@ -96,44 +73,60 @@ namespace GmtTestTool.Views
         {
             if (_viewModel == null) return;
 
-            if (_isDragging1 || _isDragging2)
+            var mousePos = e.GetPosition(WpfPlot1);
+            var mousePixel = new Pixel((float)mousePos.X, (float)mousePos.Y);
+
+            // --- 狀態 A: 正在拖拽中 ---
+            if (_viewModel.IsDraggingCursor1 || _viewModel.IsDraggingCursor2)
             {
-                var mousePos = e.GetPosition(WpfPlot1);
-                var mousePoint = new Pixel((float)mousePos.X, (float)mousePos.Y);
-                
-                // Get correct axes based on selected signal
                 var xAxis = WpfPlot1.Plot.Axes.Bottom;
                 var yAxis = (_viewModel.SelectedSignal?.UseRightAxis == true) 
                     ? WpfPlot1.Plot.Axes.Right 
                     : WpfPlot1.Plot.Axes.Left;
 
-                var coords = WpfPlot1.Plot.GetCoordinates(mousePoint, xAxis, yAxis);
+                var coords = WpfPlot1.Plot.GetCoordinates(mousePixel, xAxis, yAxis);
 
-                if (_isDragging1)
+                if (_viewModel.IsDraggingCursor1)
                 {
                     _viewModel.UpdateCursor1(coords.X, coords.Y);
-                    WpfPlot1.Refresh();
                 }
-                else if (_isDragging2)
+                else
                 {
                     _viewModel.UpdateCursor2(coords.X, coords.Y);
-                    WpfPlot1.Refresh();
+                }
+
+                WpfPlot1.Plot.Axes.SetLimits(_lockedLimits); // 強制鎖定
+                WpfPlot1.Refresh();
+                e.Handled = true;
+                return;
+            }
+
+            // --- 狀態 B: 未拖拽，執行懸停偵測 (改善手感) ---
+            if (_viewModel.AreMarkersVisible)
+            {
+                int hitIndex = _viewModel.HitTestCursors(mousePixel);
+                if (hitIndex != -1)
+                {
+                    if (Mouse.OverrideCursor != Cursors.Hand) Mouse.OverrideCursor = Cursors.Hand;
+                }
+                else
+                {
+                    if (Mouse.OverrideCursor != null) Mouse.OverrideCursor = null;
                 }
             }
         }
 
         private void WpfPlot1_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            _isDragging1 = false;
-            _isDragging2 = false;
             if (_viewModel != null)
             {
                 _viewModel.IsDraggingCursor1 = false;
                 _viewModel.IsDraggingCursor2 = false;
             }
             WpfPlot1.ReleaseMouseCapture();
+            Mouse.OverrideCursor = null;
             
-            // Restore ScottPlot built-in interaction
+            // 恢復 ScottPlot 內建互動
             try { ((dynamic)WpfPlot1).Interaction.Enable(); } catch { }
         }
 
@@ -210,7 +203,7 @@ namespace GmtTestTool.Views
                 Filter = "PNG Files (*.png)|*.png|JPEG Files (*.jpg)|*.jpg|All Files (*.*)|*.*"
             };
 
-            if (dialog.ShowDialog() == true)
+            if (dialog.ShowDialog() == true && _viewModel != null)
             {   
                 await _viewModel.ExportPlotImageAsync(dialog.FileName);
             }
@@ -223,7 +216,7 @@ namespace GmtTestTool.Views
                 Filter = "CSV Files (*.csv)|*.csv|All Files (*.*)|*.*"
             };
 
-            if (dialog.ShowDialog() == true)
+            if (dialog.ShowDialog() == true && _viewModel != null)
             {
                 await _viewModel.ExportCsvAsync(dialog.FileName);
             }
@@ -233,10 +226,7 @@ namespace GmtTestTool.Views
         {
             try
             {
-                // Render image to bytes
                 byte[] bytes = WpfPlot1.Plot.GetImage((int)WpfPlot1.ActualWidth, (int)WpfPlot1.ActualHeight).GetImageBytes();
-                
-                // Convert to BitmapImage
                 var image = new System.Windows.Media.Imaging.BitmapImage();
                 using (var stream = new System.IO.MemoryStream(bytes))
                 {
@@ -246,7 +236,6 @@ namespace GmtTestTool.Views
                     image.StreamSource = stream;
                     image.EndInit();
                 }
-                
                 Clipboard.SetImage(image);
             }
             catch (Exception ex)

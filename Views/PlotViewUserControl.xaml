@@ -12,6 +12,7 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <converters:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
         <converters:NotNullToVisibilityConverter x:Key="NotNullToVisibilityConverter"/>
+        <converters:EqualityToBooleanConverter x:Key="EqualityToBooleanConverter"/>
     </UserControl.Resources>
     
     <Grid Background="#1E1E1E">
@@ -217,6 +218,11 @@
                                     
                                     <TextBlock Text="Max Points / Signal:" Foreground="Black" Margin="0,10,0,0"/>
                                     <TextBox Text="{Binding MaxDisplayPoints, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+
+                                    <CheckBox Content="Optimize Large Data (Decimation)" 
+                                              IsChecked="{Binding IsDecimationEnabled}" 
+                                              Foreground="Black" Margin="0,5,0,0"
+                                              ToolTip="當數據量超過 5000 點時自動開啟抽取優化"/>
                                     
                                     <Separator Background="#CCC" Margin="0,10"/>
 
@@ -288,6 +294,14 @@
                     
                     <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="0,2,10,2" Padding="10,0,0,0"/>
 
+                    <!-- Manual Cursor Selection -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,15,0">
+                        <RadioButton Content="Move A" Foreground="Cyan" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"
+                                     IsChecked="{Binding ActiveCursorIndex, Converter={StaticResource EqualityToBooleanConverter}, ConverterParameter=0}"/>
+                        <RadioButton Content="Move B" Foreground="Magenta" FontSize="11" VerticalAlignment="Center"
+                                     IsChecked="{Binding ActiveCursorIndex, Converter={StaticResource EqualityToBooleanConverter}, ConverterParameter=1}"/>
+                    </StackPanel>
+
                     <!-- Cursor A -->
                     <TextBlock Text="A: " Foreground="Cyan" FontWeight="Bold" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding Cursor1X, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,2,0"/>
@@ -344,6 +358,21 @@
                     <MenuItem Header="複製到剪貼簿 (Copy to Clipboard)" Click="CopyImage_Click"/>
                     <MenuItem Header="匯出 CSV (Export CSV)" Click="ExportCsv_Click"/>
                     <MenuItem Header="在新視窗開啟 (Open in New Window)" Click="OpenNewWindow_Click"/>
+                    <Separator />
+                    <MenuItem Header="選擇訊號 (Select Signal)" ItemsSource="{Binding Signals}">
+                        <MenuItem.ItemContainerStyle>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Header" Value="{Binding Name}"/>
+                                <Setter Property="Command" Value="{Binding DataContext.SelectSignalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                <Setter Property="CommandParameter" Value="{Binding}"/>
+                                <Setter Property="Icon">
+                                    <Setter.Value>
+                                        <Border Background="{Binding ColorHex}" Width="12" Height="12" BorderBrush="Black" BorderThickness="1"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </MenuItem.ItemContainerStyle>
+                    </MenuItem>
                     <Separator />
                     <MenuItem Header="清除所有資料 (Clear All Data)" Command="{Binding ClearAllDataCommand}"/>
                     <Separator />

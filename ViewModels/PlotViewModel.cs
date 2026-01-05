@@ -34,7 +34,14 @@ namespace GmtTestTool.ViewModels
         private readonly ConcurrentQueue<UpdateSignalDataPayload> _batchUpdateBuffer = new();
 
         [ObservableProperty]
-        private bool _isDecimationEnabled = true;
+        private bool _isDecimationEnabled = false;
+
+        partial void OnIsDecimationEnabledChanged(bool value)
+        {
+            _needsRefresh = true;
+            _needsAutoScale = true;
+            _logger.Information($"數據抽取 (Decimation) 已{(value ? "開啟" : "關閉")}");
+        }
 
         [ObservableProperty]
         private bool _isLeftYAxisAutoEnabled = true;
@@ -55,7 +62,7 @@ namespace GmtTestTool.ViewModels
         private double _rightYAxisMin = -1.2;
 
         [ObservableProperty]
-        private bool _isLegendVisible = false;
+        private bool _isLegendVisible = true;
 
         [ObservableProperty]
         private bool _isGridVisible = true;
@@ -140,6 +147,9 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private PlotSignal? _selectedSignal;
 
+        [ObservableProperty]
+        private int _activeCursorIndex = 0; // 0 for Cursor A, 1 for Cursor B
+
         partial void OnSelectedSignalChanged(PlotSignal? oldValue, PlotSignal? newValue)
         {
             // Save cursors to old signal
@@ -197,28 +207,71 @@ namespace GmtTestTool.ViewModels
             UpdateAxisColors();
         }
 
-        public ObservableCollection<PlotSignal> Signals { get; } = new();
+        [RelayCommand]
+        public void SelectSignal(PlotSignal? signal)
+        {
+            if (signal != null)
+            {
+                SelectedSignal = signal;
+                _logger.Information($"手動選取訊號: {signal.Name}");
+                _needsRefresh = true;
+            }
+        }
 
         public PlotSignal? GetNearestSignal(Pixel mousePixel)
         {
             if (_plot == null) return null;
 
             PlotSignal? nearestSignal = null;
-            double minPixelDist = 15; // 點擊感應門檻 (像素)
+            double minPixelDist = double.MaxValue;
+            const double MaxVerticalDist = 40; // 垂直感應範圍 (像素)
 
             foreach (var signal in Signals)
             {
-                if (!signal.IsVisible || signal.Scatter == null) continue;
+                if (!signal.IsVisible || signal.Scatter == null || signal.DisplayData.Count < 2) continue;
 
-                // 使用 ScottPlot 5 內建的高效命中測試
-                // 它會自動根據當前座標軸計算最近的數據點
-                var nearest = signal.Scatter.GetNearest(mousePixel, _plot.LastRender);
-                
-                if (nearest.IsReal)
+                var xAxis = signal.Scatter.Axes.XAxis;
+                var yAxis = signal.Scatter.Axes.YAxis;
+
+                Coordinates mouseCoords = _plot.GetCoordinates(mousePixel, xAxis, yAxis);
+
+                // 尋找圍繞滑鼠 X 座標的兩個鄰近點
+                Coordinates p1 = default;
+                Coordinates p2 = default;
+                bool foundSegment = false;
+
+                for (int i = 0; i < signal.DisplayData.Count - 1; i++)
                 {
-                    if (nearest.PixelDistance < minPixelDist)
+                    var ptA = signal.DisplayData[i];
+                    var ptB = signal.DisplayData[i + 1];
+
+                    if ((ptA.X <= mouseCoords.X && ptB.X >= mouseCoords.X) || 
+                        (ptB.X <= mouseCoords.X && ptA.X >= mouseCoords.X))
                     {
-                        minPixelDist = nearest.PixelDistance;
+                        p1 = ptA;
+                        p2 = ptB;
+                        foundSegment = true;
+                        break;
+                    }
+                }
+
+                if (!foundSegment) continue;
+
+                // 線性插值計算目標 Y
+                double dx = p2.X - p1.X;
+                double targetY;
+                if (Math.Abs(dx) < 1e-9) targetY = p1.Y;
+                else targetY = p1.Y + (p2.Y - p1.Y) * (mouseCoords.X - p1.X) / dx;
+
+                // 將插值後的「線上點」轉回像素，計算垂直像素距離
+                Pixel linePixel = _plot.GetPixel(new Coordinates(mouseCoords.X, targetY), xAxis, yAxis);
+                double pixelDy = Math.Abs(mousePixel.Y - linePixel.Y);
+
+                if (pixelDy <= MaxVerticalDist)
+                {
+                    if (pixelDy < minPixelDist)
+                    {
+                        minPixelDist = pixelDy;
                         nearestSignal = signal;
                     }
                 }
@@ -226,6 +279,8 @@ namespace GmtTestTool.ViewModels
 
             return nearestSignal;
         }
+
+        public ObservableCollection<PlotSignal> Signals { get; } = new();
 
         // ScottPlot Plottables
         private Crosshair? _cursor1;
@@ -481,6 +536,7 @@ namespace GmtTestTool.ViewModels
 
             UpdateCrosshairStyle();
             UpdateCursorVisibility();
+            UpdateLegend(); // Ensure initial legend state
             
             // Style
             UpdateBackground();
@@ -855,6 +911,29 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private bool _isDraggingCursor2;
 
+        public int HitTestCursors(Pixel mousePixel)
+        {
+            if (_plot == null || !AreMarkersVisible) return -1;
+
+            // Define axes to test
+            var xAxis = _plot.Axes.Bottom;
+            var yAxis = (SelectedSignal?.UseRightAxis == true) ? _plot.Axes.Right : _plot.Axes.Left;
+
+            double threshold = PlotConstants.CursorGrabPadding;
+            
+            // Test Cursor 1
+            Pixel p1 = _plot.GetPixel(new Coordinates(Cursor1X, Cursor1Y), xAxis, yAxis);
+            if (Math.Abs(mousePixel.X - p1.X) < threshold || Math.Abs(mousePixel.Y - p1.Y) < threshold)
+                return 0;
+
+            // Test Cursor 2
+            Pixel p2 = _plot.GetPixel(new Coordinates(Cursor2X, Cursor2Y), xAxis, yAxis);
+            if (Math.Abs(mousePixel.X - p2.X) < threshold || Math.Abs(mousePixel.Y - p2.Y) < threshold)
+                return 1;
+
+            return -1;
+        }
+
         partial void OnIsDraggingCursor1Changed(bool value) => UpdateCursorVisibility();
         partial void OnIsDraggingCursor2Changed(bool value) => UpdateCursorVisibility();
 
@@ -950,7 +1029,7 @@ namespace GmtTestTool.ViewModels
 
         private Coordinates GetNearestPoint(double targetX, double targetY)
         {
-            if (SelectedSignal == null || SelectedSignal.RawData.Count == 0 || !SelectedSignal.IsVisible)
+            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || !SelectedSignal.IsVisible)
             {
                  return new Coordinates(targetX, targetY);
             }
@@ -958,8 +1037,8 @@ namespace GmtTestTool.ViewModels
             Coordinates nearest = new Coordinates(targetX, targetY);
             double minDistSq = double.MaxValue;
 
-            // Use cached list
-            var data = SelectedSignal.RawData;
+            // Use DisplayData list (optimized for rendering and much faster to search)
+            var data = SelectedSignal.DisplayData;
             
             for (int i = 0; i < data.Count; i++)
             {

@@ -1,65 +1,65 @@
+using System;
 using System.Globalization;
+using System.Linq;
+using System.Windows;
 using System.Windows.Data;
 
-namespace GmtTestTool.Converters;
-
-/// <summary>
-/// 布林值反轉轉換器
-/// </summary>
-[ValueConversion(typeof(bool), typeof(bool))]
-public class InverseBooleanConverter : IValueConverter
+namespace GmtTestTool.Converters
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    /// <summary>
+    /// 布林值取反轉換器
+    /// </summary>
+    public class InverseBooleanConverter : IValueConverter
     {
-        if (value is bool boolValue)
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return !boolValue;
+            if (value is bool boolValue) return !boolValue;
+            return value;
         }
-        return false;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is bool boolValue) return !boolValue;
+            return value;
+        }
     }
 
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    /// <summary>
+    /// 相等性轉換器
+    /// 將綁定值與 Parameter 進行比較，相等則回傳 True
+    /// </summary>
+    public class EqualityToBooleanConverter : IValueConverter
     {
-        if (value is bool boolValue)
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return !boolValue;
-        }
-        return false;
-    }
-}
-
-/// <summary>
-/// 唯讀狀態多重綁定轉換器
-/// 輸入: [0] Item.IsReadOnly, [1] ViewModel.AllowEditReadOnly
-/// 輸出: 最終的 IsReadOnly 狀態
-/// </summary>
-public class ReadOnlyMultiConverter : IMultiValueConverter
-{
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-    {
-        // values[0]: Item.IsReadOnly (本來是否唯讀)
-        // values[1]: ViewModel.AllowEditReadOnly (是否強制允許編輯)
-
-        bool isReadOnly = true;
-
-        if (values.Length >= 2 && values[0] is bool ro && values[1] is bool allowEdit)
-        {
-            // 如果允許強制編輯(AllowEditReadOnly=true)，則唯讀狀態為 false
-            // 否則，使用原始的 IsReadOnly 狀態
-            isReadOnly = allowEdit ? false : ro;
+            return value?.ToString() == parameter?.ToString();
         }
 
-        // 檢查是否需要反轉 (用於 IsEnabled 綁定)
-        if (parameter is string paramStr && paramStr.Equals("Invert", StringComparison.OrdinalIgnoreCase))
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return !isReadOnly;
+            if (value is bool boolValue && boolValue)
+            {
+                return parameter;
+            }
+            return Binding.DoNothing;
         }
-        
-        return isReadOnly;
     }
 
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    /// <summary>
+    /// 唯讀多重轉換器
+    /// 用於決定 TextBox 是否應為唯讀 (結合 IsReadOnly 與 IsWriteOnly 等屬性)
+    /// </summary>
+    public class ReadOnlyMultiConverter : IMultiValueConverter
     {
-        throw new NotImplementedException();
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            // 只要其中一個值為 True (例如本身唯讀或是唯寫模式)，則結果為 True
+            return values.OfType<bool>().Any(b => b);
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
