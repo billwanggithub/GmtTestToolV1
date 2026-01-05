@@ -204,50 +204,23 @@ namespace GmtTestTool.ViewModels
             if (_plot == null) return null;
 
             PlotSignal? nearestSignal = null;
-            double minDistance = 15; // Pixel threshold
+            double minPixelDist = 15; // 點擊感應門檻 (像素)
 
             foreach (var signal in Signals)
             {
                 if (!signal.IsVisible || signal.Scatter == null) continue;
 
-                // Get coordinates relative to this signal's axes
-                var coords = _plot.GetCoordinates(mousePixel, signal.Scatter.Axes.XAxis, signal.Scatter.Axes.YAxis);
+                // 使用 ScottPlot 5 內建的高效命中測試
+                // 它會自動根據當前座標軸計算最近的數據點
+                var nearest = signal.Scatter.GetNearest(mousePixel, _plot.LastRender);
                 
-                // Find nearest point in data
-                var data = signal.RawData;
-                if (data.Count == 0) continue;
-
-                // Simple linear search for nearest X (since data is usually sorted by X)
-                // For a more robust hit-test, we find the closest point in Euclidean distance
-                Coordinates nearestPoint = data[0];
-                double minCoordDistSq = double.MaxValue;
-
-                // In ScottPlot 5, we can use signal.Scatter.GetNearest() if available, 
-                // but since we have the data list, we can also search it.
-                // To be efficient for large datasets, we could use binary search on X, 
-                // but for hit-testing a click, a simple loop or optimized search is fine.
-                
-                // Optimization: only check points near the mouse X
-                foreach (var pt in data)
+                if (nearest.IsReal)
                 {
-                    double dx = pt.X - coords.X;
-                    double dy = pt.Y - coords.Y;
-                    double dSq = dx * dx + dy * dy;
-                    if (dSq < minCoordDistSq)
+                    if (nearest.PixelDistance < minPixelDist)
                     {
-                        minCoordDistSq = dSq;
-                        nearestPoint = pt;
+                        minPixelDist = nearest.PixelDistance;
+                        nearestSignal = signal;
                     }
-                }
-
-                // Convert back to pixel to check screen distance
-                var px = _plot.GetPixel(nearestPoint, signal.Scatter.Axes.XAxis, signal.Scatter.Axes.YAxis);
-                double dist = Math.Sqrt(Math.Pow(px.X - mousePixel.X, 2) + Math.Pow(px.Y - mousePixel.Y, 2));
-
-                if (dist < minDistance)
-                {
-                    minDistance = dist;
-                    nearestSignal = signal;
                 }
             }
 
