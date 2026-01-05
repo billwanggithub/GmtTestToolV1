@@ -31,6 +31,7 @@ public partial class MainViewModel : ObservableObject
         private GpioTestWindow? _gpioTestWindow;
         private FirmwareUpdateWindow? _firmwareUpdateWindow;
         private RegisterViewWindow? _registerViewWindow;
+        private PlotTestWindow? _plotTestWindow;
 
     private bool _isCheckingFirmware = false;
 
@@ -269,6 +270,7 @@ public partial class MainViewModel : ObservableObject
                     _pwmTestWindow?.Close();
                     _gpioTestWindow?.Close();
                     _firmwareUpdateWindow?.Close();
+                    _plotTestWindow?.Close();
                     _registerViewWindow?.Close();
                 }
             /// <summary>
@@ -500,6 +502,29 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _firmwareUpdateWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開 Plot 測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenPlotTest()
+    {
+        if (_plotTestWindow == null || !_plotTestWindow.IsLoaded)
+        {
+            _plotTestWindow = _serviceProvider.GetRequiredService<PlotTestWindow>();
+            _plotTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("Plot 測試窗口已關閉");
+                _plotTestWindow = null;
+            };
+            _plotTestWindow.Show();
+            _logger.Information("Plot 測試窗口已開啟");
+        }
+        else
+        {
+            _plotTestWindow.Activate();
         }
     }
 

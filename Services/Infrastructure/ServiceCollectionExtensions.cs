@@ -66,12 +66,13 @@ public static class ServiceCollectionExtensions
                     services.AddTransient<PwmTestViewModel>(); // PWM 測試 ViewModel
                     services.AddTransient<GpioTestViewModel>(); // GPIO 測試 ViewModel
                     services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
-                    services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
-                    services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel
-        
-                                // 註冊 View
-                                services.AddTransient<MainWindow>();
-                                services.AddTransient<ProgressWindow>();
+                            services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
+                            services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel
+                            services.AddTransient<PlotViewModel>(); // Plot Module ViewModel
+                            services.AddTransient<PlotTestViewModel>(); // Plot Module Test ViewModel
+                            
+                            // 註冊 View
+                            services.AddTransient<MainWindow>();                                services.AddTransient<ProgressWindow>();
                                 services.AddTransient<ConsoleWindow>();                    services.AddTransient<ChipsEditorWindow>();
                     services.AddTransient<UsbConnectionWindow>();
                     services.AddTransient<I2cTestWindow>();  // I2C 測試視窗
@@ -83,6 +84,7 @@ public static class ServiceCollectionExtensions
                     services.AddTransient<RegisterViewWindow>(); // 暫存器檢視器視窗
                     services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗        services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
         services.AddTransient<FirmwareUpdateWindow>(); // 韌體更新視窗
+        services.AddTransient<PlotTestWindow>(); // Plot Module Test 視窗
 
         return services;
     }

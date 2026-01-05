@@ -31,6 +31,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <!-- JSON.NET -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <!-- Plotting -->
+    <PackageReference Include="ScottPlot.WPF" Version="5.0.53" />
     <!-- Roslyn Scripting for dynamic C# expression evaluation -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.12.0" />
   </ItemGroup>
