@@ -46,6 +46,12 @@ namespace GmtTestTool.Services.Data
             return Task.CompletedTask;
         }
 
+        public Task ClearSignalDataAsync(string signalName)
+        {
+            _messenger.Send(new PlotMessage(PlotCommandType.ClearSignalData, signalName));
+            return Task.CompletedTask;
+        }
+
         public Task ResetZoomAsync()
         {
             _messenger.Send(new PlotMessage(PlotCommandType.ResetZoom));

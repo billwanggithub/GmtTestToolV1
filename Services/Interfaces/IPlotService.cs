@@ -11,6 +11,7 @@ namespace GmtTestTool.Services.Interfaces
         Task AddDataPointAsync(string signalName, double x, double y);
         Task UpdateSignalDataAsync(string signalName, IEnumerable<Coordinates> data);
         Task ClearAllDataAsync();
+        Task ClearSignalDataAsync(string signalName);
         Task ResetZoomAsync();
         Task SetAutoAxisAsync(bool leftY = true, bool rightY = true);
         Task SetYAxisLimitsAsync(double? leftMin = null, double? leftMax = null, double? rightMin = null, double? rightMax = null);

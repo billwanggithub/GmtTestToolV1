@@ -10,6 +10,7 @@ namespace GmtTestTool.Models
         AddDataPoint,
         UpdateSignalData,
         ClearAllData,
+        ClearSignalData,
         ResetZoom,
         SetAutoAxis,
         SetYAxisLimits,

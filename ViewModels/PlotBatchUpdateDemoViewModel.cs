@@ -103,6 +103,19 @@ namespace GmtTestTool.ViewModels
             await _plotService.UpdateSignalDataAsync(PlotConstants.BatchUpdateDemoSignal, dataSnapshot);
         }
 
+        [RelayCommand]
+        public async Task ClearAllDataAsync()
+        {
+            _logger.Information("批次更新示範：透過 API 清空所有數據");
+            await _plotService.ClearAllDataAsync();
+            
+            lock (_localBuffer)
+            {
+                _localBuffer.Clear();
+                BufferCount = 0;
+            }
+        }
+
         public void Dispose()
         {
             _timer?.Stop();

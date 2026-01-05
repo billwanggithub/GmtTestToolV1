@@ -422,6 +422,20 @@ namespace GmtTestTool.ViewModels
                     case PlotCommandType.ClearAllData:
                         ClearAllData();
                         break;
+                    case PlotCommandType.ClearSignalData:
+                        if (message.Payload is string name)
+                        {
+                            var signal = Signals.FirstOrDefault(s => s.Name == name);
+                            if (signal != null)
+                            {
+                                signal.RawData.Clear();
+                                signal.DisplayData.Clear();
+                                _logger.Information($"PlotViewModel 清除訊號數據: {name}");
+                                _needsRefresh = true;
+                                UpdateTotalPointCount();
+                            }
+                        }
+                        break;
                     case PlotCommandType.ResetZoom:
                         ResetZoom();
                         break;
