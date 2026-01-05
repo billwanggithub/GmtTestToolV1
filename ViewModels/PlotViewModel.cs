@@ -21,13 +21,22 @@ namespace GmtTestTool.ViewModels
         private Action? _refreshAction;
 
         [ObservableProperty]
-        private bool _isAutoAxisEnabled = true;
+        private bool _isLeftYAxisAutoEnabled = true;
 
         [ObservableProperty]
-        private double _yAxisMax = 1.2;
+        private double _leftYAxisMax = 1.2;
 
         [ObservableProperty]
-        private double _yAxisMin = -1.2;
+        private double _leftYAxisMin = -1.2;
+
+        [ObservableProperty]
+        private bool _isRightYAxisAutoEnabled = true;
+
+        [ObservableProperty]
+        private double _rightYAxisMax = 1.2;
+
+        [ObservableProperty]
+        private double _rightYAxisMin = -1.2;
 
         [ObservableProperty]
         private bool _isLegendVisible = false;
@@ -141,6 +150,7 @@ namespace GmtTestTool.ViewModels
             UpdateGrid();
             UpdateOutline();
             UpdateAxisLabels();
+            UpdateAxisLimits();
             
             _plot.Axes.Color(Colors.Black);
         }
@@ -316,10 +326,6 @@ namespace GmtTestTool.ViewModels
                 // FIFO Logic
                 if (signal.ScatterData.Count >= MaxDisplayPoints)
                 {
-                    // Remove oldest
-                    // List.RemoveAt(0) is O(N), but for 10k points it's negligible (microseconds).
-                    // If MaxPoints is huge (1M), we need a ring buffer or manual array management.
-                    // For typical oscilloscope usage (few k points), this is fine.
                     signal.ScatterData.RemoveAt(0);
                 }
 
@@ -333,13 +339,21 @@ namespace GmtTestTool.ViewModels
 
             UpdateTotalPointCount();
 
-            if (IsAutoAxisEnabled)
+            if (_plot != null)
             {
+                // Always call AutoScale first to handle X-axis and potentially both Y-axes
                 _plot.Axes.AutoScale();
-            }
-            else
-            {
-                _plot.Axes.SetLimitsY(YAxisMin, YAxisMax);
+
+                // If any axis is NOT auto, override its limits
+                if (!IsLeftYAxisAutoEnabled)
+                {
+                    _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
+                }
+
+                if (!IsRightYAxisAutoEnabled)
+                {
+                    _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
+                }
             }
             
             RequestRefresh();
@@ -400,13 +414,16 @@ namespace GmtTestTool.ViewModels
 
         partial void OnAreCrosshairsVisibleChanged(bool value)
         {
-             UpdateCursorVisibility(); 
-             RequestRefresh();
+             if (_plot != null)
+             {
+                UpdateCursorVisibility(); 
+                RequestRefresh();
+             }
         }
 
         private void UpdateCursorVisibility()
         {
-            if (_cursor1 == null || _cursor2 == null || _marker1 == null) return;
+            if (_cursor1 == null || _cursor2 == null || _marker1 == null || _marker2 == null) return;
 
             _marker1.IsVisible = AreMarkersVisible;
             _marker2.IsVisible = AreMarkersVisible;
@@ -415,22 +432,27 @@ namespace GmtTestTool.ViewModels
             _cursor2.IsVisible = AreCrosshairsVisible;
         }
 
-        partial void OnYAxisMaxChanged(double value) => UpdateAxisLimits();
-        partial void OnYAxisMinChanged(double value) => UpdateAxisLimits();
-        partial void OnIsAutoAxisEnabledChanged(bool value) => UpdateAxisLimits();
+        partial void OnLeftYAxisMaxChanged(double value) => UpdateAxisLimits();
+        partial void OnLeftYAxisMinChanged(double value) => UpdateAxisLimits();
+        partial void OnIsLeftYAxisAutoEnabledChanged(bool value) => UpdateAxisLimits();
+        partial void OnRightYAxisMaxChanged(double value) => UpdateAxisLimits();
+        partial void OnRightYAxisMinChanged(double value) => UpdateAxisLimits();
+        partial void OnIsRightYAxisAutoEnabledChanged(bool value) => UpdateAxisLimits();
 
         private void UpdateAxisLimits()
         {
             if (_plot == null) return;
 
-            if (IsAutoAxisEnabled)
-            {
-                _plot.Axes.AutoScale();
-            }
-            else
-            {
-                _plot.Axes.SetLimitsY(YAxisMin, YAxisMax);
-            }
+            // Always call AutoScale first to handle X-axis and potentially both Y-axes
+            _plot.Axes.AutoScale();
+
+            // Override with manual limits where applicable
+            if (!IsLeftYAxisAutoEnabled)
+                _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
+
+            if (!IsRightYAxisAutoEnabled)
+                _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
+
             RequestRefresh();
         }
 

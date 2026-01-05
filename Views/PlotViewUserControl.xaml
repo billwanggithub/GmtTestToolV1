@@ -177,16 +177,43 @@
 
                                     <Separator Background="#CCC" Margin="0,10"/>
 
-                                    <CheckBox Content="Auto Scale Y" IsChecked="{Binding IsAutoAxisEnabled}" Foreground="Black" Margin="0,5"/>
-                        
-                                    <StackPanel IsEnabled="{Binding IsAutoAxisEnabled, Converter={StaticResource InverseBooleanConverter}}">
-                                        <TextBlock Text="Y Max:" Foreground="Black"/>
-                                        <TextBox Text="{Binding YAxisMax, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-                                        <TextBlock Text="Y Min:" Foreground="Black"/>
-                                        <TextBox Text="{Binding YAxisMin, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                    <!-- Left Y-Axis Limits -->
+                                    <TextBlock Text="Left Y-Axis" Foreground="Black" FontWeight="Bold" Margin="0,5,0,2"/>
+                                    <CheckBox Content="Auto Scale Left Y" IsChecked="{Binding IsLeftYAxisAutoEnabled}" Foreground="Black" Margin="0,2"/>
+                                    <StackPanel IsEnabled="{Binding IsLeftYAxisAutoEnabled, Converter={StaticResource InverseBooleanConverter}}" Margin="10,0,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Min:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBox Grid.Column="1" Text="{Binding LeftYAxisMin, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                            <TextBlock Grid.Column="2" Text="Max:" VerticalAlignment="Center" Margin="10,0,5,0"/>
+                                            <TextBox Grid.Column="3" Text="{Binding LeftYAxisMax, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- Right Y-Axis Limits -->
+                                    <TextBlock Text="Right Y-Axis" Foreground="Black" FontWeight="Bold" Margin="0,10,0,2"/>
+                                    <CheckBox Content="Auto Scale Right Y" IsChecked="{Binding IsRightYAxisAutoEnabled}" Foreground="Black" Margin="0,2"/>
+                                    <StackPanel IsEnabled="{Binding IsRightYAxisAutoEnabled, Converter={StaticResource InverseBooleanConverter}}" Margin="10,0,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Min:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                            <TextBox Grid.Column="1" Text="{Binding RightYAxisMin, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                            <TextBlock Grid.Column="2" Text="Max:" VerticalAlignment="Center" Margin="10,0,5,0"/>
+                                            <TextBox Grid.Column="3" Text="{Binding RightYAxisMax, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        </Grid>
                                     </StackPanel>
                                     
-                                    <TextBlock Text="Max Points:" Foreground="Black" Margin="0,5,0,0"/>
+                                    <TextBlock Text="Max Points:" Foreground="Black" Margin="0,10,0,0"/>
                                     <TextBox Text="{Binding MaxDisplayPoints, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
                                     
                                     <Separator Background="#CCC" Margin="0,10"/>

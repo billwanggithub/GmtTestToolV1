@@ -19,8 +19,9 @@ namespace GmtTestTool.Views.Dialogs
         {
             var colors = typeof(Colors)
                 .GetProperties(BindingFlags.Static | BindingFlags.Public)
-                .Select(p => (Color)p.GetValue(null))
-                .Select(c => new SolidColorBrush(c))
+                .Select(p => p.GetValue(null))
+                .Where(v => v is Color)
+                .Select(v => new SolidColorBrush((Color)v!))
                 .ToList();
 
             ColorItems.ItemsSource = colors;
