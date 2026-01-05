@@ -118,7 +118,7 @@
                 <MenuItem Command="{Binding SaveConfigCommand}" Header="Save Config" />
             </MenuItem>
         </Menu>
-        <Viewbox Stretch="Fill" DockPanel.Dock="Top">
+        <Viewbox DockPanel.Dock="Top" Stretch="Fill">
             <DockPanel Margin="5">
                 <!--  左側：Configuration  -->
                 <Border
@@ -210,11 +210,11 @@
                                         Foreground="Gray"
                                         Text="Hz" />
                                     <TextBox
-                                        KeyDown="TextBox_KeyDown"
                                         Padding="3"
                                         HorizontalContentAlignment="Center"
                                         VerticalContentAlignment="Center"
                                         FontSize="12"
+                                        KeyDown="TextBox_KeyDown"
                                         Style="{StaticResource InputTextBoxStyle}"
                                         Text="{Binding FrequencyStep, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N0}"
                                         ToolTip="Press TAB/Enter to apply step size" />
@@ -365,8 +365,8 @@
                                     Text="Current Duty" />
                                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                                     <TextBox
-                                        KeyDown="TextBox_KeyDown"
                                         Width="150"
+                                        KeyDown="TextBox_KeyDown"
                                         Style="{StaticResource LargeValueTextBoxStyle}"
                                         Text="{Binding Duty, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
                                         ToolTip="Press TAB after Changed" />
