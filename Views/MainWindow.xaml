@@ -41,16 +41,6 @@
                             Padding="10,5"
                             Command="{Binding OpenConsoleCommand}"
                             Content="打開控制台" />
-                        <Separator />
-                        <Button
-                            Padding="5"
-                            Command="{Binding StartApiSimulationAsyncCommand}"
-                            Content="▶ API 模擬" 
-                            ToolTip="透過 Plot API 啟動背景模擬"/>
-                        <Button
-                            Padding="5"
-                            Command="{Binding StopApiSimulationCommand}"
-                            Content="■ 停止" />
                     </ToolBar>
                 </ToolBarTray>
                 <Menu VerticalAlignment="Center" Background="Transparent">
@@ -65,9 +55,6 @@
                                                     <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
                                                     <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot 測試" />
                                                     <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
-                                                    <Separator />
-                                                    <MenuItem Command="{Binding StartApiSimulationAsyncCommand}" Header="啟動 API 繪圖模擬" />
-                                                    <MenuItem Command="{Binding StopApiSimulationCommand}" Header="停止 API 繪圖模擬" />
                                                 </MenuItem>
                         
                 </Menu>

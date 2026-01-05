@@ -39,9 +39,6 @@ public partial class MainViewModel : ObservableObject
         private PlotTestWindow? _plotTestWindow;
 
     private bool _isCheckingFirmware = false;
-    private bool _isSimulating = false;
-    private double _simPhase = 0;
-    private readonly Random _simRand = new();
 
     [ObservableProperty]
     private string _windowTitle = "GMT Test Tool";
@@ -163,45 +160,6 @@ public partial class MainViewModel : ObservableObject
         {
             _operationModeService.CurrentMode = OperationMode.EngineeringMode;
         }
-    }
-
-    [RelayCommand]
-    private async Task StartApiSimulationAsync()
-    {
-        if (_isSimulating) return;
-        _isSimulating = true;
-
-        // 透過 API 初始化訊號
-        await _plotService.AddSignalAsync("API Sine", false);
-        await _plotService.AddSignalAsync("API Cosine", false);
-        await _plotService.AddSignalAsync("API Noise", true); // 右軸
-
-        _logger.Information("已啟動全域繪圖模擬 (API 驅動)");
-
-        _ = Task.Run(async () =>
-        {
-            while (_isSimulating)
-            {
-                double val1 = Math.Sin(_simPhase) * 10;
-                double val2 = Math.Cos(_simPhase) * 8;
-                double val3 = (_simRand.NextDouble() - 0.5) * 50;
-
-                // 直接調用 API，無需關心 UI 執行緒 (Service 已處理)
-                await _plotService.AddDataPointAsync("API Sine", _simPhase, val1);
-                await _plotService.AddDataPointAsync("API Cosine", _simPhase, val2);
-                await _plotService.AddDataPointAsync("API Noise", _simPhase, val3);
-
-                _simPhase += 0.1;
-                await Task.Delay(10); // 100Hz
-            }
-        });
-    }
-
-    [RelayCommand]
-    private void StopApiSimulation()
-    {
-        _isSimulating = false;
-        _logger.Information("已停止全域繪圖模擬");
     }
 
     public string OperationModeStatusText => _operationModeService.ModeStatusText;
