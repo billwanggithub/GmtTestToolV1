@@ -72,7 +72,7 @@ public static class ServiceCollectionExtensions
                     services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
                             services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
                             services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel
-                            services.AddTransient<PlotViewModel>(); // Plot Module ViewModel
+                            services.AddSingleton<PlotViewModel>(); // Plot Module ViewModel (Singleton for API consistency)
                             services.AddTransient<PlotTestViewModel>(); // Plot Module Test ViewModel
                             services.AddTransient<PlotApiDemoViewModel>(); // Plot API Demo ViewModel
                             

@@ -5,6 +5,7 @@ using GmtTestTool.Models;
 using ScottPlot;
 using ScottPlot.Plottables;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -23,6 +24,9 @@ namespace GmtTestTool.ViewModels
         private System.Windows.Threading.DispatcherTimer? _renderTimer;
         private bool _needsRefresh = false;
         private bool _needsAutoScale = false;
+
+        // Thread-safe buffer for incoming data points to avoid Dispatcher congestion
+        private readonly ConcurrentQueue<AddDataPointPayload> _dataBuffer = new();
 
         [ObservableProperty]
         private bool _isLeftYAxisAutoEnabled = true;
@@ -252,6 +256,8 @@ namespace GmtTestTool.ViewModels
 
         public PlotViewModel()
         {
+            // Register early to avoid losing API messages during startup
+            WeakReferenceMessenger.Default.Register<PlotMessage>(this);
         }
 
         public void Initialize(ScottPlot.Plot plot, Action refreshAction)
@@ -261,8 +267,11 @@ namespace GmtTestTool.ViewModels
 
             SetupPlot();
 
-            // Register for PlotMessages
-            WeakReferenceMessenger.Default.Register<PlotMessage>(this);
+            // Re-sync any signals that were added before Initialize
+            foreach (var signal in Signals)
+            {
+                SyncSignalToPlot(signal);
+            }
 
             // Setup Render Timer (30 FPS) to avoid UI hanging
             _renderTimer = new System.Windows.Threading.DispatcherTimer(
@@ -277,60 +286,74 @@ namespace GmtTestTool.ViewModels
         {
             if (!IsLiveRefreshEnabled || _plot == null) return;
 
-            if (_needsRefresh)
+            // 1. Process all pending data points from the buffer in ONE go
+            bool hasNewData = false;
+            while (_dataBuffer.TryDequeue(out var data))
+            {
+                AddDataPoint(data.SignalName, data.X, data.Y);
+                hasNewData = true;
+            }
+
+            if (_needsRefresh || hasNewData)
             {
                 // Get only visible signal plottables to exclude origin cursors
                 var signalPlottables = Signals
-                    .Where(s => s.IsVisible && s.Scatter != null)
+                    .Where(s => s.IsVisible && s.Scatter != null && s.ScatterData.Count > 0)
                     .Select(s => (IPlottable)s.Scatter!)
                     .ToList();
 
                 if (signalPlottables.Any())
                 {
-                    // 1. Always Auto-scale X Axis based on signals
+                    // Always Auto-scale X Axis based on signals
                     _plot.Axes.AutoScaleX(signalPlottables);
 
-                    // 2. Handle Y Axes (Only when requested or live)
-                    if (_needsAutoScale)
+                    // Handle Y Axes
+                    if (IsLeftYAxisAutoEnabled)
                     {
-                        if (IsLeftYAxisAutoEnabled)
-                        {
-                            var leftSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Left).ToList();
-                            if (leftSignals.Any()) _plot.Axes.AutoScaleY(leftSignals);
-                        }
-
-                        if (IsRightYAxisAutoEnabled)
-                        {
-                            var rightSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Right).ToList();
-                            if (rightSignals.Any()) _plot.Axes.AutoScaleY(rightSignals);
-                        }
+                        var leftSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Left).ToList();
+                        if (leftSignals.Any()) _plot.Axes.AutoScaleY(leftSignals);
                     }
-
-                    // 3. Force manual limits if auto-scale is disabled
-                    if (!IsLeftYAxisAutoEnabled)
+                    else
                     {
                         _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
                     }
 
-                    if (!IsRightYAxisAutoEnabled)
+                    if (IsRightYAxisAutoEnabled)
+                    {
+                        var rightSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Right).ToList();
+                        if (rightSignals.Any()) _plot.Axes.AutoScaleY(rightSignals);
+                    }
+                    else
                     {
                         _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
                     }
                 }
                 else
                 {
-                    _plot.Axes.AutoScale();
+                    // Fallback to basic auto-scale if no data yet
+                    if (_needsAutoScale) _plot.Axes.AutoScale();
                 }
 
                 _needsAutoScale = false;
                 _refreshAction?.Invoke();
                 _needsRefresh = false;
+                
+                // Update counters once per frame
+                UpdateTotalPointCount();
             }
         }
 
         public void Receive(PlotMessage message)
         {
-            // Use InvokeAsync to avoid blocking the sender (background thread)
+            // PERFORMANCE: Handle DataPoints via high-speed buffer without hitting Dispatcher
+            if (message.Command == PlotCommandType.AddDataPoint && message.Payload is AddDataPointPayload addData)
+            {
+                _dataBuffer.Enqueue(addData);
+                _needsRefresh = true;
+                return;
+            }
+
+            // Other control commands still use Dispatcher but are less frequent
             App.Current.Dispatcher.InvokeAsync(async () =>
             {
                 switch (message.Command)
@@ -345,10 +368,6 @@ namespace GmtTestTool.ViewModels
                             var signal = Signals.FirstOrDefault(s => s.Name == signalName);
                             if (signal != null) DeleteSignal(signal);
                         }
-                        break;
-                    case PlotCommandType.AddDataPoint:
-                        if (message.Payload is AddDataPointPayload addData)
-                            AddDataPoint(addData.SignalName, addData.X, addData.Y);
                         break;
                     case PlotCommandType.UpdateSignalData:
                         if (message.Payload is UpdateSignalDataPayload updateData)
@@ -567,37 +586,17 @@ namespace GmtTestTool.ViewModels
 
         public void AddSignal(string name, bool useRightAxis, string? logFilePath = null)
         {
-            if (_plot == null) return;
+            // Avoid duplicate signals
+            if (Signals.Any(s => s.Name == name)) return;
 
             var color = Colors.Category10[Signals.Count % 10]; 
-
             var signal = new PlotSignal(name, color, useRightAxis, logFilePath);
             
             signal.PropertyChanged += OnSignalChanged;
-
-            // Use Scatter for Line + Markers
-            var scatter = _plot.Add.Scatter(signal.ScatterData);
-            
-            // Initial Sync
-            scatter.Color = color;
-            scatter.LegendText = name;
-            
-            // Configure Line
-            scatter.LineStyle.IsVisible = true;
-            scatter.LineWidth = signal.LineWidth;
-            
-            // Configure Markers
-            scatter.MarkerStyle.Size = signal.MarkerSize;
-            scatter.MarkerStyle.Shape = signal.IsMarkerVisible ? MarkerShape.FilledCircle : MarkerShape.None;
-            scatter.MarkerStyle.FillColor = signal.MarkerColor;
-            scatter.MarkerStyle.LineColor = signal.MarkerColor;
-            
-            if (useRightAxis) scatter.Axes.YAxis = _plot.Axes.Right;
-            
-            signal.Scatter = scatter;
-            signal.Logger = null; // Unused
-
             Signals.Add(signal);
+            
+            // Link to ScottPlot if available
+            SyncSignalToPlot(signal);
             
             if (SelectedSignal == null)
             {
@@ -605,7 +604,29 @@ namespace GmtTestTool.ViewModels
             }
             
             UpdateLegend();
-            RequestRefresh();
+            _needsRefresh = true;
+        }
+
+        private void SyncSignalToPlot(PlotSignal signal)
+        {
+            if (_plot == null) return;
+
+            // Use Scatter for Line + Markers
+            var scatter = _plot.Add.Scatter(signal.ScatterData);
+            
+            // Sync current signal state to the scatter object
+            scatter.Color = signal.Color;
+            scatter.LegendText = signal.Name;
+            scatter.LineStyle.IsVisible = true;
+            scatter.LineWidth = signal.LineWidth;
+            scatter.MarkerStyle.Size = signal.MarkerSize;
+            scatter.MarkerStyle.Shape = signal.IsMarkerVisible ? MarkerShape.FilledCircle : MarkerShape.None;
+            scatter.MarkerStyle.FillColor = signal.MarkerColor;
+            scatter.MarkerStyle.LineColor = signal.MarkerColor;
+            
+            if (signal.UseRightAxis) scatter.Axes.YAxis = _plot.Axes.Right;
+            
+            signal.Scatter = scatter;
         }
 
         private void OnSignalChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -672,13 +693,10 @@ namespace GmtTestTool.ViewModels
 
         public void AddDataPoint(string signalName, double x, double y)
         {
-            if (!IsLiveRefreshEnabled) return;
-
             var signal = Signals.FirstOrDefault(s => s.Name == signalName);
             if (signal != null)
             {
-                // Optimization: Efficient FIFO
-                // Remove in chunks when limit is reached to reduce O(N) overhead
+                // FIFO: Remove in chunks if limit exceeded to avoid O(N) performance hit
                 if (signal.ScatterData.Count >= MaxDisplayPoints)
                 {
                     int toRemove = Math.Max(1, MaxDisplayPoints / 100); 
@@ -695,12 +713,6 @@ namespace GmtTestTool.ViewModels
                     _ = Task.Run(() => LogDataToFile(signal.LogFilePath, x, y));
                 }
             }
-
-            UpdateTotalPointCount();
-
-            // DO NOT AutoScale or Refresh here. Let the RenderTimer handle it.
-            _needsRefresh = true;
-            _needsAutoScale = true;
         }
 
         /// <summary>

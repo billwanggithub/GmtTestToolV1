@@ -22,6 +22,10 @@ public partial class MainViewModel : ObservableObject
     private readonly UsbConnectionViewModel _usbConnectionViewModel;
     private readonly IOperationModeService _operationModeService;
     private readonly GmtTestTool.Services.Interfaces.IPlotService _plotService;
+    
+    [ObservableProperty]
+    private PlotViewModel _plotVM;
+
     private ConsoleWindow? _consoleWindow;
     private ChipsEditorWindow? _chipsEditorWindow;
     private UsbConnectionWindow? _usbConnectionWindow;
@@ -50,7 +54,8 @@ public partial class MainViewModel : ObservableObject
                         RegisterViewViewModel registerViewViewModel, 
                         UsbConnectionViewModel usbConnectionViewModel,
                         IOperationModeService operationModeService,
-                        GmtTestTool.Services.Interfaces.IPlotService plotService)
+                        GmtTestTool.Services.Interfaces.IPlotService plotService,
+                        PlotViewModel plotVM)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
@@ -58,42 +63,10 @@ public partial class MainViewModel : ObservableObject
         _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
         _operationModeService = operationModeService;
         _plotService = plotService;
+        _plotVM = plotVM;
 
-        // 4. 初始化繪圖訊號 (例如監控 USB 狀態)
-        _ = _plotService.AddSignalAsync("USB Connection", false);
+        // 記錄應用程式版本
 
-        // ...
-
-        // 訂閱 USB 連接狀態變更事件，以便更新狀態列顯示
-        _usbConnectionViewModel.PropertyChanged += async (s, e) =>
-        {
-            if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected) ||
-                e.PropertyName == nameof(UsbConnectionViewModel.ConnectionStatus) ||
-                e.PropertyName == nameof(UsbConnectionViewModel.ConnectedDeviceName))
-            {
-                OnPropertyChanged(nameof(UsbIsConnected));
-                OnPropertyChanged(nameof(UsbConnectionStatusText));
-                OnPropertyChanged(nameof(UsbConnectionDetails));
-                UpdateWindowTitle();
-
-                // 透過 Plot API 記錄狀態變更
-                if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected))
-                {
-                    double val = _usbConnectionViewModel.IsConnected ? 1.0 : 0.0;
-                    await _plotService.AddDataPointAsync("USB Connection", DateTime.Now.ToOADate(), val);
-                }
-            }
-            else if (e.PropertyName == nameof(UsbConnectionViewModel.FirmwareVersion))
-            {
-                UpdateWindowTitle();
-                if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
-                {
-                    _ = CheckForFirmwareUpdateAsync();
-                }
-            }
-        };
-
-        _logger.Debug("MainViewModel 已啟動");
     }
 
     /// <summary>
@@ -188,7 +161,6 @@ public partial class MainViewModel : ObservableObject
         }
         else
         {
-            _operationModeService.CurrentMode = OperationMode.BackDoorMode; // This seems to match existing logic
             _operationModeService.CurrentMode = OperationMode.EngineeringMode;
         }
     }
