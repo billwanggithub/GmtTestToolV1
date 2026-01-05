@@ -7,69 +7,59 @@ This module provides a high-performance, oscilloscope-like plotting interface us
 ## Features
 
 - **Live Data Support**: Efficiently handles streaming data, appending new points to the end.
+- **High-Performance Data Pipeline**:
+    - **Throttled Rendering**: 30 FPS fixed-rate UI updates using `DispatcherTimer` to prevent UI freezing.
+    - **Batch Processing**: Uses `ConcurrentQueue` to buffer incoming data points and process them in batches during render ticks.
+    - **Efficient FIFO**: Batch data trimming (removes chunks of data) to minimize O(N) performance overhead.
 - **Async API Service**: Fully asynchronous `IPlotService` for controlling the plot from any part of the application without UI-thread blocking.
-- **Decoupled Architecture**: Uses `WeakReferenceMessenger` (CommunityToolkit.Mvvm) to broadcast data points and commands, ensuring loose coupling between data sources and UI.
-- **High Performance**: Optimized for large datasets using ScottPlot's specialized scatter and logger mechanisms.
-- **Variable X-Interval**: Supports non-uniform sampling rates (X, Y pairs).
+- **Decoupled Architecture**: Uses `WeakReferenceMessenger` (CommunityToolkit.Mvvm) to broadcast data points and commands.
+- **Centralized Resource Management**: All signal names and simulation parameters are managed via `PlotConstants.cs`.
 - **Oscilloscope Cursors**:
-    - Two draggable markers (Cursor A, Cursor B).
-    - **Targeted Snapping**: Cursors automatically snap to the nearest data point of a user-selected signal.
-    - **Real-time Tooltips**: Shows precise X, Y values center-aligned while dragging.
-    - Automatic calculation of Delta X (ΔX) and Delta Y (ΔY) between markers.
+    - Two draggable markers (Cursor A, Cursor B) with targeted snapping to data points.
+    - Real-time tooltips and automatic calculation of Delta X (ΔX) and Delta Y (ΔY).
 - **Visual Controls**:
-    - Toggle Markers, Legend, Grid, and Outline.
-    - **Appearance Settings**: Grid/Outline/Background color customization (Hex or Color Picker).
-    - Slider controls for Line Width, Cursor Size, and Marker Size.
-- **Data Management**:
-    - **FIFO Max Points**: Automatic trimming of old data when limit is reached.
-    - **Manual Y-Axis Control**: Input fields for Max and Min values when auto-scale is disabled.
-    - **Real-time File Logging**: Automatically save incoming live data stream to a CSV file.
+    - Per-signal point count display in the UI.
+    - Customizable Grid/Outline/Background colors and Plot Styles.
+    - Independent Auto-scaling for X and Y axes (X-axis is always auto-fit for live streams).
 
 ## API / Service Interface (`IPlotService`)
 
-The module is now controlled via the `IPlotService` singleton, providing a clean, thread-safe API for all modules:
+The module is controlled via the `IPlotService` singleton:
 
 - `Task AddSignalAsync(string name, bool useRightAxis, string? logFilePath = null)`: Register a new trace.
-- `Task DeleteSignalAsync(string name)`: Remove a trace by name.
-- `Task AddDataPointAsync(string signalName, double x, double y)`: Thread-safe data insertion.
+- `Task DeleteSignalAsync(string name)`: Remove a trace.
+- `Task AddDataPointAsync(string signalName, double x, double y)`: Thread-safe buffered data insertion.
 - `Task UpdateSignalDataAsync(string signalName, IEnumerable<Coordinates> data)`: Batch update.
-- `Task ClearAllDataAsync()`: Clear all buffers.
+- `Task ClearAllDataAsync()`: Reset all signal buffers.
 - `Task ResetZoomAsync()`: Auto-scale view.
-- `Task SetAutoAxisAsync(bool left, bool right)`: Enable/disable auto-scaling per Y-axis.
-- `Task SetYAxisLimitsAsync(double? lMin, double? lMax, double? rMin, double? rMax)`: Manual axis control.
-- `Task ExportImageAsync(string path)`: Async PNG/JPG export.
-- `Task ExportCsvAsync(string path)`: Async CSV data dump.
+- `Task SetAutoAxisAsync(bool left, bool right)`: Configure auto-scaling behavior.
+- `Task ExportImageAsync(string path)` / `Task ExportCsvAsync(string path)`: Async data export.
 
 ## Architecture
 
-### 1. Service Layer
-- **`IPlotService` (Interface)**: Defines the public contract.
-- **`PlotService` (Implementation)**: Dispatches `PlotMessage` via `IMessenger`. This layer is UI-agnostic.
+### 1. Service & Messaging Layer
+- **`IPlotService` / `PlotService`**: UI-agnostic layer that dispatches `PlotMessage` commands.
+- **`ConcurrentQueue`**: High-speed buffer that receives data points from any thread without hitting the Dispatcher.
 
-### 2. Messaging Layer
-- **`PlotMessage`**: Envelops commands (Add, Clear, Export, etc.) and their payloads.
-- **`WeakReferenceMessenger`**: Facilitates one-to-many communication, allowing multiple plot windows to react to a single data stream.
+### 2. Resource Management
+- **`PlotConstants.cs`**: Static class containing all shared signal names (Sine, Cosine, etc.) and simulation default values (Amplitude, Interval).
 
 ### 3. ViewModel Layer
-- **`PlotViewModel`**: Implements `IRecipient<PlotMessage>`. Receives API commands and updates the ScottPlot UI via `Dispatcher.InvokeAsync`.
-- **`PlotApiDemoViewModel`**: Demonstrates remote control of the plot via the service.
+- **`PlotViewModel`**: The core renderer (Singleton). Implements `IRecipient<PlotMessage>` and handles the throttled render loop (30 FPS).
+- **`PlotTestViewModel`**: API-driven test bench. Completely decoupled from the renderer; it drives the simulation entirely via `IPlotService`.
 
 ## Integration Example
 
-Any ViewModel can now trigger plotting by injecting `IPlotService`:
+Any module can drive the plot by injecting `IPlotService`:
 
 ```csharp
-public class MyService {
-    private readonly IPlotService _plotService;
-    public MyService(IPlotService plotService) => _plotService = plotService;
-
-    public async Task ProcessData(double val) {
-        await _plotService.AddDataPointAsync("MySignal", DateTime.Now.ToOADate(), val);
-    }
+public async Task OnHardwareDataReceived(double value) {
+    // Zero UI impact: data goes into a thread-safe queue immediately
+    await _plotService.AddDataPointAsync(PlotConstants.SignalSine, DateTime.Now.ToOADate(), value);
 }
 ```
 
-## Implementation Status: Completed
+## Implementation Status: Completed & Optimized
 
 ### 1. Dependencies
 - **ScottPlot.WPF** (v5.1.57)
@@ -79,17 +69,17 @@ public class MyService {
 ```text
 GmtTestToolV1/
 ├── Models/
-│   ├── PlotSignal.cs           (Signal Model)
-│   └── PlotMessages.cs         (Messaging Payloads)
+│   ├── PlotSignal.cs           (Signal Data Model)
+│   ├── PlotMessages.cs         (Internal Messaging Payloads)
+│   └── PlotConstants.cs        (Centralized Signal & Sim Constants)
 ├── Services/
 │   ├── Interfaces/
-│   │   └── IPlotService.cs     (Public API Contract)
+│   │   └── IPlotService.cs     (Public Async API Contract)
 │   └── Data/
-│       └── PlotService.cs      (API Implementation)
+│       └── PlotService.cs      (High-Performance API Impl)
 ├── ViewModels/
-│   ├── PlotViewModel.cs        (UI Logic & Message Receiver)
-│   ├── PlotTestViewModel.cs    (Legacy UI Simulation)
-│   └── MainViewModel.cs        (Example API Integration)
+│   ├── PlotViewModel.cs        (Throttled Renderer - Singleton)
+│   └── PlotTestViewModel.cs    (API-Driven Test Simulation)
 └── Views/
     ├── PlotViewUserControl.xaml
     └── PlotTestWindow.xaml
