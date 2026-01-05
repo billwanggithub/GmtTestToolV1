@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Models;
+using GmtTestTool.Services.Interfaces;
 using ScottPlot;
 using ScottPlot.Plottables;
 using System;
@@ -19,6 +20,7 @@ namespace GmtTestTool.ViewModels
     public partial class PlotViewModel : ObservableObject, IDisposable, IRecipient<PlotMessage>
     {
         private readonly SemaphoreSlim _plotLock = new(1, 1);
+        private readonly IDecimationService _decimationService;
         private ScottPlot.Plot? _plot;
         private Action? _refreshAction;
         private System.Windows.Threading.DispatcherTimer? _renderTimer;
@@ -27,6 +29,9 @@ namespace GmtTestTool.ViewModels
 
         // Thread-safe buffer for incoming data points to avoid Dispatcher congestion
         private readonly ConcurrentQueue<AddDataPointPayload> _dataBuffer = new();
+
+        [ObservableProperty]
+        private bool _isDecimationEnabled = true;
 
         [ObservableProperty]
         private bool _isLeftYAxisAutoEnabled = true;
@@ -72,9 +77,9 @@ namespace GmtTestTool.ViewModels
             // Immediately prune all signals when the limit is changed
             foreach (var signal in Signals)
             {
-                while (signal.ScatterData.Count > value && signal.ScatterData.Count > 0)
+                while (signal.RawData.Count > value && signal.RawData.Count > 0)
                 {
-                    signal.ScatterData.RemoveAt(0);
+                    signal.RawData.RemoveAt(0);
                 }
             }
             UpdateTotalPointCount();
@@ -206,7 +211,7 @@ namespace GmtTestTool.ViewModels
                 var coords = _plot.GetCoordinates(mousePixel, signal.Scatter.Axes.XAxis, signal.Scatter.Axes.YAxis);
                 
                 // Find nearest point in data
-                var data = signal.ScatterData;
+                var data = signal.RawData;
                 if (data.Count == 0) continue;
 
                 // Simple linear search for nearest X (since data is usually sorted by X)
@@ -254,8 +259,9 @@ namespace GmtTestTool.ViewModels
         private ScottPlot.Plottables.Text? _tooltip1;
         private ScottPlot.Plottables.Text? _tooltip2;
 
-        public PlotViewModel()
+        public PlotViewModel(IDecimationService decimationService)
         {
+            _decimationService = decimationService;
             // Register early to avoid losing API messages during startup
             WeakReferenceMessenger.Default.Register<PlotMessage>(this);
         }
@@ -296,9 +302,29 @@ namespace GmtTestTool.ViewModels
 
             if (_needsRefresh || hasNewData)
             {
-                // Get only visible signal plottables to exclude origin cursors
+                // 2. Optimization: Sync RawData to DisplayData (apply decimation if needed)
+                foreach (var signal in Signals)
+                {
+                    if (signal.Scatter == null) continue;
+
+                    signal.DisplayData.Clear();
+
+                    if (IsDecimationEnabled && signal.RawData.Count > PlotConstants.DecimationThreshold)
+                    {
+                        // Calculate decimated points and add to display list
+                        var decimated = _decimationService.Decimate(signal.RawData, PlotConstants.DefaultDecimatedPoints);
+                        signal.DisplayData.AddRange(decimated);
+                    }
+                    else
+                    {
+                        // Direct copy for small datasets
+                        signal.DisplayData.AddRange(signal.RawData);
+                    }
+                }
+
+                // 3. Get only visible signal plottables to exclude origin cursors
                 var signalPlottables = Signals
-                    .Where(s => s.IsVisible && s.Scatter != null && s.ScatterData.Count > 0)
+                    .Where(s => s.IsVisible && s.Scatter != null && s.DisplayData.Count > 0)
                     .Select(s => (IPlottable)s.Scatter!)
                     .ToList();
 
@@ -611,8 +637,8 @@ namespace GmtTestTool.ViewModels
         {
             if (_plot == null) return;
 
-            // Use Scatter for Line + Markers
-            var scatter = _plot.Add.Scatter(signal.ScatterData);
+            // IMPORTANT: Bind Scatter to DisplayData list (which we will refill in RenderTick)
+            var scatter = _plot.Add.Scatter(signal.DisplayData);
             
             // Sync current signal state to the scatter object
             scatter.Color = signal.Color;
@@ -677,10 +703,11 @@ namespace GmtTestTool.ViewModels
         {
             foreach (var signal in Signals)
             {
-                signal.ScatterData.Clear();
+                signal.RawData.Clear();
+                signal.DisplayData.Clear();
             }
-            CurrentDisplayPoints = 0;
-            RequestRefresh();
+            UpdateTotalPointCount();
+            _needsRefresh = true;
         }
 
         [RelayCommand]
@@ -697,16 +724,16 @@ namespace GmtTestTool.ViewModels
             if (signal != null)
             {
                 // FIFO: Remove in chunks if limit exceeded to avoid O(N) performance hit
-                if (signal.ScatterData.Count >= MaxDisplayPoints)
+                if (signal.RawData.Count >= MaxDisplayPoints)
                 {
                     int toRemove = Math.Max(1, MaxDisplayPoints / 100); 
-                    for(int i = 0; i < toRemove && signal.ScatterData.Count > 0; i++)
+                    for(int i = 0; i < toRemove && signal.RawData.Count > 0; i++)
                     {
-                        signal.ScatterData.RemoveAt(0);
+                        signal.RawData.RemoveAt(0);
                     }
                 }
 
-                signal.ScatterData.Add(new Coordinates(x, y));
+                signal.RawData.Add(new Coordinates(x, y));
 
                 if (!string.IsNullOrEmpty(signal.LogFilePath))
                 {
@@ -724,15 +751,15 @@ namespace GmtTestTool.ViewModels
             var signal = Signals.FirstOrDefault(s => s.Name == signalName);
             if (signal == null) return;
 
-            signal.ScatterData.Clear();
+            signal.RawData.Clear();
             if (data != null)
             {
-                signal.ScatterData.AddRange(data);
+                signal.RawData.AddRange(data);
             }
 
             UpdateTotalPointCount();
-            UpdateAxisLimits();
-            RequestRefresh();
+            _needsRefresh = true;
+            _needsAutoScale = true;
         }
 
         private async Task LogDataToFile(string path, double x, double y)
@@ -756,7 +783,7 @@ namespace GmtTestTool.ViewModels
             var summary = new StringBuilder("Points: ");
             foreach(var s in Signals)
             {
-                int count = s.ScatterData.Count;
+                int count = s.RawData.Count;
                 s.PointCount = count;
                 sum += count;
                 summary.Append($"{s.Name}:{count}  ");
@@ -905,7 +932,7 @@ namespace GmtTestTool.ViewModels
 
         private Coordinates GetNearestPoint(double targetX, double targetY)
         {
-            if (SelectedSignal == null || SelectedSignal.ScatterData.Count == 0 || !SelectedSignal.IsVisible)
+            if (SelectedSignal == null || SelectedSignal.RawData.Count == 0 || !SelectedSignal.IsVisible)
             {
                  return new Coordinates(targetX, targetY);
             }
@@ -914,7 +941,7 @@ namespace GmtTestTool.ViewModels
             double minDistSq = double.MaxValue;
 
             // Use cached list
-            var data = SelectedSignal.ScatterData;
+            var data = SelectedSignal.RawData;
             
             for (int i = 0; i < data.Count; i++)
             {
@@ -947,7 +974,7 @@ namespace GmtTestTool.ViewModels
                 sb.AppendLine("Signal,X,Y");
                 foreach (var sig in Signals)
                 {
-                    var data = sig.ScatterData;
+                    var data = sig.RawData;
                     foreach (var point in data)
                     {
                         sb.AppendLine($"{sig.Name},{point.X},{point.Y}");

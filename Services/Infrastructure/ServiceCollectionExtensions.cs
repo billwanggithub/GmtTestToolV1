@@ -21,6 +21,9 @@ public static class ServiceCollectionExtensions
         // 註冊解析器服務（Singleton - 輕量級無狀態服務）
         services.AddSingleton<JsonParser>();
 
+        // 註冊數據抽取優化服務
+        services.AddSingleton<GmtTestTool.Services.Interfaces.IDecimationService, GmtTestTool.Services.Data.MinMaxDecimationService>();
+
         // 註冊 USB 裝置管理器（Singleton - 全應用唯一）
         services.AddSingleton<UsbDeviceManager>();
 

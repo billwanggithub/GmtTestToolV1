@@ -21,5 +21,9 @@ namespace GmtTestTool.Models
 
         // 互動設定
         public const double CursorGrabPadding = 15.0; // 像素感應範圍
+
+        // 優化設定
+        public const int DecimationThreshold = 5000; // 超過此點數觸發抽取
+        public const int DefaultDecimatedPoints = 2000; // 抽取後的目標點數 (對應螢幕解析度)
     }
 }

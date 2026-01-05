@@ -61,6 +61,7 @@
                 <!-- VIEW MENU -->
                 <MenuItem Header="View">
                     <MenuItem Header="Live Refresh" IsCheckable="True" IsChecked="{Binding IsLiveRefreshEnabled}"/>
+                    <MenuItem Header="Optimize Large Data (Decimation)" IsCheckable="True" IsChecked="{Binding IsDecimationEnabled}"/>
                     <Separator/>
                     <MenuItem Header="Show Legend" IsCheckable="True" IsChecked="{Binding IsLegendVisible}"/>
                     <MenuItem Header="Show Grid" IsCheckable="True" IsChecked="{Binding IsGridVisible}"/>

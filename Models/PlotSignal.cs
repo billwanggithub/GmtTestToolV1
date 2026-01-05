@@ -74,7 +74,16 @@ namespace GmtTestTool.Models
         // ScottPlot 5 specific references
         public DataLogger? Logger { get; set; }
         public Scatter? Scatter { get; set; }
-        public List<Coordinates> ScatterData { get; } = new();
+        
+        /// <summary>
+        /// 儲存所有原始數據點 (背景緩衝)
+        /// </summary>
+        public List<Coordinates> RawData { get; } = new();
+
+        /// <summary>
+        /// 實際交給 ScottPlot 渲染的數據點 (可能經過抽取優化)
+        /// </summary>
+        public List<Coordinates> DisplayData { get; } = new();
         
         // We use DataLogger for high performance live data
         // It manages its own List<Coordinates> internally usually, or we manage a stream.
