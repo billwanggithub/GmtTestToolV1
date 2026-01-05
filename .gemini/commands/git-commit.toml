@@ -1,5 +1,5 @@
 name = "commit"
-description = "使用 Gemini 分析變更並自動執行 Git Commit（含詳細說明）"
+description = "使用 Gemini 分析變更並自動執行 Git Commit（含 Conventional Commits 規範）"
 
 # 定義執行指令時的流程
 [[steps]]
@@ -12,13 +12,25 @@ output_as = "git_diff"
 # 第二步：傳送給 AI 生成 Commit Message
 type = "ai"
 prompt = """
-你是一個專業的軟體工程師。請根據提供的 `git diff` 內容撰寫 Git Commit 訊息。
+你是一個專業的軟體工程師。請根據提供的 `git diff --cached` 內容撰寫一個高品質的 Git Commit 訊息。
 
 要求規範：
-1. **標題 (Subject)**：符合 Conventional Commits 格式（例如：feat: 增加登入功能）。
-2. **本體 (Body)**：如果變更較多，請列出簡短的項目符號說明「為什麼」做了這些變更，以及變更的關鍵點。
-3. **語言**：請使用正體中文。
-4. **格式**：只輸出 Commit 訊息文字本身，不要包含 ``` 標籤。
+1. **格式**：必須符合 Conventional Commits 格式：
+   `<type>(<scope>): <subject>`
+
+   [可選的 Body]
+2. **類型 (Type)**：必須是下列之一：feat, fix, docs, style, refactor, test, chore, perf, ci, build, revert。
+3. **標題 (Subject)**：
+   - 使用正體中文描述變更。
+   - 盡量精簡，不要超過 50 個字元。
+   - **重要**：標題中禁止使用雙引號 (")，若需引用請使用單引號 (')。
+4. **內文 (Body)**：
+   - 若變更較為複雜，請在空一行後提供詳細說明。
+   - 說明變更的原因 (Why) 以及影響範圍。
+   - 使用項目符號列出關鍵點。
+5. **語言**：請使用正體中文 (台灣慣用語)。
+6. **輸出限制**：只輸出 Commit 訊息文字本身，不要包含 ``` 標籤或其他解釋。
+7. **空變更處理**：如果 diff 內容為空，請回覆：`chore: update files (no staged changes found)`。
 
 Git Diff 內容：
 {{steps.git_diff.output}}
@@ -26,6 +38,6 @@ Git Diff 內容：
 output_as = "commit_message"
 
 [[steps]]
-# 第三步：確認並執行 Commit
+# 第三步：執行 Commit
 type = "shell"
 command = "git commit -m \"{{steps.commit_message.output}}\""
