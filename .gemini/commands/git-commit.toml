@@ -10,7 +10,7 @@ prompt = """
    - 格式：`<type>(<scope>): <subject>`
    - 類型 (Type)：feat, fix, docs, style, refactor, test, chore, perf, ci, build, revert。
    - 標題 (Subject)：使用正體中文 (台灣)，精簡且不超過 50 字元，禁止使用雙引號 (")。
-   - 內文 (Body)：若變更複雜，請空一行後說明原因與影響。
+   - 內文 (Body)：請空一行後說明原因與影響。
 3. **執行提交**：使用 `git commit -m "<message>"` 執行提交。
 
 如果 `git diff --cached` 為空，請提示使用者先暫存檔案。

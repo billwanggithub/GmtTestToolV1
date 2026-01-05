@@ -13,7 +13,10 @@ This module provides a high-performance, oscilloscope-like plotting interface us
 - **Oscilloscope Cursors**:
     - Two draggable markers (Cursor A, Cursor B).
     - **Targeted Snapping**: Cursors automatically snap to the nearest data point of a user-selected signal.
-    - Real-time tooltips showing X, Y values.
+    - **Real-time Tooltips**:
+        - Shows precise X, Y values at the cursor center.
+        - **Dynamic Visibility**: Tooltips are only visible while dragging the cursor to keep the view clean.
+        - **Visual Style**: Transparent background with a border color matching the cursor (Cyan/Magenta).
     - Automatic calculation of Delta X (ΔX) and Delta Y (ΔY) between markers.
 - **Zoom & Navigation**:
     - **Zoom Box**: Left-click drag to select an area to zoom into (with visual blue rectangle feedback).
@@ -52,6 +55,7 @@ The `PlotViewModel` will expose the following capabilities:
 
 - `AddSignal(string name, bool useRightAxis, string? logFilePath = null)`: Create a new plot trace with optional file logging.
 - `DeleteSignal(string name)`: Remove a specific trace.
+- `UpdateSignalData(string signalName, IEnumerable<Coordinates>? data)`: Batch update a signal's data. If `data` is null, clears the signal.
 - `AddDataPoint(string signalName, double x, double y)`: Append live data (handles FIFO trimming).
 - `ClearAllData()`: Reset all buffers.
 - `ResetZoom()`: Fit all data into view.
@@ -62,7 +66,7 @@ The `PlotViewModel` will expose the following capabilities:
 ## Implementation Status: Completed
 
 ### 1. Dependencies
-- **ScottPlot.WPF** (v5.0.53) - Added to `GmtTestTool.csproj`.
+- **ScottPlot.WPF** (v5.1.57) - Added to `GmtTestTool.csproj`.
 
 ### 2. Architecture (MVVM)
 
@@ -76,6 +80,7 @@ The `PlotViewModel` will expose the following capabilities:
     - Core logic managing `ScottPlot.Plot`.
     - Implements high-performance data insertion via `Scatter` (unifying lines and points for better FIFO control).
     - Manages draggable cursors (using a combination of `Crosshair` and `Marker` plottables).
+    - **Tooltip Logic**: Uses `ScottPlot.Plottables.Text` with dynamic visibility tied to `IsDraggingCursor` states.
     - Implements **FIFO logic** for `MaxDisplayPoints`.
     - Provides commands for CSV/Image export, Reset Zoom, and UI toggles.
 - **`PlotTestViewModel.cs`**:
@@ -84,8 +89,8 @@ The `PlotViewModel` will expose the following capabilities:
 #### Views
 - **`PlotViewUserControl.xaml`**:
     - Dark-themed UI with side-panel controls and Appearance expanders.
-    - **Custom Context Menu**: Replaces ScottPlot's default menu with a localized WPF `ContextMenu` (Zh/En) including CSV export and data clearing. Disables default menu in code-behind via `WpfPlot.Menu = null`.
-    - Interaction logic in code-behind for mouse-based cursor dragging and **Manual Zoom Box** handling.
+    - **Custom Context Menu**: Localized WPF `ContextMenu` (Zh/En).
+    - Interaction logic in code-behind for mouse-based cursor dragging, **Tooltip visibility synchronization**, and Manual Zoom Box handling.
 - **`PlotTestWindow.xaml`**:
     - Standalone test bench window.
 
