@@ -156,6 +156,17 @@ namespace GmtTestTool.Views
             }
         }
 
+        private void SelectCrosshairColor_Click(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel == null) return;
+            var dialog = new Dialogs.ColorPickerDialog(_viewModel.CrosshairColorHex);
+            dialog.Owner = Window.GetWindow(this);
+            if (dialog.ShowDialog().GetValueOrDefault())
+            {
+                _viewModel.CrosshairColorHex = dialog.SelectedColorHex;
+            }
+        }
+
         private void SelectSignalLineColor_Click(object sender, RoutedEventArgs e)
         {
             if (_viewModel?.SelectedSignal == null) return;

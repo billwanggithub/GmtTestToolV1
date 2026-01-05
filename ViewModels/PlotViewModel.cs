@@ -73,6 +73,12 @@ namespace GmtTestTool.ViewModels
         private string _backgroundColorHex = "#FFFFFF";
 
         [ObservableProperty]
+        private string _crosshairColorHex = "#000000";
+
+        [ObservableProperty]
+        private double _crosshairLineWidth = 1.0;
+
+        [ObservableProperty]
         private double _cursorSize = 10;
 
         // Axis Labels
@@ -240,9 +246,7 @@ namespace GmtTestTool.ViewModels
             _marker1.Size = (float)CursorSize;
             _marker2.Size = (float)CursorSize;
 
-            _cursor1.LineColor = Colors.Cyan.WithOpacity(0.5);
-            _cursor2.LineColor = Colors.Magenta.WithOpacity(0.5);
-
+            UpdateCrosshairStyle();
             UpdateCursorVisibility();
             
             // Style
@@ -256,7 +260,33 @@ namespace GmtTestTool.ViewModels
         partial void OnGridColorHexChanged(string value) => UpdateGrid();
         partial void OnOutlineColorHexChanged(string value) => UpdateAxisColors(); // Use UpdateAxisColors
         partial void OnBackgroundColorHexChanged(string value) => UpdateBackground();
+        partial void OnCrosshairColorHexChanged(string value) => UpdateCrosshairStyle();
+        partial void OnCrosshairLineWidthChanged(double value) => UpdateCrosshairStyle();
         partial void OnXAxisLabelChanged(string value) => UpdateAxisLabels();
+
+        private void UpdateCrosshairStyle()
+        {
+            if (_cursor1 == null || _cursor2 == null) return;
+
+            try
+            {
+                var color = Color.FromHex(CrosshairColorHex);
+                float width = (float)CrosshairLineWidth;
+
+                // Apply to Cursor 1
+                _cursor1.LineColor = color;
+                _cursor1.LineWidth = width;
+                _cursor1.LinePattern = LinePattern.Dashed;
+
+                // Apply to Cursor 2
+                _cursor2.LineColor = color;
+                _cursor2.LineWidth = width;
+                _cursor2.LinePattern = LinePattern.Dashed;
+
+                RequestRefresh();
+            }
+            catch { }
+        }
         partial void OnYAxisLabelChanged(string value) => UpdateAxisLabels();
         partial void OnYAxisRightLabelChanged(string value) => UpdateAxisLabels();
         
