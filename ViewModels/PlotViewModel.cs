@@ -139,14 +139,26 @@ namespace GmtTestTool.ViewModels
                     if (_cursor2 != null) _cursor2.Axes.YAxis = yAxis;
                     if (_marker1 != null) _marker1.Axes.YAxis = yAxis;
                     if (_marker2 != null) _marker2.Axes.YAxis = yAxis;
+                    if (_tooltip1 != null) _tooltip1.Axes.YAxis = yAxis;
+                    if (_tooltip2 != null) _tooltip2.Axes.YAxis = yAxis;
                 }
 
                 // Sync UI Objects Position
                 if (_cursor1 != null) _cursor1.Position = new Coordinates(Cursor1X, Cursor1Y);
                 if (_marker1 != null) { _marker1.X = Cursor1X; _marker1.Y = Cursor1Y; }
+                if (_tooltip1 != null) 
+                { 
+                    _tooltip1.Location = new Coordinates(Cursor1X, Cursor1Y);
+                    _tooltip1.LabelText = $"X: {Cursor1X:F3}\nY: {Cursor1Y:F3}";
+                }
                 
                 if (_cursor2 != null) _cursor2.Position = new Coordinates(Cursor2X, Cursor2Y);
                 if (_marker2 != null) { _marker2.X = Cursor2X; _marker2.Y = Cursor2Y; }
+                if (_tooltip2 != null) 
+                { 
+                    _tooltip2.Location = new Coordinates(Cursor2X, Cursor2Y);
+                    _tooltip2.LabelText = $"X: {Cursor2X:F3}\nY: {Cursor2Y:F3}";
+                }
 
                 UpdateDeltas();
             }
@@ -216,6 +228,8 @@ namespace GmtTestTool.ViewModels
         private Crosshair? _cursor2;
         private Marker? _marker1;
         private Marker? _marker2;
+        private ScottPlot.Plottables.Text? _tooltip1;
+        private ScottPlot.Plottables.Text? _tooltip2;
 
         public PlotViewModel()
         {
@@ -245,6 +259,25 @@ namespace GmtTestTool.ViewModels
             _marker2.Color = Colors.Magenta;
             _marker1.Size = (float)CursorSize;
             _marker2.Size = (float)CursorSize;
+
+            // Setup Tooltips (using Text plottable)
+            _tooltip1 = _plot.Add.Text("", 0, 0);
+            _tooltip2 = _plot.Add.Text("", 0, 0);
+            
+            _tooltip1.LabelBackgroundColor = Colors.Transparent;
+            _tooltip2.LabelBackgroundColor = Colors.Transparent;
+            _tooltip1.LabelBorderColor = Colors.Cyan;
+            _tooltip2.LabelBorderColor = Colors.Magenta;
+            _tooltip1.LabelBorderWidth = 1;
+            _tooltip1.LabelFontColor = Colors.Black;
+            _tooltip2.LabelFontColor = Colors.Black;
+            _tooltip1.LabelFontSize = 12;
+            _tooltip2.LabelFontSize = 12;
+            
+            _tooltip1.OffsetX = 10;
+            _tooltip1.OffsetY = -10;
+            _tooltip2.OffsetX = 10;
+            _tooltip2.OffsetY = -10;
 
             UpdateCrosshairStyle();
             UpdateCursorVisibility();
@@ -594,15 +627,26 @@ namespace GmtTestTool.ViewModels
              }
         }
 
+        [ObservableProperty]
+        private bool _isDraggingCursor1;
+        [ObservableProperty]
+        private bool _isDraggingCursor2;
+
+        partial void OnIsDraggingCursor1Changed(bool value) => UpdateCursorVisibility();
+        partial void OnIsDraggingCursor2Changed(bool value) => UpdateCursorVisibility();
+
         private void UpdateCursorVisibility()
         {
-            if (_cursor1 == null || _cursor2 == null || _marker1 == null || _marker2 == null) return;
+            if (_cursor1 == null || _cursor2 == null || _marker1 == null || _marker2 == null || _tooltip1 == null || _tooltip2 == null) return;
 
             _marker1.IsVisible = AreMarkersVisible;
             _marker2.IsVisible = AreMarkersVisible;
 
             _cursor1.IsVisible = AreCrosshairsVisible;
             _cursor2.IsVisible = AreCrosshairsVisible;
+
+            _tooltip1.IsVisible = AreCrosshairsVisible && IsDraggingCursor1;
+            _tooltip2.IsVisible = AreCrosshairsVisible && IsDraggingCursor2;
         }
 
         partial void OnLeftYAxisMaxChanged(double value) => UpdateAxisLimits();
@@ -647,6 +691,11 @@ namespace GmtTestTool.ViewModels
                 _marker1.X = snapped.X;
                 _marker1.Y = snapped.Y;
             }
+            if (_tooltip1 != null)
+            {
+                _tooltip1.Location = snapped;
+                _tooltip1.LabelText = $"X: {snapped.X:F3}\nY: {snapped.Y:F3}";
+            }
             UpdateDeltas();
         }
 
@@ -667,6 +716,11 @@ namespace GmtTestTool.ViewModels
             {
                 _marker2.X = snapped.X;
                 _marker2.Y = snapped.Y;
+            }
+            if (_tooltip2 != null)
+            {
+                _tooltip2.Location = snapped;
+                _tooltip2.LabelText = $"X: {snapped.X:F3}\nY: {snapped.Y:F3}";
             }
             UpdateDeltas();
         }

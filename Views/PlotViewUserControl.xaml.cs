@@ -61,6 +61,7 @@ namespace GmtTestTool.Views
             if (dist1 < threshold)
             {
                 _isDragging1 = true;
+                if (_viewModel != null) _viewModel.IsDraggingCursor1 = true;
                 WpfPlot1.CaptureMouse();
                 e.Handled = true; 
                 return;
@@ -68,6 +69,7 @@ namespace GmtTestTool.Views
             else if (dist2 < threshold)
             {
                 _isDragging2 = true;
+                if (_viewModel != null) _viewModel.IsDraggingCursor2 = true;
                 WpfPlot1.CaptureMouse();
                 e.Handled = true;
                 return;
@@ -120,6 +122,11 @@ namespace GmtTestTool.Views
         {
             _isDragging1 = false;
             _isDragging2 = false;
+            if (_viewModel != null)
+            {
+                _viewModel.IsDraggingCursor1 = false;
+                _viewModel.IsDraggingCursor2 = false;
+            }
             WpfPlot1.ReleaseMouseCapture();
         }
 
