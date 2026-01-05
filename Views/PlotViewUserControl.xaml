@@ -251,42 +251,54 @@
                 <MenuItem Header="{Binding CurrentDisplayPoints, StringFormat='Points: {0}'}" IsEnabled="False" Foreground="LightGray"/>
             </Menu>
 
-            <!-- REAL-TIME DELTA INFORMATION -->
+            <!-- REAL-TIME INFORMATION AREA -->
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding AreMarkersVisible}" Value="True">
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </StackPanel.Style>
                 
-                <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="10,2" Padding="10,0,0,0"/>
+                <!-- Selected Signal Name -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,15,0"
+                            Visibility="{Binding SelectedSignal, Converter={StaticResource NotNullToVisibilityConverter}}">
+                    <Border Width="12" Height="12" Background="{Binding SelectedSignal.ColorHex}" BorderBrush="#AAA" BorderThickness="1" Margin="0,0,6,0"/>
+                    <TextBlock Text="Active: " Foreground="#AAA" FontSize="11" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding SelectedSignal.Name}" Foreground="White" FontWeight="Bold" VerticalAlignment="Center"/>
+                </StackPanel>
 
-                <!-- Cursor A -->
-                <TextBlock Text="A: " Foreground="Cyan" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding Cursor1X, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,2,0"/>
-                <TextBlock Text="," Foreground="Gray" VerticalAlignment="Center" Margin="0,0,2,0"/>
-                <TextBlock Text="{Binding Cursor1Y, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <!-- Delta Info -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding AreMarkersVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    
+                    <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="0,2,10,2" Padding="10,0,0,0"/>
 
-                <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="0,2,10,2"/>
+                    <!-- Cursor A -->
+                    <TextBlock Text="A: " Foreground="Cyan" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Cursor1X, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                    <TextBlock Text="," Foreground="Gray" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                    <TextBlock Text="{Binding Cursor1Y, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
 
-                <!-- Cursor B -->
-                <TextBlock Text="B: " Foreground="Magenta" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding Cursor2X, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,2,0"/>
-                <TextBlock Text="," Foreground="Gray" VerticalAlignment="Center" Margin="0,0,2,0"/>
-                <TextBlock Text="{Binding Cursor2Y, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="0,2,10,2"/>
 
-                <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="0,2,10,2"/>
+                    <!-- Cursor B -->
+                    <TextBlock Text="B: " Foreground="Magenta" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Cursor2X, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                    <TextBlock Text="," Foreground="Gray" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                    <TextBlock Text="{Binding Cursor2Y, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,10,0"/>
 
-                <!-- Delta -->
-                <TextBlock Text="Δ: " Foreground="Yellow" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding CursorDeltaX, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,2,0"/>
-                <TextBlock Text="," Foreground="Gray" VerticalAlignment="Center" Margin="0,0,2,0"/>
-                <TextBlock Text="{Binding CursorDeltaY, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center"/>
+                    <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="0,2,10,2"/>
+
+                    <!-- Delta -->
+                    <TextBlock Text="Δ: " Foreground="Yellow" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding CursorDeltaX, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                    <TextBlock Text="," Foreground="Gray" VerticalAlignment="Center" Margin="0,0,2,0"/>
+                    <TextBlock Text="{Binding CursorDeltaY, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center"/>
+                </StackPanel>
             </StackPanel>
         </Grid>
 

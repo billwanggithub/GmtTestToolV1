@@ -72,6 +72,18 @@ namespace GmtTestTool.Views
                 e.Handled = true;
                 return;
             }
+
+            // Signal Selection (Hit-Testing)
+            if (e.LeftButton == MouseButtonState.Pressed)
+            {
+                var nearest = _viewModel.GetNearestSignal(mousePoint);
+                if (nearest != null)
+                {
+                    _viewModel.SelectedSignal = nearest;
+                    WpfPlot1.Refresh();
+                    // We don't set Handled = true here so ScottPlot can still Pan if the user continues to drag
+                }
+            }
         }
 
         private void WpfPlot1_MouseMove(object sender, MouseEventArgs e)
@@ -82,7 +94,14 @@ namespace GmtTestTool.Views
             {
                 var mousePos = e.GetPosition(WpfPlot1);
                 var mousePoint = new Pixel((float)mousePos.X, (float)mousePos.Y);
-                var coords = WpfPlot1.Plot.GetCoordinates(mousePoint);
+                
+                // Get correct axes based on selected signal
+                var xAxis = WpfPlot1.Plot.Axes.Bottom;
+                var yAxis = (_viewModel.SelectedSignal?.UseRightAxis == true) 
+                    ? WpfPlot1.Plot.Axes.Right 
+                    : WpfPlot1.Plot.Axes.Left;
+
+                var coords = WpfPlot1.Plot.GetCoordinates(mousePoint, xAxis, yAxis);
 
                 if (_isDragging1)
                 {

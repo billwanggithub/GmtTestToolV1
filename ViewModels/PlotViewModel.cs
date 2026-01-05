@@ -103,7 +103,107 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private PlotSignal? _selectedSignal;
 
+        partial void OnSelectedSignalChanged(PlotSignal? oldValue, PlotSignal? newValue)
+        {
+            // Save cursors to old signal
+            if (oldValue != null)
+            {
+                oldValue.LineWidth = 1.5f;
+                oldValue.Cursor1X = Cursor1X;
+                oldValue.Cursor1Y = Cursor1Y;
+                oldValue.Cursor2X = Cursor2X;
+                oldValue.Cursor2Y = Cursor2Y;
+            }
+
+            // Restore cursors from new signal
+            if (newValue != null)
+            {
+                newValue.LineWidth = 3.0f;
+                
+                Cursor1X = newValue.Cursor1X;
+                Cursor1Y = newValue.Cursor1Y;
+                Cursor2X = newValue.Cursor2X;
+                Cursor2Y = newValue.Cursor2Y;
+
+                // Sync UI Objects Axes
+                if (_plot != null)
+                {
+                    var yAxis = newValue.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
+                    if (_cursor1 != null) _cursor1.Axes.YAxis = yAxis;
+                    if (_cursor2 != null) _cursor2.Axes.YAxis = yAxis;
+                    if (_marker1 != null) _marker1.Axes.YAxis = yAxis;
+                    if (_marker2 != null) _marker2.Axes.YAxis = yAxis;
+                }
+
+                // Sync UI Objects Position
+                if (_cursor1 != null) _cursor1.Position = new Coordinates(Cursor1X, Cursor1Y);
+                if (_marker1 != null) { _marker1.X = Cursor1X; _marker1.Y = Cursor1Y; }
+                
+                if (_cursor2 != null) _cursor2.Position = new Coordinates(Cursor2X, Cursor2Y);
+                if (_marker2 != null) { _marker2.X = Cursor2X; _marker2.Y = Cursor2Y; }
+
+                UpdateDeltas();
+            }
+            
+            UpdateAxisColors();
+        }
+
         public ObservableCollection<PlotSignal> Signals { get; } = new();
+
+        public PlotSignal? GetNearestSignal(Pixel mousePixel)
+        {
+            if (_plot == null) return null;
+
+            PlotSignal? nearestSignal = null;
+            double minDistance = 15; // Pixel threshold
+
+            foreach (var signal in Signals)
+            {
+                if (!signal.IsVisible || signal.Scatter == null) continue;
+
+                // Get coordinates relative to this signal's axes
+                var coords = _plot.GetCoordinates(mousePixel, signal.Scatter.Axes.XAxis, signal.Scatter.Axes.YAxis);
+                
+                // Find nearest point in data
+                var data = signal.ScatterData;
+                if (data.Count == 0) continue;
+
+                // Simple linear search for nearest X (since data is usually sorted by X)
+                // For a more robust hit-test, we find the closest point in Euclidean distance
+                Coordinates nearestPoint = data[0];
+                double minCoordDistSq = double.MaxValue;
+
+                // In ScottPlot 5, we can use signal.Scatter.GetNearest() if available, 
+                // but since we have the data list, we can also search it.
+                // To be efficient for large datasets, we could use binary search on X, 
+                // but for hit-testing a click, a simple loop or optimized search is fine.
+                
+                // Optimization: only check points near the mouse X
+                foreach (var pt in data)
+                {
+                    double dx = pt.X - coords.X;
+                    double dy = pt.Y - coords.Y;
+                    double dSq = dx * dx + dy * dy;
+                    if (dSq < minCoordDistSq)
+                    {
+                        minCoordDistSq = dSq;
+                        nearestPoint = pt;
+                    }
+                }
+
+                // Convert back to pixel to check screen distance
+                var px = _plot.GetPixel(nearestPoint, signal.Scatter.Axes.XAxis, signal.Scatter.Axes.YAxis);
+                double dist = Math.Sqrt(Math.Pow(px.X - mousePixel.X, 2) + Math.Pow(px.Y - mousePixel.Y, 2));
+
+                if (dist < minDistance)
+                {
+                    minDistance = dist;
+                    nearestSignal = signal;
+                }
+            }
+
+            return nearestSignal;
+        }
 
         // ScottPlot Plottables
         private Crosshair? _cursor1;
@@ -148,15 +248,13 @@ namespace GmtTestTool.ViewModels
             // Style
             UpdateBackground();
             UpdateGrid();
-            UpdateOutline();
             UpdateAxisLabels();
             UpdateAxisLimits();
-            
-            _plot.Axes.Color(Colors.Black);
+            UpdateAxisColors(); // This handles Outline too
         }
 
         partial void OnGridColorHexChanged(string value) => UpdateGrid();
-        partial void OnOutlineColorHexChanged(string value) => UpdateOutline();
+        partial void OnOutlineColorHexChanged(string value) => UpdateAxisColors(); // Use UpdateAxisColors
         partial void OnBackgroundColorHexChanged(string value) => UpdateBackground();
         partial void OnXAxisLabelChanged(string value) => UpdateAxisLabels();
         partial void OnYAxisLabelChanged(string value) => UpdateAxisLabels();
@@ -188,21 +286,50 @@ namespace GmtTestTool.ViewModels
 
         private void UpdateOutline()
         {
+            UpdateAxisColors();
+        }
+
+        private void UpdateAxisColors()
+        {
             if (_plot == null) return;
             try
             {
-                var color = Color.FromHex(OutlineColorHex);
-                _plot.Axes.Left.FrameLineStyle.IsVisible = IsOutlineVisible;
-                _plot.Axes.Left.FrameLineStyle.Color = color;
-                _plot.Axes.Right.FrameLineStyle.IsVisible = IsOutlineVisible;
-                _plot.Axes.Right.FrameLineStyle.Color = color;
-                _plot.Axes.Bottom.FrameLineStyle.IsVisible = IsOutlineVisible;
-                _plot.Axes.Bottom.FrameLineStyle.Color = color;
-                _plot.Axes.Top.FrameLineStyle.IsVisible = IsOutlineVisible;
-                _plot.Axes.Top.FrameLineStyle.Color = color;
+                var outlineColor = Color.FromHex(OutlineColorHex);
+                
+                // Bottom and Top are always outline color
+                ApplyColorToAxis(_plot.Axes.Bottom, outlineColor);
+                ApplyColorToAxis(_plot.Axes.Top, outlineColor);
+
+                // Default for Y Axes
+                ApplyColorToAxis(_plot.Axes.Left, outlineColor);
+                ApplyColorToAxis(_plot.Axes.Right, outlineColor);
+
+                // Highlight selected signal's axis
+                if (SelectedSignal != null)
+                {
+                    var axis = SelectedSignal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
+                    ApplyColorToAxis(axis, SelectedSignal.Color);
+                }
+
                 RequestRefresh();
             }
             catch { }
+        }
+
+        private void ApplyColorToAxis(IAxis axis, Color color)
+        {
+            try
+            {
+                dynamic dynAxis = axis;
+                dynAxis.FrameLineStyle.Color = color;
+                dynAxis.FrameLineStyle.IsVisible = IsOutlineVisible;
+            }
+            catch { }
+
+            axis.Label.ForeColor = color;
+            axis.TickLabelStyle.ForeColor = color;
+            axis.MajorTickStyle.Color = color;
+            axis.MinorTickStyle.Color = color;
         }
 
         private void UpdateBackground()
@@ -272,14 +399,22 @@ namespace GmtTestTool.ViewModels
 
         private void OnSignalChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+             var signal = sender as PlotSignal;
+             if (signal == null) return;
+
              if (e.PropertyName == nameof(PlotSignal.UseRightAxis))
              {
-                 var signal = sender as PlotSignal;
-                 if (signal != null && signal.Scatter != null && _plot != null)
+                 if (signal.Scatter != null && _plot != null)
                  {
                      signal.Scatter.Axes.YAxis = signal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
                  }
+                 if (signal == SelectedSignal) UpdateAxisColors();
              }
+             else if (e.PropertyName == nameof(PlotSignal.Color))
+             {
+                 if (signal == SelectedSignal) UpdateAxisColors();
+             }
+
              RequestRefresh();
         }
 
@@ -292,7 +427,15 @@ namespace GmtTestTool.ViewModels
             {
                 signal.PropertyChanged -= OnSignalChanged;
                 if (signal.Scatter != null) _plot.Remove(signal.Scatter);
+                
+                bool wasSelected = SelectedSignal == signal;
                 Signals.Remove(signal);
+                
+                if (wasSelected)
+                {
+                    SelectedSignal = Signals.FirstOrDefault();
+                }
+                
                 RequestRefresh();
             }
         }
@@ -461,6 +604,13 @@ namespace GmtTestTool.ViewModels
             var snapped = GetNearestPoint(x, y);
             Cursor1X = snapped.X;
             Cursor1Y = snapped.Y;
+
+            if (SelectedSignal != null)
+            {
+                SelectedSignal.Cursor1X = Cursor1X;
+                SelectedSignal.Cursor1Y = Cursor1Y;
+            }
+
             if (_cursor1 != null) _cursor1.Position = snapped;
             if (_marker1 != null) 
             {
@@ -475,6 +625,13 @@ namespace GmtTestTool.ViewModels
             var snapped = GetNearestPoint(x, y);
             Cursor2X = snapped.X;
             Cursor2Y = snapped.Y;
+
+            if (SelectedSignal != null)
+            {
+                SelectedSignal.Cursor2X = Cursor2X;
+                SelectedSignal.Cursor2Y = Cursor2Y;
+            }
+
             if (_cursor2 != null) _cursor2.Position = snapped;
             if (_marker2 != null)
             {
