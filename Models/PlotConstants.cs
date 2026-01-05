@@ -18,5 +18,8 @@ namespace GmtTestTool.Models
         public const double SineAmplitude = 10.0;
         public const double CosineAmplitude = 8.0;
         public const double NoiseScale = 50.0;
+
+        // 互動設定
+        public const double CursorGrabPadding = 15.0; // 像素感應範圍
     }
 }

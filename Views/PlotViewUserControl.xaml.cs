@@ -44,33 +44,38 @@ namespace GmtTestTool.Views
 
             // Priority: Cursor Dragging (Left Click)
             // If dragging cursor, we handle it and consume event so ScottPlot doesn't Pan.
-            // But ScottPlot Pan is also Left Click.
-            // If user clicks ON the cursor, we drag cursor.
-            // If user clicks elsewhere, we let ScottPlot Pan.
-
             var mousePos = e.GetPosition(WpfPlot1);
             var mousePoint = new Pixel((float)mousePos.X, (float)mousePos.Y);
             
+            // Get pixel positions of cursors to perform accurate hit-testing
             var c1Pix = WpfPlot1.Plot.GetPixel(new Coordinates(_viewModel.Cursor1X, _viewModel.Cursor1Y));
             var c2Pix = WpfPlot1.Plot.GetPixel(new Coordinates(_viewModel.Cursor2X, _viewModel.Cursor2Y));
 
-            double threshold = 20; 
+            double threshold = Models.PlotConstants.CursorGrabPadding; 
             double dist1 = Math.Sqrt(Math.Pow(mousePoint.X - c1Pix.X, 2) + Math.Pow(mousePoint.Y - c1Pix.Y, 2));
             double dist2 = Math.Sqrt(Math.Pow(mousePoint.X - c2Pix.X, 2) + Math.Pow(mousePoint.Y - c2Pix.Y, 2));
 
             if (dist1 < threshold)
             {
                 _isDragging1 = true;
-                if (_viewModel != null) _viewModel.IsDraggingCursor1 = true;
+                _viewModel.IsDraggingCursor1 = true;
+                
+                // IMPORTANT: Disable ScottPlot built-in interaction to prevent Panning while dragging cursor
+                try { ((dynamic)WpfPlot1).Interaction.Disable(); } catch { }
                 WpfPlot1.CaptureMouse();
+                
                 e.Handled = true; 
                 return;
             }
             else if (dist2 < threshold)
             {
                 _isDragging2 = true;
-                if (_viewModel != null) _viewModel.IsDraggingCursor2 = true;
+                _viewModel.IsDraggingCursor2 = true;
+                
+                // IMPORTANT: Disable ScottPlot built-in interaction to prevent Panning while dragging cursor
+                try { ((dynamic)WpfPlot1).Interaction.Disable(); } catch { }
                 WpfPlot1.CaptureMouse();
+                
                 e.Handled = true;
                 return;
             }
@@ -83,7 +88,6 @@ namespace GmtTestTool.Views
                 {
                     _viewModel.SelectedSignal = nearest;
                     WpfPlot1.Refresh();
-                    // We don't set Handled = true here so ScottPlot can still Pan if the user continues to drag
                 }
             }
         }
@@ -128,6 +132,9 @@ namespace GmtTestTool.Views
                 _viewModel.IsDraggingCursor2 = false;
             }
             WpfPlot1.ReleaseMouseCapture();
+            
+            // Restore ScottPlot built-in interaction
+            try { ((dynamic)WpfPlot1).Interaction.Enable(); } catch { }
         }
 
         private void SelectGridColor_Click(object sender, RoutedEventArgs e)
