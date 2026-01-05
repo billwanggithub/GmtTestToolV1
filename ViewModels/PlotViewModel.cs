@@ -162,15 +162,23 @@ namespace GmtTestTool.ViewModels
                 oldValue.Cursor2Y = Cursor2Y;
             }
 
-            // Restore cursors from new signal
+            // Restore and SNAP cursors from new signal
             if (newValue != null)
             {
                 newValue.LineWidth = 3.0f;
                 
-                Cursor1X = newValue.Cursor1X;
-                Cursor1Y = newValue.Cursor1Y;
-                Cursor2X = newValue.Cursor2X;
-                Cursor2Y = newValue.Cursor2Y;
+                // 如果新訊號之前沒有游標位置，則繼承當前位置並吸附
+                if (newValue.Cursor1X == 0 && newValue.Cursor1Y == 0)
+                {
+                    UpdateCursor1(Cursor1X, Cursor1Y);
+                    UpdateCursor2(Cursor2X, Cursor2Y);
+                }
+                else
+                {
+                    // 恢復已存位置並觸發同步更新
+                    UpdateCursor1(newValue.Cursor1X, newValue.Cursor1Y);
+                    UpdateCursor2(newValue.Cursor2X, newValue.Cursor2Y);
+                }
 
                 // Sync UI Objects Axes
                 if (_plot != null)
@@ -182,23 +190,6 @@ namespace GmtTestTool.ViewModels
                     if (_marker2 != null) _marker2.Axes.YAxis = yAxis;
                     if (_tooltip1 != null) _tooltip1.Axes.YAxis = yAxis;
                     if (_tooltip2 != null) _tooltip2.Axes.YAxis = yAxis;
-                }
-
-                // Sync UI Objects Position
-                if (_cursor1 != null) _cursor1.Position = new Coordinates(Cursor1X, Cursor1Y);
-                if (_marker1 != null) { _marker1.X = Cursor1X; _marker1.Y = Cursor1Y; }
-                if (_tooltip1 != null) 
-                { 
-                    _tooltip1.Location = new Coordinates(Cursor1X, Cursor1Y);
-                    _tooltip1.LabelText = $"X: {Cursor1X:F3}\nY: {Cursor1Y:F3}";
-                }
-                
-                if (_cursor2 != null) _cursor2.Position = new Coordinates(Cursor2X, Cursor2Y);
-                if (_marker2 != null) { _marker2.X = Cursor2X; _marker2.Y = Cursor2Y; }
-                if (_tooltip2 != null) 
-                { 
-                    _tooltip2.Location = new Coordinates(Cursor2X, Cursor2Y);
-                    _tooltip2.LabelText = $"X: {Cursor2X:F3}\nY: {Cursor2Y:F3}";
                 }
 
                 UpdateDeltas();
@@ -911,30 +902,26 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private bool _isDraggingCursor2;
 
-        public int HitTestCursors(Pixel mousePixel)
+        public bool IsHitOnActiveCursor(Pixel mousePixel)
         {
-            if (_plot == null || !AreMarkersVisible) return -1;
+            if (_plot == null || !AreMarkersVisible) return false;
 
-            // Define axes to test
             var xAxis = _plot.Axes.Bottom;
             var yAxis = (SelectedSignal?.UseRightAxis == true) ? _plot.Axes.Right : _plot.Axes.Left;
-
             double threshold = PlotConstants.CursorGrabPadding;
-            
-            // Test Cursor 1
-            Pixel p1 = _plot.GetPixel(new Coordinates(Cursor1X, Cursor1Y), xAxis, yAxis);
-            if (Math.Abs(mousePixel.X - p1.X) < threshold || Math.Abs(mousePixel.Y - p1.Y) < threshold)
-                return 0;
 
-            // Test Cursor 2
-            Pixel p2 = _plot.GetPixel(new Coordinates(Cursor2X, Cursor2Y), xAxis, yAxis);
-            if (Math.Abs(mousePixel.X - p2.X) < threshold || Math.Abs(mousePixel.Y - p2.Y) < threshold)
-                return 1;
-
-            return -1;
+            if (ActiveCursorIndex == 0)
+            {
+                Pixel p1 = _plot.GetPixel(new Coordinates(Cursor1X, Cursor1Y), xAxis, yAxis);
+                return Math.Abs(mousePixel.X - p1.X) < threshold || Math.Abs(mousePixel.Y - p1.Y) < threshold;
+            }
+            else
+            {
+                Pixel p2 = _plot.GetPixel(new Coordinates(Cursor2X, Cursor2Y), xAxis, yAxis);
+                return Math.Abs(mousePixel.X - p2.X) < threshold || Math.Abs(mousePixel.Y - p2.Y) < threshold;
+            }
         }
 
-        partial void OnIsDraggingCursor1Changed(bool value) => UpdateCursorVisibility();
         partial void OnIsDraggingCursor2Changed(bool value) => UpdateCursorVisibility();
 
         private void UpdateCursorVisibility()
@@ -1029,30 +1016,35 @@ namespace GmtTestTool.ViewModels
 
         private Coordinates GetNearestPoint(double targetX, double targetY)
         {
-            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || !SelectedSignal.IsVisible)
+            if (_plot == null || SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || !SelectedSignal.IsVisible)
             {
                  return new Coordinates(targetX, targetY);
             }
 
-            Coordinates nearest = new Coordinates(targetX, targetY);
+            var xAxis = _plot.Axes.Bottom;
+            var yAxis = SelectedSignal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
+            
+            // 獲取目標位置的像素，用於計算「視覺上」最近的點
+            Pixel targetPixel = _plot.GetPixel(new Coordinates(targetX, targetY), xAxis, yAxis);
+
+            Coordinates nearest = SelectedSignal.DisplayData[0];
             double minDistSq = double.MaxValue;
 
-            // Use DisplayData list (optimized for rendering and much faster to search)
-            var data = SelectedSignal.DisplayData;
-            
-            for (int i = 0; i < data.Count; i++)
+            // 遍歷當前顯示的數據點 (DisplayData 已優化過點數，適合快速搜尋)
+            foreach (var pt in SelectedSignal.DisplayData)
             {
-                var pt = data[i];
-                double dx = pt.X - targetX;
-                double dy = pt.Y - targetY;
-                double dSq = dx*dx + dy*dy;
-                
+                Pixel ptPixel = _plot.GetPixel(pt, xAxis, yAxis);
+                double dx = ptPixel.X - targetPixel.X;
+                double dy = ptPixel.Y - targetPixel.Y;
+                double dSq = dx * dx + dy * dy;
+
                 if (dSq < minDistSq)
                 {
                     minDistSq = dSq;
                     nearest = pt;
                 }
             }
+            
             return nearest;
         }
 

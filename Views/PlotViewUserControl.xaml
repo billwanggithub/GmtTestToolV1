@@ -7,7 +7,10 @@
              xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
              xmlns:converters="clr-namespace:GmtTestTool.Converters"
              mc:Ignorable="d" 
-             d:DesignHeight="600" d:DesignWidth="900">
+             d:DesignHeight="600" d:DesignWidth="900"
+             PreviewMouseDown="WpfPlot1_MouseDown"
+             MouseMove="WpfPlot1_MouseMove"
+             MouseUp="WpfPlot1_MouseUp">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <converters:InverseBooleanConverter x:Key="InverseBooleanConverter"/>

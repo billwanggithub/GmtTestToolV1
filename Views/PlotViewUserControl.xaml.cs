@@ -19,11 +19,6 @@ namespace GmtTestTool.Views
 
             // 禁用 ScottPlot 內建選單，改用 XAML 定義的 ContextMenu
             WpfPlot1.Menu = null;
-            
-            // 使用最廣泛的 Preview 事件以確保攔截優先權
-            WpfPlot1.PreviewMouseDown += WpfPlot1_MouseDown;
-            WpfPlot1.MouseMove += WpfPlot1_MouseMove;
-            WpfPlot1.MouseUp += WpfPlot1_MouseUp;
         }
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -42,21 +37,23 @@ namespace GmtTestTool.Views
         {
             if (_viewModel == null || !_viewModel.AreMarkersVisible) return;
 
+            // 只有當滑鼠在繪圖區域內時才嘗試抓取游標 (避免干擾頂部選單)
+            var mousePos = e.GetPosition(WpfPlot1);
+            if (mousePos.X < 0 || mousePos.Y < 0 || mousePos.X > WpfPlot1.ActualWidth || mousePos.Y > WpfPlot1.ActualHeight)
+                return;
+
             if (e.LeftButton == MouseButtonState.Pressed)
             {
-                var mousePos = e.GetPosition(WpfPlot1);
                 var mousePixel = new Pixel((float)mousePos.X, (float)mousePos.Y);
                 
-                int hitIndex = _viewModel.HitTestCursors(mousePixel);
-                if (hitIndex != -1)
+                // 尊重工具列選取，僅偵測當前啟用的游標 (不再自動切換 A/B)
+                if (_viewModel.IsHitOnActiveCursor(mousePixel))
                 {
                     // 禁用 ScottPlot 內建互動
                     try { ((dynamic)WpfPlot1).Interaction.Disable(); } catch { }
 
-                    if (hitIndex == 0) _viewModel.IsDraggingCursor1 = true;
+                    if (_viewModel.ActiveCursorIndex == 0) _viewModel.IsDraggingCursor1 = true;
                     else _viewModel.IsDraggingCursor2 = true;
-
-                    _viewModel.ActiveCursorIndex = hitIndex;
 
                     // 紀錄當前邊界並強制鎖定
                     _lockedLimits = WpfPlot1.Plot.Axes.GetLimits();
@@ -104,8 +101,14 @@ namespace GmtTestTool.Views
             // --- 狀態 B: 未拖拽，執行懸停偵測 (改善手感) ---
             if (_viewModel.AreMarkersVisible)
             {
-                int hitIndex = _viewModel.HitTestCursors(mousePixel);
-                if (hitIndex != -1)
+                // 如果滑鼠超出繪圖區，清除 OverideCursor
+                if (mousePos.X < 0 || mousePos.Y < 0 || mousePos.X > WpfPlot1.ActualWidth || mousePos.Y > WpfPlot1.ActualHeight)
+                {
+                    if (Mouse.OverrideCursor != null) Mouse.OverrideCursor = null;
+                    return;
+                }
+
+                if (_viewModel.IsHitOnActiveCursor(mousePixel))
                 {
                     if (Mouse.OverrideCursor != Cursors.Hand) Mouse.OverrideCursor = Cursors.Hand;
                 }
