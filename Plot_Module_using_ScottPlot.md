@@ -15,10 +15,14 @@ This module provides a high-performance, oscilloscope-like plotting interface us
 - **Decoupled Architecture**: Uses `WeakReferenceMessenger` (CommunityToolkit.Mvvm) to broadcast data points and commands.
 - **Centralized Resource Management**: All signal names and simulation parameters are managed via `PlotConstants.cs`.
 - **Oscilloscope Cursors**:
-    - Two draggable markers (Cursor A, Cursor B) with targeted snapping to data points.
-    - Real-time tooltips and automatic calculation of Delta X (ΔX) and Delta Y (ΔY).
-- **Visual Controls**:
-    - Per-signal point count display in the UI.
+    - **Manual Selection Mode**: Interaction strictly follows the toolbar selection (Move A or Move B), providing predictable control during detailed waveform analysis and preventing accidental cursor switching.
+    - **X-Axis Prioritized Snapping**: Cursors are locked to the horizontal mouse position (Time) and snap to the nearest data point on the X-axis. This prevents cursors from "jumping" to visually similar Y-values in different time segments.
+    - **Pixel-Space Hit Testing**: Hit detection is calculated in screen pixels rather than coordinate units, ensuring a consistent and intuitive "grab" feel regardless of axis scaling or data range.
+    - **Automatic Signal Re-snapping**: Cursors automatically relocate and snap to the corresponding data points of a new signal immediately upon switching the active trace.
+- **Visual & Interaction Controls**:
+    - **Root-Level Event Handling**: Mouse actions are managed at the `UserControl` level with boundary checks, ensuring no interference with the menu bar or toolbar buttons.
+    - **Dynamic Hand Cursor**: Visual feedback (Hand cursor) only activates when hovering over the manually selected active cursor.
+    - **Per-signal point count display** in the UI.
     - Customizable Grid/Outline/Background colors and Plot Styles.
     - Independent Auto-scaling for X and Y axes (X-axis is always auto-fit for live streams).
 

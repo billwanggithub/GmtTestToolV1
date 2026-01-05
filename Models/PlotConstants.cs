@@ -20,7 +20,9 @@ namespace GmtTestTool.Models
         public const double NoiseScale = 50.0;
 
         // 互動設定
-        public const double CursorGrabPadding = 50.0; // 像素感應範圍 (極致手感優化 - 50px)
+        public const double CursorGrabPadding = 50.0; // 中心點感應範圍 (像素)
+        public const double CursorLineGrabPadding = 50.0; // 線條全線感應範圍 (像素)
+        public const bool CursorInterpolationEnabled = false; // 禁用插值，強制吸附至真實數據點
 
         // 優化設定
         public const int DecimationThreshold = 5000; // 超過此點數觸發抽取

@@ -906,20 +906,39 @@ namespace GmtTestTool.ViewModels
         {
             if (_plot == null || !AreMarkersVisible) return false;
 
+            // 取得最後一次繪圖的數據區域資訊，這是最精準的像素參考
+            var dataRect = _plot.LastRender.DataRect;
+            if (dataRect.Width <= 0 || dataRect.Height <= 0) return false;
+
             var xAxis = _plot.Axes.Bottom;
             var yAxis = (SelectedSignal?.UseRightAxis == true) ? _plot.Axes.Right : _plot.Axes.Left;
-            double threshold = PlotConstants.CursorGrabPadding;
+            
+            double threshold = PlotConstants.CursorLineGrabPadding;
 
-            if (ActiveCursorIndex == 0)
-            {
-                Pixel p1 = _plot.GetPixel(new Coordinates(Cursor1X, Cursor1Y), xAxis, yAxis);
-                return Math.Abs(mousePixel.X - p1.X) < threshold || Math.Abs(mousePixel.Y - p1.Y) < threshold;
-            }
-            else
-            {
-                Pixel p2 = _plot.GetPixel(new Coordinates(Cursor2X, Cursor2Y), xAxis, yAxis);
-                return Math.Abs(mousePixel.X - p2.X) < threshold || Math.Abs(mousePixel.Y - p2.Y) < threshold;
-            }
+            // 取得游標目前的數據座標
+            double cursorX = (ActiveCursorIndex == 0) ? Cursor1X : Cursor2X;
+            double cursorY = (ActiveCursorIndex == 0) ? Cursor1Y : Cursor2Y;
+
+            // 1. 計算垂直線在螢幕上的 X 像素位置
+            // GetPixel 會回傳相對於 DataRect 的像素，需加上 DataRect.Left 轉為控制項相對像素
+            float linePx = xAxis.GetPixel(cursorX, dataRect) + dataRect.Left;
+
+            // 2. 計算水平線在螢幕上的 Y 像素位置
+            float linePy = yAxis.GetPixel(cursorY, dataRect) + dataRect.Top;
+
+            // 3. 全線抓取判定
+            // 如果滑鼠的 X 靠近垂直線，或是滑鼠的 Y 靠近水平線，即視為選中
+            double dx = Math.Abs(mousePixel.X - linePx);
+            double dy = Math.Abs(mousePixel.Y - linePy);
+
+            // 額外檢查：只有在繪圖區域內才觸發全線抓取 (避免在邊界標籤處誤觸)
+            bool isWithinPlotX = mousePixel.X >= dataRect.Left && mousePixel.X <= dataRect.Right;
+            bool isWithinPlotY = mousePixel.Y >= dataRect.Top && mousePixel.Y <= dataRect.Bottom;
+
+            if (isWithinPlotX && dx < threshold) return true; // 抓到垂直線
+            if (isWithinPlotY && dy < threshold) return true; // 抓到水平線
+
+            return false;
         }
 
         partial void OnIsDraggingCursor2Changed(bool value) => UpdateCursorVisibility();
@@ -964,7 +983,8 @@ namespace GmtTestTool.ViewModels
 
         public void UpdateCursor1(double x, double y)
         {
-            var snapped = GetNearestPoint(x, y);
+            // 強制吸附至最近的真實數據點
+            var snapped = GetNearestRealPoint(x);
             Cursor1X = snapped.X;
             Cursor1Y = snapped.Y;
 
@@ -990,7 +1010,8 @@ namespace GmtTestTool.ViewModels
 
         public void UpdateCursor2(double x, double y)
         {
-            var snapped = GetNearestPoint(x, y);
+            // 強制吸附至最近的真實數據點
+            var snapped = GetNearestRealPoint(x);
             Cursor2X = snapped.X;
             Cursor2Y = snapped.Y;
 
@@ -1014,19 +1035,51 @@ namespace GmtTestTool.ViewModels
             UpdateDeltas();
         }
 
-        private Coordinates GetNearestPoint(double targetX, double targetY)
+        private Coordinates GetSnappedCoordinates(double targetX)
         {
             if (_plot == null || SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || !SelectedSignal.IsVisible)
             {
-                 return new Coordinates(targetX, targetY);
+                 return new Coordinates(targetX, 0);
             }
 
-            // 尋找與目標 X 最近的數據點 (X 軸優先吸附，防止跨 X 軸跳躍)
-            Coordinates nearest = SelectedSignal.DisplayData[0];
+            var data = SelectedSignal.DisplayData;
+
+            // --- 線性插值邏輯 (沿線滑動) ---
+            if (PlotConstants.CursorInterpolationEnabled)
+            {
+                // 尋找目標 X 左右兩側的數據點
+                for (int i = 0; i < data.Count - 1; i++)
+                {
+                    if (data[i].X <= targetX && data[i + 1].X >= targetX)
+                    {
+                        Coordinates pLeft = data[i];
+                        Coordinates pRight = data[i + 1];
+                        
+                        double dx = pRight.X - pLeft.X;
+                        if (Math.Abs(dx) < 1e-9) return pLeft;
+
+                        // 計算插值 Y
+                        double t = (targetX - pLeft.X) / dx;
+                        double interpolatedY = pLeft.Y + t * (pRight.Y - pLeft.Y);
+
+                        return new Coordinates(targetX, interpolatedY);
+                    }
+                }
+            }
+
+            // 如果不在兩點之間 (例如超出邊界) 或未開啟插值，回退到最近點邏輯
+            return GetNearestRealPoint(targetX);
+        }
+
+        private Coordinates GetNearestRealPoint(double targetX)
+        {
+            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0) return new Coordinates(targetX, 0);
+            
+            var data = SelectedSignal.DisplayData;
+            Coordinates nearest = data[0];
             double minDx = Math.Abs(nearest.X - targetX);
 
-            // 遍歷當前顯示的數據點
-            foreach (var pt in SelectedSignal.DisplayData)
+            foreach (var pt in data)
             {
                 double dx = Math.Abs(pt.X - targetX);
                 if (dx < minDx)
@@ -1035,7 +1088,6 @@ namespace GmtTestTool.ViewModels
                     nearest = pt;
                 }
             }
-            
             return nearest;
         }
 
