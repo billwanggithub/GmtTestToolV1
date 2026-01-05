@@ -13,14 +13,226 @@
         <converters:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
         <converters:NotNullToVisibilityConverter x:Key="NotNullToVisibilityConverter"/>
     </UserControl.Resources>
+    
     <Grid Background="#1E1E1E">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="300"/>
-        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Bar Area -->
+        <Grid Grid.Row="0" Background="#333333">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Top Menu Bar -->
+            <Menu Grid.Column="0" Background="Transparent" Foreground="White" Padding="5">
+                
+                <!-- FILE MENU -->
+                <MenuItem Header="File" Foreground="White">
+                    <MenuItem Header="Save Image" Click="SaveImage_Click"/>
+                    <MenuItem Header="Copy to Clipboard" Click="CopyImage_Click"/>
+                    <MenuItem Header="Export CSV" Click="ExportCsv_Click"/>
+                    <MenuItem Header="Open in New Window" Click="OpenNewWindow_Click"/>
+                    <Separator />
+                    <MenuItem Header="Clear All Data" Command="{Binding ClearAllDataCommand}"/>
+                </MenuItem>
+
+                <!-- VIEW MENU -->
+                <MenuItem Header="View" Foreground="White">
+                    <MenuItem Header="Live Refresh" IsCheckable="True" IsChecked="{Binding IsLiveRefreshEnabled}"/>
+                    <Separator/>
+                    <MenuItem Header="Show Legend" IsCheckable="True" IsChecked="{Binding IsLegendVisible}"/>
+                    <MenuItem Header="Show Grid" IsCheckable="True" IsChecked="{Binding IsGridVisible}"/>
+                    <MenuItem Header="Show Outline" IsCheckable="True" IsChecked="{Binding IsOutlineVisible}"/>
+                    <Separator/>
+                    <MenuItem Header="Show Cursors" IsCheckable="True" IsChecked="{Binding AreMarkersVisible}"/>
+                    <MenuItem Header="Show Crosshairs" IsCheckable="True" IsChecked="{Binding AreCrosshairsVisible}"/>
+                    <Separator/>
+                    <MenuItem Header="Fit All (Reset Zoom)" Command="{Binding ResetZoomCommand}"/>
+                </MenuItem>
+
+                <!-- SIGNALS MENU (Custom Content) -->
+                <MenuItem Header="Signals" Foreground="White">
+                    <MenuItem>
+                        <MenuItem.Style>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="StaysOpenOnClick" Value="True"/>
+                                <Setter Property="Background" Value="#1E1E1E"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Style>
+                        </MenuItem.Style>
+                        <MenuItem.Header>
+                            <Grid Width="320" Margin="5">
+                                <StackPanel>
+                                    <TextBlock Text="Signals List" FontWeight="Bold" Foreground="White" Margin="0,0,0,5"/>
+                                    <ListBox ItemsSource="{Binding Signals}" 
+                                             SelectedItem="{Binding SelectedSignal}" 
+                                             Height="120" 
+                                             Background="#333" 
+                                             BorderBrush="Gray"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <Border Width="12" Height="12" Background="{Binding ColorHex}" BorderBrush="White" BorderThickness="1" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="{Binding Name}" Foreground="White" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding UseRightAxis, Converter={StaticResource BooleanToVisibilityConverter}, StringFormat='(R)'}" Foreground="Cyan" FontSize="10" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+
+                                    <!-- Selected Signal Details -->
+                                    <StackPanel DataContext="{Binding SelectedSignal}" Visibility="{Binding Converter={StaticResource NotNullToVisibilityConverter}}" Margin="0,10,0,0">
+                                        <TextBlock Text="Signal Properties" FontWeight="Bold" Foreground="White" Margin="0,0,0,5"/>
+                                        
+                                        <TextBlock Text="Name:" Foreground="Gray"/>
+                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+
+                                        <CheckBox Content="Use Right Y-Axis" IsChecked="{Binding UseRightAxis}" Foreground="White" Margin="0,5"/>
+
+                                        <TextBlock Text="Line Color:" Foreground="Gray" Margin="0,5,0,0"/>
+                                        <DockPanel LastChildFill="True" Margin="0,2">
+                                            <Button Content="..." Click="SelectSignalLineColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
+                                            <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged, Delay=500}"/>
+                                        </DockPanel>
+
+                                        <TextBlock Text="{Binding LineWidth, StringFormat='Line Width: {0:F1}'}" Foreground="Gray" Margin="0,5,0,0"/>
+                                        <Slider Minimum="0.5" Maximum="5" Value="{Binding LineWidth}" AutoToolTipPlacement="TopLeft"/>
+
+                                        <CheckBox Content="Show Markers" IsChecked="{Binding IsMarkerVisible}" Foreground="White" Margin="0,10,0,5"/>
+
+                                        <StackPanel Visibility="{Binding IsMarkerVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <TextBlock Text="Marker Color:" Foreground="Gray"/>
+                                            <DockPanel LastChildFill="True" Margin="0,2">
+                                                <Button Content="..." Click="SelectSignalMarkerColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
+                                                <TextBox Text="{Binding MarkerColorHex, UpdateSourceTrigger=PropertyChanged, Delay=500}"/>
+                                            </DockPanel>
+
+                                            <TextBlock Text="{Binding MarkerSize, StringFormat='Marker Size: {0:F1}'}" Foreground="Gray" Margin="0,5,0,0"/>
+                                            <Slider Minimum="1" Maximum="15" Value="{Binding MarkerSize}" AutoToolTipPlacement="TopLeft"/>
+                                        </StackPanel>
+
+                                        <Button Content="Delete Signal" 
+                                                Command="{Binding DataContext.DeleteSignalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
+                                                CommandParameter="{Binding}" 
+                                                Margin="0,15,0,0" 
+                                                Background="#800000" 
+                                                Foreground="White"
+                                                BorderThickness="0"
+                                                Padding="5"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+
+                <!-- SETTINGS MENU (Custom Content) -->
+                <MenuItem Header="Settings" Foreground="White">
+                    <MenuItem>
+                        <MenuItem.Style>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="StaysOpenOnClick" Value="True"/>
+                                <Setter Property="Background" Value="#1E1E1E"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Style>
+                        </MenuItem.Style>
+                        <MenuItem.Header>
+                            <Grid Width="320" Margin="5">
+                                <StackPanel>
+                                    <!-- Axis Settings -->
+                                    <TextBlock Text="Axis Configuration" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                                    
+                                    <TextBlock Text="X Axis Label:" Foreground="Gray"/>
+                                    <TextBox Text="{Binding XAxisLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+
+                                    <TextBlock Text="Y Axis Label (Left):" Foreground="Gray"/>
+                                    <TextBox Text="{Binding YAxisLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+
+                                    <TextBlock Text="Y Axis Label (Right):" Foreground="Gray"/>
+                                    <TextBox Text="{Binding YAxisRightLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+
+                                    <Separator Background="#444" Margin="0,10"/>
+
+                                    <CheckBox Content="Auto Scale Y" IsChecked="{Binding IsAutoAxisEnabled}" Foreground="White" Margin="0,5"/>
+                        
+                                    <StackPanel IsEnabled="{Binding IsAutoAxisEnabled, Converter={StaticResource InverseBooleanConverter}}">
+                                        <TextBlock Text="Y Max:" Foreground="White"/>
+                                        <TextBox Text="{Binding YAxisMax, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <TextBlock Text="Y Min:" Foreground="White"/>
+                                        <TextBox Text="{Binding YAxisMin, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                    </StackPanel>
+                                    
+                                    <TextBlock Text="Max Points:" Foreground="Gray" Margin="0,5,0,0"/>
+                                    <TextBox Text="{Binding MaxDisplayPoints, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                    
+                                    <Separator Background="#444" Margin="0,10"/>
+
+                                    <!-- Appearance Settings -->
+                                    <TextBlock Text="Appearance" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
+                                    
+                                    <TextBlock Text="Grid Color:" Foreground="Gray"/>
+                                    <DockPanel LastChildFill="True" Margin="0,2">
+                                        <Button Content="..." Click="SelectGridColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
+                                        <TextBox Text="{Binding GridColorHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </DockPanel>
+
+                                    <TextBlock Text="Outline Color:" Foreground="Gray"/>
+                                    <DockPanel LastChildFill="True" Margin="0,2">
+                                        <Button Content="..." Click="SelectOutlineColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
+                                        <TextBox Text="{Binding OutlineColorHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </DockPanel>
+
+                                    <TextBlock Text="Background Color:" Foreground="Gray"/>
+                                    <DockPanel LastChildFill="True" Margin="0,2">
+                                        <Button Content="..." Click="SelectBackgroundColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
+                                        <TextBox Text="{Binding BackgroundColorHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </DockPanel>
+                                    
+                                    <TextBlock Text="{Binding CursorSize, StringFormat='Cursor Size: {0:F1}'}" Foreground="Gray" Margin="0,5,0,0"/>
+                                    <Slider Minimum="2" Maximum="20" Value="{Binding CursorSize}" AutoToolTipPlacement="TopLeft"/>
+                                </StackPanel>
+                            </Grid>
+                        </MenuItem.Header>
+                    </MenuItem>
+                </MenuItem>
+                
+                <!-- STATUS DISPLAY (Read Only) -->
+                <MenuItem Header="{Binding CurrentDisplayPoints, StringFormat='Points: {0}'}" IsEnabled="False" Foreground="LightGray"/>
+            </Menu>
+
+            <!-- REAL-TIME DELTA INFORMATION -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding AreMarkersVisible}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                
+                <Border BorderBrush="#555" BorderThickness="1,0,0,0" Margin="10,2" Padding="10,0,0,0"/>
+                
+                <!-- Delta X -->
+                <TextBlock Text="ΔX: " Foreground="Yellow" FontWeight="Bold" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CursorDeltaX, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Width="60"/>
+
+                <!-- Delta Y -->
+                <TextBlock Text="ΔY: " Foreground="Cyan" FontWeight="Bold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                <TextBlock Text="{Binding CursorDeltaY, StringFormat='{}{0:F3}'}" Foreground="White" VerticalAlignment="Center" Width="60"/>
+            </StackPanel>
+        </Grid>
 
         <!-- Plot Area -->
-        <scott:WpfPlot Name="WpfPlot1" Grid.Column="0">
+        <scott:WpfPlot Name="WpfPlot1" Grid.Row="1">
             <scott:WpfPlot.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="儲存圖片 (Save Image)" Click="SaveImage_Click"/>
@@ -43,178 +255,5 @@
             </scott:WpfPlot.ContextMenu>
         </scott:WpfPlot>
 
-        <!-- Control Panel -->
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="10">
-                <TextBlock Text="Plot Controls" Foreground="White" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
-
-                <!-- Top Toggles -->
-                <CheckBox Content="Live Refresh" IsChecked="{Binding IsLiveRefreshEnabled}" Foreground="White" Margin="0,5"/>
-                <CheckBox Content="Show Legend" IsChecked="{Binding IsLegendVisible}" Foreground="White" Margin="0,5"/>
-
-                <Separator Background="Gray" Margin="0,10"/>
-
-                <!-- Signal Settings -->
-                <Expander Header="Signal Settings" Foreground="White" IsExpanded="True" Margin="0,0,0,10">
-                    <StackPanel Margin="10,5,0,5">
-                        <TextBlock Text="Signals:" Foreground="Gray"/>
-                        <ListBox ItemsSource="{Binding Signals}" 
-                                 SelectedItem="{Binding SelectedSignal}" 
-                                 Height="120" 
-                                 Background="#333" 
-                                 BorderBrush="Gray"
-                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                        <Border Width="12" Height="12" Background="{Binding ColorHex}" BorderBrush="White" BorderThickness="1" Margin="0,0,5,0"/>
-                                        <TextBlock Text="{Binding Name}" Foreground="White" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding UseRightAxis, Converter={StaticResource BooleanToVisibilityConverter}, StringFormat='(R)'}" Foreground="Cyan" FontSize="10" VerticalAlignment="Center" Margin="5,0,0,0"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-
-                        <!-- Selected Signal Details -->
-                        <StackPanel DataContext="{Binding SelectedSignal}" Visibility="{Binding Converter={StaticResource NotNullToVisibilityConverter}}" Margin="0,10,0,0">
-                            <TextBlock Text="Signal Properties" FontWeight="Bold" Foreground="White" Margin="0,0,0,5"/>
-                            
-                            <TextBlock Text="Name:" Foreground="Gray"/>
-                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-
-                            <CheckBox Content="Use Right Y-Axis" IsChecked="{Binding UseRightAxis}" Foreground="White" Margin="0,5"/>
-
-                            <TextBlock Text="Line Color:" Foreground="Gray" Margin="0,5,0,0"/>
-                            <DockPanel LastChildFill="True" Margin="0,2">
-                                <Button Content="..." Click="SelectSignalLineColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged, Delay=500}"/>
-                            </DockPanel>
-
-                            <TextBlock Text="{Binding LineWidth, StringFormat='Line Width: {0:F1}'}" Foreground="Gray" Margin="0,5,0,0"/>
-                            <Slider Minimum="0.5" Maximum="5" Value="{Binding LineWidth}" AutoToolTipPlacement="TopLeft"/>
-
-                            <CheckBox Content="Show Markers" IsChecked="{Binding IsMarkerVisible}" Foreground="White" Margin="0,10,0,5"/>
-
-                            <StackPanel Visibility="{Binding IsMarkerVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <TextBlock Text="Marker Color:" Foreground="Gray"/>
-                                <DockPanel LastChildFill="True" Margin="0,2">
-                                    <Button Content="..." Click="SelectSignalMarkerColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                    <TextBox Text="{Binding MarkerColorHex, UpdateSourceTrigger=PropertyChanged, Delay=500}"/>
-                                </DockPanel>
-
-                                <TextBlock Text="{Binding MarkerSize, StringFormat='Marker Size: {0:F1}'}" Foreground="Gray" Margin="0,5,0,0"/>
-                                <Slider Minimum="1" Maximum="15" Value="{Binding MarkerSize}" AutoToolTipPlacement="TopLeft"/>
-                            </StackPanel>
-
-                            <Button Content="Delete Signal" 
-                                    Command="{Binding DataContext.DeleteSignalCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
-                                    CommandParameter="{Binding}" 
-                                    Margin="0,15,0,0" 
-                                    Background="#800000" 
-                                    Foreground="White"
-                                    BorderThickness="0"
-                                    Padding="5"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Expander>
-
-                <!-- Global Plot Settings -->
-                <Expander Header="Plot Settings" Foreground="White" Margin="0,0,0,10">
-                    <StackPanel Margin="10,5,0,5">
-                        <TextBlock Text="Appearance:" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
-                        <CheckBox Content="Show Grid" IsChecked="{Binding IsGridVisible}" Foreground="White" Margin="0,5"/>
-                        <CheckBox Content="Show Outline" IsChecked="{Binding IsOutlineVisible}" Foreground="White" Margin="0,5"/>
-                        
-                        <TextBlock Text="Grid Color:" Foreground="Gray"/>
-                        <DockPanel LastChildFill="True" Margin="0,2">
-                            <Button Content="..." Click="SelectGridColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                            <TextBox Text="{Binding GridColorHex, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
-
-                        <TextBlock Text="Outline Color:" Foreground="Gray"/>
-                        <DockPanel LastChildFill="True" Margin="0,2">
-                            <Button Content="..." Click="SelectOutlineColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                            <TextBox Text="{Binding OutlineColorHex, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
-
-                        <TextBlock Text="Background Color:" Foreground="Gray"/>
-                        <DockPanel LastChildFill="True" Margin="0,2">
-                            <Button Content="..." Click="SelectBackgroundColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                            <TextBox Text="{Binding BackgroundColorHex, UpdateSourceTrigger=PropertyChanged}"/>
-                        </DockPanel>
-
-                        <Separator Background="#444" Margin="0,10"/>
-                        
-                        <TextBlock Text="Cursors:" Foreground="White" FontWeight="Bold" Margin="0,0,0,5"/>
-                        <CheckBox Content="Show Cursors" IsChecked="{Binding AreMarkersVisible}" Foreground="White" Margin="0,5"/>
-                        <CheckBox Content="Show Crosshairs" IsChecked="{Binding AreCrosshairsVisible}" Foreground="White" Margin="0,5"/>
-                        <TextBlock Text="{Binding CursorSize, StringFormat='Cursor Size: {0:F1}'}" Foreground="Gray" Margin="0,5,0,0"/>
-                        <Slider Minimum="2" Maximum="20" Value="{Binding CursorSize}" AutoToolTipPlacement="TopLeft"/>
-
-                        <StackPanel Visibility="{Binding AreMarkersVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                             <TextBlock Text="Cursor Values (Selected Signal)" Foreground="Cyan" Margin="0,5,0,0"/>
-                             <Grid>
-                                 <Grid.ColumnDefinitions>
-                                     <ColumnDefinition Width="Auto"/>
-                                     <ColumnDefinition Width="*"/>
-                                 </Grid.ColumnDefinitions>
-                                 <Grid.RowDefinitions>
-                                     <RowDefinition Height="Auto"/>
-                                     <RowDefinition Height="Auto"/>
-                                     <RowDefinition Height="Auto"/>
-                                 </Grid.RowDefinitions>
-                                 
-                                 <TextBlock Grid.Row="0" Grid.Column="0" Text="A:" Foreground="Cyan" Margin="0,0,5,0"/>
-                                 <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Cursor1Y, StringFormat='Y: {0:F3}'}" Foreground="White"/>
-                                 
-                                 <TextBlock Grid.Row="1" Grid.Column="0" Text="B:" Foreground="Magenta" Margin="0,0,5,0"/>
-                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Cursor2Y, StringFormat='Y: {0:F3}'}" Foreground="White"/>
-                                 
-                                 <TextBlock Grid.Row="2" Grid.Column="0" Text="Δ:" Foreground="Yellow" Margin="0,0,5,0"/>
-                                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CursorDeltaY, StringFormat='ΔY: {0:F3}'}" Foreground="White"/>
-                             </Grid>
-                        </StackPanel>
-
-                    </StackPanel>
-                </Expander>
-
-                <!-- Axis Settings -->
-                <Expander Header="Axis Settings" Foreground="White" Margin="0,0,0,10">
-                    <StackPanel Margin="10,5,0,5">
-                         <TextBlock Text="X Axis Label:" Foreground="Gray"/>
-                         <TextBox Text="{Binding XAxisLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-
-                         <TextBlock Text="Y Axis Label (Left):" Foreground="Gray"/>
-                         <TextBox Text="{Binding YAxisLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-
-                         <TextBlock Text="Y Axis Label (Right):" Foreground="Gray"/>
-                         <TextBox Text="{Binding YAxisRightLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-
-                         <Separator Background="#444" Margin="0,10"/>
-
-                         <CheckBox Content="Auto Scale Y" IsChecked="{Binding IsAutoAxisEnabled}" Foreground="White" Margin="0,5"/>
-            
-                         <StackPanel IsEnabled="{Binding IsAutoAxisEnabled, Converter={StaticResource InverseBooleanConverter}}">
-                            <TextBlock Text="Y Max:" Foreground="White"/>
-                            <TextBox Text="{Binding YAxisMax, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-                            <TextBlock Text="Y Min:" Foreground="White"/>
-                            <TextBox Text="{Binding YAxisMin, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-                         </StackPanel>
-                         
-                         <TextBlock Text="Max Points:" Foreground="Gray" Margin="0,5,0,0"/>
-                         <TextBox Text="{Binding MaxDisplayPoints, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
-                    </StackPanel>
-                </Expander>
-
-                <Separator Background="Gray" Margin="0,10"/>
-
-                <!-- Stats -->
-                <TextBlock Text="{Binding CurrentDisplayPoints, StringFormat='Total Points: {0}'}" Foreground="LightGray" HorizontalAlignment="Center"/>
-
-                <Button Content="Fit All" Command="{Binding ResetZoomCommand}" Margin="0,10,0,0"/>
-                <Button Content="Clear All Data" Command="{Binding ClearAllDataCommand}" Margin="0,10,0,0"/>
-            </StackPanel>
-        </ScrollViewer>
     </Grid>
 </UserControl>
