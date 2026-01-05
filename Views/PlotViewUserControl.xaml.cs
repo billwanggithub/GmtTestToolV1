@@ -196,34 +196,29 @@ namespace GmtTestTool.Views
             }
         }
 
-        private void SaveImage_Click(object sender, RoutedEventArgs e)
+        private async void SaveImage_Click(object sender, RoutedEventArgs e)
         {
-            if (_viewModel == null) return;
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
-                FileName = "PlotImage.png",
                 Filter = "PNG Files (*.png)|*.png|JPEG Files (*.jpg)|*.jpg|All Files (*.*)|*.*"
             };
 
             if (dialog.ShowDialog() == true)
-            {
-                WpfPlot1.Plot.Save(dialog.FileName, (int)WpfPlot1.ActualWidth, (int)WpfPlot1.ActualHeight);
+            {   
+                await _viewModel.ExportPlotImageAsync(dialog.FileName);
             }
         }
 
-        private void ExportCsv_Click(object sender, RoutedEventArgs e)
+        private async void ExportCsv_Click(object sender, RoutedEventArgs e)
         {
-            if (_viewModel == null) return;
-
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
-                FileName = "PlotData.csv",
                 Filter = "CSV Files (*.csv)|*.csv|All Files (*.*)|*.*"
             };
 
             if (dialog.ShowDialog() == true)
             {
-                _viewModel.ExportCsv(dialog.FileName);
+                await _viewModel.ExportCsvAsync(dialog.FileName);
             }
         }
 

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Models;
 using ScottPlot;
 using ScottPlot.Plottables;
@@ -14,11 +15,14 @@ using System.Threading.Tasks;
 
 namespace GmtTestTool.ViewModels
 {
-    public partial class PlotViewModel : ObservableObject, IDisposable
+    public partial class PlotViewModel : ObservableObject, IDisposable, IRecipient<PlotMessage>
     {
         private readonly SemaphoreSlim _plotLock = new(1, 1);
         private ScottPlot.Plot? _plot;
         private Action? _refreshAction;
+        private System.Windows.Threading.DispatcherTimer? _renderTimer;
+        private bool _needsRefresh = false;
+        private bool _needsAutoScale = false;
 
         [ObservableProperty]
         private bool _isLeftYAxisAutoEnabled = true;
@@ -58,6 +62,21 @@ namespace GmtTestTool.ViewModels
 
         [ObservableProperty]
         private int _maxDisplayPoints = 10000;
+
+        partial void OnMaxDisplayPointsChanged(int value)
+        {
+            // Immediately prune all signals when the limit is changed
+            foreach (var signal in Signals)
+            {
+                while (signal.ScatterData.Count > value && signal.ScatterData.Count > 0)
+                {
+                    signal.ScatterData.RemoveAt(0);
+                }
+            }
+            UpdateTotalPointCount();
+            _needsRefresh = true;
+            _needsAutoScale = true;
+        }
 
         [ObservableProperty]
         private int _currentDisplayPoints;
@@ -241,6 +260,135 @@ namespace GmtTestTool.ViewModels
             _refreshAction = refreshAction;
 
             SetupPlot();
+
+            // Register for PlotMessages
+            WeakReferenceMessenger.Default.Register<PlotMessage>(this);
+
+            // Setup Render Timer (30 FPS) to avoid UI hanging
+            _renderTimer = new System.Windows.Threading.DispatcherTimer(
+                TimeSpan.FromMilliseconds(33), 
+                System.Windows.Threading.DispatcherPriority.Render, 
+                OnRenderTick, 
+                App.Current.Dispatcher);
+            _renderTimer.Start();
+        }
+
+        private void OnRenderTick(object? sender, EventArgs e)
+        {
+            if (!IsLiveRefreshEnabled || _plot == null) return;
+
+            if (_needsRefresh)
+            {
+                // Get only visible signal plottables to exclude origin cursors
+                var signalPlottables = Signals
+                    .Where(s => s.IsVisible && s.Scatter != null)
+                    .Select(s => (IPlottable)s.Scatter!)
+                    .ToList();
+
+                if (signalPlottables.Any())
+                {
+                    // 1. Always Auto-scale X Axis based on signals
+                    _plot.Axes.AutoScaleX(signalPlottables);
+
+                    // 2. Handle Y Axes (Only when requested or live)
+                    if (_needsAutoScale)
+                    {
+                        if (IsLeftYAxisAutoEnabled)
+                        {
+                            var leftSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Left).ToList();
+                            if (leftSignals.Any()) _plot.Axes.AutoScaleY(leftSignals);
+                        }
+
+                        if (IsRightYAxisAutoEnabled)
+                        {
+                            var rightSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Right).ToList();
+                            if (rightSignals.Any()) _plot.Axes.AutoScaleY(rightSignals);
+                        }
+                    }
+
+                    // 3. Force manual limits if auto-scale is disabled
+                    if (!IsLeftYAxisAutoEnabled)
+                    {
+                        _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
+                    }
+
+                    if (!IsRightYAxisAutoEnabled)
+                    {
+                        _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
+                    }
+                }
+                else
+                {
+                    _plot.Axes.AutoScale();
+                }
+
+                _needsAutoScale = false;
+                _refreshAction?.Invoke();
+                _needsRefresh = false;
+            }
+        }
+
+        public void Receive(PlotMessage message)
+        {
+            // Use InvokeAsync to avoid blocking the sender (background thread)
+            App.Current.Dispatcher.InvokeAsync(async () =>
+            {
+                switch (message.Command)
+                {
+                    case PlotCommandType.AddSignal:
+                        if (message.Payload is AddSignalPayload addSignal)
+                            AddSignal(addSignal.Name, addSignal.UseRightAxis, addSignal.LogFilePath);
+                        break;
+                    case PlotCommandType.DeleteSignal:
+                        if (message.Payload is string signalName)
+                        {
+                            var signal = Signals.FirstOrDefault(s => s.Name == signalName);
+                            if (signal != null) DeleteSignal(signal);
+                        }
+                        break;
+                    case PlotCommandType.AddDataPoint:
+                        if (message.Payload is AddDataPointPayload addData)
+                            AddDataPoint(addData.SignalName, addData.X, addData.Y);
+                        break;
+                    case PlotCommandType.UpdateSignalData:
+                        if (message.Payload is UpdateSignalDataPayload updateData)
+                            UpdateSignalData(updateData.SignalName, updateData.Data);
+                        break;
+                    case PlotCommandType.ClearAllData:
+                        ClearAllData();
+                        break;
+                    case PlotCommandType.ResetZoom:
+                        ResetZoom();
+                        break;
+                    case PlotCommandType.SetAutoAxis:
+                        if (message.Payload is SetAutoAxisPayload autoAxis)
+                        {
+                            IsLeftYAxisAutoEnabled = autoAxis.LeftY;
+                            IsRightYAxisAutoEnabled = autoAxis.RightY;
+                        }
+                        break;
+                    case PlotCommandType.SetYAxisLimits:
+                        if (message.Payload is SetYAxisLimitsPayload limits)
+                        {
+                            if (limits.LeftMin.HasValue) LeftYAxisMin = limits.LeftMin.Value;
+                            if (limits.LeftMax.HasValue) LeftYAxisMax = limits.LeftMax.Value;
+                            if (limits.RightMin.HasValue) RightYAxisMin = limits.RightMin.Value;
+                            if (limits.RightMax.HasValue) RightYAxisMax = limits.RightMax.Value;
+                            UpdateAxisLimits();
+                        }
+                        break;
+                    case PlotCommandType.ExportImage:
+                        if (message.Payload is ExportPayload exportImg)
+                        {
+                            if (_plot != null) await ExportPlotImageAsync(exportImg.FilePath);
+                        }
+                        break;
+                    case PlotCommandType.ExportCsv:
+                        if (message.Payload is ExportPayload exportCsv)
+                            await ExportCsvAsync(exportCsv.FilePath);
+                        break;
+                }
+            });
         }
 
         private void SetupPlot()
@@ -518,8 +666,8 @@ namespace GmtTestTool.ViewModels
         public void ResetZoom()
         {
             if (_plot == null) return;
-            _plot.Axes.AutoScale();
-            RequestRefresh();
+            _needsAutoScale = true;
+            _needsRefresh = true;
         }
 
         public void AddDataPoint(string signalName, double x, double y)
@@ -529,40 +677,30 @@ namespace GmtTestTool.ViewModels
             var signal = Signals.FirstOrDefault(s => s.Name == signalName);
             if (signal != null)
             {
-                // FIFO Logic
+                // Optimization: Efficient FIFO
+                // Remove in chunks when limit is reached to reduce O(N) overhead
                 if (signal.ScatterData.Count >= MaxDisplayPoints)
                 {
-                    signal.ScatterData.RemoveAt(0);
+                    int toRemove = Math.Max(1, MaxDisplayPoints / 100); 
+                    for(int i = 0; i < toRemove && signal.ScatterData.Count > 0; i++)
+                    {
+                        signal.ScatterData.RemoveAt(0);
+                    }
                 }
 
                 signal.ScatterData.Add(new Coordinates(x, y));
 
                 if (!string.IsNullOrEmpty(signal.LogFilePath))
                 {
-                    Task.Run(() => LogDataToFile(signal.LogFilePath, x, y));
+                    _ = Task.Run(() => LogDataToFile(signal.LogFilePath, x, y));
                 }
             }
 
             UpdateTotalPointCount();
 
-            if (_plot != null)
-            {
-                // Always call AutoScale first to handle X-axis and potentially both Y-axes
-                _plot.Axes.AutoScale();
-
-                // If any axis is NOT auto, override its limits
-                if (!IsLeftYAxisAutoEnabled)
-                {
-                    _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
-                }
-
-                if (!IsRightYAxisAutoEnabled)
-                {
-                    _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
-                }
-            }
-            
-            RequestRefresh();
+            // DO NOT AutoScale or Refresh here. Let the RenderTimer handle it.
+            _needsRefresh = true;
+            _needsAutoScale = true;
         }
 
         /// <summary>
@@ -597,14 +735,22 @@ namespace GmtTestTool.ViewModels
             catch { }
         }
 
+        [ObservableProperty]
+        private string _pointCountSummary = "Points: 0";
+
         private void UpdateTotalPointCount()
         {
             int sum = 0;
+            var summary = new StringBuilder("Points: ");
             foreach(var s in Signals)
             {
-                sum += s.ScatterData.Count;
+                int count = s.ScatterData.Count;
+                s.PointCount = count;
+                sum += count;
+                summary.Append($"{s.Name}:{count}  ");
             }
             CurrentDisplayPoints = sum;
+            PointCountSummary = summary.ToString().Trim();
         }
 
         private void RequestRefresh()
@@ -781,30 +927,35 @@ namespace GmtTestTool.ViewModels
         }
         
         [RelayCommand]
-        public void ExportCsv(string filePath)
+        public async Task ExportCsvAsync(string filePath)
         {
-             var sb = new StringBuilder();
-             sb.AppendLine("Signal,X,Y");
-             foreach(var sig in Signals)
-             {
-                 var data = sig.ScatterData;
-                 foreach(var point in data)
-                 {
-                     sb.AppendLine($"{sig.Name},{point.X},{point.Y}");
-                 }
-             }
-             File.WriteAllText(filePath, sb.ToString());
+            await Task.Run(() =>
+            {
+                var sb = new StringBuilder();
+                sb.AppendLine("Signal,X,Y");
+                foreach (var sig in Signals)
+                {
+                    var data = sig.ScatterData;
+                    foreach (var point in data)
+                    {
+                        sb.AppendLine($"{sig.Name},{point.X},{point.Y}");
+                    }
+                }
+                File.WriteAllText(filePath, sb.ToString());
+            });
         }
 
         [RelayCommand]
-        public void ExportPlotImage(string filePath)
+        public async Task ExportPlotImageAsync(string filePath)
         {
             if (_plot == null) return;
-            _plot.Save(filePath, 800, 600);
+            await Task.Run(() => _plot.Save(filePath, 800, 600));
         }
 
         public void Dispose()
         {
+            _renderTimer?.Stop();
+            WeakReferenceMessenger.Default.UnregisterAll(this);
         }
     }
 }

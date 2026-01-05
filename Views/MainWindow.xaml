@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:GmtTestTool.Views"
+    xmlns:root="clr-namespace:GmtTestTool"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="{Binding WindowTitle}"
     Width="1200"
@@ -40,6 +41,16 @@
                             Padding="10,5"
                             Command="{Binding OpenConsoleCommand}"
                             Content="打開控制台" />
+                        <Separator />
+                        <Button
+                            Padding="5"
+                            Command="{Binding StartApiSimulationAsyncCommand}"
+                            Content="▶ API 模擬" 
+                            ToolTip="透過 Plot API 啟動背景模擬"/>
+                        <Button
+                            Padding="5"
+                            Command="{Binding StopApiSimulationCommand}"
+                            Content="■ 停止" />
                     </ToolBar>
                 </ToolBarTray>
                 <Menu VerticalAlignment="Center" Background="Transparent">
@@ -54,6 +65,9 @@
                                                     <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
                                                     <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot 測試" />
                                                     <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
+                                                    <Separator />
+                                                    <MenuItem Command="{Binding StartApiSimulationAsyncCommand}" Header="啟動 API 繪圖模擬" />
+                                                    <MenuItem Command="{Binding StopApiSimulationCommand}" Header="停止 API 繪圖模擬" />
                                                 </MenuItem>
                         
                 </Menu>
@@ -109,5 +123,8 @@
                             FontWeight="Bold" />
             </StatusBarItem>
         </StatusBar>
+
+        <!-- Main Content Area -->
+        <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
     </DockPanel>
 </Window>

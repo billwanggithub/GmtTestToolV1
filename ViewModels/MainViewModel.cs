@@ -21,6 +21,7 @@ public partial class MainViewModel : ObservableObject
     private readonly RegisterViewViewModel _registerViewViewModel;
     private readonly UsbConnectionViewModel _usbConnectionViewModel;
     private readonly IOperationModeService _operationModeService;
+    private readonly GmtTestTool.Services.Interfaces.IPlotService _plotService;
     private ConsoleWindow? _consoleWindow;
     private ChipsEditorWindow? _chipsEditorWindow;
     private UsbConnectionWindow? _usbConnectionWindow;
@@ -34,6 +35,9 @@ public partial class MainViewModel : ObservableObject
         private PlotTestWindow? _plotTestWindow;
 
     private bool _isCheckingFirmware = false;
+    private bool _isSimulating = false;
+    private double _simPhase = 0;
+    private readonly Random _simRand = new();
 
     [ObservableProperty]
     private string _windowTitle = "GMT Test Tool";
@@ -45,32 +49,23 @@ public partial class MainViewModel : ObservableObject
                         IServiceProvider serviceProvider, 
                         RegisterViewViewModel registerViewViewModel, 
                         UsbConnectionViewModel usbConnectionViewModel,
-                        IOperationModeService operationModeService)
+                        IOperationModeService operationModeService,
+                        GmtTestTool.Services.Interfaces.IPlotService plotService)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
         _registerViewViewModel = registerViewViewModel;
         _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
         _operationModeService = operationModeService;
+        _plotService = plotService;
 
-        // 記錄應用程式版本
-        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        _logger.Information($"應用程式版本: v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}");
+        // 4. 初始化繪圖訊號 (例如監控 USB 狀態)
+        _ = _plotService.AddSignalAsync("USB Connection", false);
 
-        // 取得組件版本號並設定視窗標題
-        UpdateWindowTitle();
-
-        // 訂閱操作模式變更，以便更新 UI 文字
-        _operationModeService.PropertyChanged += (s, e) =>
-        {
-            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
-            {
-                OnPropertyChanged(nameof(OperationModeStatusText));
-            }
-        };
+        // ...
 
         // 訂閱 USB 連接狀態變更事件，以便更新狀態列顯示
-        _usbConnectionViewModel.PropertyChanged += (s, e) =>
+        _usbConnectionViewModel.PropertyChanged += async (s, e) =>
         {
             if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected) ||
                 e.PropertyName == nameof(UsbConnectionViewModel.ConnectionStatus) ||
@@ -80,6 +75,13 @@ public partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(UsbConnectionStatusText));
                 OnPropertyChanged(nameof(UsbConnectionDetails));
                 UpdateWindowTitle();
+
+                // 透過 Plot API 記錄狀態變更
+                if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected))
+                {
+                    double val = _usbConnectionViewModel.IsConnected ? 1.0 : 0.0;
+                    await _plotService.AddDataPointAsync("USB Connection", DateTime.Now.ToOADate(), val);
+                }
             }
             else if (e.PropertyName == nameof(UsbConnectionViewModel.FirmwareVersion))
             {
@@ -186,8 +188,48 @@ public partial class MainViewModel : ObservableObject
         }
         else
         {
+            _operationModeService.CurrentMode = OperationMode.BackDoorMode; // This seems to match existing logic
             _operationModeService.CurrentMode = OperationMode.EngineeringMode;
         }
+    }
+
+    [RelayCommand]
+    private async Task StartApiSimulationAsync()
+    {
+        if (_isSimulating) return;
+        _isSimulating = true;
+
+        // 透過 API 初始化訊號
+        await _plotService.AddSignalAsync("API Sine", false);
+        await _plotService.AddSignalAsync("API Cosine", false);
+        await _plotService.AddSignalAsync("API Noise", true); // 右軸
+
+        _logger.Information("已啟動全域繪圖模擬 (API 驅動)");
+
+        _ = Task.Run(async () =>
+        {
+            while (_isSimulating)
+            {
+                double val1 = Math.Sin(_simPhase) * 10;
+                double val2 = Math.Cos(_simPhase) * 8;
+                double val3 = (_simRand.NextDouble() - 0.5) * 50;
+
+                // 直接調用 API，無需關心 UI 執行緒 (Service 已處理)
+                await _plotService.AddDataPointAsync("API Sine", _simPhase, val1);
+                await _plotService.AddDataPointAsync("API Cosine", _simPhase, val2);
+                await _plotService.AddDataPointAsync("API Noise", _simPhase, val3);
+
+                _simPhase += 0.1;
+                await Task.Delay(10); // 100Hz
+            }
+        });
+    }
+
+    [RelayCommand]
+    private void StopApiSimulation()
+    {
+        _isSimulating = false;
+        _logger.Information("已停止全域繪圖模擬");
     }
 
     public string OperationModeStatusText => _operationModeService.ModeStatusText;

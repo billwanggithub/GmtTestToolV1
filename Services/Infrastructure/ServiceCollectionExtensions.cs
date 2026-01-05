@@ -49,6 +49,10 @@ public static class ServiceCollectionExtensions
         // 註冊硬體初始化服務（Singleton - 統一管理硬體啟動序列）
         services.AddSingleton<IHardwareInitializationService, HardwareInitializationService>();
 
+        // 註冊繪圖服務 (Singleton - 全局繪圖 API)
+        services.AddSingleton<GmtTestTool.Services.Interfaces.IPlotService, GmtTestTool.Services.Data.PlotService>();
+        services.AddSingleton<CommunityToolkit.Mvvm.Messaging.IMessenger>(CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default);
+
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();
@@ -70,6 +74,7 @@ public static class ServiceCollectionExtensions
                             services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel
                             services.AddTransient<PlotViewModel>(); // Plot Module ViewModel
                             services.AddTransient<PlotTestViewModel>(); // Plot Module Test ViewModel
+                            services.AddTransient<PlotApiDemoViewModel>(); // Plot API Demo ViewModel
                             
                             // 註冊 View
                             services.AddTransient<MainWindow>();                                services.AddTransient<ProgressWindow>();

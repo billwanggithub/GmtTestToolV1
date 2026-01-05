@@ -1,0 +1,20 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using ScottPlot;
+
+namespace GmtTestTool.Services.Interfaces
+{
+    public interface IPlotService
+    {
+        Task AddSignalAsync(string name, bool useRightAxis = false, string? logFilePath = null);
+        Task DeleteSignalAsync(string name);
+        Task AddDataPointAsync(string signalName, double x, double y);
+        Task UpdateSignalDataAsync(string signalName, IEnumerable<Coordinates> data);
+        Task ClearAllDataAsync();
+        Task ResetZoomAsync();
+        Task SetAutoAxisAsync(bool leftY = true, bool rightY = true);
+        Task SetYAxisLimitsAsync(double? leftMin = null, double? leftMax = null, double? rightMin = null, double? rightMax = null);
+        Task ExportImageAsync(string filePath, int width = 800, int height = 600);
+        Task ExportCsvAsync(string filePath);
+    }
+}

@@ -66,6 +66,9 @@ namespace GmtTestTool.Models
             }
         }
 
+        [ObservableProperty]
+        private int _pointCount;
+
         public string? LogFilePath { get; set; }
 
         // ScottPlot 5 specific references
