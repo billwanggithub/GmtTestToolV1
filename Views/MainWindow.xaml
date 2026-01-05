@@ -125,18 +125,6 @@
         </StatusBar>
 
         <!-- Main Content Area -->
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="300" />
-            </Grid.RowDefinitions>
-            
-            <root:RegisterViewUserControl Grid.Row="0" DataContext="{Binding RegisterView}" />
-            
-            <GridSplitter Grid.Row="1" Height="5" HorizontalAlignment="Stretch" Background="#CCC" />
-            
-            <local:PlotViewUserControl Grid.Row="2" DataContext="{Binding PlotVM}" />
-        </Grid>
+        <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
     </DockPanel>
 </Window>
