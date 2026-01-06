@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Win32;
 using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Models;
@@ -28,6 +29,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly I2cConfigService _i2cConfigService;
     private readonly RegisterTestViewModel _registerTestViewModel;
     private readonly IOperationModeService _operationModeService;
+    private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -180,7 +182,8 @@ public partial class RegisterViewViewModel : ObservableObject
         I2cConfigService i2cConfigService,
         RegisterTestViewModel registerTestViewModel,
         IOperationModeService operationModeService,
-        IHardwareControlService hardwareControlService)
+        IHardwareControlService hardwareControlService,
+        CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
         _jsonParser = jsonParser;
@@ -191,6 +194,7 @@ public partial class RegisterViewViewModel : ObservableObject
         _registerTestViewModel = registerTestViewModel;
         _operationModeService = operationModeService;
         _hardwareControlService = hardwareControlService;
+        _messenger = messenger;
 
         // 訂閱操作模式變更事件
         _operationModeService.PropertyChanged += OnOperationModeChanged;
@@ -1322,8 +1326,8 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {totalRegisters} 個暫存器";
             _logger.Debug($"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊，共 {totalRegisters} 個暫存器");
 
-            // 延遲關閉進度視窗讓使用者看到成功訊息
-            await Task.Delay(300);
+            // 發送載入完成訊息，通知其他元件（如 M8322caViewModel）更新綁定
+            _messenger.Send(new ChipLoadedMessage(SelectedChip.Name));
         }
         catch (Exception ex)
         {

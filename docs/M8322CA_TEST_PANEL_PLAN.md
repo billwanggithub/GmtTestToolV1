@@ -12,10 +12,13 @@
 
 ### 2.2 視圖模型 (ViewModel) - `M8322caViewModel`
 *   **屬性類型**：使用 `RegisterItemViewModel?`，直接引用全域 `RegisterTree` 中的現有物件，確保數據狀態與主畫面同步。
+*   **非同步同步機制 (Sync Logic)**：
+    *   為了解決非同步載入導致的競態條件（Race Condition），引入了 **`ChipLoadedMessage`** 通訊機制。
+    *   **發送端**：`RegisterViewViewModel` 在暫存器樹狀結構完全建立、更新格式並套用過濾後，才廣播載入完成訊息。
+    *   **接收端**：`MainViewModel` 監聽該訊息，確保在資料 100% 準備就緒後才觸發 `M8322caViewModel.BindFields`。
 *   **綁定邏輯**：
-    *   當 `SelectedChip` 名稱包含 `"m8322c"` 時，透過 `RegisterLookupHelper` 尋找並賦值。
+    *   當收到匹配的晶片載入訊息時，透過 `RegisterLookupHelper` 尋找並賦值。
     *   當晶片不匹配時，所有屬性自動設為 `null`。
-*   **動態更新**：`MainViewModel` 負責監聽晶片切換事件，即時通知 `M8322caViewModel` 執行重新綁定。
 
 ### 2.3 介面設計 (View) - `M8322caTestUserControl`
 *   **佈局容器**：採用 `Canvas` 放置於 `ScrollViewer` 內，支援像素級的絕對定位。
@@ -52,11 +55,12 @@
 ```
 
 ## 5. 檔案變更清單 (File Manifest)
+*   **`Models/ChipMessages.cs`**: 新增 `ChipLoadedMessage` 以實現非同步同步。
 *   **`Helpers/RegisterLookupHelper.cs`**: 新增按位址與位移尋找 ViewModel 的輔助方法。
-*   **`ViewModels/M8322caViewModel.cs`**: 實作 18 個專屬屬性與資料綁定邏輯。
+*   **`ViewModels/M8322caViewModel.cs`**: 實作 18 個專屬屬性、資料綁定邏輯與結果日誌記錄。
 *   **`Views/M8322caTestUserControl.xaml`**: 實作 Canvas 佈局、卡片模板與自動隱藏樣式。
-*   **`ViewModels/MainViewModel.cs`**: 實作視窗實例管理與晶片變更監聽邏輯。
+*   **`ViewModels/MainViewModel.cs`**: 實作 Messenger 監聽邏輯以確保綁定時機正確。
 *   **`Services/Infrastructure/ServiceCollectionExtensions.cs`**: 註冊 DI 服務實體。
 
 ---
-*文件更新日期：2026-01-06*
+*文件更新日期：2026-01-06 (修正非同步載入隨機遺失欄位問題)*

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.IO;
@@ -22,6 +23,7 @@ public partial class MainViewModel : ObservableObject
     private readonly UsbConnectionViewModel _usbConnectionViewModel;
     private readonly IOperationModeService _operationModeService;
     private readonly GmtTestTool.Services.Interfaces.IPlotService _plotService;
+    private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     
     [ObservableProperty]
     private PlotViewModel _plotVM;
@@ -53,7 +55,8 @@ public partial class MainViewModel : ObservableObject
                         UsbConnectionViewModel usbConnectionViewModel,
                         IOperationModeService operationModeService,
                         GmtTestTool.Services.Interfaces.IPlotService plotService,
-                        PlotViewModel plotVM)
+                        PlotViewModel plotVM,
+                        CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
@@ -62,25 +65,20 @@ public partial class MainViewModel : ObservableObject
         _operationModeService = operationModeService;
         _plotService = plotService;
         _plotVM = plotVM;
+        _messenger = messenger;
 
-        // 監聽 SelectedChip 變更以更新 M8322CA 測試視窗
-        _registerViewViewModel.PropertyChanged += OnRegisterViewPropertyChanged;
-    }
-
-    private void OnRegisterViewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(RegisterViewViewModel.SelectedChip))
+        // 訂閱晶片載入完成訊息，確保在資料完全載入後才更新 M8322CA 測試視窗
+        _messenger.Register<ChipLoadedMessage>(this, (r, m) =>
         {
-            // 當晶片變更時，如果 M8322CA 視窗開啟中，重新綁定欄位
             if (_m8322caTestWindow != null && _m8322caTestWindow.IsLoaded)
             {
                 if (_m8322caTestWindow.DataContext is M8322caViewModel vm)
                 {
-                    string chipName = _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
-                    vm.BindFields(_registerViewViewModel.RegisterTree, chipName);
+                    _logger.Debug($"收到 ChipLoadedMessage ({m.Value})，正在重新綁定 M8322CA 欄位...");
+                    vm.BindFields(_registerViewViewModel.RegisterTree, m.Value);
                 }
             }
-        }
+        });
     }
 
     /// <summary>

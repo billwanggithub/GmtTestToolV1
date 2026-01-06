@@ -11,6 +11,8 @@ namespace GmtTestTool.ViewModels;
 /// </summary>
 public partial class M8322caViewModel : ObservableObject
 {
+    private readonly Services.ILogger _logger;
+
     // Properties for M8322CA fields (Hex Address + Bit Offset)
     [ObservableProperty] private RegisterItemViewModel? _field0006; // OLT Mode
     [ObservableProperty] private RegisterItemViewModel? _field0200; // AD function Enable
@@ -31,8 +33,9 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private RegisterItemViewModel? _field0F04; // FG follow sine pattern
     [ObservableProperty] private RegisterItemViewModel? _field8204; // IPD Test Mode
 
-    public M8322caViewModel()
+    public M8322caViewModel(Services.ILogger logger)
     {
+        _logger = logger;
     }
 
     /// <summary>
@@ -46,6 +49,8 @@ public partial class M8322caViewModel : ObservableObject
 
         if (isM8322ca && registerTree != null)
         {
+            _logger.Information($"M8322CA 正在從 {registerTree.Count()} 個周邊模組中綁定欄位...");
+
             Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x00, 6);
             Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 0);
             Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 1);
@@ -64,6 +69,8 @@ public partial class M8322caViewModel : ObservableObject
             Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0F, 2);
             Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0F, 4);
             Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x82, 4);
+
+            LogBindingResults();
         }
         else
         {
@@ -86,5 +93,26 @@ public partial class M8322caViewModel : ObservableObject
             Field0F04 = null;
             Field8204 = null;
         }
+    }
+
+    private void LogBindingResults()
+    {
+        var properties = this.GetType().GetProperties()
+            .Where(p => p.Name.StartsWith("Field") && p.PropertyType == typeof(RegisterItemViewModel));
+
+        int found = 0;
+        int missing = 0;
+
+        foreach (var prop in properties)
+        {
+            if (prop.GetValue(this) != null) found++;
+            else
+            {
+                missing++;
+                _logger.Warning($"M8322CA 綁定警告：找不到欄位 {prop.Name}");
+            }
+        }
+
+        _logger.Information($"M8322CA 綁定完成。找到: {found}, 遺失: {missing}");
     }
 }
