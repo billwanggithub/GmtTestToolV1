@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-05 22:15
-> **Current Phase:** Plot Module UX Refinement & Hit-Testing Optimization
+> **Last Updated:** 2026-01-06 09:30
+> **Current Phase:** Plot Module API Expansion & Documentation
 
 ## 🛠 Technical Context (Environment)
 * **OS:** Windows 11
@@ -23,6 +23,11 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **繪圖模組 API 功能擴充** (2026-01-06):
+    - 擴充 `IPlotService` 支援程式化游標控制 (`SetCursorPosition`, `SetCursorVisibility`)。
+    - 新增動態精確度設定 (`SetPrecision`)，可獨立控制 X/Y 軸與游標的小數位數。
+    - 新增訊號屬性控制 (`SetSignalVisibility`, `SetSignalColor`)。
+    - 更新 API 文件 `Plot_Module_using_ScottPlot.md` 並於 Test Bench 新增驗證按鈕。
 - [x] **繪圖訊號選取 UX 優化** (2026-01-05 22:15):
     - 修正選取訊號後圖表意外觸發平移的問題（PlotViewUserControl.xaml.cs:91 新增 `e.Handled = true`）。
     - 將垂直感應範圍從 40px 提升至 200px（PlotViewModel.cs:208），大幅改善選取易用性。
@@ -59,29 +64,20 @@
 * **Resolved (2026-01-05 22:15):** 訊號選取感應範圍過小導致難以點選的問題（已從 40px 提升至 200px）。
 * **Resolved (2026-01-05 22:15):** 選取訊號後意外觸發圖表平移的事件衝突問題（已透過 `e.Handled = true` 解決）。
 * **Resolved:** 修正開啟數據抽取後導致原本「最近點搜尋」失效的問題（改用線段插值法）。
-* **Resolved:** 解決 ScottPlot 5.x API 版本差異導致 `Interaction` 屬性無法直接存取的錯誤（使用 `dynamic` 繞過）。
-* **Resolved:** 高頻數據導致的 Dispatcher 擁塞問題（已透過 ConcurrentQueue 緩衝池解決）。
 * **Note:** `UsbCdcTransport` 目前尚未支援 `SendMixedDataAsync`。
 
 ## 📝 Handoff Notes (交接筆記)
-* **繪圖模組已具備全域 API 能力**:
-    - 其他模組僅需注入 `IPlotService` 即可控制繪圖，無需知道 UI 存在。
-    - 所有數據操作均為非同步且具備高效能緩衝，不會影響主邏輯執行。
-    - 詳細文件請參考 `Plot_Module_using_ScottPlot.md`。
+* **繪圖模組 API 完整就緒**:
+    - `IPlotService` 現已支援完整的游標操作、精確度設定與訊號屬性控制，可滿足自動化測試與即時監控需求。
+    - 新增的 `SetCursorPosition` 與 `SetPrecision` 可用於自動標記特定波形特徵或適應高精度數據分析。
 
-* **效能表現優異**:
-    - 在 100Hz 採樣率與 10 萬點數據緩衝下，UI 佔用率極低且互動流暢。
-    - 數據抽取門檻設為 5000 點，目標渲染點數 2000 點。
-
-* **訊號選取互動已優化**:
-    - 垂直感應範圍設定為 200px，確保易用性與精確度平衡。
-    - 線段插值演算法可精準處理數據抽取後的稀疏點陣。
-    - 事件處理邏輯：游標拖拽 > 訊號選取 > 圖表平移（優先級遞減）。
+* **架構優勢**:
+    - 所有新增 API 保持非同步與線程安全，透過訊息傳遞驅動 ViewModel，不破壞 MVVM 模式。
+    - 測試工作台 (Test Bench) 已整合新功能驗證，可直接測試 API 行為。
 
 * **下一步建議**:
     - **整合應用**：將 `IPlotService` 整合進暫存器檢視器，實作「右鍵 -> 加入監控繪圖」功能。
     - **UI 優化**：可考慮增加多圖表佈局 (Multi-Plot Layout) 的 API 支持。
-    - **參數調整**：根據真實使用場景，可微調 `MaxVerticalDist` 參數（目前 200px）以平衡選取易用性與誤觸風險。
     - **效能測試**：在真實硬體高頻數據下驗證 `ConcurrentQueue` 的積壓狀況。
 
 ---
