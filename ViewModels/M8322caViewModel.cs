@@ -7,29 +7,29 @@ namespace GmtTestTool.ViewModels;
 
 /// <summary>
 /// ViewModel for M8322CA-specific register fields testing.
-/// Provides direct binding properties for 18 specific fields using regXXYYZZ naming.
+/// Provides direct binding properties for 18 specific fields using fieldXXYY naming.
 /// </summary>
 public partial class M8322caViewModel : ObservableObject
 {
-    // Properties for M8322CA fields (Hex Address + Bit Offset + Bit Width)
-    [ObservableProperty] private RegisterItemViewModel? _reg000601; // OLT Mode
-    [ObservableProperty] private RegisterItemViewModel? _reg020001; // AD function Enable
-    [ObservableProperty] private RegisterItemViewModel? _reg020101; // option_6_floating
-    [ObservableProperty] private RegisterItemViewModel? _reg020201; // LA fix before auto
-    [ObservableProperty] private RegisterItemViewModel? _reg020302; // LA_sel
-    [ObservableProperty] private RegisterItemViewModel? _reg020501; // Floating option [1]
-    [ObservableProperty] private RegisterItemViewModel? _reg020601; // Option_ss_double
-    [ObservableProperty] private RegisterItemViewModel? _reg020701; // Option_channel_off
-    [ObservableProperty] private RegisterItemViewModel? _reg040701; // Update Time Option
-    [ObservableProperty] private RegisterItemViewModel? _reg060701; // option_start_duty
-    [ObservableProperty] private RegisterItemViewModel? _reg0A0701; // Steady zone option
-    [ObservableProperty] private RegisterItemViewModel? _reg0B0101; // Floating option [0]
-    [ObservableProperty] private RegisterItemViewModel? _reg0C0001; // IPD option[0]
-    [ObservableProperty] private RegisterItemViewModel? _reg0C0701; // Decrease start-up time
-    [ObservableProperty] private RegisterItemViewModel? _reg0D0301; // IPD option[1]
-    [ObservableProperty] private RegisterItemViewModel? _reg0F0201; // LS mode with AD pin
-    [ObservableProperty] private RegisterItemViewModel? _reg0F0401; // FG follow sine pattern
-    [ObservableProperty] private RegisterItemViewModel? _reg820401; // IPD Test Mode
+    // Properties for M8322CA fields (Hex Address + Bit Offset)
+    [ObservableProperty] private RegisterItemViewModel? _field0006; // OLT Mode
+    [ObservableProperty] private RegisterItemViewModel? _field0200; // AD function Enable
+    [ObservableProperty] private RegisterItemViewModel? _field0201; // option_6_floating
+    [ObservableProperty] private RegisterItemViewModel? _field0202; // LA fix before auto
+    [ObservableProperty] private RegisterItemViewModel? _field0203; // LA_sel
+    [ObservableProperty] private RegisterItemViewModel? _field0205; // Floating option [1]
+    [ObservableProperty] private RegisterItemViewModel? _field0206; // Option_ss_double
+    [ObservableProperty] private RegisterItemViewModel? _field0207; // Option_channel_off
+    [ObservableProperty] private RegisterItemViewModel? _field0407; // Update Time Option
+    [ObservableProperty] private RegisterItemViewModel? _field0607; // option_start_duty
+    [ObservableProperty] private RegisterItemViewModel? _field0A07; // Steady zone option
+    [ObservableProperty] private RegisterItemViewModel? _field0B01; // Floating option [0]
+    [ObservableProperty] private RegisterItemViewModel? _field0C00; // IPD option[0]
+    [ObservableProperty] private RegisterItemViewModel? _field0C07; // Decrease start-up time
+    [ObservableProperty] private RegisterItemViewModel? _field0D03; // IPD option[1]
+    [ObservableProperty] private RegisterItemViewModel? _field0F02; // LS mode with AD pin
+    [ObservableProperty] private RegisterItemViewModel? _field0F04; // FG follow sine pattern
+    [ObservableProperty] private RegisterItemViewModel? _field8204; // IPD Test Mode
 
     public M8322caViewModel()
     {
@@ -46,45 +46,45 @@ public partial class M8322caViewModel : ObservableObject
 
         if (isM8322ca && registerTree != null)
         {
-            Reg000601 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x00, 6);
-            Reg020001 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 0);
-            Reg020101 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 1);
-            Reg020201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 2);
-            Reg020302 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 3);
-            Reg020501 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 5);
-            Reg020601 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 6);
-            Reg020701 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 7);
-            Reg040701 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x04, 7);
-            Reg060701 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x06, 7);
-            Reg0A0701 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0A, 7);
-            Reg0B0101 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0B, 1);
-            Reg0C0001 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0C, 0);
-            Reg0C0701 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0C, 7);
-            Reg0D0301 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0D, 3);
-            Reg0F0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0F, 2);
-            Reg0F0401 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0F, 4);
-            Reg820401 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x82, 4);
+            Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x00, 6);
+            Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 0);
+            Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 1);
+            Field0202 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 2);
+            Field0203 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 3);
+            Field0205 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 5);
+            Field0206 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 6);
+            Field0207 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x02, 7);
+            Field0407 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x04, 7);
+            Field0607 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x06, 7);
+            Field0A07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0A, 7);
+            Field0B01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0B, 1);
+            Field0C00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0C, 0);
+            Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0C, 7);
+            Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0D, 3);
+            Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0F, 2);
+            Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x0F, 4);
+            Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(registerTree, 0x82, 4);
         }
         else
         {
-            Reg000601 = null;
-            Reg020001 = null;
-            Reg020101 = null;
-            Reg020201 = null;
-            Reg020302 = null;
-            Reg020501 = null;
-            Reg020601 = null;
-            Reg020701 = null;
-            Reg040701 = null;
-            Reg060701 = null;
-            Reg0A0701 = null;
-            Reg0B0101 = null;
-            Reg0C0001 = null;
-            Reg0C0701 = null;
-            Reg0D0301 = null;
-            Reg0F0201 = null;
-            Reg0F0401 = null;
-            Reg820401 = null;
+            Field0006 = null;
+            Field0200 = null;
+            Field0201 = null;
+            Field0202 = null;
+            Field0203 = null;
+            Field0205 = null;
+            Field0206 = null;
+            Field0207 = null;
+            Field0407 = null;
+            Field0607 = null;
+            Field0A07 = null;
+            Field0B01 = null;
+            Field0C00 = null;
+            Field0C07 = null;
+            Field0D03 = null;
+            Field0F02 = null;
+            Field0F04 = null;
+            Field8204 = null;
         }
     }
 }

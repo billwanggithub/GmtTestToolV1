@@ -50,7 +50,7 @@
                     Canvas.Top="20"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg000601}"
+                    Content="{Binding Field0006}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -60,7 +60,7 @@
                     Canvas.Top="70"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg020001}"
+                    Content="{Binding Field0200}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -68,7 +68,7 @@
                     Canvas.Top="120"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg020101}"
+                    Content="{Binding Field0201}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -76,7 +76,7 @@
                     Canvas.Top="170"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg020201}"
+                    Content="{Binding Field0202}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -84,7 +84,7 @@
                     Canvas.Top="220"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg020302}"
+                    Content="{Binding Field0203}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -92,7 +92,7 @@
                     Canvas.Top="270"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg020501}"
+                    Content="{Binding Field0205}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -100,7 +100,7 @@
                     Canvas.Top="320"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg020601}"
+                    Content="{Binding Field0206}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -108,7 +108,7 @@
                     Canvas.Top="370"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg020701}"
+                    Content="{Binding Field0207}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -118,7 +118,7 @@
                     Canvas.Top="20"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg040701}"
+                    Content="{Binding Field0407}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -128,7 +128,7 @@
                     Canvas.Top="70"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg060701}"
+                    Content="{Binding Field0607}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -138,7 +138,7 @@
                     Canvas.Top="120"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg0A0701}"
+                    Content="{Binding Field0A07}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -148,7 +148,7 @@
                     Canvas.Top="170"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg0B0101}"
+                    Content="{Binding Field0B01}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -158,7 +158,7 @@
                     Canvas.Top="220"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg0C0001}"
+                    Content="{Binding Field0C00}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -166,7 +166,7 @@
                     Canvas.Top="270"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg0C0701}"
+                    Content="{Binding Field0C07}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -176,7 +176,7 @@
                     Canvas.Top="320"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg0D0301}"
+                    Content="{Binding Field0D03}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -186,7 +186,7 @@
                     Canvas.Top="370"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg0F0201}"
+                    Content="{Binding Field0F02}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
                 <ContentControl
@@ -194,7 +194,7 @@
                     Canvas.Top="420"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg0F0401}"
+                    Content="{Binding Field0F04}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
@@ -204,7 +204,7 @@
                     Canvas.Top="470"
                     Width="250"
                     Height="40"
-                    Content="{Binding Reg820401}"
+                    Content="{Binding Field8204}"
                     ContentTemplate="{StaticResource CardWrapperTemplate}"
                     Style="{StaticResource AutoHideStyle}" />
 
