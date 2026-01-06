@@ -66,19 +66,6 @@ public partial class MainViewModel : ObservableObject
         _plotService = plotService;
         _plotVM = plotVM;
         _messenger = messenger;
-
-        // 訂閱晶片載入完成訊息，確保在資料完全載入後才更新 M8322CA 測試視窗
-        _messenger.Register<ChipLoadedMessage>(this, (r, m) =>
-        {
-            if (_m8322caTestWindow != null && _m8322caTestWindow.IsLoaded)
-            {
-                if (_m8322caTestWindow.DataContext is M8322caViewModel vm)
-                {
-                    _logger.Debug($"收到 ChipLoadedMessage ({m.Value})，正在重新綁定 M8322CA 欄位...");
-                    vm.BindFields(_registerViewViewModel.RegisterTree, m.Value);
-                }
-            }
-        });
     }
 
     /// <summary>
@@ -265,19 +252,17 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// 打開 M8322CA 專用測試視窗
     /// </summary>
-    [RelayCommand]
-    private void OpenM8322caTest()
-    {
-        if (_m8322caTestWindow == null || !_m8322caTestWindow.IsLoaded)
-        {
-            var viewModel = _serviceProvider.GetRequiredService<M8322caViewModel>();
+                [RelayCommand]
+                private void OpenM8322caTest()
+                {
+                    if (_m8322caTestWindow == null || !_m8322caTestWindow.IsLoaded)
+                    {
+                        var viewModel = _serviceProvider.GetRequiredService<M8322caViewModel>();
             
-            // 綁定欄位
-            string chipName = _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
-            viewModel.BindFields(_registerViewViewModel.RegisterTree, chipName);
-
-            _m8322caTestWindow = new M8322caTestWindow(viewModel);
-            _m8322caTestWindow.Closed += (s, e) =>
+                        // 強制執行一次初始綁定
+                        viewModel.UpdateBinding();
+            
+                        _m8322caTestWindow = new M8322caTestWindow(viewModel);            _m8322caTestWindow.Closed += (s, e) =>
             {
                 _logger.Information("M8322CA 測試窗口已關閉");
                 _m8322caTestWindow = null;

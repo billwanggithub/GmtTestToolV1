@@ -38,6 +38,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private RegisterTestWindow? _registerTestWindow; // 暫存器測試視窗
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
     private bool _suppressRegistrySave = false; // 載入期間暫停寫入 Registry
+    private System.Threading.CancellationTokenSource? _loadingCts; // 用於取消之前的載入任務
 
     /// <summary>
     /// 主視窗 ViewModel，由 MainWindow 注入
@@ -96,6 +97,10 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>自動驗證：寫入後自動讀取驗證</summary>
     [ObservableProperty]
     private bool _autoVerify = false;
+
+    /// <summary>是否正在載入晶片定義</summary>
+    [ObservableProperty]
+    private bool _isLoading = false;
 
     /// <summary>當前使用的協議（顯示用）</summary>
     public string CurrentProtocol => _currentProtocol.ToDisplayString();
@@ -962,8 +967,20 @@ public partial class RegisterViewViewModel : ObservableObject
     /// </summary>
     partial void OnSelectedChipChanged(ChipInfo? value)
     {
+        // 1. 立即取消先前的載入任務
+        _loadingCts?.Cancel();
+        _loadingCts?.Dispose();
+        _loadingCts = new System.Threading.CancellationTokenSource();
+        var token = _loadingCts.Token;
+
+        // 立即設定為載入狀態並清空樹狀結構，防止其他元件讀取到過時或不完整的資料
+        IsLoading = true;
+        RegisterTree.Clear();
+
         if (value != null)
         {
+            _logger.Debug($"晶片已切換為: {value.Name}，正在啟動載入程序...");
+            
             // 儲存 Active Chip Name 到 Registry
             if (!_suppressRegistrySave)
             {
@@ -982,7 +999,11 @@ public partial class RegisterViewViewModel : ObservableObject
             // 切換協議
             SwitchProtocol(value);
             // 載入晶片（使用 async，故意不等待以避免阻塞 UI）
-            _ = LoadSelectedChip();
+            _ = LoadSelectedChip(token);
+        }
+        else
+        {
+            IsLoading = false;
         }
     }
 
@@ -1203,13 +1224,11 @@ public partial class RegisterViewViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 載入選定的 Chip 暫存器定義
-    /// </summary>
     [RelayCommand]
-    private async Task LoadSelectedChip()
+    private async Task LoadSelectedChip(System.Threading.CancellationToken token = default)
     {
         ProgressWindow? progressWindow = null;
+        IsLoading = true;
 
         try
         {
@@ -1227,44 +1246,58 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
-            // 不檢查 File.Exists，因為檔案可能是嵌入式資源
-            // EmbeddedResourceHelper 會自動處理文件系統優先、嵌入式資源備援的邏輯
-
             // 建立進度視窗
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
             progressWindow.Owner = System.Windows.Application.Current.MainWindow;
-
-            // 設定為滾動進度模式（無超時）
             progressWindow.ViewModel.SetRollingMode($"正在載入 {SelectedChip.Name}...");
-
             progressWindow.Show();
 
             StatusMessage = $"正在載入 {SelectedChip.Name} 暫存器定義...";
             _logger.Debug($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
 
-            // 建立進度回報器（同時更新 UI 和輸出到 Console）
+            // 建立進度回報器
             var progress = new Progress<string>(message =>
             {
                 progressWindow.ViewModel.UpdateMessage(message);
                 StatusMessage = message;
-                _logger.Debug($"[載入進度] {message}");  // 輸出到 ConsoleWindow
+                _logger.Debug($"[載入進度] {message}");
             });
 
             // 解析指定 Chip 的檔案（async 版本）
             var peripherals = await _jsonParser.ParseJsonFileAsync(_currentFilePath, SelectedChip.Name, progress);
 
-            _logger.Debug($"解析完成，找到 {peripherals.Count} 個周邊模組");
+            // 檢查任務是否已被取消
+            if (token.IsCancellationRequested)
+            {
+                _logger.Debug($"載入任務 {SelectedChip.Name} 已被取消（檢測點 1）");
+                return;
+            }
 
-            // 清空現有項目
-            RegisterTree.Clear();
+            _logger.Debug($"解析完成，正在建立 ViewModel 樹狀結構...");
 
-            // 建立 TreeView 項目（使用 chip 的 addressSize）
+            // 1. 先在區域變數中建立所有 ViewModel
+            var tempTree = new List<RegisterItemViewModel>();
             uint addressSize = SelectedChip.AddressSize;
             foreach (var peripheral in peripherals)
             {
-                RegisterTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger, ReadSingleRegister, WriteSingleRegister));
-                _logger.Debug($"載入周邊: {peripheral.Name} ({peripheral.Registers.Count} 個暫存器)");
+                tempTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger, ReadSingleRegister, WriteSingleRegister));
             }
+
+            // 再次檢查取消狀態
+            if (token.IsCancellationRequested)
+            {
+                _logger.Debug($"載入任務 {SelectedChip.Name} 已被取消（檢測點 2）");
+                return;
+            }
+
+            // 2. 原子化更新 RegisterTree
+            RegisterTree.Clear();
+            foreach (var item in tempTree)
+            {
+                RegisterTree.Add(item);
+            }
+
+            _logger.Debug($"暫存器樹狀結構建立完成，共 {RegisterTree.Count} 個周邊模組");
 
             // 訂閱所有 Register 的值變更事件（用於自動寫入）
             SubscribeToRegisterChanges();
@@ -1325,9 +1358,6 @@ public partial class RegisterViewViewModel : ObservableObject
             var totalRegisters = peripherals.Sum(p => p.Registers.Count);
             StatusMessage = $"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊模組，共 {totalRegisters} 個暫存器";
             _logger.Debug($"成功載入 {SelectedChip.Name}: {peripherals.Count} 個周邊，共 {totalRegisters} 個暫存器");
-
-            // 發送載入完成訊息，通知其他元件（如 M8322caViewModel）更新綁定
-            _messenger.Send(new ChipLoadedMessage(SelectedChip.Name));
         }
         catch (Exception ex)
         {
@@ -1345,6 +1375,13 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             // 關閉進度視窗
             progressWindow?.Close();
+            IsLoading = false;
+        }
+
+        // 發送載入完成訊息 (在 IsLoading = false 之後發送)
+        if (SelectedChip != null)
+        {
+            _messenger.Send(new ChipLoadedMessage(SelectedChip.Name));
         }
     }
 
