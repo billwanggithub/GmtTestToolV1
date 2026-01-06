@@ -25,16 +25,9 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- Minimal Card Wrapper -->
+            <!-- Minimal Card Wrapper (Compact) -->
             <DataTemplate x:Key="CardWrapperTemplate">
-                <Border
-                    Background="White"
-                    BorderBrush="#CCCCCC"
-                    BorderThickness="1"
-                    CornerRadius="3"
-                    Padding="2">
-                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
-                </Border>
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>

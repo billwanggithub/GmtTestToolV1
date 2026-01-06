@@ -31,8 +31,8 @@
 ## 3. 視覺與模板策略 (Visual Strategy)
 
 ### 3.1 外殼包裝 (`CardWrapperTemplate`)
-*   提供極簡白色背景與灰色邊框 (`Border`)。
-*   不含縮放與修飾點，確保絕對佈局下的視覺精確度。
+*   **緊湊型佈局 (Compact Layout)**：移除原本的白色背景與灰色邊框 (`Border`)，內容直接呈現。
+*   不含縮放與修飾點，確保在 XAML 手動絕對佈局下的視覺精確度與高密度排列。
 
 ### 3.2 核心內容 (`SimpleFieldNodeTemplate`)
 *   重用標準模板，優先顯示下拉選單 (ComboBox)，若無選項則依位元寬度顯示 CheckBox 或 TextBox。
@@ -45,4 +45,4 @@
 *   `ViewModels/RegisterViewViewModel.cs`: 實作任務取消與原子化更新邏輯。
 
 ---
-*文件更新日期：2026-01-06 (引入 CancellationToken 解決隨機遺失問題)*
+*文件更新日期：2026-01-06 (更新為緊湊佈局模式)*
