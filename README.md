@@ -51,7 +51,21 @@
     *   **自動初始化**：在 Normal 模式連線時自動偵測並初始化預設 PWM 通道。
 *   **標籤欄位監控 (Tagged Fields)**：利用 Tag 屬性跨暫存器監控特定功能的位元狀態（如 Error、Status）。
 
-### 6. 硬體通訊與安全
+### 6. 高效能繪圖模組 (Plotting Module)
+基於 ScottPlot 5.0 開發的高性能示波器風格繪圖介面，具備以下特點：
+*   **示波器級視覺化**：支援即時數據串流、互動式圖例 (WPF Overlay)、雙 Y 軸 (Left/Right) 顯示與自動縮放。
+*   **非同步 API 架構**：提供線程安全的 `IPlotService` 介面，支援 `AddDataPointAsync`、`UpdateSignalDataAsync` 等非同步操作，完全與 UI 解耦。
+*   **極致效能優化**：
+    *   **渲染節流 (Throttling)**：固定 30 FPS 渲染頻率，避免高頻數據凍結介面。
+    *   **數據抽取 (Decimation)**：智慧 Min-Max 演算法，支援 10 萬點以上流暢顯示與互動。
+    *   **並行處理**：使用 `ConcurrentQueue` 緩衝數據，消除跨執行緒競爭。
+*   **進階測量功能**：
+    *   **雙游標系統 (C0/C1)**：支援程式化位置設定與自動吸附 (Snapping)。
+    *   **即時量測**：狀態列即時顯示游標座標與 Delta (ΔX, ΔY) 差值。
+    *   **高精度模式**：可獨立設定座標軸與游標的小數位數。
+*   **互動體驗**：優化的訊號選取演算法 (200px 感應區) 與事件處理，解決了傳統圖表控制項在拖拽與平移間的衝突。
+
+### 7. 硬體通訊與安全
 *   **統一硬體控制服務 (`IHardwareControlService`)**：
     *   **單一入口**：整合 MCU 控制、PWM 管理與暫存器通訊協議建立，簡化開發流程。
     *   **MCU 系統控制**：直接存取 GPIO、Relay、System Reset 與 Memory/Flash。
