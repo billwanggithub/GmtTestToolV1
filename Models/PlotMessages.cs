@@ -15,7 +15,12 @@ namespace GmtTestTool.Models
         SetAutoAxis,
         SetYAxisLimits,
         ExportImage,
-        ExportCsv
+        ExportCsv,
+        SetCursorPosition,
+        SetCursorVisibility,
+        SetPrecision,
+        SetSignalVisibility,
+        SetSignalColor
     }
 
     public class PlotMessage
@@ -36,6 +41,9 @@ namespace GmtTestTool.Models
     public record SetAutoAxisPayload(bool AutoY);
     public record SetYAxisLimitsPayload(double? LeftMin, double? LeftMax, double? RightMin, double? RightMax);
     public record ExportPayload(string FilePath, int Width = 800, int Height = 600);
+    public record SetCursorPositionPayload(double X, int CursorIndex);
+    public record SetPrecisionPayload(int AxisX, int AxisY, int CursorX, int CursorY);
+    public record SetSignalPropertyPayload(string SignalName, object Value);
 
     public static class CursorFormatStrings
     {

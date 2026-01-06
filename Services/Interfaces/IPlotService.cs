@@ -17,5 +17,12 @@ namespace GmtTestTool.Services.Interfaces
         Task SetYAxisLimitsAsync(double? leftMin = null, double? leftMax = null, double? rightMin = null, double? rightMax = null);
         Task ExportImageAsync(string filePath, int width = 800, int height = 600);
         Task ExportCsvAsync(string filePath);
+        
+        // New Features
+        Task SetCursorPositionAsync(double x, int cursorIndex = 0);
+        Task SetCursorVisibilityAsync(bool isVisible);
+        Task SetPrecisionAsync(int axisX = -1, int axisY = -1, int cursorX = -1, int cursorY = -1);
+        Task SetSignalVisibilityAsync(string signalName, bool isVisible);
+        Task SetSignalColorAsync(string signalName, string hexColor);
     }
 }

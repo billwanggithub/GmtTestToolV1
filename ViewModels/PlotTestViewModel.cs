@@ -65,6 +65,56 @@ namespace GmtTestTool.ViewModels
             _isRunning = false;
         }
 
+        // =========================================================
+        // New API Test Commands
+        // =========================================================
+
+        [RelayCommand]
+        public async Task TestCursorApi()
+        {
+            // Toggle Visibility
+            await _plotService.SetCursorVisibilityAsync(true);
+            
+            // Move Cursor 0 to specific X (e.g., current phase - 1.0)
+            await _plotService.SetCursorPositionAsync(_phase - 1.0, 0);
+            
+            // Move Cursor 1 to specific X
+            await _plotService.SetCursorPositionAsync(_phase - 0.5, 1);
+        }
+
+        [RelayCommand]
+        public async Task TestPrecisionApi()
+        {
+            // Set high precision
+            await _plotService.SetPrecisionAsync(axisX: 4, axisY: 4, cursorX: 5, cursorY: 5);
+        }
+
+        [RelayCommand]
+        public async Task TestResetPrecision()
+        {
+            // Reset to defaults
+            await _plotService.SetPrecisionAsync(axisX: 1, axisY: 1, cursorX: 2, cursorY: 2);
+        }
+
+        [RelayCommand]
+        public async Task TestSignalApi()
+        {
+            // Toggle Noise Visibility
+            await _plotService.SetSignalVisibilityAsync(PlotConstants.SignalNoise, false);
+            
+            // Change Sine Color to Red
+            await _plotService.SetSignalColorAsync(PlotConstants.SignalSine, "#FF0000");
+        }
+
+        [RelayCommand]
+        public async Task TestSignalApiReset()
+        {
+             // Restore
+             await _plotService.SetSignalVisibilityAsync(PlotConstants.SignalNoise, true);
+             // Restore Sine Color (Standard Blue-ish or let it cycle? Hard to know original, just setting to Green)
+             await _plotService.SetSignalColorAsync(PlotConstants.SignalSine, "#1F77B4");
+        }
+
         /// <summary>
         /// 數據產生主循環 (完全解耦，僅與 API 通訊)
         /// </summary>

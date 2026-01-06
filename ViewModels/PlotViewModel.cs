@@ -538,6 +538,77 @@ namespace GmtTestTool.ViewModels
                         if (message.Payload is ExportPayload exportCsv)
                             await ExportCsvAsync(exportCsv.FilePath);
                         break;
+                    
+                    // New API Handlers
+                    case PlotCommandType.SetCursorPosition:
+                        if (message.Payload is SetCursorPositionPayload cursorPos)
+                        {
+                            if (cursorPos.CursorIndex >= 0 && cursorPos.CursorIndex < crosslines.Length)
+                            {
+                                IsShowCursor = true; // Auto-show if moving
+                                var cl = crosslines[cursorPos.CursorIndex];
+                                // Update Vertical Line
+                                if (cl.vLine != null) cl.vLine.X = cursorPos.X;
+                                
+                                // Snap to data if possible
+                                if (SelectedSignal != null)
+                                {
+                                    var nearest = GetNearestPoint(SelectedSignal, new Coordinates(cursorPos.X, 0));
+                                    if (nearest.HasValue && nearest.Value.IsReal)
+                                    {
+                                        UpdateCrossLinesPosition(cl, nearest.Value);
+                                    }
+                                    else
+                                    {
+                                        // Fallback if no data or signal
+                                        if (cl.vLine != null) cl.vLine.X = cursorPos.X;
+                                        // Assume Y=0 if no data
+                                        if (cl.hLine != null) cl.hLine.Y = 0; 
+                                    }
+                                }
+                                UpdateCrossLineText();
+                                RequestRefresh();
+                            }
+                        }
+                        break;
+                    case PlotCommandType.SetCursorVisibility:
+                        if (message.Payload is bool isVisible)
+                        {
+                            IsShowCursor = isVisible;
+                        }
+                        break;
+                    case PlotCommandType.SetPrecision:
+                        if (message.Payload is SetPrecisionPayload precision)
+                        {
+                            if (precision.AxisX >= 0) AxisXDecimalPlaces = precision.AxisX;
+                            if (precision.AxisY >= 0) AxisYDecimalPlaces = precision.AxisY;
+                            if (precision.CursorX >= 0) CursorXDecimalPlaces = precision.CursorX;
+                            if (precision.CursorY >= 0) CursorYDecimalPlaces = precision.CursorY;
+                        }
+                        break;
+                    case PlotCommandType.SetSignalVisibility:
+                        if (message.Payload is SetSignalPropertyPayload sigVis)
+                        {
+                            var signal = Signals.FirstOrDefault(s => s.Name == sigVis.SignalName);
+                            if (signal != null && sigVis.Value is bool v)
+                            {
+                                signal.IsVisible = v;
+                                _needsRefresh = true;
+                                _needsAutoScale = true;
+                            }
+                        }
+                        break;
+                    case PlotCommandType.SetSignalColor:
+                        if (message.Payload is SetSignalPropertyPayload sigColor)
+                        {
+                            var signal = Signals.FirstOrDefault(s => s.Name == sigColor.SignalName);
+                            if (signal != null && sigColor.Value is string hex)
+                            {
+                                try { signal.Color = Color.FromHex(hex); } catch { }
+                                _needsRefresh = true;
+                            }
+                        }
+                        break;
                 }
             });
         }

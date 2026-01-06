@@ -31,6 +31,16 @@
                                Foreground="#AAA" VerticalAlignment="Center" Margin="5,0"/>
                 </StackPanel>
             </GroupBox>
+            
+            <GroupBox Header="New API Features" Foreground="White" Margin="10,0,0,0">
+                <StackPanel Orientation="Horizontal" Margin="5">
+                    <Button Content="Set Cursor" Command="{Binding TestCursorApiCommand}" Width="80" Margin="5" ToolTip="Show Cursors and Move to recent data"/>
+                    <Button Content="High Prec." Command="{Binding TestPrecisionApiCommand}" Width="80" Margin="5" ToolTip="Set Axis/Cursor to 4-5 decimal places"/>
+                    <Button Content="Norm Prec." Command="{Binding TestResetPrecisionCommand}" Width="80" Margin="5" ToolTip="Reset Precision"/>
+                    <Button Content="Mod Signal" Command="{Binding TestSignalApiCommand}" Width="80" Margin="5" ToolTip="Hide Noise, Red Sine"/>
+                    <Button Content="Rst Signal" Command="{Binding TestSignalApiResetCommand}" Width="80" Margin="5"/>
+                </StackPanel>
+            </GroupBox>
         </StackPanel>
 
         <!-- The Plot Module -->

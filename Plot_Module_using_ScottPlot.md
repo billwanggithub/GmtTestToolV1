@@ -39,16 +39,33 @@ This module provides a high-performance, oscilloscope-like plotting interface us
 
 ## API / Service Interface (`IPlotService`)
 
-The module is controlled via the `IPlotService` singleton:
+The module is controlled via the `IPlotService` singleton, providing high-level control over data, visuals, and measurements.
 
-- `Task AddSignalAsync(string name, bool useRightAxis, string? logFilePath = null)`: Register a new trace.
-- `Task DeleteSignalAsync(string name)`: Remove a trace.
-- `Task AddDataPointAsync(string signalName, double x, double y)`: Thread-safe buffered data insertion.
-- `Task UpdateSignalDataAsync(string signalName, IEnumerable<Coordinates> data)`: Batch update.
-- `Task ClearAllDataAsync()`: Reset all signal buffers.
-- `Task ResetZoomAsync()`: Auto-scale view.
-- `Task SetAutoAxisAsync(bool autoY)`: Configure unified Y-axis auto-scaling behavior.
-- `Task ExportImageAsync(string path)` / `Task ExportCsvAsync(string path)`: Async data export.
+### Signal Management
+- `Task AddSignalAsync(string name, bool useRightAxis = false, string? logFilePath = null)`: Registers a new trace.
+- `Task DeleteSignalAsync(string name)`: Removes a trace and its associated data.
+- `Task SetSignalVisibilityAsync(string signalName, bool isVisible)`: Toggles the visibility of a specific trace.
+- `Task SetSignalColorAsync(string signalName, string hexColor)`: Updates the color of a specific trace dynamically.
+
+### Data Operations
+- `Task AddDataPointAsync(string signalName, double x, double y)`: Thread-safe buffered data insertion (high performance).
+- `Task UpdateSignalDataAsync(string signalName, IEnumerable<Coordinates> data)`: Replaces a signal's entire data buffer (with truncation logic).
+- `Task ClearAllDataAsync()`: Resets data buffers for all signals.
+- `Task ClearSignalDataAsync(string signalName)`: Resets data for a specific trace.
+
+### View & Interaction Control
+- `Task ResetZoomAsync()`: Auto-scales both X and Y axes to fit all visible data.
+- `Task SetAutoAxisAsync(bool autoY)`: Configures whether Y-axes should automatically scale during live updates.
+- `Task SetYAxisLimitsAsync(double? leftMin, double? leftMax, double? rightMin, double? rightMax)`: Manually sets Y-axis bounds.
+- `Task SetPrecisionAsync(int axisX, int axisY, int cursorX, int cursorY)`: Configures decimal places for axes and cursors (use `-1` to skip a parameter).
+
+### Cursor & Measurement API
+- `Task SetCursorVisibilityAsync(bool isVisible)`: Programmatically toggles the cursor system (Marker + Crosslines).
+- `Task SetCursorPositionAsync(double x, int cursorIndex = 0)`: Moves a specific measurement cursor (0 for C0, 1 for C1) to a target X coordinate. The cursor will automatically snap to the nearest data point of the selected signal.
+
+### Exporting
+- `Task ExportImageAsync(string path, int width = 800, int height = 600)`: Saves the current plot to an image file (automatically includes legend).
+- `Task ExportCsvAsync(string path)`: Exports all raw signal data to a structured CSV file.
 
 ## Architecture
 

@@ -81,5 +81,35 @@ namespace GmtTestTool.Services.Data
             _messenger.Send(new PlotMessage(PlotCommandType.ExportCsv, new ExportPayload(filePath)));
             return Task.CompletedTask;
         }
+
+        public Task SetCursorPositionAsync(double x, int cursorIndex = 0)
+        {
+            _messenger.Send(new PlotMessage(PlotCommandType.SetCursorPosition, new SetCursorPositionPayload(x, cursorIndex)));
+            return Task.CompletedTask;
+        }
+
+        public Task SetCursorVisibilityAsync(bool isVisible)
+        {
+            _messenger.Send(new PlotMessage(PlotCommandType.SetCursorVisibility, isVisible));
+            return Task.CompletedTask;
+        }
+
+        public Task SetPrecisionAsync(int axisX = -1, int axisY = -1, int cursorX = -1, int cursorY = -1)
+        {
+            _messenger.Send(new PlotMessage(PlotCommandType.SetPrecision, new SetPrecisionPayload(axisX, axisY, cursorX, cursorY)));
+            return Task.CompletedTask;
+        }
+
+        public Task SetSignalVisibilityAsync(string signalName, bool isVisible)
+        {
+            _messenger.Send(new PlotMessage(PlotCommandType.SetSignalVisibility, new SetSignalPropertyPayload(signalName, isVisible)));
+            return Task.CompletedTask;
+        }
+
+        public Task SetSignalColorAsync(string signalName, string hexColor)
+        {
+            _messenger.Send(new PlotMessage(PlotCommandType.SetSignalColor, new SetSignalPropertyPayload(signalName, hexColor)));
+            return Task.CompletedTask;
+        }
     }
 }
