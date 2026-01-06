@@ -126,6 +126,25 @@ public static class RegisterLookupHelper
     }
 
     /// <summary>
+    /// 透過暫存器位址與欄位位元位移查找欄位對應的 UI ViewModel 項目 (RegisterItemViewModel)
+    /// </summary>
+    /// <param name="registerTree">暫存器樹狀結構</param>
+    /// <param name="targetAddress">暫存器絕對位址</param>
+    /// <param name="bitOffset">欄位位元位移</param>
+    /// <returns>找到的 RegisterItemViewModel，若無則回傳 null</returns>
+    public static RegisterItemViewModel? FindFieldViewModelByAddressAndBitOffset(IEnumerable<RegisterItemViewModel> registerTree, uint targetAddress, int bitOffset)
+    {
+        var registerItem = FindRegisterViewModelByAddress(registerTree, targetAddress);
+        if (registerItem == null) return null;
+
+        // 查找子項中的欄位
+        return registerItem.Children.FirstOrDefault(c =>
+            c.Type == RegisterItemViewModel.ItemType.Field &&
+            c.Field != null &&
+            c.Field.BitOffset == bitOffset);
+    }
+
+    /// <summary>
     /// 透過 Tag 查找所有符合的欄位模型 (FieldModel)
     /// </summary>
     /// <param name="registerTree">暫存器樹狀結構</param>

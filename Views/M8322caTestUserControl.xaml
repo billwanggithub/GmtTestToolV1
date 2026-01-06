@@ -1,0 +1,214 @@
+<UserControl
+    x:Class="GmtTestTool.Views.M8322caTestUserControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+    d:DataContext="{d:DesignInstance viewModels:M8322caViewModel,
+                                     IsDesignTimeCreatable=False}"
+    d:DesignHeight="800"
+    d:DesignWidth="600"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/RegisterTemplates.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Auto-hide when Content is null -->
+            <Style x:Key="AutoHideStyle" TargetType="ContentControl">
+                <Style.Triggers>
+                    <Trigger Property="Content" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- Minimal Card Wrapper -->
+            <DataTemplate x:Key="CardWrapperTemplate">
+                <Border
+                    Background="White"
+                    BorderBrush="#CCCCCC"
+                    BorderThickness="1"
+                    CornerRadius="3"
+                    Padding="2">
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </Border>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="#F5F5F5">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <!-- Hand-assigned Layout Canvas -->
+            <Canvas Width="600" Height="800">
+                
+                <!-- 0x00 Fields -->
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="20"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg000601}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x02 Fields -->
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="70"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg020001}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="120"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg020101}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="170"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg020201}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="220"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg020302}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="270"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg020501}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="320"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg020601}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="370"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg020701}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x04 Fields -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="20"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg040701}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x06 Fields -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="70"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg060701}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x0A Fields -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="120"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg0A0701}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x0B Fields -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="170"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg0B0101}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x0C Fields -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="220"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg0C0001}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="270"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg0C0701}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x0D Fields -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="320"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg0D0301}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x0F Fields -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="370"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg0F0201}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="420"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg0F0401}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+                <!-- 0x82 Field -->
+                <ContentControl
+                    Canvas.Left="300"
+                    Canvas.Top="470"
+                    Width="250"
+                    Height="40"
+                    Content="{Binding Reg820401}"
+                    ContentTemplate="{StaticResource CardWrapperTemplate}"
+                    Style="{StaticResource AutoHideStyle}" />
+
+            </Canvas>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

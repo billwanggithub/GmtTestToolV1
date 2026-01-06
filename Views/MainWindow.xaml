@@ -53,6 +53,7 @@
                                                     <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
                                                     <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM 測試" />
                                                     <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
+                                                    <MenuItem Command="{Binding OpenM8322caTestCommand}" Header="M8322CA 測試" />
                                                     <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot 測試" />
                                                     <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
                                                 </MenuItem>

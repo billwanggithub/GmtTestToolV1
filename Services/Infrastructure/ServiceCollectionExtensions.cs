@@ -94,6 +94,8 @@ public static class ServiceCollectionExtensions
                     services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗        services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
         services.AddTransient<FirmwareUpdateWindow>(); // 韌體更新視窗
         services.AddTransient<PlotTestWindow>(); // Plot Module Test 視窗
+        services.AddTransient<M8322caViewModel>(); // M8322CA 專用 ViewModel
+        services.AddTransient<M8322caTestWindow>(); // M8322CA 專用測試視窗
 
         return services;
     }

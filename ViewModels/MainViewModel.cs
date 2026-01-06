@@ -37,6 +37,7 @@ public partial class MainViewModel : ObservableObject
         private FirmwareUpdateWindow? _firmwareUpdateWindow;
         private RegisterViewWindow? _registerViewWindow;
         private PlotTestWindow? _plotTestWindow;
+        private M8322caTestWindow? _m8322caTestWindow;
 
     private bool _isCheckingFirmware = false;
 
@@ -62,8 +63,24 @@ public partial class MainViewModel : ObservableObject
         _plotService = plotService;
         _plotVM = plotVM;
 
-        // 記錄應用程式版本
+        // 監聽 SelectedChip 變更以更新 M8322CA 測試視窗
+        _registerViewViewModel.PropertyChanged += OnRegisterViewPropertyChanged;
+    }
 
+    private void OnRegisterViewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(RegisterViewViewModel.SelectedChip))
+        {
+            // 當晶片變更時，如果 M8322CA 視窗開啟中，重新綁定欄位
+            if (_m8322caTestWindow != null && _m8322caTestWindow.IsLoaded)
+            {
+                if (_m8322caTestWindow.DataContext is M8322caViewModel vm)
+                {
+                    string chipName = _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
+                    vm.BindFields(_registerViewViewModel.RegisterTree, chipName);
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -243,8 +260,38 @@ public partial class MainViewModel : ObservableObject
                     _gpioTestWindow?.Close();
                     _firmwareUpdateWindow?.Close();
                     _plotTestWindow?.Close();
+                    _m8322caTestWindow?.Close();
                     _registerViewWindow?.Close();
                 }
+
+    /// <summary>
+    /// 打開 M8322CA 專用測試視窗
+    /// </summary>
+    [RelayCommand]
+    private void OpenM8322caTest()
+    {
+        if (_m8322caTestWindow == null || !_m8322caTestWindow.IsLoaded)
+        {
+            var viewModel = _serviceProvider.GetRequiredService<M8322caViewModel>();
+            
+            // 綁定欄位
+            string chipName = _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
+            viewModel.BindFields(_registerViewViewModel.RegisterTree, chipName);
+
+            _m8322caTestWindow = new M8322caTestWindow(viewModel);
+            _m8322caTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("M8322CA 測試窗口已關閉");
+                _m8322caTestWindow = null;
+            };
+            _m8322caTestWindow.Show();
+            _logger.Information("M8322CA 測試窗口已開啟");
+        }
+        else
+        {
+            _m8322caTestWindow.Activate();
+        }
+    }
             /// <summary>
     /// 打開晶片編輯器窗口
     /// </summary>
