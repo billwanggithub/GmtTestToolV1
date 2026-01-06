@@ -13,7 +13,7 @@ namespace GmtTestTool.Services.Interfaces
         Task ClearAllDataAsync();
         Task ClearSignalDataAsync(string signalName);
         Task ResetZoomAsync();
-        Task SetAutoAxisAsync(bool leftY = true, bool rightY = true);
+        Task SetAutoAxisAsync(bool autoY = true);
         Task SetYAxisLimitsAsync(double? leftMin = null, double? leftMax = null, double? rightMin = null, double? rightMax = null);
         Task ExportImageAsync(string filePath, int width = 800, int height = 600);
         Task ExportCsvAsync(string filePath);

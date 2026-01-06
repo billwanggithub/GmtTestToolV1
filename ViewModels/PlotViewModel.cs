@@ -44,16 +44,13 @@ namespace GmtTestTool.ViewModels
         }
 
         [ObservableProperty]
-        private bool _isLeftYAxisAutoEnabled = true;
+        private bool _isAutoYAxisEnabled = true;
 
         [ObservableProperty]
         private double _leftYAxisMax = 1.2;
 
         [ObservableProperty]
         private double _leftYAxisMin = -1.2;
-
-        [ObservableProperty]
-        private bool _isRightYAxisAutoEnabled = true;
 
         [ObservableProperty]
         private double _rightYAxisMax = 1.2;
@@ -129,26 +126,8 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private string _yAxisRightLabel = "";
 
-        // Cursor Properties
-        [ObservableProperty]
-        private double _cursor1X;
-        [ObservableProperty]
-        private double _cursor1Y;
-        [ObservableProperty]
-        private double _cursor2X;
-        [ObservableProperty]
-        private double _cursor2Y;
-        
-        [ObservableProperty]
-        private double _cursorDeltaX;
-        [ObservableProperty]
-        private double _cursorDeltaY;
-
         [ObservableProperty]
         private PlotSignal? _selectedSignal;
-
-        [ObservableProperty]
-        private int _activeCursorIndex = 0; // 0 for Cursor A, 1 for Cursor B
 
         partial void OnSelectedSignalChanged(PlotSignal? oldValue, PlotSignal? newValue)
         {
@@ -156,10 +135,6 @@ namespace GmtTestTool.ViewModels
             if (oldValue != null)
             {
                 oldValue.LineWidth = 1.5f;
-                oldValue.Cursor1X = Cursor1X;
-                oldValue.Cursor1Y = Cursor1Y;
-                oldValue.Cursor2X = Cursor2X;
-                oldValue.Cursor2Y = Cursor2Y;
             }
 
             // Restore and SNAP cursors from new signal
@@ -167,32 +142,11 @@ namespace GmtTestTool.ViewModels
             {
                 newValue.LineWidth = 3.0f;
                 
-                // 如果新訊號之前沒有游標位置，則繼承當前位置並吸附
-                if (newValue.Cursor1X == 0 && newValue.Cursor1Y == 0)
-                {
-                    UpdateCursor1(Cursor1X, Cursor1Y);
-                    UpdateCursor2(Cursor2X, Cursor2Y);
-                }
-                else
-                {
-                    // 恢復已存位置並觸發同步更新
-                    UpdateCursor1(newValue.Cursor1X, newValue.Cursor1Y);
-                    UpdateCursor2(newValue.Cursor2X, newValue.Cursor2Y);
-                }
-
                 // Sync UI Objects Axes
                 if (_plot != null)
                 {
                     var yAxis = newValue.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
-                    if (_cursor1 != null) _cursor1.Axes.YAxis = yAxis;
-                    if (_cursor2 != null) _cursor2.Axes.YAxis = yAxis;
-                    if (_marker1 != null) _marker1.Axes.YAxis = yAxis;
-                    if (_marker2 != null) _marker2.Axes.YAxis = yAxis;
-                    if (_tooltip1 != null) _tooltip1.Axes.YAxis = yAxis;
-                    if (_tooltip2 != null) _tooltip2.Axes.YAxis = yAxis;
                 }
-
-                UpdateDeltas();
             }
             
             UpdateAxisColors();
@@ -274,12 +228,6 @@ namespace GmtTestTool.ViewModels
         public ObservableCollection<PlotSignal> Signals { get; } = new();
 
         // ScottPlot Plottables
-        private Crosshair? _cursor1;
-        private Crosshair? _cursor2;
-        private Marker? _marker1;
-        private Marker? _marker2;
-        private ScottPlot.Plottables.Text? _tooltip1;
-        private ScottPlot.Plottables.Text? _tooltip2;
 
         public PlotViewModel(IDecimationService decimationService, ILogger logger)
         {
@@ -352,43 +300,8 @@ namespace GmtTestTool.ViewModels
                     }
                 }
 
-                // 3. Get only visible signal plottables to exclude origin cursors
-                var signalPlottables = Signals
-                    .Where(s => s.IsVisible && s.Scatter != null && s.DisplayData.Count > 0)
-                    .Select(s => (IPlottable)s.Scatter!)
-                    .ToList();
-
-                if (signalPlottables.Any())
-                {
-                    // Always Auto-scale X Axis based on signals
-                    _plot.Axes.AutoScaleX(signalPlottables);
-
-                    // Handle Y Axes
-                    if (IsLeftYAxisAutoEnabled)
-                    {
-                        var leftSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Left).ToList();
-                        if (leftSignals.Any()) _plot.Axes.AutoScaleY(leftSignals);
-                    }
-                    else
-                    {
-                        _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
-                    }
-
-                    if (IsRightYAxisAutoEnabled)
-                    {
-                        var rightSignals = signalPlottables.Where(p => p.Axes.YAxis == _plot.Axes.Right).ToList();
-                        if (rightSignals.Any()) _plot.Axes.AutoScaleY(rightSignals);
-                    }
-                    else
-                    {
-                        _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
-                    }
-                }
-                else
-                {
-                    // Fallback to basic auto-scale if no data yet
-                    if (_needsAutoScale) _plot.Axes.AutoScale();
-                }
+                // 3. Apply Axis Limits (Auto or Manual)
+                ApplyAxisLimits();
 
                 _needsAutoScale = false;
                 _refreshAction?.Invoke();
@@ -461,8 +374,7 @@ namespace GmtTestTool.ViewModels
                     case PlotCommandType.SetAutoAxis:
                         if (message.Payload is SetAutoAxisPayload autoAxis)
                         {
-                            IsLeftYAxisAutoEnabled = autoAxis.LeftY;
-                            IsRightYAxisAutoEnabled = autoAxis.RightY;
+                            IsAutoYAxisEnabled = autoAxis.AutoY;
                         }
                         break;
                     case PlotCommandType.SetYAxisLimits:
@@ -493,38 +405,6 @@ namespace GmtTestTool.ViewModels
         {
             if (_plot == null) return;
 
-            // Setup Cursors
-            _cursor1 = _plot.Add.Crosshair(0, 0);
-            _cursor2 = _plot.Add.Crosshair(0, 0);
-            
-            // Setup Markers
-            _marker1 = _plot.Add.Marker(0, 0);
-            _marker2 = _plot.Add.Marker(0, 0);
-            
-            _marker1.Color = Colors.Cyan;
-            _marker2.Color = Colors.Magenta;
-            _marker1.Size = (float)CursorSize;
-            _marker2.Size = (float)CursorSize;
-
-            // Setup Tooltips (using Text plottable)
-            _tooltip1 = _plot.Add.Text("", 0, 0);
-            _tooltip2 = _plot.Add.Text("", 0, 0);
-            
-            _tooltip1.LabelBackgroundColor = Colors.Transparent;
-            _tooltip2.LabelBackgroundColor = Colors.Transparent;
-            _tooltip1.LabelBorderColor = Colors.Cyan;
-            _tooltip2.LabelBorderColor = Colors.Magenta;
-            _tooltip1.LabelBorderWidth = 1;
-            _tooltip1.LabelFontColor = Colors.Black;
-            _tooltip2.LabelFontColor = Colors.Black;
-            _tooltip1.LabelFontSize = 12;
-            _tooltip2.LabelFontSize = 12;
-            
-            _tooltip1.OffsetX = 10;
-            _tooltip1.OffsetY = -10;
-            _tooltip2.OffsetX = 10;
-            _tooltip2.OffsetY = -10;
-
             UpdateCrosshairStyle();
             UpdateCursorVisibility();
             UpdateLegend(); // Ensure initial legend state
@@ -546,34 +426,14 @@ namespace GmtTestTool.ViewModels
 
         private void UpdateCrosshairStyle()
         {
-            if (_cursor1 == null || _cursor2 == null) return;
-
-            try
-            {
-                var color = Color.FromHex(CrosshairColorHex);
-                float width = (float)CrosshairLineWidth;
-
-                // Apply to Cursor 1
-                _cursor1.LineColor = color;
-                _cursor1.LineWidth = width;
-                _cursor1.LinePattern = LinePattern.Dashed;
-
-                // Apply to Cursor 2
-                _cursor2.LineColor = color;
-                _cursor2.LineWidth = width;
-                _cursor2.LinePattern = LinePattern.Dashed;
-
-                RequestRefresh();
-            }
-            catch { }
+            // Removed cursor style updates
         }
         partial void OnYAxisLabelChanged(string value) => UpdateAxisLabels();
         partial void OnYAxisRightLabelChanged(string value) => UpdateAxisLabels();
         
         partial void OnCursorSizeChanged(double value)
         {
-            if (_marker1 != null) _marker1.Size = (float)value;
-            if (_marker2 != null) _marker2.Size = (float)value;
+            // Removed marker size updates
             RequestRefresh();
         }
 
@@ -704,7 +564,8 @@ namespace GmtTestTool.ViewModels
             scatter.MarkerStyle.FillColor = signal.MarkerColor;
             scatter.MarkerStyle.LineColor = signal.MarkerColor;
             
-            if (signal.UseRightAxis) scatter.Axes.YAxis = _plot.Axes.Right;
+            // Explicitly set the Y-axis based on signal property
+            scatter.Axes.YAxis = signal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
             
             signal.Scatter = scatter;
         }
@@ -719,6 +580,7 @@ namespace GmtTestTool.ViewModels
                  if (signal.Scatter != null && _plot != null)
                  {
                      signal.Scatter.Axes.YAxis = signal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
+                     _needsAutoScale = true;
                  }
                  if (signal == SelectedSignal) UpdateAxisColors();
              }
@@ -748,6 +610,7 @@ namespace GmtTestTool.ViewModels
                     SelectedSignal = Signals.FirstOrDefault();
                 }
                 
+                _needsAutoScale = true;
                 RequestRefresh();
             }
         }
@@ -761,6 +624,7 @@ namespace GmtTestTool.ViewModels
                 signal.DisplayData.Clear();
             }
             UpdateTotalPointCount();
+            _needsAutoScale = true;
             _needsRefresh = true;
         }
 
@@ -768,8 +632,14 @@ namespace GmtTestTool.ViewModels
         public void ResetZoom()
         {
             if (_plot == null) return;
+            
+            // Force enable auto-scaling for all axes when "Fit All" is clicked
+            IsAutoYAxisEnabled = true;
+            
             _needsAutoScale = true;
             _needsRefresh = true;
+            
+            _logger.Information("Plot Reset Zoom (Fit All) triggered.");
         }
 
         public void AddDataPoint(string signalName, double x, double y)
@@ -902,199 +772,104 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private bool _isDraggingCursor2;
 
-        public bool IsHitOnActiveCursor(Pixel mousePixel)
-        {
-            if (_plot == null || !AreMarkersVisible) return false;
-
-            // 取得最後一次繪圖的數據區域資訊，這是最精準的像素參考
-            var dataRect = _plot.LastRender.DataRect;
-            if (dataRect.Width <= 0 || dataRect.Height <= 0) return false;
-
-            var xAxis = _plot.Axes.Bottom;
-            var yAxis = (SelectedSignal?.UseRightAxis == true) ? _plot.Axes.Right : _plot.Axes.Left;
-            
-            double threshold = PlotConstants.CursorLineGrabPadding;
-
-            // 取得游標目前的數據座標
-            double cursorX = (ActiveCursorIndex == 0) ? Cursor1X : Cursor2X;
-            double cursorY = (ActiveCursorIndex == 0) ? Cursor1Y : Cursor2Y;
-
-            // 1. 計算垂直線在螢幕上的 X 像素位置
-            // GetPixel 會回傳相對於 DataRect 的像素，需加上 DataRect.Left 轉為控制項相對像素
-            float linePx = xAxis.GetPixel(cursorX, dataRect) + dataRect.Left;
-
-            // 2. 計算水平線在螢幕上的 Y 像素位置
-            float linePy = yAxis.GetPixel(cursorY, dataRect) + dataRect.Top;
-
-            // 3. 全線抓取判定
-            // 如果滑鼠的 X 靠近垂直線，或是滑鼠的 Y 靠近水平線，即視為選中
-            double dx = Math.Abs(mousePixel.X - linePx);
-            double dy = Math.Abs(mousePixel.Y - linePy);
-
-            // 額外檢查：只有在繪圖區域內才觸發全線抓取 (避免在邊界標籤處誤觸)
-            bool isWithinPlotX = mousePixel.X >= dataRect.Left && mousePixel.X <= dataRect.Right;
-            bool isWithinPlotY = mousePixel.Y >= dataRect.Top && mousePixel.Y <= dataRect.Bottom;
-
-            if (isWithinPlotX && dx < threshold) return true; // 抓到垂直線
-            if (isWithinPlotY && dy < threshold) return true; // 抓到水平線
-
-            return false;
-        }
-
-        partial void OnIsDraggingCursor2Changed(bool value) => UpdateCursorVisibility();
-
         private void UpdateCursorVisibility()
         {
-            if (_cursor1 == null || _cursor2 == null || _marker1 == null || _marker2 == null || _tooltip1 == null || _tooltip2 == null) return;
-
-            _marker1.IsVisible = AreMarkersVisible;
-            _marker2.IsVisible = AreMarkersVisible;
-
-            _cursor1.IsVisible = AreCrosshairsVisible;
-            _cursor2.IsVisible = AreCrosshairsVisible;
-
-            _tooltip1.IsVisible = AreCrosshairsVisible && IsDraggingCursor1;
-            _tooltip2.IsVisible = AreCrosshairsVisible && IsDraggingCursor2;
+            // Removed
         }
 
         partial void OnLeftYAxisMaxChanged(double value) => UpdateAxisLimits();
         partial void OnLeftYAxisMinChanged(double value) => UpdateAxisLimits();
-        partial void OnIsLeftYAxisAutoEnabledChanged(bool value) => UpdateAxisLimits();
+        partial void OnIsAutoYAxisEnabledChanged(bool value) => UpdateAxisLimits();
         partial void OnRightYAxisMaxChanged(double value) => UpdateAxisLimits();
         partial void OnRightYAxisMinChanged(double value) => UpdateAxisLimits();
-        partial void OnIsRightYAxisAutoEnabledChanged(bool value) => UpdateAxisLimits();
 
         private void UpdateAxisLimits()
         {
-            if (_plot == null) return;
-
-            // Always call AutoScale first to handle X-axis and potentially both Y-axes
-            _plot.Axes.AutoScale();
-
-            // Override with manual limits where applicable
-            if (!IsLeftYAxisAutoEnabled)
-                _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
-
-            if (!IsRightYAxisAutoEnabled)
-                _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
-
+            ApplyAxisLimits();
             RequestRefresh();
         }
 
-        public void UpdateCursor1(double x, double y)
+        private void ApplyAxisLimits()
         {
-            // 強制吸附至最近的真實數據點
-            var snapped = GetNearestRealPoint(x);
-            Cursor1X = snapped.X;
-            Cursor1Y = snapped.Y;
+            if (_plot == null) return;
 
-            if (SelectedSignal != null)
-            {
-                SelectedSignal.Cursor1X = Cursor1X;
-                SelectedSignal.Cursor1Y = Cursor1Y;
-            }
+            var visibleSignals = Signals
+                .Where(s => s.IsVisible && s.Scatter != null && s.DisplayData.Count > 0)
+                .ToList();
 
-            if (_cursor1 != null) _cursor1.Position = snapped;
-            if (_marker1 != null) 
+            if (visibleSignals.Any())
             {
-                _marker1.X = snapped.X;
-                _marker1.Y = snapped.Y;
-            }
-            if (_tooltip1 != null)
-            {
-                _tooltip1.Location = snapped;
-                _tooltip1.LabelText = $"X: {snapped.X:F3}\nY: {snapped.Y:F3}";
-            }
-            UpdateDeltas();
-        }
+                // X Axis - always auto scaled to visible data
+                var signalPlottables = visibleSignals.Select(s => (IPlottable)s.Scatter!).ToList();
+                _plot.Axes.AutoScaleX(signalPlottables);
 
-        public void UpdateCursor2(double x, double y)
-        {
-            // 強制吸附至最近的真實數據點
-            var snapped = GetNearestRealPoint(x);
-            Cursor2X = snapped.X;
-            Cursor2Y = snapped.Y;
-
-            if (SelectedSignal != null)
-            {
-                SelectedSignal.Cursor2X = Cursor2X;
-                SelectedSignal.Cursor2Y = Cursor2Y;
-            }
-
-            if (_cursor2 != null) _cursor2.Position = snapped;
-            if (_marker2 != null)
-            {
-                _marker2.X = snapped.X;
-                _marker2.Y = snapped.Y;
-            }
-            if (_tooltip2 != null)
-            {
-                _tooltip2.Location = snapped;
-                _tooltip2.LabelText = $"X: {snapped.X:F3}\nY: {snapped.Y:F3}";
-            }
-            UpdateDeltas();
-        }
-
-        private Coordinates GetSnappedCoordinates(double targetX)
-        {
-            if (_plot == null || SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || !SelectedSignal.IsVisible)
-            {
-                 return new Coordinates(targetX, 0);
-            }
-
-            var data = SelectedSignal.DisplayData;
-
-            // --- 線性插值邏輯 (沿線滑動) ---
-            if (PlotConstants.CursorInterpolationEnabled)
-            {
-                // 尋找目標 X 左右兩側的數據點
-                for (int i = 0; i < data.Count - 1; i++)
+                // Left Y Axis
+                if (IsAutoYAxisEnabled)
                 {
-                    if (data[i].X <= targetX && data[i + 1].X >= targetX)
-                    {
-                        Coordinates pLeft = data[i];
-                        Coordinates pRight = data[i + 1];
-                        
-                        double dx = pRight.X - pLeft.X;
-                        if (Math.Abs(dx) < 1e-9) return pLeft;
+                    var leftSignals = visibleSignals.Where(s => !s.UseRightAxis).ToList();
+                    AutoFitY(_plot.Axes.Left, leftSignals);
+                }
+                else
+                {
+                    _plot.Axes.SetLimitsY(LeftYAxisMin, LeftYAxisMax, _plot.Axes.Left);
+                }
 
-                        // 計算插值 Y
-                        double t = (targetX - pLeft.X) / dx;
-                        double interpolatedY = pLeft.Y + t * (pRight.Y - pLeft.Y);
+                // Right Y Axis
+                if (IsAutoYAxisEnabled)
+                {
+                    var rightSignals = visibleSignals.Where(s => s.UseRightAxis).ToList();
+                    AutoFitY(_plot.Axes.Right, rightSignals);
+                }
+                else
+                {
+                    _plot.Axes.SetLimitsY(RightYAxisMin, RightYAxisMax, _plot.Axes.Right);
+                }
+            }
+            else
+            {
+                // Fallback to basic auto-scale if no data yet (only if explicitly requested)
+                if (_needsAutoScale) _plot.Axes.AutoScale();
+            }
+        }
 
-                        return new Coordinates(targetX, interpolatedY);
-                    }
+        private void AutoFitY(ScottPlot.IYAxis axis, List<PlotSignal> signals)
+        {
+            if (!signals.Any()) return;
+
+            double min = double.MaxValue;
+            double max = double.MinValue;
+            bool hasData = false;
+
+            foreach (var signal in signals)
+            {
+                // Use DisplayData to ensure we fit what is seen
+                foreach (var point in signal.DisplayData)
+                {
+                    if (point.Y < min) min = point.Y;
+                    if (point.Y > max) max = point.Y;
+                    hasData = true;
                 }
             }
 
-            // 如果不在兩點之間 (例如超出邊界) 或未開啟插值，回退到最近點邏輯
-            return GetNearestRealPoint(targetX);
-        }
+            if (!hasData) return;
 
-        private Coordinates GetNearestRealPoint(double targetX)
-        {
-            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0) return new Coordinates(targetX, 0);
-            
-            var data = SelectedSignal.DisplayData;
-            Coordinates nearest = data[0];
-            double minDx = Math.Abs(nearest.X - targetX);
-
-            foreach (var pt in data)
+            if (Math.Abs(max - min) < 1e-9)
             {
-                double dx = Math.Abs(pt.X - targetX);
-                if (dx < minDx)
-                {
-                    minDx = dx;
-                    nearest = pt;
-                }
+                // Handle flat line or single point
+                max += 1.0;
+                min -= 1.0;
             }
-            return nearest;
+
+            double range = max - min;
+            // Add 5% margin on top and bottom
+            double margin = (range > 0) ? range * 0.05 : 1.0;
+
+            _plot.Axes.SetLimitsY(min - margin, max + margin, axis);
         }
 
         private void UpdateDeltas()
         {
-            CursorDeltaX = Math.Abs(Cursor2X - Cursor1X);
-            CursorDeltaY = Math.Abs(Cursor2Y - Cursor1Y);
+            // Removed
         }
         
         [RelayCommand]

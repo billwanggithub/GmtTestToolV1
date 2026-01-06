@@ -58,9 +58,9 @@ namespace GmtTestTool.Services.Data
             return Task.CompletedTask;
         }
 
-        public Task SetAutoAxisAsync(bool leftY = true, bool rightY = true)
+        public Task SetAutoAxisAsync(bool autoY = true)
         {
-            _messenger.Send(new PlotMessage(PlotCommandType.SetAutoAxis, new SetAutoAxisPayload(leftY, rightY)));
+            _messenger.Send(new PlotMessage(PlotCommandType.SetAutoAxis, new SetAutoAxisPayload(autoY)));
             return Task.CompletedTask;
         }
 

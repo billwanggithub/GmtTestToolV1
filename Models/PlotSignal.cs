@@ -31,12 +31,6 @@ namespace GmtTestTool.Models
         [ObservableProperty]
         private bool _isMarkerVisible = true;
 
-        // Persistent Cursor Positions for this signal
-        public double Cursor1X { get; set; }
-        public double Cursor1Y { get; set; }
-        public double Cursor2X { get; set; }
-        public double Cursor2Y { get; set; }
-
         // Helpers for WPF Binding
         public string ColorHex
         {

@@ -14,17 +14,12 @@ This module provides a high-performance, oscilloscope-like plotting interface us
 - **Async API Service**: Fully asynchronous `IPlotService` for controlling the plot from any part of the application without UI-thread blocking.
 - **Decoupled Architecture**: Uses `WeakReferenceMessenger` (CommunityToolkit.Mvvm) to broadcast data points and commands.
 - **Centralized Resource Management**: All signal names and simulation parameters are managed via `PlotConstants.cs`.
-- **Oscilloscope Cursors**:
-    - **Manual Selection Mode**: Interaction strictly follows the toolbar selection (Move A or Move B), providing predictable control during detailed waveform analysis and preventing accidental cursor switching.
-    - **X-Axis Prioritized Snapping**: Cursors are locked to the horizontal mouse position (Time) and snap to the nearest data point on the X-axis. This prevents cursors from "jumping" to visually similar Y-values in different time segments.
-    - **Pixel-Space Hit Testing**: Hit detection is calculated in screen pixels rather than coordinate units, ensuring a consistent and intuitive "grab" feel regardless of axis scaling or data range.
-    - **Automatic Signal Re-snapping**: Cursors automatically relocate and snap to the corresponding data points of a new signal immediately upon switching the active trace.
 - **Visual & Interaction Controls**:
-    - **Root-Level Event Handling**: Mouse actions are managed at the `UserControl` level with boundary checks, ensuring no interference with the menu bar or toolbar buttons.
-    - **Dynamic Hand Cursor**: Visual feedback (Hand cursor) only activates when hovering over the manually selected active cursor.
+    - **Root-Level Event Handling**: Mouse actions are managed at the `UserControl` level with boundary checks.
     - **Per-signal point count display** in the UI.
     - Customizable Grid/Outline/Background colors and Plot Styles.
-    - Independent Auto-scaling for X and Y axes (X-axis is always auto-fit for live streams).
+    - **Unified Auto-scaling**: Single toggle to control all Y-axes simultaneously with precise data-bound calculations (stateless math logic).
+    - Independent manual limits (Min/Max) per axis when auto-scaling is disabled.
 
 ## API / Service Interface (`IPlotService`)
 
@@ -36,7 +31,7 @@ The module is controlled via the `IPlotService` singleton:
 - `Task UpdateSignalDataAsync(string signalName, IEnumerable<Coordinates> data)`: Batch update.
 - `Task ClearAllDataAsync()`: Reset all signal buffers.
 - `Task ResetZoomAsync()`: Auto-scale view.
-- `Task SetAutoAxisAsync(bool left, bool right)`: Configure auto-scaling behavior.
+- `Task SetAutoAxisAsync(bool autoY)`: Configure unified Y-axis auto-scaling behavior.
 - `Task ExportImageAsync(string path)` / `Task ExportCsvAsync(string path)`: Async data export.
 
 ## Architecture

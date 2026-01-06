@@ -26,7 +26,7 @@ namespace GmtTestTool.ViewModels
             await _plotService.ClearAllDataAsync();
             await _plotService.AddSignalAsync("API Sine", false);
             await _plotService.AddSignalAsync("API Cosine", true); // Right axis
-            await _plotService.SetAutoAxisAsync(true, true);
+            await _plotService.SetAutoAxisAsync(true);
         }
 
         [RelayCommand]

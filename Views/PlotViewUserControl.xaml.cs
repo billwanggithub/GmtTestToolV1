@@ -10,7 +10,6 @@ namespace GmtTestTool.Views
     public partial class PlotViewUserControl : UserControl
     {
         private PlotViewModel? _viewModel;
-        private AxisLimits _lockedLimits; // 用於鎖定圖表背景
 
         public PlotViewUserControl()
         {
@@ -35,88 +34,14 @@ namespace GmtTestTool.Views
 
         private void WpfPlot1_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (_viewModel == null || !_viewModel.AreMarkersVisible) return;
-
-            // 只有當滑鼠在繪圖區域內時才嘗試抓取游標 (避免干擾頂部選單)
-            var mousePos = e.GetPosition(WpfPlot1);
-            if (mousePos.X < 0 || mousePos.Y < 0 || mousePos.X > WpfPlot1.ActualWidth || mousePos.Y > WpfPlot1.ActualHeight)
-                return;
-
-            if (e.LeftButton == MouseButtonState.Pressed)
-            {
-                var mousePixel = new Pixel((float)mousePos.X, (float)mousePos.Y);
-                
-                // 尊重工具列選取，僅偵測當前啟用的游標 (不再自動切換 A/B)
-                if (_viewModel.IsHitOnActiveCursor(mousePixel))
-                {
-                    // 禁用 ScottPlot 內建互動
-                    try { ((dynamic)WpfPlot1).Interaction.Disable(); } catch { }
-
-                    if (_viewModel.ActiveCursorIndex == 0) _viewModel.IsDraggingCursor1 = true;
-                    else _viewModel.IsDraggingCursor2 = true;
-
-                    // 紀錄當前邊界並強制鎖定
-                    _lockedLimits = WpfPlot1.Plot.Axes.GetLimits();
-                    
-                    WpfPlot1.CaptureMouse();
-                    Mouse.OverrideCursor = Cursors.SizeAll;
-                    
-                    e.Handled = true;
-                }
-            }
+            if (_viewModel == null) return;
+            // Cursor interaction logic removed
         }
 
         private void WpfPlot1_MouseMove(object sender, MouseEventArgs e)
         {
             if (_viewModel == null) return;
-
-            var mousePos = e.GetPosition(WpfPlot1);
-            var mousePixel = new Pixel((float)mousePos.X, (float)mousePos.Y);
-
-            // --- 狀態 A: 正在拖拽中 ---
-            if (_viewModel.IsDraggingCursor1 || _viewModel.IsDraggingCursor2)
-            {
-                var xAxis = WpfPlot1.Plot.Axes.Bottom;
-                var yAxis = (_viewModel.SelectedSignal?.UseRightAxis == true) 
-                    ? WpfPlot1.Plot.Axes.Right 
-                    : WpfPlot1.Plot.Axes.Left;
-
-                var coords = WpfPlot1.Plot.GetCoordinates(mousePixel, xAxis, yAxis);
-
-                if (_viewModel.IsDraggingCursor1)
-                {
-                    _viewModel.UpdateCursor1(coords.X, coords.Y);
-                }
-                else
-                {
-                    _viewModel.UpdateCursor2(coords.X, coords.Y);
-                }
-
-                WpfPlot1.Plot.Axes.SetLimits(_lockedLimits); // 強制鎖定
-                WpfPlot1.Refresh();
-                e.Handled = true;
-                return;
-            }
-
-            // --- 狀態 B: 未拖拽，執行懸停偵測 (改善手感) ---
-            if (_viewModel.AreMarkersVisible)
-            {
-                // 如果滑鼠超出繪圖區，清除 OverideCursor
-                if (mousePos.X < 0 || mousePos.Y < 0 || mousePos.X > WpfPlot1.ActualWidth || mousePos.Y > WpfPlot1.ActualHeight)
-                {
-                    if (Mouse.OverrideCursor != null) Mouse.OverrideCursor = null;
-                    return;
-                }
-
-                if (_viewModel.IsHitOnActiveCursor(mousePixel))
-                {
-                    if (Mouse.OverrideCursor != Cursors.Hand) Mouse.OverrideCursor = Cursors.Hand;
-                }
-                else
-                {
-                    if (Mouse.OverrideCursor != null) Mouse.OverrideCursor = null;
-                }
-            }
+            // Hover and dragging logic removed
         }
 
         private void WpfPlot1_MouseUp(object sender, MouseButtonEventArgs e)
