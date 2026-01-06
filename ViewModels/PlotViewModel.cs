@@ -38,7 +38,7 @@ namespace GmtTestTool.ViewModels
         public Marker? cursorMarker;
         Text? cursorText;
         CrosslineModel[] crosslines = new CrosslineModel[2];
-        Annotation? crosslineCursorAnnotation;
+        // Annotation? crosslineCursorAnnotation; // Removed in favor of Toolbar status
 
         private bool isPanning = false;
         private bool isZoomRect = false;
@@ -60,7 +60,53 @@ namespace GmtTestTool.ViewModels
         private Coordinates zoomStartCoords;
 
         [ObservableProperty]
+        private string _cursorStatusText = "";
+
+        [ObservableProperty]
+        private string _measurementStatusText = "";
+
+        [ObservableProperty]
         private bool _isShowCursor = false;
+
+        [ObservableProperty]
+        private int _cursorXDecimalPlaces = PlotConstants.DefaultCursorXDecimalPlaces;
+
+        [ObservableProperty]
+        private int _cursorYDecimalPlaces = PlotConstants.DefaultCursorYDecimalPlaces;
+
+        [ObservableProperty]
+        private int _axisXDecimalPlaces = PlotConstants.DefaultAxisXDecimalPlaces;
+
+        [ObservableProperty]
+        private int _axisYDecimalPlaces = PlotConstants.DefaultAxisYDecimalPlaces;
+
+        // Cached format strings for Cursor
+        private string _cursorXFormat = $"F{PlotConstants.DefaultCursorXDecimalPlaces}";
+        private string _cursorYFormat = $"F{PlotConstants.DefaultCursorYDecimalPlaces}";
+
+        partial void OnCursorXDecimalPlacesChanged(int value)
+        {
+            _cursorXFormat = $"F{value}";
+            RequestRefresh();
+        }
+
+        partial void OnCursorYDecimalPlacesChanged(int value)
+        {
+            _cursorYFormat = $"F{value}";
+            RequestRefresh();
+        }
+
+        partial void OnAxisXDecimalPlacesChanged(int value)
+        {
+            UpdateAxisTickFormat();
+            RequestRefresh();
+        }
+
+        partial void OnAxisYDecimalPlacesChanged(int value)
+        {
+            UpdateAxisTickFormat();
+            RequestRefresh();
+        }
 
         partial void OnIsShowCursorChanged(bool value)
         {
@@ -313,16 +359,7 @@ namespace GmtTestTool.ViewModels
             cursorText.LabelBorderColor = Colors.Black;
             cursorText.Alignment = Alignment.LowerLeft;
 
-            // 2. Create annotation for crossline diffs
-            crosslineCursorAnnotation = _plot.Add.Annotation($"", Alignment.UpperLeft);
-            crosslineCursorAnnotation.Alignment = Alignment.UpperLeft;
-            crosslineCursorAnnotation.IsVisible = false;
-            // Use LabelStyle or direct properties if Label is obsolete
-            crosslineCursorAnnotation.LabelFontSize = 12;
-            crosslineCursorAnnotation.LabelFontColor = Colors.Black;
-            crosslineCursorAnnotation.LabelBackgroundColor = Colors.Transparent; 
-            crosslineCursorAnnotation.LabelText = "";
-            crosslineCursorAnnotation.LabelBold = true;
+            // 2. Annotation removed (moved to Toolbar)
 
             // 3. Create Crosslines
             for (int i = 0; i < 2; i++)
@@ -350,14 +387,10 @@ namespace GmtTestTool.ViewModels
                 crossline.hLine.IsDraggable = false; // Only drag vertical for now, or both if needed
                 crossline.hLine.Text = "";
 
-                // Annotation Label (C0/C1)
-                crossline.xAnnotation = _plot.Add.Annotation(string.Format(CursorFormatStrings.CrossLineLabelFormat, i), Alignment.UpperLeft);
-                crossline.xAnnotation.LabelShadowColor = Colors.Transparent;
-                crossline.xAnnotation.LabelBackgroundColor = Colors.Transparent;
-                crossline.xAnnotation.LabelBold = true;
-                crossline.xAnnotation.IsVisible = IsShowCursor;
+                // Annotation Label removed
 
                 // Coordinate Text
+                // Use format string from constants or just a simple label
                 crossline.xText = _plot.Add.Text(string.Format(CursorFormatStrings.CrossLineLabelFormat, i), 0, 0);
                 crossline.xText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
                 crossline.xText.LabelBold = true;
@@ -523,6 +556,7 @@ namespace GmtTestTool.ViewModels
             UpdateAxisLabels();
             UpdateAxisLimits();
             UpdateAxisColors(); // This handles Outline too
+            UpdateAxisTickFormat();
         }
 
         partial void OnGridColorHexChanged(string value) => UpdateGrid();
@@ -531,6 +565,44 @@ namespace GmtTestTool.ViewModels
         partial void OnCrosshairColorHexChanged(string value) => UpdateCrosshairStyle();
         partial void OnCrosshairLineWidthChanged(double value) => UpdateCrosshairStyle();
         partial void OnXAxisLabelChanged(string value) => UpdateAxisLabels();
+
+        private void UpdateAxisTickFormat()
+        {
+            if (_plot == null) return;
+
+            // Apply to Bottom Axis (X)
+            var xFormat = $"F{AxisXDecimalPlaces}";
+            // ScottPlot 5 Tick Generator customization
+            // We need to set a custom Label Formatter.
+            // Assuming we are using NumericAutomatic (default)
+            // But we can just set ManualTickGenerator or update existing if possible.
+            // Or easier: Standard Numeric format string is not directly exposed as property in all Generators.
+            // We can assign a lambda to manual formatting if needed, or if NumericAutomatic supports it.
+            // Let's try replacing the TickGenerator with a new one that has the correct formatting if simple property isn't available.
+            // Actually, ScottPlot 5.0.x might allow `Axes.Bottom.TickGenerator = new NumericAutomatic { LabelFormatter = ... }`
+            
+            // For now, let's use a lambda formatter approach if possible or assume standard numeric.
+            // Checking ScottPlot 5 docs pattern:
+            
+            // X Axis
+            if (_plot.Axes.Bottom.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic xTickGen)
+            {
+                xTickGen.LabelFormatter = (value) => value.ToString(xFormat);
+            }
+
+            // Y Axes (Left and Right)
+            var yFormat = $"F{AxisYDecimalPlaces}";
+            
+            if (_plot.Axes.Left.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic leftTickGen)
+            {
+                leftTickGen.LabelFormatter = (value) => value.ToString(yFormat);
+            }
+
+            if (_plot.Axes.Right.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic rightTickGen)
+            {
+                rightTickGen.LabelFormatter = (value) => value.ToString(yFormat);
+            }
+        }
 
         private void UpdateCrosshairStyle()
         {
@@ -896,10 +968,10 @@ namespace GmtTestTool.ViewModels
                     crossline.vLine.IsVisible = isShow;
                     crossline.hLine.IsVisible = isShow;
                     if (crossline.xText != null) crossline.xText.IsVisible = isShow;
-                    if (crossline.xAnnotation != null) crossline.xAnnotation.IsVisible = isShow;
+                    // Annotation removed
                 }
             }
-            if (crosslineCursorAnnotation != null) crosslineCursorAnnotation.IsVisible = isShow;
+            // Annotation removed
         }
 
         // =========================================================
@@ -1033,20 +1105,20 @@ namespace GmtTestTool.ViewModels
                     cursorMarker.Location = new Coordinates { X = dp.X, Y = dp.Y };
                     cursorMarker.Color = SelectedSignal.Color;
                     
-                    cursorText.LabelText = string.Format(CursorFormatStrings.CoordinatesFormat, dp.X, dp.Y);
+                    cursorText.LabelText = string.Format($"{{0:{_cursorXFormat}}}, {{1:{_cursorYFormat}}}", dp.X, dp.Y);
                     cursorText.Location = new Coordinates { X = dp.X, Y = dp.Y };
 
-                    // Update Deltas
-                    if (crosslines[0].point != null && crosslines[1].point != null && crosslineCursorAnnotation != null)
+                    // Update Status Bar Texts
+                    CursorStatusText = $"Cursor: {dp.X.ToString(_cursorXFormat)}, {dp.Y.ToString(_cursorYFormat)}";
+
+                    if (crosslines[0].point != null && crosslines[1].point != null)
                     {
                         double dx = crosslines[1].point!.Value.X - crosslines[0].point!.Value.X;
                         double dy = crosslines[1].point!.Value.Y - crosslines[0].point!.Value.Y;
                         
-                        crosslineCursorAnnotation.LabelText = string.Format(CursorFormatStrings.AnnotationFormat, 
-                            dp.X, dp.Y,
-                            crosslines[0].point!.Value.X, crosslines[0].point!.Value.Y,
-                            crosslines[1].point!.Value.X, crosslines[1].point!.Value.Y,
-                            dx, dy);
+                        MeasurementStatusText = $"C0: ({crosslines[0].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[0].point!.Value.Y.ToString(_cursorYFormat)})  " +
+                                                $"C1: ({crosslines[1].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[1].point!.Value.Y.ToString(_cursorYFormat)})  " +
+                                                $"\u0394X: {dx.ToString(_cursorXFormat)}  \u0394Y: {dy.ToString(_cursorYFormat)}";
                     }
                     RequestRefresh();
                 }

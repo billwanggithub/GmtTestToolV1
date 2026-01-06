@@ -39,5 +39,11 @@ namespace GmtTestTool.Models
         public static readonly ScottPlot.Color CursorMarkerColor = ScottPlot.Colors.Red; // 追蹤點顏色
         public static readonly ScottPlot.Color CursorLabelBgColor = ScottPlot.Colors.Yellow; // 追蹤標籤背景
         public static readonly ScottPlot.Color CursorCrossLineColor = ScottPlot.Colors.DarkCyan; // 交叉線顏色
+
+        // 預設精度設定 (Default Precision)
+        public const int DefaultAxisXDecimalPlaces = 1;
+        public const int DefaultAxisYDecimalPlaces = 1;
+        public const int DefaultCursorXDecimalPlaces = 3;
+        public const int DefaultCursorYDecimalPlaces = 1;
     }
 }

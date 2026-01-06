@@ -20,7 +20,7 @@ namespace GmtTestTool.Models
         };
 
         // 註解
-        public Annotation? xAnnotation;
+        // xAnnotation removed
         public Annotation? yAnnotation;
 
         // 資料點和座標
