@@ -346,70 +346,118 @@
         </Grid>
 
         <!-- Plot Area -->
-        <scott:WpfPlot Name="WpfPlot1" Grid.Row="1"
-                       PreviewMouseDown="WpfPlot1_MouseDown"
-                       MouseMove="WpfPlot1_MouseMove"
-                       MouseUp="WpfPlot1_MouseUp"
-                       MouseWheel="WpfPlot1_MouseWheel">
-            <scott:WpfPlot.ContextMenu>
-                <ContextMenu Background="White" Foreground="Black" BorderBrush="#CCC" BorderThickness="1" HasDropShadow="True">
-                    <ContextMenu.Resources>
-                        <Style TargetType="MenuItem">
-                            <Setter Property="Foreground" Value="Black"/>
+        <Grid Grid.Row="1">
+            <scott:WpfPlot Name="WpfPlot1"
+                           PreviewMouseDown="WpfPlot1_MouseDown"
+                           MouseMove="WpfPlot1_MouseMove"
+                           MouseUp="WpfPlot1_MouseUp"
+                           MouseWheel="WpfPlot1_MouseWheel">
+                <scott:WpfPlot.ContextMenu>
+                    <ContextMenu Background="White" Foreground="Black" BorderBrush="#CCC" BorderThickness="1" HasDropShadow="True">
+                        <ContextMenu.Resources>
+                            <Style TargetType="MenuItem">
+                                <Setter Property="Foreground" Value="Black"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="BorderBrush" Value="Transparent"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsHighlighted" Value="True">
+                                        <Setter Property="Background" Value="#E0E0E0"/> <!-- Light Grey Hover -->
+                                        <Setter Property="BorderBrush" Value="#AAA"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Foreground" Value="LightGray"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                            <Style TargetType="Separator">
+                                <Setter Property="Background" Value="#CCC"/>
+                                <Setter Property="Margin" Value="0,2"/>
+                            </Style>
+                        </ContextMenu.Resources>
+                        
+                        <MenuItem Header="儲存圖片 (Save Image)" Click="SaveImage_Click"/>
+                        <MenuItem Header="複製到剪貼簿 (Copy to Clipboard)" Click="CopyImage_Click"/>
+                        <MenuItem Header="匯出 CSV (Export CSV)" Click="ExportCsv_Click"/>
+                        <MenuItem Header="在新視窗開啟 (Open in New Window)" Click="OpenNewWindow_Click"/>
+                        <Separator />
+                        <MenuItem Header="選擇訊號 (Select Signal)" ItemsSource="{Binding Signals}">
+                            <MenuItem.ItemContainerStyle>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Header" Value="{Binding Name}"/>
+                                    <Setter Property="Command" Value="{Binding DataContext.SelectSignalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                    <Setter Property="CommandParameter" Value="{Binding}"/>
+                                    <Setter Property="Icon">
+                                        <Setter.Value>
+                                            <Border Background="{Binding ColorHex}" Width="12" Height="12" BorderBrush="Black" BorderThickness="1"/>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </MenuItem.ItemContainerStyle>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="清除所有資料 (Clear All Data)" Command="{Binding ClearAllDataCommand}"/>
+                        <Separator />
+                        <MenuItem Header="導覽說明 (Navigation Help)" IsEnabled="False" FontWeight="Bold"/>
+                        <Separator />
+                        <MenuItem Header="左鍵拖曳 (Left Drag): 平移 (Pan)" IsEnabled="False"/>
+                        <MenuItem Header="右鍵拖曳 (Right Drag): 縮放 (Zoom)" IsEnabled="False"/>
+                        <MenuItem Header="中鍵拖曳 (Middle Drag): 框選縮放 (Zoom Box)" IsEnabled="False"/>
+                        <MenuItem Header="滾輪 (Scroll): 水平縮放" IsEnabled="False"/>
+                        <MenuItem Header="Ctrl + 滾輪: 垂直縮放" IsEnabled="False"/>
+                        <Separator />
+                        <MenuItem Header="全景恢復 (Fit All)" Command="{Binding ResetZoomCommand}"/>
+                    </ContextMenu>
+                </scott:WpfPlot.ContextMenu>
+            </scott:WpfPlot>
+
+            <!-- WPF Legend Overlay -->
+            <Border x:Name="LegendBorder"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" 
+                    Margin="10" Padding="5"
+                    Background="#CC1E1E1E" 
+                    BorderBrush="#555" BorderThickness="1" CornerRadius="4"
+                    Visibility="{Binding IsLegendVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    Cursor="SizeAll"
+                    MouseLeftButtonDown="Legend_MouseLeftButtonDown"
+                    MouseMove="Legend_MouseMove"
+                    MouseLeftButtonUp="Legend_MouseLeftButtonUp">
+                <Border.RenderTransform>
+                    <TranslateTransform x:Name="LegendTransform"/>
+                </Border.RenderTransform>
+                <ListBox ItemsSource="{Binding Signals}" 
+                         SelectedItem="{Binding SelectedSignal}"
+                         Background="Transparent" BorderThickness="0"
+                         MaxHeight="200"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Margin="2">
+                                <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <Border Width="15" Height="3" Background="{Binding ColorHex}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="{Binding Name}" Foreground="White" FontSize="11" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="4,2"/>
                             <Setter Property="Background" Value="Transparent"/>
-                            <Setter Property="FontSize" Value="12"/>
-                            <Setter Property="BorderThickness" Value="1"/>
-                            <Setter Property="BorderBrush" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
                             <Style.Triggers>
-                                <Trigger Property="IsHighlighted" Value="True">
-                                    <Setter Property="Background" Value="#E0E0E0"/> <!-- Light Grey Hover -->
-                                    <Setter Property="BorderBrush" Value="#AAA"/>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="#444"/>
                                 </Trigger>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter Property="Foreground" Value="LightGray"/>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="#333"/>
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
-                        <Style TargetType="Separator">
-                            <Setter Property="Background" Value="#CCC"/>
-                            <Setter Property="Margin" Value="0,2"/>
-                        </Style>
-                    </ContextMenu.Resources>
-                    
-                    <MenuItem Header="儲存圖片 (Save Image)" Click="SaveImage_Click"/>
-                    <MenuItem Header="複製到剪貼簿 (Copy to Clipboard)" Click="CopyImage_Click"/>
-                    <MenuItem Header="匯出 CSV (Export CSV)" Click="ExportCsv_Click"/>
-                    <MenuItem Header="在新視窗開啟 (Open in New Window)" Click="OpenNewWindow_Click"/>
-                    <Separator />
-                    <MenuItem Header="選擇訊號 (Select Signal)" ItemsSource="{Binding Signals}">
-                        <MenuItem.ItemContainerStyle>
-                            <Style TargetType="MenuItem">
-                                <Setter Property="Header" Value="{Binding Name}"/>
-                                <Setter Property="Command" Value="{Binding DataContext.SelectSignalCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                <Setter Property="CommandParameter" Value="{Binding}"/>
-                                <Setter Property="Icon">
-                                    <Setter.Value>
-                                        <Border Background="{Binding ColorHex}" Width="12" Height="12" BorderBrush="Black" BorderThickness="1"/>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </MenuItem.ItemContainerStyle>
-                    </MenuItem>
-                    <Separator />
-                    <MenuItem Header="清除所有資料 (Clear All Data)" Command="{Binding ClearAllDataCommand}"/>
-                    <Separator />
-                    <MenuItem Header="導覽說明 (Navigation Help)" IsEnabled="False" FontWeight="Bold"/>
-                    <Separator />
-                    <MenuItem Header="左鍵拖曳 (Left Drag): 平移 (Pan)" IsEnabled="False"/>
-                    <MenuItem Header="右鍵拖曳 (Right Drag): 縮放 (Zoom)" IsEnabled="False"/>
-                    <MenuItem Header="中鍵拖曳 (Middle Drag): 框選縮放 (Zoom Box)" IsEnabled="False"/>
-                    <MenuItem Header="滾輪 (Scroll): 水平縮放" IsEnabled="False"/>
-                    <MenuItem Header="Ctrl + 滾輪: 垂直縮放" IsEnabled="False"/>
-                    <Separator />
-                    <MenuItem Header="全景恢復 (Fit All)" Command="{Binding ResetZoomCommand}"/>
-                </ContextMenu>
-            </scott:WpfPlot.ContextMenu>
-        </scott:WpfPlot>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Border>
+        </Grid>
 
             <!-- Bottom Status Bar -->
 

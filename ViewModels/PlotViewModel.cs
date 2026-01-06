@@ -912,19 +912,13 @@ namespace GmtTestTool.ViewModels
             _refreshAction?.Invoke();
         }
 
-        partial void OnIsLegendVisibleChanged(bool value)
-        {
-            UpdateLegend();
-            RequestRefresh();
-        }
-
         private void UpdateLegend()
         {
             if (_plot == null) return;
-            if (IsLegendVisible)
-                _plot.ShowLegend();
-            else
-                _plot.HideLegend();
+            
+            // We always hide the built-in legend for the UI 
+            // because we are using a custom WPF overlay for interaction.
+            _plot.HideLegend();
         }
 
         partial void OnIsGridVisibleChanged(bool value)
@@ -1426,7 +1420,16 @@ namespace GmtTestTool.ViewModels
         public async Task ExportPlotImageAsync(string filePath)
         {
             if (_plot == null) return;
-            await Task.Run(() => _plot.Save(filePath, 800, 600));
+            await Task.Run(() => 
+            {
+                // Temporarily show legend for export if it should be visible
+                if (IsLegendVisible) _plot.ShowLegend();
+                
+                _plot.Save(filePath, 800, 600);
+                
+                // Hide it again for the UI overlay
+                _plot.HideLegend();
+            });
         }
 
         public void Dispose()

@@ -7,6 +7,12 @@ This module provides a high-performance, oscilloscope-like plotting interface us
 ## Features
 
 - **Live Data Support**: Efficiently handles streaming data, appending new points to the end.
+- **Interactive WPF Legend**: 
+    - **Draggable Overlay**: A custom WPF ListBox overlay that can be freely dragged within the plot area (or beyond, depending on configuration).
+    - **Visibility Toggling**: Built-in CheckBoxes for each signal to show/hide traces instantly.
+    - **Signal Selection**: Click on a legend item to select the "Active" signal.
+- **Active Signal Highlighting**:
+    - Selecting a signal (via Legend, Context Menu, or API) automatically increases its **Line Width** and synchronizes its color with the corresponding **Y-Axis (Left/Right)** for better visual correlation.
 - **High-Performance Data Pipeline**:
     - **Throttled Rendering**: 30 FPS fixed-rate UI updates using `DispatcherTimer` to prevent UI freezing.
     - **Batch Processing**: Uses `ConcurrentQueue` to buffer incoming data points and process them in batches during render ticks.
@@ -21,8 +27,9 @@ This module provides a high-performance, oscilloscope-like plotting interface us
     - **Configurable Precision**: Independent decimal place settings for Axis labels and Cursor/Measurement readouts.
 - **Visual & Interaction Controls**:
     - **Scoped Event Handling**: Mouse actions are managed at the **`WpfPlot` control level** (not UserControl) to avoid event tunneling/bubbling conflicts with the toolbar and menus.
+    - **Smart Legend Sync**: The built-in ScottPlot legend is hidden for a cleaner UI but is **automatically temporarily enabled** during image export to ensure the saved file contains signal info.
     - **Refactored Toolbar (Top)**: Organized into columns:
-        1.  **Menu**: File, View, Signals, Settings.
+        1.  **Menu**: File (with Clear All Data), View, Signals, Settings.
         2.  **Quick Access**: Direct Checkboxes for **Cursor** toggle and **Live** refresh.
         3.  **Measurement Status**: High-visibility readouts for cursor position and deltas.
         4.  **Active Signal**: Displays the currently selected trace name and color.

@@ -201,5 +201,56 @@ namespace GmtTestTool.Views
             }
             catch { }
         }
+
+        // ==========================================
+        // Legend Dragging Logic
+        // ==========================================
+        private bool _isDraggingLegend;
+        private Point _legendDragStartPoint;
+        
+        private void Legend_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var border = sender as Border;
+            if (border == null) return;
+
+            // Prevent drag if clicking directly on a CheckBox or other interactive control inside
+            if (e.OriginalSource is System.Windows.Controls.Primitives.ToggleButton) return;
+            // Also allow ListBoxItem selection to happen, but we can drag if we hold?
+            // Usually, bubbling MouseLeftButtonDown happens AFTER children handled it. 
+            // If ListBoxItem handles it, we might not get it? 
+            // Actually ListBoxItem handles MouseLeftButtonDown to select.
+            // So this event will fire for clicking on the Border background or padding.
+            
+            _isDraggingLegend = true;
+            _legendDragStartPoint = e.GetPosition(this); // Get position relative to the container
+            border.CaptureMouse();
+        }
+
+        private void Legend_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (!_isDraggingLegend) return;
+
+            var border = sender as Border;
+            if (border == null) return;
+
+            var currentPoint = e.GetPosition(this);
+            var offset = currentPoint - _legendDragStartPoint;
+
+            // Apply translation directly without boundary checks
+            LegendTransform.X += offset.X;
+            LegendTransform.Y += offset.Y;
+
+            _legendDragStartPoint = currentPoint;
+        }
+
+        private void Legend_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_isDraggingLegend)
+            {
+                _isDraggingLegend = false;
+                var border = sender as Border;
+                border?.ReleaseMouseCapture();
+            }
+        }
     }
 }
