@@ -26,12 +26,13 @@
 
 ### 2.4 介面設計 (View) - `M8322caTestUserControl`
 *   **佈局容器**：採用 `Canvas` 搭配 `ScrollViewer`，支援像素級手動定位。
-*   **自動隱藏機制 (Auto-Hide)**：當 `Content` 為 `null` 時，`AutoHideStyle` 會將控制項設為 `Collapsed`。
+*   **自動隱藏機制 (Auto-Hide)**：實作全域樣式 `AutoHideStyle` (位於 `App.xaml`)。當 `Content` 為 `null` 時，該樣式會將控制項設為 `Collapsed`。
 
 ## 3. 視覺與模板策略 (Visual Strategy)
 
 ### 3.1 外殼包裝 (`CardWrapperTemplate`)
-*   **緊湊型佈局 (Compact Layout)**：移除原本的白色背景與灰色邊框 (`Border`)，內容直接呈現。
+*   **全域靜態資源**：已移至 `Resources/RegisterTemplates.xaml` 以供全專案共享。
+*   **緊湊型佈局 (Compact Layout)**：內容直接呈現，不含額外的背景或邊框。
 *   不含縮放與修飾點，確保在 XAML 手動絕對佈局下的視覺精確度與高密度排列。
 
 ### 3.2 核心內容 (`SimpleFieldNodeTemplate`)

@@ -411,4 +411,9 @@
                 Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
         </DockPanel>
     </DataTemplate>
+
+    <!--  Minimal Card Wrapper (Compact)  -->
+    <DataTemplate x:Key="CardWrapperTemplate">
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+    </DataTemplate>
 </ResourceDictionary>

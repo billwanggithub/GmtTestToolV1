@@ -10,27 +10,6 @@
     d:DesignHeight="800"
     d:DesignWidth="600"
     mc:Ignorable="d">
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/Resources/RegisterTemplates.xaml" />
-            </ResourceDictionary.MergedDictionaries>
-
-            <!-- Auto-hide when Content is null -->
-            <Style x:Key="AutoHideStyle" TargetType="ContentControl">
-                <Style.Triggers>
-                    <Trigger Property="Content" Value="{x:Null}">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                    </Trigger>
-                </Style.Triggers>
-            </Style>
-
-            <!-- Minimal Card Wrapper (Compact) -->
-            <DataTemplate x:Key="CardWrapperTemplate">
-                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
-            </DataTemplate>
-        </ResourceDictionary>
-    </UserControl.Resources>
 
     <Grid Background="#F5F5F5">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">

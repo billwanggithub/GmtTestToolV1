@@ -13,6 +13,15 @@
             <Style TargetType="Window">
                 <Setter Property="Icon" Value="/Assets/GMT_LOGO.ico" />
             </Style>
+
+            <!--  Auto-hide when Content is null  -->
+            <Style x:Key="AutoHideStyle" TargetType="ContentControl">
+                <Style.Triggers>
+                    <Trigger Property="Content" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
