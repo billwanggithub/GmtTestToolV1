@@ -1134,7 +1134,6 @@ namespace GmtTestTool.ViewModels
                 // We use our own logic or helper.
                 
                 DataPoint dp = DataPoint.None;
-                double minDistance = double.MaxValue;
 
                 // Optimization: Search only in SelectedSignal or all signals?
                 // Reference doc uses CurrentPlot.Data.GetNearest.
@@ -1430,7 +1429,7 @@ namespace GmtTestTool.ViewModels
 
         private void AutoFitY(ScottPlot.IYAxis axis, List<PlotSignal> signals)
         {
-            if (!signals.Any()) return;
+            if (_plot == null || axis == null || !signals.Any()) return;
 
             double min = double.MaxValue;
             double max = double.MinValue;
@@ -1460,7 +1459,8 @@ namespace GmtTestTool.ViewModels
             // Add 5% margin on top and bottom
             double margin = (range > 0) ? range * 0.05 : 1.0;
 
-            _plot.Axes.SetLimitsY(min - margin, max + margin, axis);
+            // axis 已在方法開頭進行 null 檢查,此處使用 null-forgiving 運算子
+            _plot.Axes.SetLimitsY(min - margin, max + margin, axis!);
         }
 
         private void UpdateDeltas()
