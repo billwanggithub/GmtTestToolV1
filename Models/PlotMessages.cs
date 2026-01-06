@@ -36,4 +36,11 @@ namespace GmtTestTool.Models
     public record SetAutoAxisPayload(bool AutoY);
     public record SetYAxisLimitsPayload(double? LeftMin, double? LeftMax, double? RightMin, double? RightMax);
     public record ExportPayload(string FilePath, int Width = 800, int Height = 600);
+
+    public static class CursorFormatStrings
+    {
+        public const string CoordinatesFormat = "{0:N4}, {1:N1}"; // X, Y
+        public const string CrossLineLabelFormat = "C{0}"; // C0, C1
+        public const string AnnotationFormat = "{0:N4}, {1:N1}\nC0: {2:N4}, {3:N1}\nC1: {4:N4}, {5:N1}\n\u0394X: {6:N4}\n\u0394Y: {7:N1}"; // \u0394 is Delta
+    }
 }

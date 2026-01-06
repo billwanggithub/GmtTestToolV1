@@ -13,12 +13,16 @@ This module provides a high-performance, oscilloscope-like plotting interface us
     - **Efficient FIFO**: Batch data trimming (removes chunks of data) to minimize O(N) performance overhead.
 - **Async API Service**: Fully asynchronous `IPlotService` for controlling the plot from any part of the application without UI-thread blocking.
 - **Decoupled Architecture**: Uses `WeakReferenceMessenger` (CommunityToolkit.Mvvm) to broadcast data points and commands.
-- **Centralized Resource Management**: All signal names and simulation parameters are managed via `PlotConstants.cs`.
+- **Centralized Resource Management**: All signal names, simulation parameters, and **cursor styles** are managed via `PlotConstants.cs` and `PlotMessages.cs`.
+- **Cursor & Measurement System**:
+    - **Tracking Cursor**: Real-time marker and label that snaps to the nearest data point of the selected signal.
+    - **Crossline Cursors (C0, C1)**: Two independent, draggable vertical reference lines for precise measurements.
+    - **Delta Calculation**: Automatic real-time display of $\Delta X$ and $\Delta Y$ between measurement cursors in the UI.
 - **Visual & Interaction Controls**:
-    - **Root-Level Event Handling**: Mouse actions are managed at the `UserControl` level with boundary checks.
-    - **Per-signal point count display** in the UI.
+    - **Scoped Event Handling**: Mouse actions are managed at the **`WpfPlot` control level** (not UserControl) to avoid event tunneling/bubbling conflicts with the toolbar and menus.
+    - **Enhanced Toolbar**: Large-hit-area menu items with visual hover states for better touch/mouse ergonomics.
     - Customizable Grid/Outline/Background colors and Plot Styles.
-    - **Unified Auto-scaling**: Single toggle to control all Y-axes simultaneously with precise data-bound calculations (stateless math logic).
+    - **Unified Auto-scaling**: Single toggle or **double-click** to control all Y-axes simultaneously with precise data-bound calculations.
     - Independent manual limits (Min/Max) per axis when auto-scaling is disabled.
 
 ## API / Service Interface (`IPlotService`)
@@ -41,11 +45,12 @@ The module is controlled via the `IPlotService` singleton:
 - **`ConcurrentQueue`**: High-speed buffer that receives data points from any thread without hitting the Dispatcher.
 
 ### 2. Resource Management
-- **`PlotConstants.cs`**: Static class containing all shared signal names (Sine, Cosine, etc.) and simulation default values (Amplitude, Interval).
+- **`PlotConstants.cs`**: Static constants for shared signal names, colors, and interactive thresholds (e.g., `CursorDoubleClickThresholdMs`).
+- **`PlotMessages.cs`**: Centralized string templates for coordinate display and delta measurements (e.g., `AnnotationFormat`).
 
 ### 3. ViewModel Layer
-- **`PlotViewModel`**: The core renderer (Singleton). Implements `IRecipient<PlotMessage>` and handles the throttled render loop (30 FPS).
-- **`PlotTestViewModel`**: API-driven test bench. Completely decoupled from the renderer; it drives the simulation entirely via `IPlotService`.
+- **`PlotViewModel`**: The core renderer (Singleton). Implements `IRecipient<PlotMessage>` and handles the throttled render loop (30 FPS) and all interactive mouse logic.
+- **`CrosslineModel`**: Encapsulates visual components (VerticalLine, HorizontalLine, Text) for a single measurement cursor.
 
 ## Integration Example
 
@@ -69,15 +74,16 @@ public async Task OnHardwareDataReceived(double value) {
 GmtTestToolV1/
 ├── Models/
 │   ├── PlotSignal.cs           (Signal Data Model)
-│   ├── PlotMessages.cs         (Internal Messaging Payloads)
-│   └── PlotConstants.cs        (Centralized Signal & Sim Constants)
+│   ├── CrosslineModel.cs       (Cursor UI Model)
+│   ├── PlotMessages.cs         (Internal Messaging & Format Strings)
+│   └── PlotConstants.cs        (Centralized Signal, UI & Color Constants)
 ├── Services/
 │   ├── Interfaces/
 │   │   └── IPlotService.cs     (Public Async API Contract)
 │   └── Data/
 │       └── PlotService.cs      (High-Performance API Impl)
 ├── ViewModels/
-│   ├── PlotViewModel.cs        (Throttled Renderer - Singleton)
+│   ├── PlotViewModel.cs        (Renderer & Interaction Logic)
 │   └── PlotTestViewModel.cs    (API-Driven Test Simulation)
 └── Views/
     ├── PlotViewUserControl.xaml

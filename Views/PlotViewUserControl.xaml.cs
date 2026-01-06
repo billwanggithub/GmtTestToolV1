@@ -35,27 +35,31 @@ namespace GmtTestTool.Views
         private void WpfPlot1_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (_viewModel == null) return;
-            // Cursor interaction logic removed
+            _viewModel.OnChartMouseDown(sender, e, WpfPlot1);
         }
 
         private void WpfPlot1_MouseMove(object sender, MouseEventArgs e)
         {
             if (_viewModel == null) return;
-            // Hover and dragging logic removed
+            _viewModel.OnChartMouseMove(sender, e, WpfPlot1);
         }
 
         private void WpfPlot1_MouseUp(object sender, MouseButtonEventArgs e)
         {
             if (_viewModel != null)
             {
-                _viewModel.IsDraggingCursor1 = false;
-                _viewModel.IsDraggingCursor2 = false;
+                _viewModel.OnChartMouseUp(sender, e, WpfPlot1);
             }
             WpfPlot1.ReleaseMouseCapture();
             Mouse.OverrideCursor = null;
-            
-            // 恢復 ScottPlot 內建互動
-            try { ((dynamic)WpfPlot1).Interaction.Enable(); } catch { }
+        }
+
+        private void WpfPlot1_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+             if (_viewModel != null)
+             {
+                 _viewModel.OnChartMouseWheel(sender, e, WpfPlot1);
+             }
         }
 
         private void SelectGridColor_Click(object sender, RoutedEventArgs e)

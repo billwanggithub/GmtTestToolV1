@@ -29,5 +29,15 @@ namespace GmtTestTool.Models
         public const string BatchUpdateDemoSignal = "Batch Update Demo";
         public const int BatchDemoUpdateIntervalMs = 100;
         public const int BatchDemoPointsPerTick = 250;
+
+        // 游標與互動常數 (Cursor & Interaction Constants)
+        public const int CursorDoubleClickThresholdMs = 500;
+        public const double CursorZoomFactorIn = 0.9;
+        public const double CursorZoomFactorOut = 1.1;
+        
+        // 游標顏色設定 (Cursor Colors)
+        public static readonly ScottPlot.Color CursorMarkerColor = ScottPlot.Colors.Red; // 追蹤點顏色
+        public static readonly ScottPlot.Color CursorLabelBgColor = ScottPlot.Colors.Yellow; // 追蹤標籤背景
+        public static readonly ScottPlot.Color CursorCrossLineColor = ScottPlot.Colors.DarkCyan; // 交叉線顏色
     }
 }

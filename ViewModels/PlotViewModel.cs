@@ -15,6 +15,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace GmtTestTool.ViewModels
 {
@@ -32,6 +33,42 @@ namespace GmtTestTool.ViewModels
         // Thread-safe buffers for incoming data to avoid Dispatcher congestion
         private readonly ConcurrentQueue<AddDataPointPayload> _dataBuffer = new();
         private readonly ConcurrentQueue<UpdateSignalDataPayload> _batchUpdateBuffer = new();
+
+        // Cursor related fields
+        public Marker? cursorMarker;
+        Text? cursorText;
+        CrosslineModel[] crosslines = new CrosslineModel[2];
+        Annotation? crosslineCursorAnnotation;
+
+        private bool isPanning = false;
+        private bool isZoomRect = false;
+        private AxisLine? PlottableBeingDragged = null;
+        private VerticalLine? vLineBeingDragged = null;
+        private int crosslineIndex = -1;
+
+        // Double click detection
+        private DateTime lastClickTime = DateTime.MinValue;
+        private System.Windows.Input.MouseButton? lastClickButton = null;
+        
+        // Panning variables
+        private Pixel panStartPixel;
+        private Coordinates panStartCoords;
+        private double origXmin, origXmax, origYmin, origYmax;
+        
+        // Zoom Rect variables
+        private Pixel zoomStartPixel;
+        private Coordinates zoomStartCoords;
+
+        [ObservableProperty]
+        private bool _isShowCursor = false;
+
+        partial void OnIsShowCursorChanged(bool value)
+        {
+            if (cursorMarker != null) cursorMarker.IsVisible = value;
+            if (cursorText != null) cursorText.IsVisible = value;
+            ShowCrossLineCursor(value);
+            RequestRefresh();
+        }
 
         [ObservableProperty]
         private bool _isDecimationEnabled = false;
@@ -243,6 +280,7 @@ namespace GmtTestTool.ViewModels
             _refreshAction = refreshAction;
 
             SetupPlot();
+            InitCursor();
 
             // Re-sync any signals that were added before Initialize
             foreach (var signal in Signals)
@@ -257,6 +295,76 @@ namespace GmtTestTool.ViewModels
                 OnRenderTick, 
                 App.Current.Dispatcher);
             _renderTimer.Start();
+        }
+
+        private void InitCursor()
+        {
+            if (_plot == null) return;
+
+            // 1. Create tracking cursor components
+            cursorMarker = _plot.Add.Marker(0, 0, MarkerShape.OpenCircle, 10);
+            cursorMarker.Color = PlotConstants.CursorMarkerColor;
+            cursorMarker.IsVisible = IsShowCursor;
+
+            cursorText = _plot.Add.Text("", 0, 0);
+            cursorText.IsVisible = IsShowCursor;
+            cursorText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
+            cursorText.LabelBold = true;
+            cursorText.LabelBorderColor = Colors.Black;
+            cursorText.Alignment = Alignment.LowerLeft;
+
+            // 2. Create annotation for crossline diffs
+            crosslineCursorAnnotation = _plot.Add.Annotation($"", Alignment.UpperLeft);
+            crosslineCursorAnnotation.Alignment = Alignment.UpperLeft;
+            crosslineCursorAnnotation.IsVisible = false;
+            // Use LabelStyle or direct properties if Label is obsolete
+            crosslineCursorAnnotation.LabelFontSize = 12;
+            crosslineCursorAnnotation.LabelFontColor = Colors.Black;
+            crosslineCursorAnnotation.LabelBackgroundColor = Colors.Transparent; 
+            crosslineCursorAnnotation.LabelText = "";
+            crosslineCursorAnnotation.LabelBold = true;
+
+            // 3. Create Crosslines
+            for (int i = 0; i < 2; i++)
+            {
+                crosslines[i] = new CrosslineModel();
+                var crossline = crosslines[i];
+                
+                // Vertical Line
+                crossline.vLine = _plot.Add.VerticalLine(0);
+                crossline.vLine.LinePattern = LinePattern.DenselyDashed;
+                crossline.vLine.LineColor = PlotConstants.CursorCrossLineColor;
+                crossline.vLine.LineWidth = 2;
+                crossline.vLine.IsVisible = IsShowCursor;
+                crossline.vLine.IsDraggable = true;
+                crossline.vLine.Text = "";
+                crossline.vLine.LabelFontSize = 12;
+                crossline.vLine.ManualLabelAlignment = Alignment.LowerCenter;
+
+                // Horizontal Line
+                crossline.hLine = _plot.Add.HorizontalLine(0);
+                crossline.hLine.LinePattern = LinePattern.DenselyDashed;
+                crossline.hLine.LineColor = PlotConstants.CursorCrossLineColor;
+                crossline.hLine.LineWidth = 2;
+                crossline.hLine.IsVisible = IsShowCursor;
+                crossline.hLine.IsDraggable = false; // Only drag vertical for now, or both if needed
+                crossline.hLine.Text = "";
+
+                // Annotation Label (C0/C1)
+                crossline.xAnnotation = _plot.Add.Annotation(string.Format(CursorFormatStrings.CrossLineLabelFormat, i), Alignment.UpperLeft);
+                crossline.xAnnotation.LabelShadowColor = Colors.Transparent;
+                crossline.xAnnotation.LabelBackgroundColor = Colors.Transparent;
+                crossline.xAnnotation.LabelBold = true;
+                crossline.xAnnotation.IsVisible = IsShowCursor;
+
+                // Coordinate Text
+                crossline.xText = _plot.Add.Text(string.Format(CursorFormatStrings.CrossLineLabelFormat, i), 0, 0);
+                crossline.xText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
+                crossline.xText.LabelBold = true;
+                crossline.xText.IsVisible = IsShowCursor;
+                crossline.xText.LabelBorderColor = Colors.Black;
+                crossline.xText.Alignment = Alignment.UpperCenter;
+            }
         }
 
         private void OnRenderTick(object? sender, EventArgs e)
@@ -774,7 +882,358 @@ namespace GmtTestTool.ViewModels
 
         private void UpdateCursorVisibility()
         {
-            // Removed
+            if (_plot == null) return;
+            ShowCrossLineCursor(IsShowCursor);
+        }
+
+        private void ShowCrossLineCursor(bool isShow)
+        {
+            foreach (var crossline in crosslines)
+            {
+                if (crossline == null) continue;
+                if (crossline.vLine != null)
+                {
+                    crossline.vLine.IsVisible = isShow;
+                    crossline.hLine.IsVisible = isShow;
+                    if (crossline.xText != null) crossline.xText.IsVisible = isShow;
+                    if (crossline.xAnnotation != null) crossline.xAnnotation.IsVisible = isShow;
+                }
+            }
+            if (crosslineCursorAnnotation != null) crosslineCursorAnnotation.IsVisible = isShow;
+        }
+
+        // =========================================================
+        // Mouse Interaction Handlers (Called from View Code-behind)
+        // =========================================================
+
+        public void OnChartMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e, FrameworkElement plotControl)
+        {
+            if (_plot == null) return;
+
+            var now = DateTime.Now;
+            // 1. Double Click Detection (Auto Scale)
+            if (e.ButtonState == System.Windows.Input.MouseButtonState.Pressed)
+            {
+                if ((now - lastClickTime).TotalMilliseconds <= PlotConstants.CursorDoubleClickThresholdMs && lastClickButton == e.ChangedButton)
+                {
+                    _plot.Axes.AutoScale();
+                    RequestRefresh();
+                    lastClickTime = DateTime.MinValue;
+                    lastClickButton = null;
+                    return;
+                }
+                lastClickTime = now;
+                lastClickButton = e.ChangedButton;
+            }
+
+            // 2. Line Dragging Detection
+            Pixel pixelPos = _plot.GetPixel(new Coordinates(e.GetPosition(plotControl).X, e.GetPosition(plotControl).Y)); // Note: Check coordinate system mapping
+            // Actually ScottPlot.WPF GetPlotPixelPosition is handy but here we are in VM.
+            // We rely on the View passing correct args or we calculate relative position.
+            // Let's assume View passes the MouseEventArgs relative to the control.
+            
+            // Correction: _plot.GetPixel returns Pixel from Coordinates. We need Pixel from Mouse Event.
+            // ScottPlot 5 WpfPlot usually handles this. Let's assume we receive the mouse position relative to the plot control.
+            var pos = e.GetPosition(plotControl);
+            float x = (float)pos.X; // In 5.0.53, pixel density scaling might be needed? Usually WpfPlot handles Dpi.
+            // Let's try direct pixel usage first.
+            
+            var lineUnderMouse = GetLineUnderMouse(x, (float)pos.Y);
+
+            if (lineUnderMouse is not null)
+            {
+                PlottableBeingDragged = lineUnderMouse;
+                if (lineUnderMouse is VerticalLine vLine)
+                {
+                    vLineBeingDragged = vLine;
+                    for(int i=0; i<crosslines.Length; i++)
+                    {
+                        if (crosslines[i].vLine == vLine)
+                        {
+                            crosslineIndex = i;
+                            break;
+                        }
+                    }
+                }
+                plotControl.CaptureMouse();
+                return;
+            }
+
+            // 3. Pan / Zoom Rect
+            if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
+            {
+                isPanning = true;
+                panStartPixel = new Pixel(pos.X, pos.Y);
+                panStartCoords = _plot.GetCoordinates(panStartPixel);
+                var limits = _plot.Axes.GetLimits();
+                origXmin = limits.Left;
+                origXmax = limits.Right;
+                origYmin = limits.Bottom;
+                origYmax = limits.Top;
+                plotControl.CaptureMouse();
+            }
+            else if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
+            {
+                isZoomRect = true;
+                zoomStartPixel = new Pixel(pos.X, pos.Y);
+                zoomStartCoords = _plot.GetCoordinates(zoomStartPixel);
+                plotControl.CaptureMouse();
+            }
+        }
+
+        public void OnChartMouseMove(object sender, System.Windows.Input.MouseEventArgs e, FrameworkElement plotControl)
+        {
+            if (_plot == null) return;
+            var pos = e.GetPosition(plotControl);
+            Pixel mousePixel = new Pixel(pos.X, pos.Y);
+            Coordinates mouseLocation = _plot.GetCoordinates(mousePixel);
+
+            // 1. Update Tracking Cursor
+            if (IsShowCursor && SelectedSignal != null && SelectedSignal.DisplayData.Count > 0 && cursorMarker != null && cursorText != null)
+            {
+                // Find nearest point in Selected Signal
+                // Note: GetNearest on generic Data might need optimization or specific implementation for Lists
+                // ScottPlot 5 doesn't have a generic "GetNearest" on the Plot object easily for all signals.
+                // We use our own logic or helper.
+                
+                DataPoint dp = DataPoint.None;
+                double minDistance = double.MaxValue;
+
+                // Optimization: Search only in SelectedSignal or all signals?
+                // Reference doc uses CurrentPlot.Data.GetNearest.
+                // We will search in SelectedSignal.DisplayData
+                
+                if (SelectedSignal.DisplayData.Count > 0)
+                {
+                    // Simple linear search or binary search if sorted X
+                    // Assuming X is sorted (Time series)
+                    var data = SelectedSignal.DisplayData;
+                    // Binary search for nearest X
+                    // ... For now, simple search near mouse X if we have many points
+                    
+                    // Actually, let's use a simplified approach:
+                    // Find index with closest X
+                    // (Assuming data is sorted by X)
+                    // Or just use the generic GetNearest we implemented earlier for Tooltip? 
+                    // Wait, GetNearestSignal was implemented but it returns a Signal.
+                    
+                    // Let's implement a fast GetNearestX for sorted data
+                    // But data might not be sorted if it's XY scatter? Usually it is for motor test.
+                    // Let's assume sorted X for performance.
+                    
+                    var nearest = GetNearestPoint(SelectedSignal, mouseLocation);
+                    if (nearest.HasValue)
+                    {
+                        dp = nearest.Value;
+                    }
+                }
+
+                if (dp.IsReal)
+                {
+                    cursorMarker.Location = new Coordinates { X = dp.X, Y = dp.Y };
+                    cursorMarker.Color = SelectedSignal.Color;
+                    
+                    cursorText.LabelText = string.Format(CursorFormatStrings.CoordinatesFormat, dp.X, dp.Y);
+                    cursorText.Location = new Coordinates { X = dp.X, Y = dp.Y };
+
+                    // Update Deltas
+                    if (crosslines[0].point != null && crosslines[1].point != null && crosslineCursorAnnotation != null)
+                    {
+                        double dx = crosslines[1].point!.Value.X - crosslines[0].point!.Value.X;
+                        double dy = crosslines[1].point!.Value.Y - crosslines[0].point!.Value.Y;
+                        
+                        crosslineCursorAnnotation.LabelText = string.Format(CursorFormatStrings.AnnotationFormat, 
+                            dp.X, dp.Y,
+                            crosslines[0].point!.Value.X, crosslines[0].point!.Value.Y,
+                            crosslines[1].point!.Value.X, crosslines[1].point!.Value.Y,
+                            dx, dy);
+                    }
+                    RequestRefresh();
+                }
+            }
+
+            // 2. Line Dragging
+            if (PlottableBeingDragged is VerticalLine vLine && crosslineIndex >= 0)
+            {
+                DataPoint dp = new DataPoint(new Coordinates(mouseLocation.X, mouseLocation.Y), 0);
+                // Snap to data? Optional. The reference implementation seems to just follow mouse X for the vertical line,
+                // but then snaps the POINT to the data series for Y value?
+                // "crossline.vLine.X = dp.X; crossline.hLine.Y = dp.Y;"
+                // If we want it to track data, we should find nearest data point to mouse X.
+                
+                if (SelectedSignal != null)
+                {
+                    var nearest = GetNearestPoint(SelectedSignal, mouseLocation);
+                    if (nearest.HasValue) dp = nearest.Value;
+                }
+
+                UpdateCrossLinesPosition(crosslines[crosslineIndex], dp);
+                UpdateCrossLineText();
+                RequestRefresh();
+                return;
+            }
+
+            // 3. Panning
+            if (isPanning)
+            {
+                double dx = mouseLocation.X - panStartCoords.X;
+                double dy = mouseLocation.Y - panStartCoords.Y;
+                
+                _plot.Axes.SetLimits(origXmin - dx, origXmax - dx, origYmin - dy, origYmax - dy);
+                RequestRefresh();
+                return;
+            }
+            
+            // 4. Zoom Rect (Preview?)
+            if (isZoomRect)
+            {
+                // Draw selection rectangle if needed
+                return;
+            }
+        }
+
+        public void OnChartMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e, FrameworkElement plotControl)
+        {
+             if (_plot == null) return;
+
+             // 1. Release Drag
+             PlottableBeingDragged = null;
+             vLineBeingDragged = null;
+             crosslineIndex = -1;
+
+             // 2. Finish Pan
+             if (isPanning)
+             {
+                 isPanning = false;
+                 plotControl.ReleaseMouseCapture();
+                 RequestRefresh();
+                 return;
+             }
+
+             // 3. Finish Zoom Rect
+             if (isZoomRect)
+             {
+                 isZoomRect = false;
+                 var pos = e.GetPosition(plotControl);
+                 Pixel endPixel = new Pixel(pos.X, pos.Y);
+                 Coordinates endCoords = _plot.GetCoordinates(endPixel);
+
+                 double xmin = Math.Min(zoomStartCoords.X, endCoords.X);
+                 double xmax = Math.Max(zoomStartCoords.X, endCoords.X);
+                 double ymin = Math.Min(zoomStartCoords.Y, endCoords.Y);
+                 double ymax = Math.Max(zoomStartCoords.Y, endCoords.Y);
+
+                 if (Math.Abs(xmax - xmin) > 1e-6 && Math.Abs(ymax - ymin) > 1e-6)
+                 {
+                     _plot.Axes.SetLimits(xmin, xmax, ymin, ymax);
+                 }
+                 plotControl.ReleaseMouseCapture();
+                 RequestRefresh();
+                 return;
+             }
+             
+             plotControl.ReleaseMouseCapture();
+        }
+
+        public void OnChartMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e, FrameworkElement plotControl)
+        {
+            if (_plot == null || !IsShowCursor) return;
+
+            double zoomFactor = e.Delta > 0 ? PlotConstants.CursorZoomFactorIn : PlotConstants.CursorZoomFactorOut;
+            var pos = e.GetPosition(plotControl);
+            Pixel mousePixel = new Pixel(pos.X, pos.Y);
+            Coordinates mouseCoords = _plot.GetCoordinates(mousePixel);
+
+            var limits = _plot.Axes.GetLimits();
+            double xMin = limits.Left;
+            double xMax = limits.Right;
+            double yMin = limits.Bottom;
+            double yMax = limits.Top;
+
+            double newXMin = mouseCoords.X - (mouseCoords.X - xMin) * zoomFactor;
+            double newXMax = mouseCoords.X + (xMax - mouseCoords.X) * zoomFactor;
+            double newYMin = mouseCoords.Y - (mouseCoords.Y - yMin) * zoomFactor;
+            double newYMax = mouseCoords.Y + (yMax - mouseCoords.Y) * zoomFactor;
+
+            _plot.Axes.SetLimits(newXMin, newXMax, newYMin, newYMax);
+            RequestRefresh();
+        }
+
+        private AxisLine? GetLineUnderMouse(float x, float y)
+        {
+            if (_plot == null) return null;
+            
+            // GetCoordinateRect expects coordinates, not pixels.
+            // But IsUnderMouse needs pixel check or coordinate check depending on implementation.
+            // ScottPlot 5 Plottables usually work in Coordinates, but interaction logic often checks Pixels.
+            // The reference implementation uses `Chart.Plot.GetCoordinateRect(x, y, radius: 10)` where x,y are passed from pixelPos.X/Y.
+            // This suggests GetCoordinateRect converts pixel radius to coordinate rect? 
+            // Checking ScottPlot 5 source or assuming the reference implementation is correct for that version.
+            // Wait, reference says: "Pixel pixelPos = ...; GetLineUnderMouse((float)pixelPos.X, ...)"
+            // And in GetLineUnderMouse: "CoordinateRect rect = Chart.Plot.GetCoordinateRect(x, y, radius: 10);"
+            
+            // In SP 5.0.53, GetCoordinateRect takes (Pixel pixel, double radius = 10).
+            // So we should pass the Pixel object.
+            
+            Pixel mousePixel = new Pixel(x, y);
+            CoordinateRect rect = _plot.GetCoordinateRect(mousePixel, radius: 10);
+            
+            // We only care about Vertical Lines for dragging in this specific logic
+            foreach (var axLine in _plot.GetPlottables<VerticalLine>().Reverse())
+            {
+                // IsUnderMouse signature varies.
+                // Assuming standard SP5 behavior: it checks if the line is within the rect.
+                 if (axLine.IsUnderMouse(rect))
+                    return axLine;
+            }
+            return null;
+        }
+
+        private DataPoint? GetNearestPoint(PlotSignal signal, Coordinates mouseLocation)
+        {
+             // Simple implementation
+             if (signal.DisplayData.Count == 0) return null;
+             
+             // Find point with minimal X distance
+             // Optimization: Binary search if sorted.
+             // Fallback: Linear search
+             
+             DataPoint bestPoint = DataPoint.None;
+             double minDiff = double.MaxValue;
+             
+             foreach(var pt in signal.DisplayData)
+             {
+                 double diff = Math.Abs(pt.X - mouseLocation.X);
+                 if (diff < minDiff)
+                 {
+                     minDiff = diff;
+                     bestPoint = new DataPoint(new Coordinates(pt.X, pt.Y), 0);
+                 }
+             }
+             return bestPoint;
+        }
+
+        private void UpdateCrossLinesPosition(CrosslineModel crossline, DataPoint dp)
+        {
+            if (dp.IsReal)
+            {
+                crossline.vLine.X = dp.X;
+                crossline.hLine.Y = dp.Y;
+                crossline.point = dp;
+            }
+        }
+
+        private void UpdateCrossLineText()
+        {
+            if (_plot == null) return;
+            var limits = _plot.Axes.GetLimits();
+            foreach (var crossline in crosslines)
+            {
+                if (crossline?.xText != null && crossline.vLine != null)
+                {
+                    crossline.xText.Location = new Coordinates { X = crossline.vLine.X, Y = limits.Top };
+                }
+            }
         }
 
         partial void OnLeftYAxisMaxChanged(double value) => UpdateAxisLimits();

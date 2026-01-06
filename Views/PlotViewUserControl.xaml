@@ -7,10 +7,7 @@
              xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
              xmlns:converters="clr-namespace:GmtTestTool.Converters"
              mc:Ignorable="d" 
-             d:DesignHeight="600" d:DesignWidth="900"
-             PreviewMouseDown="WpfPlot1_MouseDown"
-             MouseMove="WpfPlot1_MouseMove"
-             MouseUp="WpfPlot1_MouseUp">
+             d:DesignHeight="600" d:DesignWidth="900">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <converters:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
@@ -35,9 +32,15 @@
             <Menu Grid.Column="0" Background="Transparent" Padding="5">
                 <Menu.Resources>
                     <Style TargetType="MenuItem">
+                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Padding" Value="12,8"/>
                         <Style.Triggers>
                             <Trigger Property="Role" Value="TopLevelHeader">
                                 <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="BorderBrush" Value="Transparent"/>
                             </Trigger>
                             <Trigger Property="Role" Value="TopLevelItem">
                                 <Setter Property="Foreground" Value="White"/>
@@ -48,6 +51,17 @@
                             <Trigger Property="Role" Value="SubmenuItem">
                                 <Setter Property="Foreground" Value="Black"/>
                             </Trigger>
+                            
+                            <!-- Hover Effect for Top Level Menu Items -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="Role" Value="TopLevelHeader"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter Property="Background" Value="#555555"/>
+                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="BorderBrush" Value="#777777"/>
+                            </MultiTrigger>
                         </Style.Triggers>
                     </Style>
                 </Menu.Resources>
@@ -67,6 +81,7 @@
                     <MenuItem Header="Live Refresh" IsCheckable="True" IsChecked="{Binding IsLiveRefreshEnabled}"/>
                     <MenuItem Header="Optimize Large Data (Decimation)" IsCheckable="True" IsChecked="{Binding IsDecimationEnabled}"/>
                     <Separator/>
+                    <MenuItem Header="Show Cursor" IsCheckable="True" IsChecked="{Binding IsShowCursor}"/>
                     <MenuItem Header="Show Legend" IsCheckable="True" IsChecked="{Binding IsLegendVisible}"/>
                     <MenuItem Header="Show Grid" IsCheckable="True" IsChecked="{Binding IsGridVisible}"/>
                     <MenuItem Header="Show Outline" IsCheckable="True" IsChecked="{Binding IsOutlineVisible}"/>
@@ -278,7 +293,11 @@
         </Grid>
 
         <!-- Plot Area -->
-        <scott:WpfPlot Name="WpfPlot1" Grid.Row="1">
+        <scott:WpfPlot Name="WpfPlot1" Grid.Row="1"
+                       PreviewMouseDown="WpfPlot1_MouseDown"
+                       MouseMove="WpfPlot1_MouseMove"
+                       MouseUp="WpfPlot1_MouseUp"
+                       MouseWheel="WpfPlot1_MouseWheel">
             <scott:WpfPlot.ContextMenu>
                 <ContextMenu Background="White" Foreground="Black" BorderBrush="#CCC" BorderThickness="1" HasDropShadow="True">
                     <ContextMenu.Resources>
