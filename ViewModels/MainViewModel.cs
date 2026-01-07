@@ -74,6 +74,16 @@ public partial class MainViewModel : ObservableObject
         _plotVM = plotVM;
         _messenger = messenger;
 
+        // 訂閱操作模式變更，更新狀態列
+        _operationModeService.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode) || 
+                e.PropertyName == nameof(IOperationModeService.ModeStatusText))
+            {
+                OnPropertyChanged(nameof(OperationModeStatusText));
+            }
+        };
+
         // 訂閱 USB 連接狀態變更，以更新狀態列和視窗標題
         _usbConnectionViewModel.PropertyChanged += (s, e) =>
         {
