@@ -86,6 +86,14 @@
                                         <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
                                     </ComboBox>
                                 </DockPanel>
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="Startup Mode" VerticalAlignment="Center" Width="100"/>
+                                    <ComboBox SelectedIndex="{Binding StartupMode, Mode=TwoWay}" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="0 (Normal)"/>
+                                        <ComboBoxItem Content="1 (One Cycle)"/>
+                                        <ComboBoxItem Content="2 (Full Duty)"/>
+                                    </ComboBox>
+                                </DockPanel>
                             </StackPanel>
 
                             <!-- Phase 2: Dynamic List Triggers -->
@@ -93,6 +101,18 @@
                                 <TextBlock Text="動態連動欄位 (Dynamic Trigger Fields)" FontWeight="Bold" Margin="0,0,0,5" Foreground="{StaticResource AccentBrush}"/>
                                 <ContentControl Content="{Binding Field0206}" Height="35"/> <!-- SS Double (Trigger) -->
                                 <ContentControl Content="{Binding Field0300}" Height="35"/> <!-- SS Time (Target) -->
+                                <Separator Margin="0,5"/>
+
+                                <!-- SO Type & FG Ratio Linkage -->
+                                <ContentControl Content="{Binding Field0400}" Height="35"/> <!-- SO Type (Trigger) -->
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="FG Ratio" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                    <ComboBox ItemsSource="{Binding Field0B02.Field.ComboBoxList}" 
+                                              SelectedValue="{Binding Field0B02.Field.NumericValue, Mode=TwoWay}"
+                                              SelectedValuePath="Index"
+                                              DisplayMemberPath="Value"
+                                              VerticalAlignment="Center"/>
+                                </DockPanel>
                                 <Separator Margin="0,5"/>
                                 
                                 <!-- Align Cycle (Trigger) -->
@@ -129,9 +149,26 @@
                     <StackPanel>
                         <ContentControl Content="{Binding Field0500}"/> <!-- FanCurveMode / Speed Curve -->
                         <ContentControl Content="{Binding Field0B02}"/> <!-- FG Ratio -->
-                        <ContentControl Content="{Binding Field0502}"/> <!-- XP1 -->
-                        <ContentControl Content="{Binding Field0600}"/> <!-- XP2 -->
-                        <ContentControl Content="{Binding Field0800}"/> <!-- YP2 -->
+                        
+                        <DockPanel Height="40">
+                            <TextBlock Text="{Binding M8322Xp1Setting}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5,0" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Width="60" TextAlignment="Right"/>
+                            <ContentControl Content="{Binding Field0502}"/> <!-- XP1 -->
+                        </DockPanel>
+
+                        <DockPanel Height="40">
+                            <TextBlock Text="{Binding M8322Xp2Setting}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5,0" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Width="60" TextAlignment="Right"/>
+                            <ContentControl Content="{Binding Field0600}"/> <!-- XP2 -->
+                        </DockPanel>
+
+                        <DockPanel Height="40">
+                            <TextBlock Text="{Binding M8322Yp1Setting}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5,0" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Width="60" TextAlignment="Right"/>
+                            <ContentControl Content="{Binding Field0700}"/> <!-- YP1 -->
+                        </DockPanel>
+
+                        <DockPanel Height="40">
+                            <TextBlock Text="{Binding M8322Yp2Setting}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5,0" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Width="60" TextAlignment="Right"/>
+                            <ContentControl Content="{Binding Field0800}"/> <!-- YP2 -->
+                        </DockPanel>
                         
                         <!-- RP1 Display with calculation -->
                         <DockPanel Height="40">

@@ -47,8 +47,10 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private RegisterItemViewModel? _field0B02;
     [ObservableProperty] private RegisterItemViewModel? _field0C00;
     [ObservableProperty] private RegisterItemViewModel? _field0C04;
+    [ObservableProperty] private RegisterItemViewModel? _field0C06;
     [ObservableProperty] private RegisterItemViewModel? _field0C07;
     [ObservableProperty] private RegisterItemViewModel? _field0D03;
+    [ObservableProperty] private RegisterItemViewModel? _field0D07;
     [ObservableProperty] private RegisterItemViewModel? _field0F02;
     [ObservableProperty] private RegisterItemViewModel? _field0F03;
     [ObservableProperty] private RegisterItemViewModel? _field0F04;
@@ -79,6 +81,14 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private string? _m8322Rpm2Setting;
 
     /// <summary>
+    /// Calculated Percentage Displays
+    /// </summary>
+    [ObservableProperty] private string? _m8322Xp1Setting;
+    [ObservableProperty] private string? _m8322Xp2Setting;
+    [ObservableProperty] private string? _m8322Yp1Setting;
+    [ObservableProperty] private string? _m8322Yp2Setting;
+
+    /// <summary>
     /// M8322PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
     /// </summary>
     [ObservableProperty] private int? _m8322PwmFrequency;
@@ -99,9 +109,21 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private int? _m8322AccelerationStability;
 
     /// <summary>
+    /// StartupMode (Synthetic control for 0x0C[6] and 0x0D[7])
+    /// 0: Normal, 1: OneCycle, 2: FullDuty
+    /// </summary>
+    [ObservableProperty] private int? _startupMode;
+
+    /// <summary>
     /// Target RPM Speed List calculated from Align Cycle
     /// </summary>
     [ObservableProperty] private List<object?>? _targetRpmSpeedList;
+
+    /// <summary>
+    /// FG Ratio Selection Lists for Open/Close Loop Settings
+    /// </summary>
+    [ObservableProperty] private List<ComboBoxDataModel>? _m8322RpmSettingOpenLoop;
+    [ObservableProperty] private List<ComboBoxDataModel>? _m8322RpmSettingCloseLoop;
 
     #endregion
 
@@ -111,10 +133,12 @@ public partial class M8322caViewModel : ObservableObject
     private bool _isUpdatingIpdCurrent = false;
     private bool _isUpdatingFloatingPhase = false;
     private bool _isUpdatingAccelStability = false;
+    private bool _isUpdatingStartupMode = false;
     private bool _isUpdatingAlignSpeed = false;
     private bool _isUpdatingOutputDuty = false;
     private bool _isUpdatingIpdSpeed = false;
     private bool _isUpdatingSpeedCurveLists = false;
+    private bool _isUpdatingFgRatio = false;
     #endregion
 
     // 用於追蹤已訂閱的 FieldModel，以便解綁
@@ -202,6 +226,7 @@ public partial class M8322caViewModel : ObservableObject
             Field0C04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 4);
             Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 7);
             Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 3);
+            Field0D07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 7);
             Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
             Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
             Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
@@ -299,12 +324,27 @@ public partial class M8322caViewModel : ObservableObject
         }
         finally { _isUpdatingAccelStability = false; }
 
-        // 初始化列表
+        // StartupMode (0x0C[6] and 0x0D[7])
+        _isUpdatingStartupMode = true;
+        try
+        {
+            bool oneCycle = Field0C06?.Field?.NumericValue == 1;
+            bool fullDuty = Field0D07?.Field?.NumericValue == 1;
+            if (oneCycle) StartupMode = 1;
+            else if (fullDuty) StartupMode = 2;
+            else StartupMode = 0;
+        }
+        finally { _isUpdatingStartupMode = false; }
+
+        // 手動設置 Align cycle 列表
+
         UpdateAlignSpeedList();
         UpdateOutputDutyChangeTimeList();
         UpdateIpdSpeedList();
         UpdateRpmSettings();
         UpdateSpeedCurveLists();
+        UpdateSpeedCurvePoints();
+        UpdateFgRatioList();
     }
 
     #region Dynamic List Updates
@@ -403,6 +443,23 @@ public partial class M8322caViewModel : ObservableObject
         catch { }
     }
 
+    private void UpdateSpeedCurvePoints()
+    {
+        try
+        {
+            uint xp1 = Field0502?.Field?.NumericValue ?? 0;
+            uint xp2 = Field0600?.Field?.NumericValue ?? 0;
+            uint yp1 = Field0700?.Field?.NumericValue ?? 0;
+            uint yp2 = Field0800?.Field?.NumericValue ?? 0;
+
+            M8322Xp1Setting = $"{xp1 * 1.564:F1}%";
+            M8322Xp2Setting = $"{xp2 * 3.128 + 53.08:F1}%";
+            M8322Yp1Setting = $"{yp1 * 0.782:F1}%";
+            M8322Yp2Setting = $"{yp2 * 0.782 + 50.734:F1}%";
+        }
+        catch { }
+    }
+
     private void UpdateSpeedCurveLists()
     {
         if (_isUpdatingSpeedCurveLists || Field0500?.Field == null) return;
@@ -451,6 +508,46 @@ public partial class M8322caViewModel : ObservableObject
         }
         catch (Exception ex) { _logger.Error($"UpdateSpeedCurveLists Error: {ex.Message}"); }
         finally { _isUpdatingSpeedCurveLists = false; }
+    }
+
+    private void UpdateFgRatioList()
+    {
+        if (_isUpdatingFgRatio || Field0400?.Field == null || Field0B02?.Field == null) return;
+        _isUpdatingFgRatio = true;
+        try
+        {
+            // Get soValue based on SO Type (REG04[0:2])
+            uint soIndex = Field0400.Field.NumericValue;
+            decimal soValue = 4; // Default for "FG"
+            if (soIndex >= 1 && soIndex <= 6)
+            {
+                soValue = 4 + (soIndex * 2); // 1:6, 2:8, 3:10, 4:12, 5:14, 6:16
+            }
+            else if (soIndex == 7) // RD
+            {
+                soValue = 4; 
+            }
+
+            // Create ComboBoxList
+            var comboList = new List<ComboBoxDataModel>();
+            for (uint i = 0; i < 64; i++)
+            {
+                decimal val = Math.Round(30690m * i * 4 / 31m / soValue, 1);
+                comboList.Add(new ComboBoxDataModel(i, val));
+            }
+
+            // Update Field0B02
+            Field0B02.Field.ComboBoxList = comboList;
+            Field0B02.Field.Refresh();
+
+            // Sync to other RPM setting lists
+            M8322RpmSettingOpenLoop = new List<ComboBoxDataModel>(comboList);
+            M8322RpmSettingCloseLoop = new List<ComboBoxDataModel>(comboList);
+
+            _logger.Debug($"[M8322CA] FG Ratio List and RPM Setting Lists updated (soValue={soValue})");
+        }
+        catch (Exception ex) { _logger.Error($"UpdateFgRatioList Error: {ex.Message}"); }
+        finally { _isUpdatingFgRatio = false; }
     }
 
     #endregion
@@ -517,6 +614,31 @@ public partial class M8322caViewModel : ObservableObject
             if (Field0507?.Field != null) Field0507.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
         finally { _isUpdatingAccelStability = false; }
+    }
+
+    partial void OnStartupModeChanged(int? value)
+    {
+        if (_isUpdatingStartupMode || value == null) return;
+        _isUpdatingStartupMode = true;
+        try
+        {
+            if (value == 1) // One Cycle Startup
+            {
+                if (Field0C06?.Field != null) Field0C06.Field.NumericValue = 1;
+                if (Field0D07?.Field != null) Field0D07.Field.NumericValue = 0;
+            }
+            else if (value == 2) // Full Duty Startup
+            {
+                if (Field0C06?.Field != null) Field0C06.Field.NumericValue = 0;
+                if (Field0D07?.Field != null) Field0D07.Field.NumericValue = 1;
+            }
+            else // Normal
+            {
+                if (Field0C06?.Field != null) Field0C06.Field.NumericValue = 0;
+                if (Field0D07?.Field != null) Field0D07.Field.NumericValue = 0;
+            }
+        }
+        finally { _isUpdatingStartupMode = false; }
     }
 
     #endregion
@@ -627,6 +749,22 @@ public partial class M8322caViewModel : ObservableObject
                 finally { _isUpdatingAccelStability = false; }
             }
 
+            // StartupMode (0x0C[6] and 0x0D[7])
+            if (!_isUpdatingStartupMode && (sender == Field0C06?.Field || sender == Field0D07?.Field))
+            {
+                _isUpdatingStartupMode = true;
+                try
+                {
+                    bool oneCycle = Field0C06?.Field?.NumericValue == 1;
+                    bool fullDuty = Field0D07?.Field?.NumericValue == 1;
+                    if (oneCycle) StartupMode = 1;
+                    else if (fullDuty) StartupMode = 2;
+                    else StartupMode = 0;
+                    _logger.Debug($"[M8322CA] Bits changed -> StartupMode: {StartupMode}");
+                }
+                finally { _isUpdatingStartupMode = false; }
+            }
+
             // === 第二階段：動態列表更新觸發 ===
             // AlignCycle 變更時更新 AlignSpeed 列表
             if (!_isUpdatingAlignSpeed && sender == Field0F05?.Field)
@@ -653,10 +791,22 @@ public partial class M8322caViewModel : ObservableObject
                 UpdateRpmSettings();
             }
 
+            if (sender == Field0502?.Field || sender == Field0600?.Field || 
+                sender == Field0700?.Field || sender == Field0800?.Field)
+            {
+                UpdateSpeedCurvePoints();
+            }
+
             // Speed Curve 列表與標籤更新
             if (!_isUpdatingSpeedCurveLists && sender == Field0500?.Field)
             {
                 UpdateSpeedCurveLists();
+            }
+
+            // FG Ratio 列表更新
+            if (!_isUpdatingFgRatio && sender == Field0400?.Field)
+            {
+                UpdateFgRatioList();
             }
         }
 
