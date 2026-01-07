@@ -24,6 +24,8 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private RegisterItemViewModel? _field0205;
     [ObservableProperty] private RegisterItemViewModel? _field0206;
     [ObservableProperty] private RegisterItemViewModel? _field0207;
+    [ObservableProperty] private RegisterItemViewModel? _field0300;
+    [ObservableProperty] private RegisterItemViewModel? _field0303;
     [ObservableProperty] private RegisterItemViewModel? _field0400;
     [ObservableProperty] private RegisterItemViewModel? _field0404;
     [ObservableProperty] private RegisterItemViewModel? _field0407;
@@ -44,11 +46,13 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private RegisterItemViewModel? _field0B01;
     [ObservableProperty] private RegisterItemViewModel? _field0B02;
     [ObservableProperty] private RegisterItemViewModel? _field0C00;
+    [ObservableProperty] private RegisterItemViewModel? _field0C04;
     [ObservableProperty] private RegisterItemViewModel? _field0C07;
     [ObservableProperty] private RegisterItemViewModel? _field0D03;
     [ObservableProperty] private RegisterItemViewModel? _field0F02;
     [ObservableProperty] private RegisterItemViewModel? _field0F03;
     [ObservableProperty] private RegisterItemViewModel? _field0F04;
+    [ObservableProperty] private RegisterItemViewModel? _field0F05;
     [ObservableProperty] private RegisterItemViewModel? _field8204;
 
     /// <summary>
@@ -63,6 +67,16 @@ public partial class M8322caViewModel : ObservableObject
     /// M8322Kp (Synthetic 2-bit value from 0x04[7] and 0x0A[7])
     /// </summary>
     [ObservableProperty] private int? _m8322Kp;
+
+    /// <summary>
+    /// M8322Rpm1Setting (RPM calculated from RP1)
+    /// </summary>
+    [ObservableProperty] private string? _m8322Rpm1Setting;
+
+    /// <summary>
+    /// M8322Rpm2Setting (RPM calculated from RP2)
+    /// </summary>
+    [ObservableProperty] private string? _m8322Rpm2Setting;
 
     /// <summary>
     /// M8322PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
@@ -84,6 +98,11 @@ public partial class M8322caViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private int? _m8322AccelerationStability;
 
+    /// <summary>
+    /// Target RPM Speed List calculated from Align Cycle
+    /// </summary>
+    [ObservableProperty] private List<object?>? _targetRpmSpeedList;
+
     #endregion
 
     #region Guard Flags
@@ -92,6 +111,10 @@ public partial class M8322caViewModel : ObservableObject
     private bool _isUpdatingIpdCurrent = false;
     private bool _isUpdatingFloatingPhase = false;
     private bool _isUpdatingAccelStability = false;
+    private bool _isUpdatingAlignSpeed = false;
+    private bool _isUpdatingOutputDuty = false;
+    private bool _isUpdatingIpdSpeed = false;
+    private bool _isUpdatingSpeedCurveLists = false;
     #endregion
 
     // 用於追蹤已訂閱的 FieldModel，以便解綁
@@ -154,6 +177,8 @@ public partial class M8322caViewModel : ObservableObject
             Field0205 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 5);
             Field0206 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 6);
             Field0207 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 7);
+            Field0300 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 0);
+            Field0303 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 3);
             Field0400 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 0);
             Field0404 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 4);
             Field0407 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 7);
@@ -174,11 +199,13 @@ public partial class M8322caViewModel : ObservableObject
             Field0B01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 1);
             Field0B02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 2);
             Field0C00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 0);
+            Field0C04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 4);
             Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 7);
             Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 3);
             Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
             Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
             Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
+            Field0F05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 5);
             Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
 
             int found = CountActiveFields();
@@ -213,7 +240,14 @@ public partial class M8322caViewModel : ObservableObject
 
     private void InitializeDynamicBindings()
     {
-        _logger.Debug("[M8322CA] 初始化動態合成屬性...");
+        _logger.Debug("[M8322CA] 初始化動態合成屬性與列表...");
+
+        // 手動設置 Align cycle 列表
+        if (Field0F05?.Field != null)
+        {
+            Field0F05.Field.ItemList = new List<object?> { 8, 12, 16, 20, 24, 28, 32, 4 };
+            Field0F05.Field.Refresh();
+        }
 
         // M8322Kp (Bit1=0x04[7], Bit0=0x0A[7])
         _isUpdatingKp = true;
@@ -264,7 +298,164 @@ public partial class M8322caViewModel : ObservableObject
             M8322AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingAccelStability = false; }
+
+        // 初始化列表
+        UpdateAlignSpeedList();
+        UpdateOutputDutyChangeTimeList();
+        UpdateIpdSpeedList();
+        UpdateRpmSettings();
+        UpdateSpeedCurveLists();
     }
+
+    #region Dynamic List Updates
+
+    private void UpdateAlignSpeedList()
+    {
+        if (_isUpdatingAlignSpeed || Field0F05?.Field == null || Field0303?.Field == null) return;
+        _isUpdatingAlignSpeed = true;
+        try
+        {
+            // Flow: AlignCycleVar.Value => cycle (Selected Item) => TargetRpmSpeedList => AlignSpeed.ItemList
+            var alignCycleVar = Field0F05.Field;
+            uint cycle = (alignCycleVar.ItemList != null) 
+                ? Convert.ToUInt32(alignCycleVar.ItemList[(int)alignCycleVar.NumericValue]) 
+                : 0;
+
+            TargetRpmSpeedList = new List<object?> {
+                cycle * 6 * 4,  cycle * 6 * 8,  cycle * 6 * 12, cycle * 6 * 16,
+                cycle * 6 * 20, cycle * 6 * 24, cycle * 6 * 28, cycle * 6 * 32,
+            };
+
+            // Update AlignSpeed ItemList
+            Field0303.Field.ItemList = TargetRpmSpeedList;
+            Field0303.Field.Refresh();
+            
+            _logger.Debug($"[M8322CA] AlignSpeed List updated: cycle={cycle}, first={TargetRpmSpeedList[0]}");
+        }
+        catch (Exception ex) { _logger.Error($"UpdateAlignSpeedList Error: {ex.Message}"); }
+        finally { _isUpdatingAlignSpeed = false; }
+    }
+
+    private void UpdateOutputDutyChangeTimeList()
+    {
+        if (_isUpdatingOutputDuty || Field0206?.Field == null || Field0300?.Field == null) return;
+        _isUpdatingOutputDuty = true;
+        try
+        {
+            // OptionSsDouble = Field0206 [0x02, bit 6]
+            bool isDouble = Field0206.Field.NumericValue == 1;
+
+            // 更新 SS Time = Field0300 [0x03, bit 0-2]
+            List<object?> newList;
+            if (isDouble)
+                newList = new List<object?> { 1, 2, 4, 6, 8, 12, 16, 20 };
+            else
+                newList = new List<object?> { 0.5, 1, 2, 3, 4, 6, 8, 10 };
+
+            Field0300.Field.ItemList = newList;
+            Field0300.Field.Refresh();
+            _logger.Debug($"[M8322CA] SS Time List updated (isDouble={isDouble})");
+        }
+        catch (Exception ex) { _logger.Error($"UpdateOutputDutyChangeTimeList Error: {ex.Message}"); }
+        finally { _isUpdatingOutputDuty = false; }
+    }
+
+    private void UpdateIpdSpeedList()
+    {
+        if (_isUpdatingIpdSpeed || Field0303?.Field == null || Field0C04?.Field == null) return;
+        _isUpdatingIpdSpeed = true;
+        try
+        {
+            // 當前 AlignSpeed 選中的值 (RPM)
+            if (Field0303.Field.ItemList == null) return;
+            int index = (int)Field0303.Field.NumericValue;
+            if (index >= Field0303.Field.ItemList.Count) return;
+
+            decimal baseValue = Convert.ToDecimal(Field0303.Field.ItemList[index]);
+            
+            // 計算新列表: base / [4, 8, 16, 32]
+            var newList = new List<object?> {
+                Math.Round(baseValue / 4, 1),
+                Math.Round(baseValue / 8, 1),
+                Math.Round(baseValue / 16, 1),
+                Math.Round(baseValue / 32, 1)
+            };
+
+            Field0C04.Field.ItemList = newList;
+            Field0C04.Field.Refresh();
+            _logger.Debug($"[M8322CA] IpdSpeed List updated (base={baseValue})");
+        }
+        catch (Exception ex) { _logger.Error($"UpdateIpdSpeedList Error: {ex.Message}"); }
+        finally { _isUpdatingIpdSpeed = false; }
+    }
+
+    private void UpdateRpmSettings()
+    {
+        // 根據公式計算 RPM 顯示文字
+        try
+        {
+            uint rp1 = Field0900?.Field?.NumericValue ?? 0;
+            uint rp2 = Field0A00?.Field?.NumericValue ?? 0;
+            
+            M8322Rpm1Setting = $"{rp1 * 0.782:F1}%";
+            M8322Rpm2Setting = $"{rp2 * 0.782 + 50.734:F1}%";
+        }
+        catch { }
+    }
+
+    private void UpdateSpeedCurveLists()
+    {
+        if (_isUpdatingSpeedCurveLists || Field0500?.Field == null) return;
+        _isUpdatingSpeedCurveLists = true;
+        try
+        {
+            uint mode = Field0500.Field.NumericValue;
+            // OOO Mode = 2, and check if it's M8322C
+            bool isM8322C = _registerViewViewModel.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
+            bool isOOO = (mode == 2) && isM8322C;
+
+            if (isOOO)
+            {
+                _logger.Information("[M8322CA] 切換至 OOO 模式：更新 XP3/YP3 標籤與反轉公式");
+                
+                // RP1 -> XP3(%)
+                if (Field0900?.Field != null) {
+                    Field0900.Field.Name = "XP3(%)";
+                    Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{100 - (63 - i) * 0.782:F3}").ToList();
+                    Field0900.Field.Refresh();
+                }
+                // RP2 -> YP3(%)
+                if (Field0A00?.Field != null) Field0A00.Field.Name = "YP3(%)";
+
+                // YP2 formula change for OOO
+                if (Field0800?.Field != null) {
+                    Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{75 - (63 - i) * 0.782:F3}").ToList();
+                    Field0800.Field.Refresh();
+                }
+            }
+            else
+            {
+                // Restore Standard Mode
+                if (Field0900?.Field != null) {
+                    Field0900.Field.Name = "RP1(%)";
+                    Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{i * 0.782:F3}").ToList();
+                    Field0900.Field.Refresh();
+                }
+                if (Field0A00?.Field != null) Field0A00.Field.Name = "RP2(%)";
+
+                if (Field0800?.Field != null) {
+                    Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{i * 0.782 + 50.734:F3}").ToList();
+                    Field0800.Field.Refresh();
+                }
+            }
+        }
+        catch (Exception ex) { _logger.Error($"UpdateSpeedCurveLists Error: {ex.Message}"); }
+        finally { _isUpdatingSpeedCurveLists = false; }
+    }
+
+    #endregion
+
+
 
     #region Property Change Handlers (UI -> Bits)
 
@@ -435,6 +626,38 @@ public partial class M8322caViewModel : ObservableObject
                 }
                 finally { _isUpdatingAccelStability = false; }
             }
+
+            // === 第二階段：動態列表更新觸發 ===
+            // AlignCycle 變更時更新 AlignSpeed 列表
+            if (!_isUpdatingAlignSpeed && sender == Field0F05?.Field)
+            {
+                UpdateAlignSpeedList();
+                UpdateIpdSpeedList(); // 連鎖更新
+            }
+
+            // AlignSpeed 變更時更新 IPD Speed 列表
+            if (!_isUpdatingIpdSpeed && sender == Field0303?.Field)
+            {
+                UpdateIpdSpeedList();
+            }
+
+            // OptionSsDouble 變更時更新 SS Time 列表
+            if (!_isUpdatingOutputDuty && sender == Field0206?.Field)
+            {
+                UpdateOutputDutyChangeTimeList();
+            }
+
+            // === 第三階段：計算屬性更新 ===
+            if (sender == Field0900?.Field || sender == Field0A00?.Field)
+            {
+                UpdateRpmSettings();
+            }
+
+            // Speed Curve 列表與標籤更新
+            if (!_isUpdatingSpeedCurveLists && sender == Field0500?.Field)
+            {
+                UpdateSpeedCurveLists();
+            }
         }
 
         // 3. Force Refresh on List Change
@@ -476,6 +699,7 @@ public partial class M8322caViewModel : ObservableObject
         Field0006 = null; Field0104 = null; Field0107 = null;
         Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null; 
         Field0205 = null; Field0206 = null; Field0207 = null;
+        Field0300 = null; Field0303 = null;
         Field0400 = null; Field0404 = null; Field0407 = null;
         Field0500 = null; Field0502 = null; Field0507 = null;
         Field0600 = null; Field0604 = null; Field0607 = null;
@@ -486,7 +710,7 @@ public partial class M8322caViewModel : ObservableObject
         Field0B00 = null; Field0B01 = null; Field0B02 = null;
         Field0C00 = null; Field0C07 = null; 
         Field0D03 = null; 
-        Field0F02 = null; Field0F03 = null; Field0F04 = null; 
+        Field0F02 = null; Field0F03 = null; Field0F04 = null; Field0F05 = null;
         Field8204 = null;
     }
 

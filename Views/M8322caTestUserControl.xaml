@@ -34,6 +34,96 @@
                     </Style>
                 </WrapPanel.Resources>
 
+                <!-- Group 0: Core Dynamic Config (Phase 1 & 2) -->
+                <GroupBox Header="核心動態配置 (Core Dynamic Config)" Width="690">
+                    <StackPanel>
+                        <UniformGrid Columns="2">
+                            <!-- Phase 1: Synthesis Properties -->
+                            <StackPanel Margin="0,0,5,0">
+                                <TextBlock Text="合成屬性 (Synthesis Props)" FontWeight="Bold" Margin="0,0,0,5" Foreground="{StaticResource PrimaryBrush}"/>
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="Kp Gain" VerticalAlignment="Center" Width="100"/>
+                                    <ComboBox SelectedIndex="{Binding M8322Kp, Mode=TwoWay}" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="0 (25% / disable)"/>
+                                        <ComboBoxItem Content="1 (50% / disable)"/>
+                                        <ComboBoxItem Content="2 (25% / enable)"/>
+                                        <ComboBoxItem Content="3 (50% / enable)"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="PWM Freq" VerticalAlignment="Center" Width="100"/>
+                                    <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="0 (64k / 32k)"/>
+                                        <ComboBoxItem Content="1 (64k / 64k)"/>
+                                        <ComboBoxItem Content="2 (32k / 32k)"/>
+                                        <ComboBoxItem Content="3 (32k / 64k)"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="Accel Stability" VerticalAlignment="Center" Width="100"/>
+                                    <ComboBox SelectedIndex="{Binding M8322AccelerationStability, Mode=TwoWay}" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="0 (Normal / Disable)"/>
+                                        <ComboBoxItem Content="1 (Normal / Enable)"/>
+                                        <ComboBoxItem Content="2 (25% Duty / Disable)"/>
+                                        <ComboBoxItem Content="3 (25% Duty / Enable)"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="Floating Phase" VerticalAlignment="Center" Width="100"/>
+                                    <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
+                                        <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
+                                        <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
+                                        <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="IPD Current" VerticalAlignment="Center" Width="100"/>
+                                    <ComboBox SelectedIndex="{Binding M8322IpdDetectionCurrent, Mode=TwoWay}" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
+                                        <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
+                                        <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
+                                        <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
+                                    </ComboBox>
+                                </DockPanel>
+                            </StackPanel>
+
+                            <!-- Phase 2: Dynamic List Triggers -->
+                            <StackPanel Margin="5,0,0,0">
+                                <TextBlock Text="動態連動欄位 (Dynamic Trigger Fields)" FontWeight="Bold" Margin="0,0,0,5" Foreground="{StaticResource AccentBrush}"/>
+                                <ContentControl Content="{Binding Field0206}" Height="35"/> <!-- SS Double (Trigger) -->
+                                <ContentControl Content="{Binding Field0300}" Height="35"/> <!-- SS Time (Target) -->
+                                <Separator Margin="0,5"/>
+                                
+                                <!-- Align Cycle (Trigger) -->
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="啟動週期次數" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                    <ComboBox ItemsSource="{Binding Field0F05.Field.ItemList}" 
+                                              SelectedIndex="{Binding Field0F05.Field.NumericValue, Mode=TwoWay}"
+                                              VerticalAlignment="Center"/>
+                                </DockPanel>
+
+                                <!-- Align Speed (Target) -->
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="啟動截止轉速" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                    <ComboBox ItemsSource="{Binding Field0303.Field.ItemList}" 
+                                              SelectedIndex="{Binding Field0303.Field.NumericValue, Mode=TwoWay}"
+                                              VerticalAlignment="Center"/>
+                                </DockPanel>
+
+                                <!-- IPD Enable Speed (Target of Align Speed) -->
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="慣性偵測轉速" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                    <ComboBox ItemsSource="{Binding Field0C04.Field.ItemList}" 
+                                              SelectedIndex="{Binding Field0C04.Field.NumericValue, Mode=TwoWay}"
+                                              VerticalAlignment="Center"
+                                              ToolTip="IPD Enable Speed = Align Speed / [4, 8, 16, 32]"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </GroupBox>
+
                 <!-- Group 1: Speed Curve Parameters -->
                 <GroupBox Header="速度曲線參數 (Speed Curve)">
                     <StackPanel>
@@ -41,11 +131,22 @@
                         <ContentControl Content="{Binding Field0B02}"/> <!-- FG Ratio -->
                         <ContentControl Content="{Binding Field0502}"/> <!-- XP1 -->
                         <ContentControl Content="{Binding Field0600}"/> <!-- XP2 -->
-                        <ContentControl Content="{Binding Field0900}"/> <!-- RP1/XP3 -->
-                        <ContentControl Content="{Binding Field0700}"/> <!-- YP1 -->
                         <ContentControl Content="{Binding Field0800}"/> <!-- YP2 -->
-                        <ContentControl Content="{Binding Field0A00}"/> <!-- RP2/YP3 -->
+                        
+                        <!-- RP1 Display with calculation -->
+                        <DockPanel Height="40">
+                            <TextBlock Text="{Binding M8322Rpm1Setting}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5,0" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Width="60" TextAlignment="Right"/>
+                            <ContentControl Content="{Binding Field0900}"/>
+                        </DockPanel>
+
+                        <!-- RP2 Display with calculation -->
+                        <DockPanel Height="40">
+                            <TextBlock Text="{Binding M8322Rpm2Setting}" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5,0" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Width="60" TextAlignment="Right"/>
+                            <ContentControl Content="{Binding Field0A00}"/>
+                        </DockPanel>
+
                         <ContentControl Content="{Binding Field0806}"/> <!-- XP1 Mode -->
+
                         <ContentControl Content="{Binding Field0604}"/> <!-- Fancurve Min Mode -->
                     </StackPanel>
                 </GroupBox>
@@ -53,32 +154,6 @@
                 <!-- Group 2: System Configuration -->
                 <GroupBox Header="系統配置 (System Config)">
                     <StackPanel>
-                        <!-- Kp Synthesis Control -->
-                        <DockPanel Margin="0,0,0,5" Height="40">
-                            <TextBlock Text="Kp Gain" VerticalAlignment="Center" Width="120" Margin="5,0"/>
-                            <ComboBox VerticalAlignment="Center" 
-                                      SelectedIndex="{Binding M8322Kp, Mode=TwoWay}"
-                                      ToolTip="Kp = (UpdateTimeOption &lt;&lt; 1) | SteadyZoneOption">
-                                <ComboBoxItem Content="0 (25% / disable)"/>
-                                <ComboBoxItem Content="1 (50% / disable)"/>
-                                <ComboBoxItem Content="2 (25% / enable)"/>
-                                <ComboBoxItem Content="3 (50% / enable)"/>
-                            </ComboBox>
-                        </DockPanel>
-
-                        <!-- PWM Frequency Synthesis Control -->
-                        <DockPanel Margin="0,0,0,5" Height="40">
-                            <TextBlock Text="PWM Freq" VerticalAlignment="Center" Width="120" Margin="5,0"/>
-                            <ComboBox VerticalAlignment="Center" 
-                                      SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}"
-                                      ToolTip="PWM Freq = (0x04[6] &lt;&lt; 1) | 0x01[7]">
-                                <ComboBoxItem Content="0 (64k / 32k)"/>
-                                <ComboBoxItem Content="1 (64k / 64k)"/>
-                                <ComboBoxItem Content="2 (32k / 32k)"/>
-                                <ComboBoxItem Content="3 (32k / 64k)"/>
-                            </ComboBox>
-                        </DockPanel>
-
                         <ContentControl Content="{Binding Field0400}"/> <!-- SoType -->
                         <ContentControl Content="{Binding Field0404}"/> <!-- CMD Type -->
                         <ContentControl Content="{Binding Field0104}"/> <!-- Rpm Limit Latch -->
@@ -89,19 +164,6 @@
                 <!-- Group 3: Options & Features -->
                 <GroupBox Header="功能選項 (Options)">
                     <StackPanel>
-                        <!-- Accel Stability Synthesis Control -->
-                        <DockPanel Margin="0,0,0,5" Height="40">
-                            <TextBlock Text="Accel Stability" VerticalAlignment="Center" Width="120" Margin="5,0"/>
-                            <ComboBox VerticalAlignment="Center" 
-                                      SelectedIndex="{Binding M8322AccelerationStability, Mode=TwoWay}"
-                                      ToolTip="Accel Stability = (0x0F[3] &lt;&lt; 1) | 0x05[7]">
-                                <ComboBoxItem Content="0 (Normal / Disable)"/>
-                                <ComboBoxItem Content="1 (Normal / Enable)"/>
-                                <ComboBoxItem Content="2 (25% Duty / Disable)"/>
-                                <ComboBoxItem Content="3 (25% Duty / Enable)"/>
-                            </ComboBox>
-                        </DockPanel>
-
                         <ContentControl Content="{Binding Field0507}"/> <!-- Option OC Loop -->
                         <ContentControl Content="{Binding Field0A07}"/> <!-- Option CO Loop -->
                         <ContentControl Content="{Binding Field0B00}"/> <!-- Option Rpm Limit -->
@@ -115,25 +177,11 @@
                 <!-- Group 4: REG02 Controls (M8322C Specific) -->
                 <GroupBox Header="進階控制 (REG02 Controls)">
                     <StackPanel>
-                        <!-- Floating Phase Synthesis Control -->
-                        <DockPanel Margin="0,0,0,5" Height="40">
-                            <TextBlock Text="Floating Phase" VerticalAlignment="Center" Width="120" Margin="5,0"/>
-                            <ComboBox VerticalAlignment="Center" 
-                                      SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}"
-                                      ToolTip="Floating Phase = (0x02[5] &lt;&lt; 1) | 0x0B[1]">
-                                <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
-                                <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
-                                <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
-                                <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
-                            </ComboBox>
-                        </DockPanel>
-
                         <ContentControl Content="{Binding Field0200}"/> <!-- AD Function -->
                         <ContentControl Content="{Binding Field0201}"/> <!-- 6 Floating -->
                         <ContentControl Content="{Binding Field0202}"/> <!-- LA fix -->
                         <ContentControl Content="{Binding Field0203}"/> <!-- LA Sel -->
                         <ContentControl Content="{Binding Field0205}"/> <!-- Floating Opt 1 -->
-                        <ContentControl Content="{Binding Field0206}"/> <!-- SS Double -->
                         <ContentControl Content="{Binding Field0207}"/> <!-- Channel Off -->
                     </StackPanel>
                 </GroupBox>
@@ -141,19 +189,6 @@
                 <!-- Group 5: Other Settings -->
                 <GroupBox Header="其他設定 (Other Settings)">
                     <StackPanel>
-                        <!-- IPD Current Synthesis Control -->
-                        <DockPanel Margin="0,0,0,5" Height="40">
-                            <TextBlock Text="IPD Current" VerticalAlignment="Center" Width="120" Margin="5,0"/>
-                            <ComboBox VerticalAlignment="Center" 
-                                      SelectedIndex="{Binding M8322IpdDetectionCurrent, Mode=TwoWay}"
-                                      ToolTip="IPD Current = (0x0D[3] &lt;&lt; 1) | 0x0C[0]">
-                                <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
-                                <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
-                                <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
-                                <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
-                            </ComboBox>
-                        </DockPanel>
-
                         <ContentControl Content="{Binding Field0B01}"/> <!-- Floating Opt 0 -->
                         <ContentControl Content="{Binding Field0C00}"/> <!-- IPD Opt 0 -->
                         <ContentControl Content="{Binding Field0D03}"/> <!-- IPD Opt 1 -->
