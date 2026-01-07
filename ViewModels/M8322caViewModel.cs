@@ -16,6 +16,7 @@ public partial class M8322caViewModel : ObservableObject
 
     [ObservableProperty] private RegisterItemViewModel? _field0006;
     [ObservableProperty] private RegisterItemViewModel? _field0104;
+    [ObservableProperty] private RegisterItemViewModel? _field0107;
     [ObservableProperty] private RegisterItemViewModel? _field0200;
     [ObservableProperty] private RegisterItemViewModel? _field0201;
     [ObservableProperty] private RegisterItemViewModel? _field0202;
@@ -46,6 +47,7 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private RegisterItemViewModel? _field0C07;
     [ObservableProperty] private RegisterItemViewModel? _field0D03;
     [ObservableProperty] private RegisterItemViewModel? _field0F02;
+    [ObservableProperty] private RegisterItemViewModel? _field0F03;
     [ObservableProperty] private RegisterItemViewModel? _field0F04;
     [ObservableProperty] private RegisterItemViewModel? _field8204;
 
@@ -62,10 +64,34 @@ public partial class M8322caViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private int? _m8322Kp;
 
+    /// <summary>
+    /// M8322PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
+    /// </summary>
+    [ObservableProperty] private int? _m8322PwmFrequency;
+
+    /// <summary>
+    /// M8322IpdDetectionCurrent (Synthetic 2-bit value from 0x0D[3] and 0x0C[0])
+    /// </summary>
+    [ObservableProperty] private int? _m8322IpdDetectionCurrent;
+
+    /// <summary>
+    /// M8322FloatingPhase (Synthetic 2-bit value from 0x02[5] and 0x0B[1])
+    /// </summary>
+    [ObservableProperty] private int? _m8322FloatingPhase;
+
+    /// <summary>
+    /// M8322AccelerationStability (Synthetic 2-bit logic from 0x0F[3] and 0x05[7])
+    /// </summary>
+    [ObservableProperty] private int? _m8322AccelerationStability;
+
     #endregion
 
     #region Guard Flags
     private bool _isUpdatingKp = false;
+    private bool _isUpdatingPwmFreq = false;
+    private bool _isUpdatingIpdCurrent = false;
+    private bool _isUpdatingFloatingPhase = false;
+    private bool _isUpdatingAccelStability = false;
     #endregion
 
     // 用於追蹤已訂閱的 FieldModel，以便解綁
@@ -120,6 +146,7 @@ public partial class M8322caViewModel : ObservableObject
             
             Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
             Field0104 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 4);
+            Field0107 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 7);
             Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
             Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 1);
             Field0202 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 2);
@@ -150,6 +177,7 @@ public partial class M8322caViewModel : ObservableObject
             Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 7);
             Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 3);
             Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
+            Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
             Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
             Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
 
@@ -195,10 +223,47 @@ public partial class M8322caViewModel : ObservableObject
             bool bit0 = Field0A07?.Field?.NumericValue == 1;
             M8322Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
-        finally
+        finally { _isUpdatingKp = false; }
+
+        // M8322PwmFrequency (Bit1=0x04[6], Bit0=0x01[7])
+        _isUpdatingPwmFreq = true;
+        try
         {
-            _isUpdatingKp = false;
+            bool bit1 = Field0404?.Field?.NumericValue == 1;
+            bool bit0 = Field0107?.Field?.NumericValue == 1;
+            M8322PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
+        finally { _isUpdatingPwmFreq = false; }
+
+        // M8322IpdDetectionCurrent (Bit1=0x0D[3], Bit0=0x0C[0])
+        _isUpdatingIpdCurrent = true;
+        try
+        {
+            bool bit1 = Field0D03?.Field?.NumericValue == 1;
+            bool bit0 = Field0C00?.Field?.NumericValue == 1;
+            M8322IpdDetectionCurrent = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+        }
+        finally { _isUpdatingIpdCurrent = false; }
+
+        // M8322FloatingPhase (Bit1=0x02[5], Bit0=0x0B[1])
+        _isUpdatingFloatingPhase = true;
+        try
+        {
+            bool bit1 = Field0205?.Field?.NumericValue == 1;
+            bool bit0 = Field0B01?.Field?.NumericValue == 1;
+            M8322FloatingPhase = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+        }
+        finally { _isUpdatingFloatingPhase = false; }
+
+        // M8322AccelerationStability (Bit1=0x0F[3], Bit0=0x05[7])
+        _isUpdatingAccelStability = true;
+        try
+        {
+            bool bit1 = Field0F03?.Field?.NumericValue == 1;
+            bool bit0 = Field0507?.Field?.NumericValue == 1;
+            M8322AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+        }
+        finally { _isUpdatingAccelStability = false; }
     }
 
     #region Property Change Handlers (UI -> Bits)
@@ -209,18 +274,58 @@ public partial class M8322caViewModel : ObservableObject
         _isUpdatingKp = true;
         try
         {
-            _logger.Debug($"[M8322CA] UI 變更 M8322Kp: {value}");
-            // Bit1 = 0x04[7]
-            if (Field0407?.Field != null)
-                Field0407.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
-            // Bit0 = 0x0A[7]
-            if (Field0A07?.Field != null)
-                Field0A07.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
+            if (Field0407?.Field != null) Field0407.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0A07?.Field != null) Field0A07.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
-        finally
+        finally { _isUpdatingKp = false; }
+    }
+
+    partial void OnM8322PwmFrequencyChanged(int? value)
+    {
+        if (_isUpdatingPwmFreq || value == null) return;
+        _isUpdatingPwmFreq = true;
+        try
         {
-            _isUpdatingKp = false;
+            if (Field0404?.Field != null) Field0404.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0107?.Field != null) Field0107.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
+        finally { _isUpdatingPwmFreq = false; }
+    }
+
+    partial void OnM8322IpdDetectionCurrentChanged(int? value)
+    {
+        if (_isUpdatingIpdCurrent || value == null) return;
+        _isUpdatingIpdCurrent = true;
+        try
+        {
+            if (Field0D03?.Field != null) Field0D03.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0C00?.Field != null) Field0C00.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
+        }
+        finally { _isUpdatingIpdCurrent = false; }
+    }
+
+    partial void OnM8322FloatingPhaseChanged(int? value)
+    {
+        if (_isUpdatingFloatingPhase || value == null) return;
+        _isUpdatingFloatingPhase = true;
+        try
+        {
+            if (Field0205?.Field != null) Field0205.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0B01?.Field != null) Field0B01.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
+        }
+        finally { _isUpdatingFloatingPhase = false; }
+    }
+
+    partial void OnM8322AccelerationStabilityChanged(int? value)
+    {
+        if (_isUpdatingAccelStability || value == null) return;
+        _isUpdatingAccelStability = true;
+        try
+        {
+            if (Field0F03?.Field != null) Field0F03.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0507?.Field != null) Field0507.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
+        }
+        finally { _isUpdatingAccelStability = false; }
     }
 
     #endregion
@@ -266,21 +371,69 @@ public partial class M8322caViewModel : ObservableObject
         // 2. Bidirectional Bindings (Bits -> UI)
         if (e.PropertyName == nameof(FieldModel.NumericValue))
         {
-            // M8322Kp
+            // M8322Kp (Bit1=0x04[7], Bit0=0x0A[7])
             if (!_isUpdatingKp && (sender == Field0407?.Field || sender == Field0A07?.Field))
             {
                 _isUpdatingKp = true;
-                try
-                {
+                try {
                     bool bit1 = Field0407?.Field?.NumericValue == 1;
                     bool bit0 = Field0A07?.Field?.NumericValue == 1;
                     M8322Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] 位元變更導致 M8322Kp 更新為: {M8322Kp}");
+                    _logger.Debug($"[M8322CA] Bits changed -> M8322Kp: {M8322Kp}");
                 }
-                finally
-                {
-                    _isUpdatingKp = false;
+                finally { _isUpdatingKp = false; }
+            }
+
+            // M8322PwmFrequency (Bit1=0x04[6], Bit0=0x01[7])
+            if (!_isUpdatingPwmFreq && (sender == Field0404?.Field || sender == Field0107?.Field))
+            {
+                _isUpdatingPwmFreq = true;
+                try {
+                    bool bit1 = Field0404?.Field?.NumericValue == 1;
+                    bool bit0 = Field0107?.Field?.NumericValue == 1;
+                    M8322PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> M8322PwmFrequency: {M8322PwmFrequency}");
                 }
+                finally { _isUpdatingPwmFreq = false; }
+            }
+
+            // M8322IpdDetectionCurrent (Bit1=0x0D[3], Bit0=0x0C[0])
+            if (!_isUpdatingIpdCurrent && (sender == Field0D03?.Field || sender == Field0C00?.Field))
+            {
+                _isUpdatingIpdCurrent = true;
+                try {
+                    bool bit1 = Field0D03?.Field?.NumericValue == 1;
+                    bool bit0 = Field0C00?.Field?.NumericValue == 1;
+                    M8322IpdDetectionCurrent = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> M8322IpdDetectionCurrent: {M8322IpdDetectionCurrent}");
+                }
+                finally { _isUpdatingIpdCurrent = false; }
+            }
+
+            // M8322FloatingPhase (Bit1=0x02[5], Bit0=0x0B[1])
+            if (!_isUpdatingFloatingPhase && (sender == Field0205?.Field || sender == Field0B01?.Field))
+            {
+                _isUpdatingFloatingPhase = true;
+                try {
+                    bool bit1 = Field0205?.Field?.NumericValue == 1;
+                    bool bit0 = Field0B01?.Field?.NumericValue == 1;
+                    M8322FloatingPhase = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> M8322FloatingPhase: {M8322FloatingPhase}");
+                }
+                finally { _isUpdatingFloatingPhase = false; }
+            }
+
+            // M8322AccelerationStability (Bit1=0x0F[3], Bit0=0x05[7])
+            if (!_isUpdatingAccelStability && (sender == Field0F03?.Field || sender == Field0507?.Field))
+            {
+                _isUpdatingAccelStability = true;
+                try {
+                    bool bit1 = Field0F03?.Field?.NumericValue == 1;
+                    bool bit0 = Field0507?.Field?.NumericValue == 1;
+                    M8322AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> M8322AccelerationStability: {M8322AccelerationStability}");
+                }
+                finally { _isUpdatingAccelStability = false; }
             }
         }
 
@@ -320,7 +473,7 @@ public partial class M8322caViewModel : ObservableObject
 
     private void ClearAllFields()
     {
-        Field0006 = null; Field0104 = null;
+        Field0006 = null; Field0104 = null; Field0107 = null;
         Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null; 
         Field0205 = null; Field0206 = null; Field0207 = null;
         Field0400 = null; Field0404 = null; Field0407 = null;
@@ -333,7 +486,7 @@ public partial class M8322caViewModel : ObservableObject
         Field0B00 = null; Field0B01 = null; Field0B02 = null;
         Field0C00 = null; Field0C07 = null; 
         Field0D03 = null; 
-        Field0F02 = null; Field0F04 = null; 
+        Field0F02 = null; Field0F03 = null; Field0F04 = null; 
         Field8204 = null;
     }
 

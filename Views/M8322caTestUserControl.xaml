@@ -66,6 +66,19 @@
                             </ComboBox>
                         </DockPanel>
 
+                        <!-- PWM Frequency Synthesis Control -->
+                        <DockPanel Margin="0,0,0,5" Height="40">
+                            <TextBlock Text="PWM Freq" VerticalAlignment="Center" Width="120" Margin="5,0"/>
+                            <ComboBox VerticalAlignment="Center" 
+                                      SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}"
+                                      ToolTip="PWM Freq = (0x04[6] &lt;&lt; 1) | 0x01[7]">
+                                <ComboBoxItem Content="0 (64k / 32k)"/>
+                                <ComboBoxItem Content="1 (64k / 64k)"/>
+                                <ComboBoxItem Content="2 (32k / 32k)"/>
+                                <ComboBoxItem Content="3 (32k / 64k)"/>
+                            </ComboBox>
+                        </DockPanel>
+
                         <ContentControl Content="{Binding Field0400}"/> <!-- SoType -->
                         <ContentControl Content="{Binding Field0404}"/> <!-- CMD Type -->
                         <ContentControl Content="{Binding Field0104}"/> <!-- Rpm Limit Latch -->
@@ -76,6 +89,19 @@
                 <!-- Group 3: Options & Features -->
                 <GroupBox Header="功能選項 (Options)">
                     <StackPanel>
+                        <!-- Accel Stability Synthesis Control -->
+                        <DockPanel Margin="0,0,0,5" Height="40">
+                            <TextBlock Text="Accel Stability" VerticalAlignment="Center" Width="120" Margin="5,0"/>
+                            <ComboBox VerticalAlignment="Center" 
+                                      SelectedIndex="{Binding M8322AccelerationStability, Mode=TwoWay}"
+                                      ToolTip="Accel Stability = (0x0F[3] &lt;&lt; 1) | 0x05[7]">
+                                <ComboBoxItem Content="0 (Normal / Disable)"/>
+                                <ComboBoxItem Content="1 (Normal / Enable)"/>
+                                <ComboBoxItem Content="2 (25% Duty / Disable)"/>
+                                <ComboBoxItem Content="3 (25% Duty / Enable)"/>
+                            </ComboBox>
+                        </DockPanel>
+
                         <ContentControl Content="{Binding Field0507}"/> <!-- Option OC Loop -->
                         <ContentControl Content="{Binding Field0A07}"/> <!-- Option CO Loop -->
                         <ContentControl Content="{Binding Field0B00}"/> <!-- Option Rpm Limit -->
@@ -89,6 +115,19 @@
                 <!-- Group 4: REG02 Controls (M8322C Specific) -->
                 <GroupBox Header="進階控制 (REG02 Controls)">
                     <StackPanel>
+                        <!-- Floating Phase Synthesis Control -->
+                        <DockPanel Margin="0,0,0,5" Height="40">
+                            <TextBlock Text="Floating Phase" VerticalAlignment="Center" Width="120" Margin="5,0"/>
+                            <ComboBox VerticalAlignment="Center" 
+                                      SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}"
+                                      ToolTip="Floating Phase = (0x02[5] &lt;&lt; 1) | 0x0B[1]">
+                                <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
+                                <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
+                                <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
+                                <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
+                            </ComboBox>
+                        </DockPanel>
+
                         <ContentControl Content="{Binding Field0200}"/> <!-- AD Function -->
                         <ContentControl Content="{Binding Field0201}"/> <!-- 6 Floating -->
                         <ContentControl Content="{Binding Field0202}"/> <!-- LA fix -->
@@ -102,6 +141,19 @@
                 <!-- Group 5: Other Settings -->
                 <GroupBox Header="其他設定 (Other Settings)">
                     <StackPanel>
+                        <!-- IPD Current Synthesis Control -->
+                        <DockPanel Margin="0,0,0,5" Height="40">
+                            <TextBlock Text="IPD Current" VerticalAlignment="Center" Width="120" Margin="5,0"/>
+                            <ComboBox VerticalAlignment="Center" 
+                                      SelectedIndex="{Binding M8322IpdDetectionCurrent, Mode=TwoWay}"
+                                      ToolTip="IPD Current = (0x0D[3] &lt;&lt; 1) | 0x0C[0]">
+                                <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
+                                <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
+                                <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
+                                <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
+                            </ComboBox>
+                        </DockPanel>
+
                         <ContentControl Content="{Binding Field0B01}"/> <!-- Floating Opt 0 -->
                         <ContentControl Content="{Binding Field0C00}"/> <!-- IPD Opt 0 -->
                         <ContentControl Content="{Binding Field0D03}"/> <!-- IPD Opt 1 -->
