@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-06 09:30
+> **Last Updated:** 2026-01-07 09:30
 > **Current Phase:** Plot Module API Expansion & Documentation
 
 ## 🛠 Technical Context (Environment)
@@ -16,7 +16,6 @@
 ### 🔄 In Progress (正在進行)
 - [ ] 韌體更新實測與時序微調 (待硬體回饋)
 - [ ] 暫存器自動化驗證腳本開發
-- [ ] 繪圖模組與暫存器監控功能整合
 
 ### ⏳ Pending (待辦)
 - [ ] 支援 I2C/UART 的多封包快取優化
@@ -76,7 +75,7 @@
     - 測試工作台 (Test Bench) 已整合新功能驗證，可直接測試 API 行為。
 
 * **下一步建議**:
-    - **整合應用**：將 `IPlotService` 整合進暫存器檢視器，實作「右鍵 -> 加入監控繪圖」功能。
+    - **整合應用**：繪圖模組將整合進特定功能 ViewModel（而非 RegisterView 右鍵選單）。
     - **UI 優化**：可考慮增加多圖表佈局 (Multi-Plot Layout) 的 API 支持。
     - **效能測試**：在真實硬體高頻數據下驗證 `ConcurrentQueue` 的積壓狀況。
 

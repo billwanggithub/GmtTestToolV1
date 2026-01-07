@@ -2,7 +2,7 @@
 
 ## [X]copy the selectd field object as image to clipboard
 
-## [ ] implement rolling plot using ScottPlot 5
+## [X] implement rolling plot using ScottPlot 5
 
 ## [ ] review missing function in firmware update
 
