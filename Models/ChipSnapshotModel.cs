@@ -1,0 +1,42 @@
+using System;
+using System.Collections.Generic;
+
+namespace GmtTestTool.Models
+{
+    /// <summary>
+    /// Represents a data model for register configuration snapshots.
+    /// </summary>
+    public class ChipSnapshotModel
+    {
+        // Unique identification tag for the chip
+        public string ChipTag { get; set; } = string.Empty;
+
+        // Display name of the chip at the time of saving
+        public string ChipName { get; set; } = string.Empty;
+
+        // Operation mode at the time of saving
+        public OperationMode SavedMode { get; set; }
+
+        // Timestamp when the snapshot was created
+        public DateTime Timestamp { get; set; } = DateTime.Now;
+
+        // CRC32 checksum for the register values (excluding backdoor registers)
+        public uint RegisterCrc { get; set; }
+
+        // Chip-specific attributes (e.g., version, status)
+        public Dictionary<string, string> Attributes { get; set; } = new();
+
+        // List of register values
+        public List<RegisterValueEntry> Registers { get; set; } = new();
+    }
+
+    /// <summary>
+    /// Represents a single register value entry.
+    /// </summary>
+    public class RegisterValueEntry
+    {
+        public string Name { get; set; } = string.Empty;
+        public uint Address { get; set; }
+        public uint Value { get; set; }
+    }
+}

@@ -1092,6 +1092,94 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 取得目前所有暫存器的快照數據 (排除 backdoor)
+    /// </summary>
+    public ChipSnapshotModel GetSnapshotData()
+    {
+        var model = new ChipSnapshotModel
+        {
+            ChipTag = SelectedChip?.Name ?? string.Empty,
+            ChipName = SelectedChip?.Name ?? string.Empty,
+            SavedMode = _operationModeService.CurrentMode,
+            Timestamp = DateTime.Now
+        };
+
+        // 遍歷樹狀結構
+        foreach (var peripheralNode in RegisterTree)
+        {
+            // 排除標記為 backdoor 的周邊
+            if (peripheralNode.Type == RegisterItemViewModel.ItemType.Peripheral &&
+                peripheralNode.Peripheral?.Tag?.Equals(GlobalConstants.Security.BackdoorTag, StringComparison.OrdinalIgnoreCase) == true)
+            {
+                continue;
+            }
+
+            foreach (var registerNode in peripheralNode.Children)
+            {
+                if (registerNode.Type == RegisterItemViewModel.ItemType.Register && registerNode.Register != null)
+                {
+                    model.Registers.Add(new RegisterValueEntry
+                    {
+                        Name = registerNode.DisplayName,
+                        Address = registerNode.Register.AddressOffset + (peripheralNode.Peripheral?.BaseAddress ?? 0),
+                        Value = registerNode.Register.Value
+                    });
+                }
+            }
+        }
+
+        return model;
+    }
+
+    /// <summary>
+    /// 套用快照數據到暫存器樹
+    /// </summary>
+    public void ApplySnapshotData(ChipSnapshotModel snapshot)
+    {
+        if (snapshot?.Registers == null) return;
+
+        // 建立查找表 (位址 -> 數值)
+        var valueMap = new Dictionary<uint, uint>();
+        foreach (var entry in snapshot.Registers)
+        {
+            if (!valueMap.ContainsKey(entry.Address))
+            {
+                valueMap.Add(entry.Address, entry.Value);
+            }
+        }
+
+        foreach (var peripheralNode in RegisterTree)
+        {
+            uint baseAddr = peripheralNode.Peripheral?.BaseAddress ?? 0;
+            foreach (var registerNode in peripheralNode.Children)
+            {
+                if (registerNode.Type == RegisterItemViewModel.ItemType.Register && registerNode.Register != null)
+                {
+                    uint absAddr = registerNode.Register.AddressOffset + baseAddr;
+                    if (valueMap.TryGetValue(absAddr, out uint value))
+                    {
+                        // 直接更新數值，這會自動觸發欄位更新
+                        registerNode.Register.Value = value;
+                    }
+                }
+            }
+        }
+        
+        _logger.Information($"已套用快照數據：{snapshot.Registers.Count} 個暫存器");
+    }
+
+    /// <summary>
+    /// 等待目前的載入任務完成
+    /// </summary>
+    public async Task WaitForLoadAsync()
+    {
+        while (IsLoading)
+        {
+            await Task.Delay(50);
+        }
+    }
+
+    /// <summary>
     /// 載入 JSON 格式檔案
     /// </summary>
     [RelayCommand]

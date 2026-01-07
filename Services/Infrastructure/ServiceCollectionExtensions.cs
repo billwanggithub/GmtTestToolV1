@@ -52,6 +52,9 @@ public static class ServiceCollectionExtensions
         // 註冊硬體初始化服務（Singleton - 統一管理硬體啟動序列）
         services.AddSingleton<IHardwareInitializationService, HardwareInitializationService>();
 
+        // 註冊快照服務 (Singleton)
+        services.AddSingleton<GmtTestTool.Services.Interfaces.ISnapshotService, GmtTestTool.Services.Data.SnapshotService>();
+
         // 註冊繪圖服務 (Singleton - 全局繪圖 API)
         services.AddSingleton<GmtTestTool.Services.Interfaces.IPlotService, GmtTestTool.Services.Data.PlotService>();
         services.AddSingleton<CommunityToolkit.Mvvm.Messaging.IMessenger>(CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default);

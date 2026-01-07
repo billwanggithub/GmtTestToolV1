@@ -25,6 +25,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IOperationModeService _operationModeService;
     private readonly GmtTestTool.Services.Interfaces.IPlotService _plotService;
     private readonly IHardwareInitializationService _hardwareInitializationService;
+    private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     
     [ObservableProperty]
@@ -58,6 +59,7 @@ public partial class MainViewModel : ObservableObject
                         IOperationModeService operationModeService,
                         GmtTestTool.Services.Interfaces.IPlotService plotService,
                         IHardwareInitializationService hardwareInitializationService,
+                        GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
                         PlotViewModel plotVM,
                         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
@@ -68,8 +70,41 @@ public partial class MainViewModel : ObservableObject
         _operationModeService = operationModeService;
         _plotService = plotService;
         _hardwareInitializationService = hardwareInitializationService;
+        _snapshotService = snapshotService;
         _plotVM = plotVM;
         _messenger = messenger;
+
+        UpdateEncryptionUiState();
+    }
+
+    /// <summary>
+    /// 是否啟用快照加密 (AES)
+    /// </summary>
+    [ObservableProperty]
+    private bool _isSnapshotEncryptionEnabled = true;
+
+    /// <summary>
+    /// 加密 CheckBox 的顯示狀態 (UserMode 下隱藏)
+    /// </summary>
+    [ObservableProperty]
+    private Visibility _encryptionCheckBoxVisibility = Visibility.Collapsed;
+
+    /// <summary>
+    /// 更新加密 UI 狀態 (UserMode 強制加密且隱藏 CheckBox)
+    /// </summary>
+    private void UpdateEncryptionUiState()
+    {
+        if (_operationModeService.CurrentMode == OperationMode.UserMode)
+        {
+            // UserMode: 強制加密，隱藏 CheckBox
+            IsSnapshotEncryptionEnabled = true;
+            EncryptionCheckBoxVisibility = Visibility.Collapsed;
+        }
+        else
+        {
+            // 非 UserMode: 顯示 CheckBox，保留當前選擇 (或預設)
+            EncryptionCheckBoxVisibility = Visibility.Visible;
+        }
     }
 
     /// <summary>
@@ -133,8 +168,137 @@ public partial class MainViewModel : ObservableObject
         _logger.Debug("步驟 4: 正在載入 Chip JSON 檔案...");
         await InitializeRegisterViewAsync();
 
-        _logger.Debug("啟動流程執行完畢");
+        _logger.Information("啟動流程完成。");
     }
+
+    #region Snapshot Commands
+
+    [RelayCommand]
+    public async Task SaveSnapshotAsync()
+    {
+        try
+        {
+            var snapshot = _registerViewViewModel.GetSnapshotData();
+            if (snapshot.Registers.Count == 0)
+            {
+                MessageBox.Show("目前沒有暫存器數據可供儲存。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            // 計算 CRC
+            snapshot.RegisterCrc = _snapshotService.CalculateCrc(snapshot.Registers);
+
+            var saveFileDialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = GlobalConstants.SNAPSHOT_FILE_FILTER,
+                FileName = $"Snapshot_{snapshot.ChipTag}_{DateTime.Now:yyyyMMdd_HHmmss}"
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                // 依據 IsSnapshotEncryptionEnabled 決定儲存方式
+                // UserMode 下已強制設為 true，且 CheckBox 隱藏
+                if (IsSnapshotEncryptionEnabled)
+                {
+                    await _snapshotService.SaveToEncryptedAsync(saveFileDialog.FileName, snapshot);
+                }
+                else
+                {
+                    await _snapshotService.SaveToPlainJsonAsync(saveFileDialog.FileName, snapshot);
+                }
+
+                _logger.Information($"暫存器快照已儲存至：{saveFileDialog.FileName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"儲存快照失敗：{ex.Message}");
+            MessageBox.Show($"儲存失敗：{ex.Message}", "錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    [RelayCommand]
+    public async Task LoadSnapshotAsync()
+    {
+        try
+        {
+            var openFileDialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = GlobalConstants.SNAPSHOT_FILE_FILTER
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                var snapshot = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
+                if (snapshot == null)
+                {
+                    MessageBox.Show("無法載入快照檔案，格式不正確或解密失敗。", "錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // 安全檢查
+                bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
+                bool isEncrypted = !openFileDialog.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+
+                if (isUserMode && !isEncrypted)
+                {
+                    MessageBox.Show(GlobalConstants.ERR_SNAPSHOT_USER_MODE_ENCRYPTED_REQUIRED, "安全警告", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Chip Tag 比對
+                if (snapshot.ChipTag != _registerViewViewModel.SelectedChip?.Name)
+                {
+                    if (isUserMode)
+                    {
+                        MessageBox.Show(GlobalConstants.ERR_SNAPSHOT_MODE_MISMATCH, "警告", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+                    else
+                    {
+                        // Engineering/Backdoor Mode: 自動切換
+                        _logger.Information(string.Format(GlobalConstants.MSG_SNAPSHOT_AUTO_SWITCHING, snapshot.ChipName));
+                        
+                        // 尋找晶片
+                        var targetChip = _registerViewViewModel.AvailableChips.FirstOrDefault(c => c.Name == snapshot.ChipTag);
+                        if (targetChip != null)
+                        {
+                            _registerViewViewModel.SelectedChip = targetChip;
+                            // 等待一小段時間讓 UI 樹建立
+                            await _registerViewViewModel.WaitForLoadAsync();
+                        }
+                        else
+                        {
+                            MessageBox.Show($"找不到對應的晶片定義：{snapshot.ChipTag}", "錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+                            return;
+                        }
+                    }
+                }
+
+                // 套用數值
+                _registerViewViewModel.ApplySnapshotData(snapshot);
+
+                // CRC 驗證
+                uint currentCrc = _snapshotService.CalculateCrc(snapshot.Registers);
+                if (currentCrc != snapshot.RegisterCrc)
+                {
+                    MessageBox.Show(GlobalConstants.ERR_SNAPSHOT_CRC_MISMATCH, "校驗警告", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                else
+                {
+                    _logger.Information("快照載入成功，CRC 校驗通過。");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"載入快照失敗：{ex.Message}");
+            MessageBox.Show($"載入失敗：{ex.Message}", "錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    #endregion
+
 
     /// <summary>
     /// 初始化暫存器檢視器 (由 MainWindow 載入後呼叫)
@@ -172,6 +336,7 @@ public partial class MainViewModel : ObservableObject
         {
             _operationModeService.CurrentMode = OperationMode.BackDoorMode;
         }
+        UpdateEncryptionUiState();
     }
 
     [RelayCommand]
@@ -185,6 +350,7 @@ public partial class MainViewModel : ObservableObject
         {
             _operationModeService.CurrentMode = OperationMode.EngineeringMode;
         }
+        UpdateEncryptionUiState();
     }
 
     private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.XOR;

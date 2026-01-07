@@ -37,6 +37,7 @@ namespace GmtTestTool.Models
         {
             public const string LogFileFilter = "Log Files (*.log)|*.log|All Files (*.*)|*.*";
             public const string EncryptedFileFilter = "Encrypted Files (*.enc;*.log)|*.enc;*.log|All Files (*.*)|*.*";
+            public const string CheckBox_AesEncryption = "AES 加密";
         }
 
         // Plot Constants
@@ -48,6 +49,13 @@ namespace GmtTestTool.Models
         public const string ERR_PLOT_SIGNAL_NOT_FOUND = "找不到指定的信號名稱: {0}";
         public const string ERR_PLOT_LOG_PATH_INVALID = "日誌儲存路徑無效。";
         public const string MSG_PLOT_EXPORT_SUCCESS = "繪圖資料已成功匯出至 {0}";
+
+        // Snapshot Messages
+        public const string ERR_SNAPSHOT_MODE_MISMATCH = "不允許載入不同的晶片配置。";
+        public const string ERR_SNAPSHOT_USER_MODE_ENCRYPTED_REQUIRED = "使用者模式下僅支援載入加密配置檔 (.enc)。";
+        public const string ERR_SNAPSHOT_CRC_MISMATCH = "載入完成，但暫存器 CRC 校驗不符。";
+        public const string MSG_SNAPSHOT_AUTO_SWITCHING = "偵測到晶片標籤不符，正在自動切換至：{0}";
+        public const string SNAPSHOT_FILE_FILTER = "Register Snapshot (*.json;*.enc)|*.json;*.enc";
     }
 }
 

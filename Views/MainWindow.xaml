@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:GmtTestTool.Views"
     xmlns:root="clr-namespace:GmtTestTool"
+    xmlns:models="clr-namespace:GmtTestTool.Models"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="{Binding WindowTitle}"
     Width="1200"
@@ -37,6 +38,22 @@
                             Command="{Binding LoadFileCommand}"
                             Content="載入檔案" />
                         <Separator />
+                        <CheckBox
+                            Content="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
+                            IsChecked="{Binding IsSnapshotEncryptionEnabled}"
+                            Visibility="{Binding EncryptionCheckBoxVisibility}"
+                            VerticalAlignment="Center"
+                            Margin="0,0,10,0" />
+                        <Separator Visibility="{Binding EncryptionCheckBoxVisibility}" />
+                        <Button
+                            Padding="10,5"
+                            Command="{Binding SaveSnapshotCommand}"
+                            Content="儲存配置" />
+                        <Button
+                            Padding="10,5"
+                            Command="{Binding LoadSnapshotCommand}"
+                            Content="載入配置" />
+                        <Separator />
                         <Button
                             Padding="10,5"
                             Command="{Binding OpenConsoleCommand}"
@@ -46,6 +63,11 @@
                 <Menu VerticalAlignment="Center" Background="Transparent">
                     <MenuItem Header="檔案(_F)">
                         <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)..." />
+                        <Separator />
+                        <MenuItem Header="配置快照">
+                            <MenuItem Command="{Binding SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
+                            <MenuItem Command="{Binding LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
+                        </MenuItem>
                         <Separator />
                         <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
                         <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
