@@ -27,8 +27,18 @@ namespace GmtTestTool
         /// </summary>
         protected override void OnStartup(StartupEventArgs e)
         {
-            // 檢查是否已有實體在執行
-            _mutex = new Mutex(true, UniqueMutexName, out bool createdNew);
+            bool createdNew = false;
+            try
+            {
+                // 檢查是否已有實體在執行
+                _mutex = new Mutex(true, UniqueMutexName, out createdNew);
+            }
+            catch (AbandonedMutexException)
+            {
+                // 如果前一個實體崩潰導致 Mutex 被遺棄，我們會捕捉到這個例外
+                // 此時表示我們可以安全地取得所有權並繼續執行
+                createdNew = true;
+            }
 
             if (!createdNew)
             {

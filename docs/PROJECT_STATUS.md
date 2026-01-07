@@ -22,6 +22,13 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **M8322CA 測試面板完成** (2026-01-07):
+    - 擴充 `M8322caViewModel` 支援 34 個專屬欄位 (含 CMD Type)。
+    - 重構 UI 為 `WrapPanel` + `GroupBox` 響應式佈局，並優化欄位分組 (Speed Curve, System Config 等)。
+    - 實作「CMD Type」與「Speed Curve」欄位的優先顯示邏輯。
+- [x] **APP 啟動卡死修復** (2026-01-07):
+    - 修正 `App.xaml.cs` 中的 Mutex 處理邏輯，加入 `AbandonedMutexException` 捕捉機制。
+    - 解決因前次不正常關閉導致的 Mutex 遺棄與啟動卡死問題。
 - [x] **繪圖模組 API 功能擴充** (2026-01-06):
     - 擴充 `IPlotService` 支援程式化游標控制 (`SetCursorPosition`, `SetCursorVisibility`)。
     - 新增動態精確度設定 (`SetPrecision`)，可獨立控制 X/Y 軸與游標的小數位數。

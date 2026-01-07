@@ -980,6 +980,7 @@ if (configFile.ConfigCompatibility != null
 | 0x02 | 6 | 1 | Option_ss_double | BitModel | 軟啟動時間加倍選項 |
 | 0x02 | 7 | 1 | Option_channel_off | BitModel | 減速幅度過大時非互補 |
 | 0x04 | 0 | 1 | SoType | VariableModel | SO Type / Pole Pairs 設定 |
+| 0x04 | 4 | 1 | CMD Type | BitModel | 指令類型 (Digital/Analog) |
 | 0x04 | 7 | 1 | Update Time Option | BitModel | 降低穩態區占空比變化速度 |
 | 0x05 | 0 | 2 | FanCurveMode | VariableModel | 速度曲線模式 (COO/CCO/OOO/COP) |
 | 0x05 | 2 | 5 | XP1 | VariableModel | 輸入占空比點 1 (XP1) |

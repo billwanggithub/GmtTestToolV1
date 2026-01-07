@@ -8,179 +8,97 @@
     d:DataContext="{d:DesignInstance viewModels:M8322caViewModel,
                                      IsDesignTimeCreatable=False}"
     d:DesignHeight="800"
-    d:DesignWidth="600"
+    d:DesignWidth="1000"
     mc:Ignorable="d">
 
-    <Grid Background="#F5F5F5">
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-            <!-- Hand-assigned Layout Canvas -->
-            <Canvas Width="600" Height="800">
-                
-                <!-- 0x00 Fields -->
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="20"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0006}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
+    <DockPanel Background="#F5F5F5" LastChildFill="True">
+        
+        <TextBlock DockPanel.Dock="Top" 
+                   Text="M8322CA 晶片配置 (Chip Configuration)" 
+                   FontSize="18" FontWeight="Bold" Margin="15,15,15,5" Foreground="#333"/>
 
-                <!-- 0x02 Fields -->
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="70"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0200}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="120"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0201}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="170"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0202}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="220"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0203}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="270"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0205}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="320"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0206}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="20"
-                    Canvas.Top="370"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0207}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <WrapPanel Orientation="Horizontal" Margin="10">
+                <WrapPanel.Resources>
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource AutoHideStyle}">
+                        <Setter Property="ContentTemplate" Value="{StaticResource CardWrapperTemplate}"/>
+                        <Setter Property="Margin" Value="0,0,0,5"/>
+                        <Setter Property="Height" Value="40"/>
+                    </Style>
+                    <Style TargetType="GroupBox">
+                        <Setter Property="Margin" Value="5"/>
+                        <Setter Property="Padding" Value="5"/>
+                        <Setter Property="BorderBrush" Value="#DDD"/>
+                        <Setter Property="Background" Value="White"/>
+                        <Setter Property="Width" Value="340"/>
+                    </Style>
+                </WrapPanel.Resources>
 
-                <!-- 0x04 Fields -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="20"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0407}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
+                <!-- Group 1: Speed Curve Parameters -->
+                <GroupBox Header="速度曲線參數 (Speed Curve)">
+                    <StackPanel>
+                        <ContentControl Content="{Binding Field0500}"/> <!-- FanCurveMode / Speed Curve -->
+                        <ContentControl Content="{Binding Field0B02}"/> <!-- FG Ratio -->
+                        <ContentControl Content="{Binding Field0502}"/> <!-- XP1 -->
+                        <ContentControl Content="{Binding Field0600}"/> <!-- XP2 -->
+                        <ContentControl Content="{Binding Field0900}"/> <!-- RP1/XP3 -->
+                        <ContentControl Content="{Binding Field0700}"/> <!-- YP1 -->
+                        <ContentControl Content="{Binding Field0800}"/> <!-- YP2 -->
+                        <ContentControl Content="{Binding Field0A00}"/> <!-- RP2/YP3 -->
+                        <ContentControl Content="{Binding Field0806}"/> <!-- XP1 Mode -->
+                        <ContentControl Content="{Binding Field0604}"/> <!-- Fancurve Min Mode -->
+                    </StackPanel>
+                </GroupBox>
 
-                <!-- 0x06 Fields -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="70"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0607}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
+                <!-- Group 2: System Configuration -->
+                <GroupBox Header="系統配置 (System Config)">
+                    <StackPanel>
+                        <ContentControl Content="{Binding Field0400}"/> <!-- SoType -->
+                        <ContentControl Content="{Binding Field0404}"/> <!-- CMD Type -->
+                        <ContentControl Content="{Binding Field0104}"/> <!-- Rpm Limit Latch -->
+                        <ContentControl Content="{Binding Field0706}"/> <!-- Lock Off Time -->
+                    </StackPanel>
+                </GroupBox>
 
-                <!-- 0x0A Fields -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="120"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0A07}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
+                <!-- Group 3: Options & Features -->
+                <GroupBox Header="功能選項 (Options)">
+                    <StackPanel>
+                        <ContentControl Content="{Binding Field0507}"/> <!-- Option OC Loop -->
+                        <ContentControl Content="{Binding Field0A07}"/> <!-- Option CO Loop -->
+                        <ContentControl Content="{Binding Field0B00}"/> <!-- Option Rpm Limit -->
+                        <ContentControl Content="{Binding Field0407}"/> <!-- Update Time Option -->
+                        <ContentControl Content="{Binding Field0006}"/> <!-- OLT Mode -->
+                        <ContentControl Content="{Binding Field0607}"/> <!-- Start Duty Option -->
+                        <ContentControl Content="{Binding Field0C07}"/> <!-- Decrease Start-up Time -->
+                    </StackPanel>
+                </GroupBox>
 
-                <!-- 0x0B Fields -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="170"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0B01}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
+                <!-- Group 4: REG02 Controls (M8322C Specific) -->
+                <GroupBox Header="進階控制 (REG02 Controls)">
+                    <StackPanel>
+                        <ContentControl Content="{Binding Field0200}"/> <!-- AD Function -->
+                        <ContentControl Content="{Binding Field0201}"/> <!-- 6 Floating -->
+                        <ContentControl Content="{Binding Field0202}"/> <!-- LA fix -->
+                        <ContentControl Content="{Binding Field0203}"/> <!-- LA Sel -->
+                        <ContentControl Content="{Binding Field0205}"/> <!-- Floating Opt 1 -->
+                        <ContentControl Content="{Binding Field0206}"/> <!-- SS Double -->
+                        <ContentControl Content="{Binding Field0207}"/> <!-- Channel Off -->
+                    </StackPanel>
+                </GroupBox>
 
-                <!-- 0x0C Fields -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="220"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0C00}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="270"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0C07}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
+                <!-- Group 5: Other Settings -->
+                <GroupBox Header="其他設定 (Other Settings)">
+                    <StackPanel>
+                        <ContentControl Content="{Binding Field0B01}"/> <!-- Floating Opt 0 -->
+                        <ContentControl Content="{Binding Field0C00}"/> <!-- IPD Opt 0 -->
+                        <ContentControl Content="{Binding Field0D03}"/> <!-- IPD Opt 1 -->
+                        <ContentControl Content="{Binding Field0F02}"/> <!-- LS Mode -->
+                        <ContentControl Content="{Binding Field0F04}"/> <!-- FG Sine Pattern -->
+                        <ContentControl Content="{Binding Field8204}"/> <!-- IPD Test Mode -->
+                    </StackPanel>
+                </GroupBox>
 
-                <!-- 0x0D Fields -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="320"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0D03}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-
-                <!-- 0x0F Fields -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="370"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0F02}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="420"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field0F04}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-
-                <!-- 0x82 Field -->
-                <ContentControl
-                    Canvas.Left="300"
-                    Canvas.Top="470"
-                    Width="250"
-                    Height="40"
-                    Content="{Binding Field8204}"
-                    ContentTemplate="{StaticResource CardWrapperTemplate}"
-                    Style="{StaticResource AutoHideStyle}" />
-
-            </Canvas>
+            </WrapPanel>
         </ScrollViewer>
-    </Grid>
+    </DockPanel>
 </UserControl>

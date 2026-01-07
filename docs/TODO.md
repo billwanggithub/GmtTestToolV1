@@ -6,7 +6,7 @@
 
 ## [ ] review missing function in firmware update
 
-## [ ] implement chip specific UI
+## [X] implement chip specific UI
 
 ## [X] Apply c# expression to "optionsFormula" for options or optionsMap in field of register                                    │
 

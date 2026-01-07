@@ -22,10 +22,10 @@
 
 ### 2.3 視圖模型 (ViewModel) - `M8322caViewModel`
 *   **屬性類型**：使用 `RegisterItemViewModel?`，直接引用全域樹狀結構中的現有物件。
-*   **診斷日誌**：每次綁定都會回報成功與遺失欄位數量，遺失的欄位會具名記錄於 Console 以利追蹤。
+*   **診斷日誌**：每次綁定都會回報成功與遺失欄位數量 (目標 34 個)，遺失的欄位會具名記錄於 Console 以利追蹤。
 
 ### 2.4 介面設計 (View) - `M8322caTestUserControl`
-*   **佈局容器**：採用 `Canvas` 搭配 `ScrollViewer`，支援像素級手動定位。
+*   **佈局容器**：**[已變更]** 改採 `WrapPanel` 搭配 `GroupBox` 進行邏輯分組 (Speed Curve, System Config 等)，取代原定的 Canvas 絕對定位，以提升維護性與響應能力。
 *   **自動隱藏機制 (Auto-Hide)**：實作全域樣式 `AutoHideStyle` (位於 `App.xaml`)。當 `Content` 為 `null` 時，該樣式會將控制項設為 `Collapsed`。
 
 ## 3. 視覺與模板策略 (Visual Strategy)
@@ -41,9 +41,9 @@
 ## 4. 檔案變更清單 (File Manifest)
 *   `Models/ChipMessages.cs`: 定義載入完成訊號。
 *   `Helpers/RegisterLookupHelper.cs`: 新增按位址與位移尋找 ViewModel 的方法。
-*   `ViewModels/M8322caViewModel.cs`: 實作 18 個專屬屬性與自主同步邏輯。
-*   `Views/M8322caTestUserControl.xaml`: 實作 Canvas 手動佈局與自動隱藏樣式。
+*   `ViewModels/M8322caViewModel.cs`: 實作 34 個專屬屬性 (含 CMD Type) 與自主同步邏輯。
+*   `Views/M8322caTestUserControl.xaml`: 實作 WrapPanel 分組佈局與自動隱藏樣式。
 *   `ViewModels/RegisterViewViewModel.cs`: 實作任務取消與原子化更新邏輯。
 
 ---
-*文件更新日期：2026-01-06 (更新為緊湊佈局模式)*
+*文件更新日期：2026-01-07 (更新為 WrapPanel 佈局與 34 個欄位)*

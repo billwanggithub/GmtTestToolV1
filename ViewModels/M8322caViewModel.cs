@@ -15,6 +15,7 @@ public partial class M8322caViewModel : ObservableObject
     private readonly RegisterViewViewModel _registerViewViewModel;
 
     [ObservableProperty] private RegisterItemViewModel? _field0006;
+    [ObservableProperty] private RegisterItemViewModel? _field0104;
     [ObservableProperty] private RegisterItemViewModel? _field0200;
     [ObservableProperty] private RegisterItemViewModel? _field0201;
     [ObservableProperty] private RegisterItemViewModel? _field0202;
@@ -22,10 +23,25 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private RegisterItemViewModel? _field0205;
     [ObservableProperty] private RegisterItemViewModel? _field0206;
     [ObservableProperty] private RegisterItemViewModel? _field0207;
+    [ObservableProperty] private RegisterItemViewModel? _field0400;
+    [ObservableProperty] private RegisterItemViewModel? _field0404;
     [ObservableProperty] private RegisterItemViewModel? _field0407;
+    [ObservableProperty] private RegisterItemViewModel? _field0500;
+    [ObservableProperty] private RegisterItemViewModel? _field0502;
+    [ObservableProperty] private RegisterItemViewModel? _field0507;
+    [ObservableProperty] private RegisterItemViewModel? _field0600;
+    [ObservableProperty] private RegisterItemViewModel? _field0604;
     [ObservableProperty] private RegisterItemViewModel? _field0607;
+    [ObservableProperty] private RegisterItemViewModel? _field0700;
+    [ObservableProperty] private RegisterItemViewModel? _field0706;
     [ObservableProperty] private RegisterItemViewModel? _field0A07;
+    [ObservableProperty] private RegisterItemViewModel? _field0800;
+    [ObservableProperty] private RegisterItemViewModel? _field0806;
+    [ObservableProperty] private RegisterItemViewModel? _field0900;
+    [ObservableProperty] private RegisterItemViewModel? _field0A00;
+    [ObservableProperty] private RegisterItemViewModel? _field0B00;
     [ObservableProperty] private RegisterItemViewModel? _field0B01;
+    [ObservableProperty] private RegisterItemViewModel? _field0B02;
     [ObservableProperty] private RegisterItemViewModel? _field0C00;
     [ObservableProperty] private RegisterItemViewModel? _field0C07;
     [ObservableProperty] private RegisterItemViewModel? _field0D03;
@@ -81,9 +97,10 @@ public partial class M8322caViewModel : ObservableObject
         // 2. 執行綁定
         if (tree != null && tree.Any())
         {
-            _logger.Debug($"[M8322CA] 開始從樹狀結構中檢索 18 個欄位...");
+            _logger.Debug($"[M8322CA] 開始從樹狀結構中檢索 34 個欄位...");
             
             Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
+            Field0104 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 4);
             Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
             Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 1);
             Field0202 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 2);
@@ -91,10 +108,25 @@ public partial class M8322caViewModel : ObservableObject
             Field0205 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 5);
             Field0206 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 6);
             Field0207 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 7);
+            Field0400 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 0);
+            Field0404 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 4);
             Field0407 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 7);
+            Field0500 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 0);
+            Field0502 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 2);
+            Field0507 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 7);
+            Field0600 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 0);
+            Field0604 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 4);
             Field0607 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 7);
+            Field0700 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 0);
+            Field0706 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 6);
+            Field0800 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 0);
+            Field0806 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 6);
+            Field0900 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 0);
+            Field0A00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 0);
             Field0A07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 7);
+            Field0B00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 0);
             Field0B01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 1);
+            Field0B02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 2);
             Field0C00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 0);
             Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 7);
             Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 3);
@@ -105,14 +137,14 @@ public partial class M8322caViewModel : ObservableObject
             int found = CountActiveFields();
             HasFields = found > 0;
             
-            if (found < 18)
+            if (found < 34)
             {
-                _logger.Warning($"[M8322CA] 綁定不完整！僅找到 {found}/18 個欄位。這通常是因為 RegisterTree 的內容與選中的晶片 M8322CA 不符。");
+                _logger.Warning($"[M8322CA] 綁定不完整！僅找到 {found}/34 個欄位。這通常是因為 RegisterTree 的內容與選中的晶片 M8322CA 不符。");
                 LogMissingFields();
             }
             else
             {
-                _logger.Information($"[M8322CA] 成功綁定所有 18 個欄位。");
+                _logger.Information($"[M8322CA] 成功綁定所有 34 個欄位。");
             }
         }
         else
@@ -139,11 +171,21 @@ public partial class M8322caViewModel : ObservableObject
 
     private void ClearAllFields()
     {
-        Field0006 = null; Field0200 = null; Field0201 = null; Field0202 = null;
-        Field0203 = null; Field0205 = null; Field0206 = null; Field0207 = null;
-        Field0407 = null; Field0607 = null; Field0A07 = null; Field0B01 = null;
-        Field0C00 = null; Field0C07 = null; Field0D03 = null; Field0F02 = null;
-        Field0F04 = null; Field8204 = null;
+        Field0006 = null; Field0104 = null;
+        Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null; 
+        Field0205 = null; Field0206 = null; Field0207 = null;
+        Field0400 = null; Field0404 = null; Field0407 = null;
+        Field0500 = null; Field0502 = null; Field0507 = null;
+        Field0600 = null; Field0604 = null; Field0607 = null;
+        Field0700 = null; Field0706 = null;
+        Field0800 = null; Field0806 = null;
+        Field0900 = null; 
+        Field0A00 = null; Field0A07 = null; 
+        Field0B00 = null; Field0B01 = null; Field0B02 = null;
+        Field0C00 = null; Field0C07 = null; 
+        Field0D03 = null; 
+        Field0F02 = null; Field0F04 = null; 
+        Field8204 = null;
     }
 
     private int CountActiveFields()
