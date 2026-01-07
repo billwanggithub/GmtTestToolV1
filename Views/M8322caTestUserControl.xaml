@@ -53,6 +53,19 @@
                 <!-- Group 2: System Configuration -->
                 <GroupBox Header="系統配置 (System Config)">
                     <StackPanel>
+                        <!-- Kp Synthesis Control -->
+                        <DockPanel Margin="0,0,0,5" Height="40">
+                            <TextBlock Text="Kp Gain" VerticalAlignment="Center" Width="120" Margin="5,0"/>
+                            <ComboBox VerticalAlignment="Center" 
+                                      SelectedIndex="{Binding M8322Kp, Mode=TwoWay}"
+                                      ToolTip="Kp = (UpdateTimeOption &lt;&lt; 1) | SteadyZoneOption">
+                                <ComboBoxItem Content="0 (25% / disable)"/>
+                                <ComboBoxItem Content="1 (50% / disable)"/>
+                                <ComboBoxItem Content="2 (25% / enable)"/>
+                                <ComboBoxItem Content="3 (50% / enable)"/>
+                            </ComboBox>
+                        </DockPanel>
+
                         <ContentControl Content="{Binding Field0400}"/> <!-- SoType -->
                         <ContentControl Content="{Binding Field0404}"/> <!-- CMD Type -->
                         <ContentControl Content="{Binding Field0104}"/> <!-- Rpm Limit Latch -->

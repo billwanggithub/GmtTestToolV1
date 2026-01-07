@@ -55,6 +55,19 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasFields = false;
 
+    #region UI Synthesis Properties (Bidirectional Bindings)
+
+    /// <summary>
+    /// M8322Kp (Synthetic 2-bit value from 0x04[7] and 0x0A[7])
+    /// </summary>
+    [ObservableProperty] private int? _m8322Kp;
+
+    #endregion
+
+    #region Guard Flags
+    private bool _isUpdatingKp = false;
+    #endregion
+
     // 用於追蹤已訂閱的 FieldModel，以便解綁
     private readonly List<FieldModel> _monitoredFieldModels = new();
 
@@ -155,6 +168,12 @@ public partial class M8322caViewModel : ObservableObject
 
             // 3. 重新掛載監聽器
             AttachAllLoggers();
+
+            // 4. 初始化動態合成屬性
+            if (HasFields)
+            {
+                InitializeDynamicBindings();
+            }
         }
         else
         {
@@ -163,6 +182,48 @@ public partial class M8322caViewModel : ObservableObject
             HasFields = false;
         }
     }
+
+    private void InitializeDynamicBindings()
+    {
+        _logger.Debug("[M8322CA] 初始化動態合成屬性...");
+
+        // M8322Kp (Bit1=0x04[7], Bit0=0x0A[7])
+        _isUpdatingKp = true;
+        try
+        {
+            bool bit1 = Field0407?.Field?.NumericValue == 1;
+            bool bit0 = Field0A07?.Field?.NumericValue == 1;
+            M8322Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+        }
+        finally
+        {
+            _isUpdatingKp = false;
+        }
+    }
+
+    #region Property Change Handlers (UI -> Bits)
+
+    partial void OnM8322KpChanged(int? value)
+    {
+        if (_isUpdatingKp || value == null) return;
+        _isUpdatingKp = true;
+        try
+        {
+            _logger.Debug($"[M8322CA] UI 變更 M8322Kp: {value}");
+            // Bit1 = 0x04[7]
+            if (Field0407?.Field != null)
+                Field0407.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            // Bit0 = 0x0A[7]
+            if (Field0A07?.Field != null)
+                Field0A07.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
+        }
+        finally
+        {
+            _isUpdatingKp = false;
+        }
+    }
+
+    #endregion
 
     private void DetachAllLoggers()
     {
@@ -202,7 +263,28 @@ public partial class M8322caViewModel : ObservableObject
             _logger.Information($"[M8322CA] Field Changed: {field.Name}, {e.PropertyName}={field.FormattedValue} (Tag={field.Tag})");
         }
 
-        // 2. Force Refresh on List Change
+        // 2. Bidirectional Bindings (Bits -> UI)
+        if (e.PropertyName == nameof(FieldModel.NumericValue))
+        {
+            // M8322Kp
+            if (!_isUpdatingKp && (sender == Field0407?.Field || sender == Field0A07?.Field))
+            {
+                _isUpdatingKp = true;
+                try
+                {
+                    bool bit1 = Field0407?.Field?.NumericValue == 1;
+                    bool bit0 = Field0A07?.Field?.NumericValue == 1;
+                    M8322Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] 位元變更導致 M8322Kp 更新為: {M8322Kp}");
+                }
+                finally
+                {
+                    _isUpdatingKp = false;
+                }
+            }
+        }
+
+        // 3. Force Refresh on List Change
         // 當 ComboBoxList 或 ItemList 變更時，強制刷新數值以更新 UI Binding
         if (e.PropertyName == nameof(FieldModel.ComboBoxList) || e.PropertyName == nameof(FieldModel.ItemList))
         {
