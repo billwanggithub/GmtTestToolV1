@@ -142,6 +142,14 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private string? _m8322Yp2Setting;
 
     /// <summary>
+    /// Calculated Start/Stop and Transition Points
+    /// </summary>
+    [ObservableProperty] private decimal? _m8322RunStartPoint;
+    [ObservableProperty] private decimal? _m8322RunStopPoint;
+    [ObservableProperty] private decimal? _m8322Close2OpenPoint;
+    [ObservableProperty] private decimal? _m8322Open2ClosePoint;
+
+    /// <summary>
     /// Action called when the plot needs to be redrawn
     /// </summary>
     public Action? RequestPlotUpdate { get; set; }
@@ -531,8 +539,69 @@ public partial class M8322caViewModel : ObservableObject
             M8322Yp1Setting = $"{yp1 * 0.782:F1}%";
             M8322Yp2Setting = $"{yp2 * 0.782 + 50.734:F1}%";
 
+            // Update Start/Stop info
+            UpdateSpeedCurveStartStopInfo();
+
             // Trigger Plot Update
             RequestPlotUpdate?.Invoke();
+        }
+        catch { }
+    }
+
+    private void UpdateSpeedCurveStartStopInfo()
+    {
+        try
+        {
+            // Parse base values
+            double xp1 = 0, xp1Mode = 0, xp2 = 0;
+            if (double.TryParse(M8322Xp1Setting?.Replace("%", ""), out double dx1)) xp1 = dx1;
+            if (double.TryParse(M8322Xp2Setting?.Replace("%", ""), out double dx2)) xp2 = dx2;
+
+            uint modeValue = Field0806?.Field?.NumericValue ?? 0;
+            xp1Mode = modeValue * 3.125; // Standard XP1 mode step
+
+            bool isMinMode = Field0604?.Field?.NumericValue == 1;
+            uint fanCurveMode = Field0500?.Field?.NumericValue ?? 0;
+
+            // Default
+            M8322RunStartPoint = 0;
+            M8322RunStopPoint = null;
+            M8322Close2OpenPoint = null;
+            M8322Open2ClosePoint = null;
+
+            if (xp1 > 0)
+            {
+                if (!isMinMode && modeValue > 0)
+                {
+                    M8322RunStartPoint = (decimal?)(xp1Mode + 1.2);
+                    M8322RunStopPoint = (decimal?)xp1Mode;
+                }
+
+                switch (fanCurveMode)
+                {
+                    case 0: // COO
+                    case 3: // COP
+                        M8322Close2OpenPoint = (decimal?)(xp1 + 1.2);
+                        M8322Open2ClosePoint = (decimal?)xp1;
+                        break;
+                    case 1: // CCO
+                        M8322Close2OpenPoint = (decimal?)(xp2 + 1.2);
+                        M8322Open2ClosePoint = (decimal?)xp2;
+                        break;
+                }
+            }
+            else // xp1 == 0
+            {
+                if (fanCurveMode == 1) // CCO
+                {
+                    M8322Close2OpenPoint = (decimal?)(xp2 + 1.2);
+                    M8322Open2ClosePoint = (decimal?)xp2;
+                }
+                else
+                {
+                    M8322Close2OpenPoint = 0;
+                }
+            }
         }
         catch { }
     }
