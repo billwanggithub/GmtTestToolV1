@@ -3,6 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="clr-namespace:GmtTestTool.Converters">
 
+    <!--  Consolidated Converters (from AllConverters.cs)  -->
+
+
     <!--  數值與格式轉換器  -->
     <conv:HexConverter x:Key="HexConverter" />
 
