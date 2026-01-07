@@ -56,6 +56,16 @@ namespace GmtTestTool.Models
         public const string ERR_SNAPSHOT_CRC_MISMATCH = "載入完成，但暫存器 CRC 校驗不符。";
         public const string MSG_SNAPSHOT_AUTO_SWITCHING = "偵測到晶片標籤不符，正在自動切換至：{0}";
         public const string SNAPSHOT_FILE_FILTER = "Register Snapshot (*.json;*.enc)|*.json;*.enc";
+
+        // System Constants
+        public static class System
+        {
+            /// <summary>全域唯一的 Mutex 名稱</summary>
+            public const string AppMutexName = "Global\\GmtTestTool_9B2E1D3C-4F5A-4B2E-8A1C-5C6D7E8F9A0B";
+
+            /// <summary>資源釋放超時時間 (毫秒)</summary>
+            public const int ResourceReleaseTimeoutMs = 2000;
+        }
     }
 }
 

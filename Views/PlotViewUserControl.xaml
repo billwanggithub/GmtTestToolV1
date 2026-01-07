@@ -6,6 +6,7 @@
              xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
              xmlns:converters="clr-namespace:GmtTestTool.Converters"
+             xmlns:behaviors="clr-namespace:GmtTestTool.Helpers"
              mc:Ignorable="d" 
              d:DesignHeight="600" d:DesignWidth="900">
     <UserControl.Resources>
@@ -128,14 +129,14 @@
                                         <TextBlock Text="Signal Properties" FontWeight="Bold" Foreground="Black" Margin="0,0,0,5"/>
                                         
                                         <TextBlock Text="Name:" Foreground="Black"/>
-                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
 
                                         <CheckBox Content="Use Right Y-Axis" IsChecked="{Binding UseRightAxis}" Foreground="Black" Margin="0,5"/>
 
                                         <TextBlock Text="Line Color:" Foreground="Black" Margin="0,5,0,0"/>
                                         <DockPanel LastChildFill="True" Margin="0,2">
                                             <Button Content="..." Click="SelectSignalLineColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                            <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged, Delay=500}"/>
+                                            <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                         </DockPanel>
 
                                         <TextBlock Text="{Binding LineWidth, StringFormat='Line Width: {0:F1}'}" Foreground="Black" Margin="0,5,0,0"/>
@@ -147,7 +148,7 @@
                                             <TextBlock Text="Marker Color:" Foreground="Black"/>
                                             <DockPanel LastChildFill="True" Margin="0,2">
                                                 <Button Content="..." Click="SelectSignalMarkerColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                                <TextBox Text="{Binding MarkerColorHex, UpdateSourceTrigger=PropertyChanged, Delay=500}"/>
+                                                <TextBox Text="{Binding MarkerColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                             </DockPanel>
 
                                             <TextBlock Text="{Binding MarkerSize, StringFormat='Marker Size: {0:F1}'}" Foreground="Black" Margin="0,5,0,0"/>
@@ -186,13 +187,13 @@
                                     <TextBlock Text="Axis Configuration" Foreground="Black" FontWeight="Bold" Margin="0,0,0,5"/>
                                     
                                     <TextBlock Text="X Axis Label:" Foreground="Black"/>
-                                    <TextBox Text="{Binding XAxisLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                    <TextBox Text="{Binding XAxisLabel, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
 
                                     <TextBlock Text="Y Axis Label (Left):" Foreground="Black"/>
-                                    <TextBox Text="{Binding YAxisLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                    <TextBox Text="{Binding YAxisLabel, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
 
                                     <TextBlock Text="Y Axis Label (Right):" Foreground="Black"/>
-                                    <TextBox Text="{Binding YAxisRightLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                    <TextBox Text="{Binding YAxisRightLabel, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
 
                                     <Separator Background="#CCC" Margin="0,10"/>
 
@@ -210,9 +211,9 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Min:" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <TextBox Grid.Column="1" Text="{Binding LeftYAxisMin, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                            <TextBox Grid.Column="1" Text="{Binding LeftYAxisMin, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                             <TextBlock Grid.Column="2" Text="Max:" VerticalAlignment="Center" Margin="10,0,5,0"/>
-                                            <TextBox Grid.Column="3" Text="{Binding LeftYAxisMax, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                            <TextBox Grid.Column="3" Text="{Binding LeftYAxisMax, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                         </Grid>
 
                                         <!-- Right Y-Axis Limits -->
@@ -225,14 +226,14 @@
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="Min:" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                            <TextBox Grid.Column="1" Text="{Binding RightYAxisMin, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                            <TextBox Grid.Column="1" Text="{Binding RightYAxisMin, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                             <TextBlock Grid.Column="2" Text="Max:" VerticalAlignment="Center" Margin="10,0,5,0"/>
-                                            <TextBox Grid.Column="3" Text="{Binding RightYAxisMax, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                            <TextBox Grid.Column="3" Text="{Binding RightYAxisMax, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                         </Grid>
                                     </StackPanel>
                                     
                                     <TextBlock Text="Max Points / Signal:" Foreground="Black" Margin="0,10,0,0"/>
-                                    <TextBox Text="{Binding MaxDisplayPoints, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                    <TextBox Text="{Binding MaxDisplayPoints, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
 
                                     <CheckBox Content="Optimize Large Data (Decimation)" 
                                               IsChecked="{Binding IsDecimationEnabled}" 
@@ -253,9 +254,9 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="X:" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Column="1" Text="{Binding AxisXDecimalPlaces, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <TextBox Grid.Column="1" Text="{Binding AxisXDecimalPlaces, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                         <TextBlock Grid.Column="2" Text="Y:" VerticalAlignment="Center" Margin="10,0,5,0"/>
-                                        <TextBox Grid.Column="3" Text="{Binding AxisYDecimalPlaces, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <TextBox Grid.Column="3" Text="{Binding AxisYDecimalPlaces, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                     </Grid>
 
                                     <TextBlock Text="Cursor Precision (Decimal Places)" Foreground="Black" FontWeight="SemiBold" Margin="0,5,0,2"/>
@@ -267,9 +268,9 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="X:" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Column="1" Text="{Binding CursorXDecimalPlaces, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <TextBox Grid.Column="1" Text="{Binding CursorXDecimalPlaces, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                         <TextBlock Grid.Column="2" Text="Y:" VerticalAlignment="Center" Margin="10,0,5,0"/>
-                                        <TextBox Grid.Column="3" Text="{Binding CursorYDecimalPlaces, UpdateSourceTrigger=PropertyChanged}" Margin="0,2"/>
+                                        <TextBox Grid.Column="3" Text="{Binding CursorYDecimalPlaces, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Margin="0,2"/>
                                     </Grid>
 
                                     <Separator Background="#CCC" Margin="0,10"/>
@@ -280,25 +281,25 @@
                                     <TextBlock Text="Grid Color:" Foreground="Black"/>
                                     <DockPanel LastChildFill="True" Margin="0,2">
                                         <Button Content="..." Click="SelectGridColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                        <TextBox Text="{Binding GridColorHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox Text="{Binding GridColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                     </DockPanel>
 
                                     <TextBlock Text="Outline Color:" Foreground="Black"/>
                                     <DockPanel LastChildFill="True" Margin="0,2">
                                         <Button Content="..." Click="SelectOutlineColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                        <TextBox Text="{Binding OutlineColorHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox Text="{Binding OutlineColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                     </DockPanel>
 
                                     <TextBlock Text="Background Color:" Foreground="Black"/>
                                     <DockPanel LastChildFill="True" Margin="0,2">
                                         <Button Content="..." Click="SelectBackgroundColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                        <TextBox Text="{Binding BackgroundColorHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox Text="{Binding BackgroundColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                     </DockPanel>
 
                                     <TextBlock Text="Crosshair Color:" Foreground="Black"/>
                                     <DockPanel LastChildFill="True" Margin="0,2">
                                         <Button Content="..." Click="SelectCrosshairColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                        <TextBox Text="{Binding CrosshairColorHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBox Text="{Binding CrosshairColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                     </DockPanel>
 
                                     <TextBlock Text="{Binding CrosshairLineWidth, StringFormat='Crosshair Line Width: {0:F1}'}" Foreground="Black" Margin="0,5,0,0"/>

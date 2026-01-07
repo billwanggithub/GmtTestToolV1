@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:behaviors="clr-namespace:GmtTestTool.Helpers"
         mc:Ignorable="d"
         Title="{Binding Title}" Height="Auto" Width="400" 
         SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" 
@@ -84,7 +85,8 @@
                 </Viewbox>
 
                 <!-- Message Area -->
-                <TextBox Grid.Column="1" Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}" 
+                <TextBox Grid.Column="1" Text="{Binding Message, UpdateSourceTrigger=LostFocus}" 
+                         behaviors:TextBoxBehavior.LoseFocusOnEnter="True"
                          FontSize="14" Foreground="#212121" 
                          TextWrapping="Wrap" VerticalAlignment="Center" 
                          Background="Transparent" BorderThickness="0"

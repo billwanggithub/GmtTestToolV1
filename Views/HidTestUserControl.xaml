@@ -1,9 +1,10 @@
-﻿<UserControl
+<UserControl
     x:Class="GmtTestTool.Views.HidTestUserControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:behaviors="clr-namespace:GmtTestTool.Helpers"
     d:DesignHeight="600"
     d:DesignWidth="900"
     Background="#F5F5F5"
@@ -125,7 +126,8 @@
                             <TextBox
                                 Style="{StaticResource InputTextBoxStyle}"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding DataLength, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding DataLength, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" 
+                                behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
 
                             <!--  換行符  -->
                             <TextBlock Margin="0,10,0,5" Text="換行符" />
@@ -250,6 +252,7 @@
                                 FontFamily="Consolas"
                                 FontSize="14"
                                 Text="{Binding SendData, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                behaviors:TextBoxBehavior.LoseFocusOnEnter="True"
                                 TextWrapping="Wrap"
                                 VerticalScrollBarVisibility="Auto" />
                         </Border>
@@ -363,7 +366,7 @@
                                 FontFamily="Consolas"
                                 FontSize="14"
                                 IsReadOnly="True"
-                                Text="{Binding ReceiveData, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                Text="{Binding ReceiveData, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                 TextChanged="ReceiveDataTextBox_TextChanged"
                                 TextWrapping="Wrap"
                                 VerticalScrollBarVisibility="Auto" />

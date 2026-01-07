@@ -37,7 +37,7 @@ namespace GmtTestTool.ViewModels
             _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
 
             // 載入配置（從 I2C 配置服務）
-            LoadConfig();
+            _ = LoadConfig();
 
             // 初始化位址長度選項
             AddressLengthList = new ObservableCollection<string> { "8 bits", "16 bits" };
@@ -92,7 +92,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateClock(value, this);
+                _ = _i2cConfigService.UpdateClockAsync(value, this);
             }
             _logger.Information($"I2C 時鐘速度設定為 {value} Hz");
         }
@@ -109,7 +109,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateDeviceAddress(value, this);
+                _ = _i2cConfigService.UpdateDeviceAddressAsync(value, this);
             }
         }
 
@@ -131,7 +131,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateAddressSize(value, this);
+                _ = _i2cConfigService.UpdateAddressSizeAsync(value, this);
             }
         }
 
@@ -147,7 +147,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateValueSize(value, this);
+                _ = _i2cConfigService.UpdateValueSizeAsync(value, this);
             }
         }
 
@@ -163,7 +163,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateWriteDelay(value, this);
+                _ = _i2cConfigService.UpdateWriteDelayAsync(value, this);
             }
             _logger.Information($"I2C 寫入延遲設定為 {value} ms");
         }
@@ -180,7 +180,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateReadTimeout(value, this);
+                _ = _i2cConfigService.UpdateReadTimeoutAsync(value, this);
             }
             _logger.Information($"I2C 讀取超時設定為 {value} ms");
         }
@@ -197,7 +197,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateReadDelay(value, this);
+                _ = _i2cConfigService.UpdateReadDelayAsync(value, this);
             }
             _logger.Information($"I2C 讀取延遲設定為 {value} ms");
         }
@@ -214,7 +214,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateWriteTimeout(value, this);
+                _ = _i2cConfigService.UpdateWriteTimeoutAsync(value, this);
             }
             _logger.Information($"I2C 寫入超時設定為 {value} ms");
         }
@@ -231,7 +231,7 @@ namespace GmtTestTool.ViewModels
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
-                _i2cConfigService.UpdateBytesPerPage(value, this);
+                _ = _i2cConfigService.UpdateBytesPerPageAsync(value, this);
             }
             _logger.Information($"EEPROM 頁大小設定為 {value} bytes");
         }
@@ -647,14 +647,14 @@ namespace GmtTestTool.ViewModels
         /// 載入配置命令
         /// </summary>
         [RelayCommand]
-        private void LoadConfig()
+        private async Task LoadConfig()
         {
             try
             {
                 // 從 I2C 配置服務載入配置（避免循環通知）
                 _isUpdatingFromService = true;
 
-                var config = _i2cConfigService.GetConfig();
+                var config = await _i2cConfigService.GetConfigAsync();
 
                 Clock = config.Clock;
                 DeviceAddress = config.DeviceAddress;

@@ -165,6 +165,15 @@ public partial class FieldModel : ObservableObject
     }
 
     /// <summary>
+    /// 強制刷新數值通知（用於解決 UI 綁定不更新的問題）
+    /// </summary>
+    public void Refresh()
+    {
+        OnPropertyChanged(nameof(NumericValue));
+        OnPropertyChanged(nameof(FormattedValue));
+    }
+
+    /// <summary>
     /// 順序選項列表（用於 ComboBox）
     /// </summary>
     [JsonIgnore]

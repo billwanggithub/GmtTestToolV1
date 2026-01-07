@@ -13,8 +13,6 @@ namespace GmtTestTool
     /// </summary>
     public partial class App : Application
     {
-        // 全域唯一的 Mutex 名稱，建議使用 GUID 或專案專屬名稱
-        private const string UniqueMutexName = "Global\\GmtTestTool_9B2E1D3C-4F5A-4B2E-8A1C-5C6D7E8F9A0B";
         private static Mutex? _mutex;
 
         /// <summary>
@@ -27,25 +25,24 @@ namespace GmtTestTool
         /// </summary>
         protected override void OnStartup(StartupEventArgs e)
         {
-            bool createdNew = false;
             try
             {
-                // 檢查是否已有實體在執行
-                _mutex = new Mutex(true, UniqueMutexName, out createdNew);
+                // 建立 Mutex，但不立即取得所有權
+                _mutex = new Mutex(false, GlobalConstants.System.AppMutexName);
+
+                // 嘗試取得所有權 (WaitOne 回傳 true 表示取得成功)
+                if (!_mutex.WaitOne(0, false))
+                {
+                    // 無法取得，表示已有實體在執行
+                    CustomMessageBox.Show("應用程式已經在執行中！", "GmtTestTool", MsgBoxButton.OK, MsgBoxImage.Information);
+                    Application.Current.Shutdown();
+                    return;
+                }
             }
             catch (AbandonedMutexException)
             {
                 // 如果前一個實體崩潰導致 Mutex 被遺棄，我們會捕捉到這個例外
-                // 此時表示我們可以安全地取得所有權並繼續執行
-                createdNew = true;
-            }
-
-            if (!createdNew)
-            {
-                // 已有實體在執行，顯示提示並關閉
-                CustomMessageBox.Show("應用程式已經在執行中！", "GmtTestTool", MsgBoxButton.OK, MsgBoxImage.Information);
-                Application.Current.Shutdown();
-                return;
+                // 此時表示我們已取得所有權，可以繼續執行
             }
 
             // 訂閱全域例外事件
@@ -67,8 +64,8 @@ namespace GmtTestTool
 
             // 初始化 Registry 快取 (在解析任何 ViewModel 之前)
             var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
-            // 使用同步等待但加上超時，確保關鍵設定在啟動前載入
-            cacheService.InitializeAsync().Wait();
+            // 使用同步初始化，避免啟動時的非同步死鎖 (Sync-over-Async)
+            cacheService.Initialize();
 
             // 防止系統休眠
             var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
@@ -156,27 +153,56 @@ namespace GmtTestTool
         /// </summary>
         protected override void OnExit(ExitEventArgs e)
         {
-            // 恢復系統休眠設定
-            if (ServiceProvider != null)
+            try
             {
-                var powerService = ServiceProvider.GetService<ISystemPowerService>();
-                powerService?.RestoreSleep();
-            }
+                // 1. 取得 USB 管理器並強制斷線 (雙重保險，Manager 內部已有 Dispose 邏輯)
+                var usbManager = ServiceProvider?.GetService<UsbDeviceManager>();
+                if (usbManager != null)
+                {
+                    // 呼叫 Dispose 會觸發 StopGlobalMonitoring 和 DisconnectSync
+                    usbManager.Dispose();
+                }
 
-            // 釋放 Mutex
-            if (_mutex != null)
+                // 2. 確保所有子視窗已關閉 (雙重保險)
+                // 此時 MainWindow 可能已經關閉
+                var windows = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Cast<Window>(Application.Current.Windows));
+                foreach (Window window in windows)
+                {
+                    if (window != Application.Current.MainWindow)
+                    {
+                        try { window.Close(); } catch { /* Ignore */ }
+                    }
+                }
+
+                // 3. 恢復系統休眠設定
+                if (ServiceProvider != null)
+                {
+                    var powerService = ServiceProvider.GetService<ISystemPowerService>();
+                    powerService?.RestoreSleep();
+                }
+
+                // 4. 釋放 Mutex
+                if (_mutex != null)
+                {
+                    try { _mutex.ReleaseMutex(); } catch { /* Ignore */ }
+                    _mutex.Dispose();
+                    _mutex = null;
+                }
+
+                // 5. 釋放 DI 容器資源 (觸發所有 Singleton 的 Dispose)
+                if (ServiceProvider is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
+            catch
             {
-                _mutex.ReleaseMutex();
-                _mutex.Dispose();
+                // 退出時不拋出異常
             }
-
-            // 釋放 DI 容器資源
-            if (ServiceProvider is IDisposable disposable)
+            finally
             {
-                disposable.Dispose();
+                base.OnExit(e);
             }
-
-            base.OnExit(e);
         }
     }
 }

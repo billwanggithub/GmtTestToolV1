@@ -13,6 +13,11 @@ namespace GmtTestTool.Services
     public interface IRegistryCacheService
     {
         /// <summary>
+        /// 初始化快取（同步版本，適用於啟動階段）
+        /// </summary>
+        void Initialize();
+
+        /// <summary>
         /// 初始化快取（從 Registry 讀取所有設定）
         /// </summary>
         Task InitializeAsync();
@@ -47,8 +52,37 @@ namespace GmtTestTool.Services
         {
         }
 
+        public void Initialize()
+        {
+            if (_isInitialized) return;
+
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
+                if (key != null)
+                {
+                    foreach (var valueName in key.GetValueNames())
+                    {
+                        var val = key.GetValue(valueName);
+                        if (val != null)
+                        {
+                            _cache[valueName] = val;
+                        }
+                    }
+                }
+                _isInitialized = true;
+                System.Diagnostics.Debug.WriteLine($"Registry 快取初始化完成 (同步)，載入 {_cache.Count} 個項目");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Registry 快取初始化失敗 (同步): {ex.Message}");
+            }
+        }
+
         public async Task InitializeAsync()
         {
+            if (_isInitialized) return;
+
             try
             {
                 // 使用 Task.Run 避免阻塞 UI 執行緒
@@ -70,10 +104,10 @@ namespace GmtTestTool.Services
                     return data;
                 });
 
-                // 加上超時保護 (500ms)
-                if (await Task.WhenAny(readTask, Task.Delay(500)) == readTask)
+                // 加上超時保護 (500ms)，使用 ConfigureAwait(false) 避免死鎖
+                if (await Task.WhenAny(readTask, Task.Delay(500)).ConfigureAwait(false) == readTask)
                 {
-                    var result = await readTask;
+                    var result = await readTask.ConfigureAwait(false);
                     foreach (var kvp in result)
                     {
                         _cache[kvp.Key] = kvp.Value;

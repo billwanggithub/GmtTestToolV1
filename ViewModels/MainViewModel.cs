@@ -411,19 +411,39 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void CloseAllChildWindows()
     {
+        // 1. 關閉手動追蹤的特定功能視窗 (確保 ViewModel 狀態正確重置為 null)
         _consoleWindow?.Close();
         _chipsEditorWindow?.Close();
         _usbConnectionWindow?.Close();
         _i2cTestWindow?.Close();
-                    _hidTestWindow?.Close();
-                    _uartTestWindow?.Close();
-                    _pwmTestWindow?.Close();
-                    _gpioTestWindow?.Close();
-                    _firmwareUpdateWindow?.Close();
-                    _plotTestWindow?.Close();
-                    _m8322caTestWindow?.Close();
-                    _registerViewWindow?.Close();
+        _hidTestWindow?.Close();
+        _uartTestWindow?.Close();
+        _pwmTestWindow?.Close();
+        _gpioTestWindow?.Close();
+        _firmwareUpdateWindow?.Close();
+        _plotTestWindow?.Close();
+        _m8322caTestWindow?.Close();
+        _registerViewWindow?.Close();
+
+        // 2. 掃描並關閉所有殘留視窗 (Zombie Windows)
+        // 使用 List 備份集合，避免在遍歷時修改集合導致異常
+        var allWindows = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Cast<Window>(Application.Current.Windows));
+        foreach (var window in allWindows)
+        {
+            // 不要關閉主視窗（通常此方法由 MainWindow_Closing 呼叫）
+            if (window != Application.Current.MainWindow)
+            {
+                try
+                {
+                    window.Close();
                 }
+                catch (Exception ex)
+                {
+                    _logger.Debug($"關閉子視窗 {window.Title} 時發生錯誤: {ex.Message}");
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// 打開 M8322CA 專用測試視窗

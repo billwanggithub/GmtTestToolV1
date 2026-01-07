@@ -115,6 +115,28 @@ namespace GmtTestTool.Models
         }
 
         /// <summary>
+        /// 非同步從 JSON 檔案載入配置
+        /// </summary>
+        public static async Task<I2cConfig> LoadFromFileAsync(string filePath)
+        {
+            try
+            {
+                if (!File.Exists(filePath))
+                {
+                    return new I2cConfig();
+                }
+
+                string json = await File.ReadAllTextAsync(filePath);
+                var config = JsonConvert.DeserializeObject<I2cConfig>(json);
+                return config ?? new I2cConfig();
+            }
+            catch
+            {
+                return new I2cConfig();
+            }
+        }
+
+        /// <summary>
         /// 儲存配置到 JSON 檔案
         /// </summary>
         public void SaveToFile(string filePath)
@@ -123,6 +145,22 @@ namespace GmtTestTool.Models
             {
                 string json = JsonConvert.SerializeObject(this, Formatting.Indented);
                 File.WriteAllText(filePath, json);
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"儲存 I2C 配置失敗：{ex.Message}", ex);
+            }
+        }
+
+        /// <summary>
+        /// 非同步儲存配置到 JSON 檔案
+        /// </summary>
+        public async Task SaveToFileAsync(string filePath)
+        {
+            try
+            {
+                string json = JsonConvert.SerializeObject(this, Formatting.Indented);
+                await File.WriteAllTextAsync(filePath, json);
             }
             catch (Exception ex)
             {

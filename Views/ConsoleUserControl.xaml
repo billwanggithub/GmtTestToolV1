@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:GmtTestTool.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:behaviors="clr-namespace:GmtTestTool.Helpers"
     d:Background="White"
     d:DesignHeight="450"
     d:DesignWidth="800"
@@ -159,7 +160,7 @@
                         Background="#3F3F46"
                         BorderBrush="#555555"
                         Foreground="White"
-                        KeyDown="TextBox_KeyDown"
+                        behaviors:TextBoxBehavior.LoseFocusOnEnter="True"
                         Text="{Binding MaxLineCount, UpdateSourceTrigger=LostFocus}"
                         TextAlignment="Right" />
                 </StackPanel>

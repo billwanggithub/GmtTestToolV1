@@ -432,7 +432,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateBytesPerPage(value, this);
+            _ = _i2cConfigService.UpdateBytesPerPageAsync(value, this);
         }
     }
 
@@ -448,7 +448,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateReadDelay(value, this);
+            _ = _i2cConfigService.UpdateReadDelayAsync(value, this);
         }
     }
 
@@ -464,7 +464,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateWriteDelay(value, this);
+            _ = _i2cConfigService.UpdateWriteDelayAsync(value, this);
         }
     }
 
@@ -480,7 +480,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateReadTimeout(value, this);
+            _ = _i2cConfigService.UpdateReadTimeoutAsync(value, this);
         }
     }
 
@@ -496,7 +496,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateWriteTimeout(value, this);
+            _ = _i2cConfigService.UpdateWriteTimeoutAsync(value, this);
         }
     }
 
@@ -512,7 +512,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateAddressSize(value, this);
+            _ = _i2cConfigService.UpdateAddressSizeAsync(value, this);
         }
     }
 
@@ -528,7 +528,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateValueSize(value, this);
+            _ = _i2cConfigService.UpdateValueSizeAsync(value, this);
         }
     }
 
@@ -544,7 +544,7 @@ public partial class RegisterViewViewModel : ObservableObject
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
-            _i2cConfigService.UpdateDeviceAddress(value, this);
+            _ = _i2cConfigService.UpdateDeviceAddressAsync(value, this);
         }
     }
 
@@ -1428,7 +1428,7 @@ public partial class RegisterViewViewModel : ObservableObject
                 }
 
                 // 應用 chip 配置到 I2C 配置服務（批次更新以減少事件觸發）
-                _i2cConfigService.UpdateMultiple(
+                await _i2cConfigService.UpdateMultipleAsync(
                     deviceAddress: deviceAddress,
                     addressSize: SelectedChip.AddressSize,
                     valueSize: SelectedChip.ValueSize,

@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using GmtTestTool.Models;
 
 namespace GmtTestTool.Services;
@@ -13,7 +15,8 @@ public class I2cConfigService
 {
     private readonly ILogger _logger;
     private I2cConfig _config;
-    private readonly object _lock = new();
+    private readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly string _configPath;
 
     /// <summary>
     /// 當 I2C 配置變更時觸發的事件
@@ -26,10 +29,11 @@ public class I2cConfigService
     public I2cConfigService(ILogger logger)
     {
         _logger = logger;
+        _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json");
 
         try
         {
-            _config = I2cConfig.LoadFromFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json"));
+            _config = I2cConfig.LoadFromFile(_configPath);
             _logger.Information("I2cConfigService 已初始化，已載入配置");
         }
         catch (Exception ex)
@@ -44,170 +48,244 @@ public class I2cConfigService
     /// </summary>
     public I2cConfig GetConfig()
     {
-        lock (_lock)
+        // 為了相容同步建構子，暫時保留同步讀取，但使用 SemaphoreSlim.Wait 確保安全
+        // 注意：這可能會阻塞 UI 線程，但在載入時通常能接受
+        _semaphore.Wait();
+        try
         {
-            return new I2cConfig
-            {
-                Clock = _config.Clock,
-                DeviceAddress = _config.DeviceAddress,
-                AddressSize = _config.AddressSize,
-                ValueSize = _config.ValueSize,
-                WriteDelay = _config.WriteDelay,
-                ReadTimeout = _config.ReadTimeout,
-                ReadDelay = _config.ReadDelay,
-                WriteTimeout = _config.WriteTimeout,
-                BytesPerPage = _config.BytesPerPage,
-                RegisterAddress = _config.RegisterAddress,
-                DataLength = _config.DataLength
-            };
+            return CloneConfig();
         }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+    
+    /// <summary>
+    /// 非同步取得當前配置的副本
+    /// </summary>
+    public async Task<I2cConfig> GetConfigAsync()
+    {
+        await _semaphore.WaitAsync();
+        try
+        {
+            return CloneConfig();
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+
+    private I2cConfig CloneConfig()
+    {
+        return new I2cConfig
+        {
+            Clock = _config.Clock,
+            DeviceAddress = _config.DeviceAddress,
+            AddressSize = _config.AddressSize,
+            ValueSize = _config.ValueSize,
+            WriteDelay = _config.WriteDelay,
+            ReadTimeout = _config.ReadTimeout,
+            ReadDelay = _config.ReadDelay,
+            WriteTimeout = _config.WriteTimeout,
+            BytesPerPage = _config.BytesPerPage,
+            RegisterAddress = _config.RegisterAddress,
+            DataLength = _config.DataLength
+        };
     }
 
     /// <summary>
     /// 更新 Clock（時鐘頻率）
     /// </summary>
-    public void UpdateClock(uint clock, object? sender = null)
+    public async Task UpdateClockAsync(uint clock, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.Clock != clock)
             {
                 _config.Clock = clock;
-                SaveAndNotify(nameof(I2cConfig.Clock), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.Clock), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 DeviceAddress（設備地址）
     /// </summary>
-    public void UpdateDeviceAddress(byte deviceAddress, object? sender = null)
+    public async Task UpdateDeviceAddressAsync(byte deviceAddress, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.DeviceAddress != deviceAddress)
             {
                 _config.DeviceAddress = deviceAddress;
-                SaveAndNotify(nameof(I2cConfig.DeviceAddress), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.DeviceAddress), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 AddressSize（位址寬度）
     /// </summary>
-    public void UpdateAddressSize(uint addressSize, object? sender = null)
+    public async Task UpdateAddressSizeAsync(uint addressSize, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.AddressSize != addressSize)
             {
                 _config.AddressSize = addressSize;
-                SaveAndNotify(nameof(I2cConfig.AddressSize), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.AddressSize), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 ValueSize（數值寬度）
     /// </summary>
-    public void UpdateValueSize(uint valueSize, object? sender = null)
+    public async Task UpdateValueSizeAsync(uint valueSize, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.ValueSize != valueSize)
             {
                 _config.ValueSize = valueSize;
-                SaveAndNotify(nameof(I2cConfig.ValueSize), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.ValueSize), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 WriteDelay（寫入延遲）
     /// </summary>
-    public void UpdateWriteDelay(int writeDelay, object? sender = null)
+    public async Task UpdateWriteDelayAsync(int writeDelay, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.WriteDelay != writeDelay)
             {
                 _config.WriteDelay = writeDelay;
-                SaveAndNotify(nameof(I2cConfig.WriteDelay), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.WriteDelay), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 ReadDelay（讀取延遲）
     /// </summary>
-    public void UpdateReadDelay(int readDelay, object? sender = null)
+    public async Task UpdateReadDelayAsync(int readDelay, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.ReadDelay != readDelay)
             {
                 _config.ReadDelay = readDelay;
-                SaveAndNotify(nameof(I2cConfig.ReadDelay), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.ReadDelay), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 ReadTimeout（讀取超時）
     /// </summary>
-    public void UpdateReadTimeout(int readTimeout, object? sender = null)
+    public async Task UpdateReadTimeoutAsync(int readTimeout, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.ReadTimeout != readTimeout)
             {
                 _config.ReadTimeout = readTimeout;
-                SaveAndNotify(nameof(I2cConfig.ReadTimeout), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.ReadTimeout), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 WriteTimeout（寫入超時）
     /// </summary>
-    public void UpdateWriteTimeout(int writeTimeout, object? sender = null)
+    public async Task UpdateWriteTimeoutAsync(int writeTimeout, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.WriteTimeout != writeTimeout)
             {
                 _config.WriteTimeout = writeTimeout;
-                SaveAndNotify(nameof(I2cConfig.WriteTimeout), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.WriteTimeout), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 更新 BytesPerPage（EEPROM 頁大小）
     /// </summary>
-    public void UpdateBytesPerPage(int bytesPerPage, object? sender = null)
+    public async Task UpdateBytesPerPageAsync(int bytesPerPage, object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             if (_config.BytesPerPage != bytesPerPage)
             {
                 _config.BytesPerPage = bytesPerPage;
-                SaveAndNotify(nameof(I2cConfig.BytesPerPage), sender);
+                await SaveAndNotifyAsync(nameof(I2cConfig.BytesPerPage), sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 批次更新多個參數（用於從 chip JSON 載入）
     /// </summary>
-    public void UpdateMultiple(
+    public async Task UpdateMultipleAsync(
         byte? deviceAddress = null,
         uint? addressSize = null,
         uint? valueSize = null,
         object? sender = null)
     {
-        lock (_lock)
+        await _semaphore.WaitAsync();
+        try
         {
             bool changed = false;
 
@@ -231,23 +309,31 @@ public class I2cConfigService
 
             if (changed)
             {
-                SaveAndNotify("Multiple", sender);
+                await SaveAndNotifyAsync("Multiple", sender);
             }
+        }
+        finally
+        {
+            _semaphore.Release();
         }
     }
 
     /// <summary>
     /// 儲存配置並通知訂閱者
     /// </summary>
-    private void SaveAndNotify(string changedProperty, object? sender)
+    private async Task SaveAndNotifyAsync(string changedProperty, object? sender)
     {
         try
         {
-            _config.SaveToFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json"));
+            await _config.SaveToFileAsync(_configPath);
             _logger.Debug($"I2C 配置已儲存: {changedProperty} changed");
 
-            // 觸發事件通知訂閱者
-            ConfigChanged?.Invoke(sender ?? this, new I2cConfigChangedEventArgs(_config, changedProperty));
+            // 觸發事件通知訂閱者 (必須切換到 UI 線程或確保訂閱者處理跨線程)
+            // 事件本身是同步的，但在非同步上下文中調用是安全的
+            // 這裡傳遞的是當前 _config 的引用，注意線程安全
+            // 為了安全，我們複製一份 config 傳遞出去
+            var configClone = CloneConfig();
+            ConfigChanged?.Invoke(sender ?? this, new I2cConfigChangedEventArgs(configClone, changedProperty));
         }
         catch (Exception ex)
         {

@@ -55,6 +55,9 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasFields = false;
 
+    // 用於追蹤已訂閱的 FieldModel，以便解綁
+    private readonly List<FieldModel> _monitoredFieldModels = new();
+
     public M8322caViewModel(Services.ILogger logger, 
                            RegisterViewViewModel registerViewViewModel,
                            CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
@@ -77,6 +80,9 @@ public partial class M8322caViewModel : ObservableObject
 
     public void UpdateBinding(string? chipName = null)
     {
+        // 0. 清除舊的監聽器
+        DetachAllLoggers();
+
         string selectedChip = chipName ?? _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
         var tree = _registerViewViewModel.RegisterTree;
 
@@ -146,12 +152,73 @@ public partial class M8322caViewModel : ObservableObject
             {
                 _logger.Information($"[M8322CA] 成功綁定所有 34 個欄位。");
             }
+
+            // 3. 重新掛載監聽器
+            AttachAllLoggers();
         }
         else
         {
             _logger.Warning("[M8322CA] 暫存器樹狀結構完全為空，無法執行綁定");
             ClearAllFields();
             HasFields = false;
+        }
+    }
+
+    private void DetachAllLoggers()
+    {
+        foreach (var field in _monitoredFieldModels)
+        {
+            field.PropertyChanged -= OnFieldPropertyChanged;
+        }
+        _monitoredFieldModels.Clear();
+    }
+
+    private void AttachAllLoggers()
+    {
+        var props = this.GetType().GetProperties()
+            .Where(p => p.Name.StartsWith("Field") && p.PropertyType == typeof(RegisterItemViewModel));
+
+        foreach (var p in props)
+        {
+            if (p.GetValue(this) is RegisterItemViewModel item && item.Field != null)
+            {
+                // 避免重複訂閱
+                if (!_monitoredFieldModels.Contains(item.Field))
+                {
+                    item.Field.PropertyChanged += OnFieldPropertyChanged;
+                    _monitoredFieldModels.Add(item.Field);
+                }
+            }
+        }
+    }
+
+    private void OnFieldPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not FieldModel field) return;
+
+        // 1. Logging
+        if (e.PropertyName == nameof(FieldModel.Value) || e.PropertyName == nameof(FieldModel.NumericValue))
+        {
+            _logger.Information($"[M8322CA] Field Changed: {field.Name}, {e.PropertyName}={field.FormattedValue} (Tag={field.Tag})");
+        }
+
+        // 2. Force Refresh on List Change
+        // 當 ComboBoxList 或 ItemList 變更時，強制刷新數值以更新 UI Binding
+        if (e.PropertyName == nameof(FieldModel.ComboBoxList) || e.PropertyName == nameof(FieldModel.ItemList))
+        {
+            _logger.Debug($"[M8322CA] List updated for {field.Name}, forcing value refresh...");
+            
+            // 暫存當前數值
+            var oldValue = field.NumericValue;
+            
+            // 強制觸發變更通知
+            // 由於 WPF ComboBox 在 ItemsSource 更新時有時不會重新抓取 SelectedValue，
+            // 這裡我們先設為一個不太可能的值 (-1)，再設回原值，強迫 UI 更新
+            // 注意：需確保 -1 不會觸發非預期的硬體寫入 (通常 FieldModel.NumericValue 變更會觸發 Register 更新)
+            
+            // 策略變更：僅發送 PropertyChanged 事件通常不足以解決 ComboBox 綁定問題
+            // 安全起見，我們只再次通知 NumericValue 改變，讓 UI 重新讀取
+            field.Refresh();
         }
     }
 
