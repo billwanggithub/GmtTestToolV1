@@ -1,5 +1,14 @@
 namespace GmtTestTool.Models
 {
+    /// <summary>
+    /// 加密演算法模式
+    /// </summary>
+    public enum EncryptionMethod
+    {
+        AES,
+        XOR
+    }
+
     public static class GlobalConstants
     {
         public const string RegistryAppName = "GmtTestTool260101";

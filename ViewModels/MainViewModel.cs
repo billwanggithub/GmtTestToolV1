@@ -187,6 +187,39 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.XOR;
+
+    /// <summary>
+    /// 目前選用的加密模式 (僅存於記憶體，重啟後恢復預設)
+    /// </summary>
+    public EncryptionMethod SelectedEncryptionMethod
+    {
+        get => _selectedEncryptionMethod;
+        set
+        {
+            if (_selectedEncryptionMethod != value)
+            {
+                _selectedEncryptionMethod = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsAesMethodSelected));
+                OnPropertyChanged(nameof(IsXorMethodSelected));
+                _logger.Information($"加密模式已切換為: {value}");
+            }
+        }
+    }
+
+    public bool IsAesMethodSelected
+    {
+        get => SelectedEncryptionMethod == EncryptionMethod.AES;
+        set { if (value) SelectedEncryptionMethod = EncryptionMethod.AES; }
+    }
+
+    public bool IsXorMethodSelected
+    {
+        get => SelectedEncryptionMethod == EncryptionMethod.XOR;
+        set { if (value) SelectedEncryptionMethod = EncryptionMethod.XOR; }
+    }
+
     /// <summary>
     /// 是否啟用日誌加密 (綁定至 Registry)
     /// </summary>
@@ -230,7 +263,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task EncryptFileAsync()
     {
-        string? inputFile = FileHelper.ShowLoadFileDialog("log", "選擇要加密的原始檔案");
+        string? inputFile = FileHelper.ShowLoadFileDialog("log", $"選擇要加密的原始檔案 ({SelectedEncryptionMethod})");
         if (string.IsNullOrEmpty(inputFile)) return;
 
         string? outputFile = FileHelper.ShowSaveFileDialog("enc", "選擇加密後的儲存路徑", Path.GetFileNameWithoutExtension(inputFile) + ".enc");
@@ -238,9 +271,19 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
-            await Task.Run(() => FileHelper.EncryptFile(inputFile, outputFile));
-            CustomMessageBox.Show("檔案加密成功！", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
-            _logger.Information($"檔案加密成功: {inputFile} -> {outputFile}");
+            if (SelectedEncryptionMethod == EncryptionMethod.XOR)
+            {
+                byte[] data = await Task.Run(() => File.ReadAllBytes(inputFile));
+                byte[] encrypted = FileHelper.Xor(data);
+                await File.WriteAllBytesAsync(outputFile, encrypted);
+            }
+            else
+            {
+                await Task.Run(() => FileHelper.EncryptFile(inputFile, outputFile));
+            }
+
+            CustomMessageBox.Show($"{SelectedEncryptionMethod} 加密成功！", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
+            _logger.Information($"{SelectedEncryptionMethod} 檔案加密成功: {inputFile} -> {outputFile}");
         }
         catch (Exception ex)
         {
@@ -255,7 +298,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task DecryptFileAsync()
     {
-        string? inputFile = FileHelper.ShowLoadFileDialog("log", "選擇要解密的加密檔案");
+        string? inputFile = FileHelper.ShowLoadFileDialog("log", $"選擇要解密的檔案 ({SelectedEncryptionMethod})");
         if (string.IsNullOrEmpty(inputFile)) return;
 
         string? outputFile = FileHelper.ShowSaveFileDialog("log", "選擇解密後的儲存路徑", Path.GetFileNameWithoutExtension(inputFile) + "_dec.log");
@@ -264,10 +307,8 @@ public partial class MainViewModel : ObservableObject
         try
         {
             bool success = false;
-            string ext = Path.GetExtension(inputFile).ToLower();
 
-            // 如果是日誌檔案，使用 XOR 解密
-            if (ext == ".log" || ext == ".enc")
+            if (SelectedEncryptionMethod == EncryptionMethod.XOR)
             {
                 byte[] encryptedData = await Task.Run(() => File.ReadAllBytes(inputFile));
                 byte[] decryptedData = FileHelper.Xor(encryptedData);
@@ -276,18 +317,17 @@ public partial class MainViewModel : ObservableObject
             }
             else
             {
-                // 一般檔案使用 AES 解密
                 success = await Task.Run(() => FileHelper.DecryptFile(inputFile, outputFile));
             }
 
             if (success)
             {
-                CustomMessageBox.Show("檔案解密成功！", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
-                _logger.Information($"檔案解密成功: {inputFile} -> {outputFile}");
+                CustomMessageBox.Show($"{SelectedEncryptionMethod} 解密成功！", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
+                _logger.Information($"{SelectedEncryptionMethod} 檔案解密成功: {inputFile} -> {outputFile}");
             }
             else
             {
-                CustomMessageBox.Show("解密失敗，請檢查金鑰或檔案格式。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                CustomMessageBox.Show("解密失敗，請檢查模式選擇、金鑰或檔案格式。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
             }
         }
         catch (Exception ex)

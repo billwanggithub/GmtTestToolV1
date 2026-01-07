@@ -50,6 +50,17 @@
                         <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
                         <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
                         <Separator />
+                        <MenuItem Header="加密模式設定">
+                            <MenuItem
+                                Header="AES (進階加密)"
+                                IsCheckable="True"
+                                IsChecked="{Binding IsAesMethodSelected}" />
+                            <MenuItem
+                                Header="XOR (日誌流加密)"
+                                IsCheckable="True"
+                                IsChecked="{Binding IsXorMethodSelected}" />
+                        </MenuItem>
+                        <Separator />
                         <MenuItem
                             Header="啟用日誌加密"
                             IsCheckable="True"
