@@ -10,13 +10,15 @@
 ## 🛠 關鍵技術規範 (Technical Standards)
 
 ### 1. 開發慣例 (Coding Style)
-- **語言**: 優先使用 **TypeScript** (若涉及前端) 與 **C# (WPF)**。
+- **語言**: **C# (WPF .NET 9.0)**。
 - **MVVM**: 使用 `CommunityToolkit.Mvvm`。
     - 僅在需要資料綁定時使用 `[ObservableProperty]`，其餘情況使用 `{ get; set; }`。
     - 頻繁使用 `[RelayCommand]` 簡化命令實作。
+    - 禁止在 ViewModel 中直接參照 View (使用介面或訊息傳遞)。
 - **UI 設計**: 
     - 優先使用 `<DockPanel>` 進行佈局，減少過度嵌套的 `<Grid>`。
     - 所有 `TextBox` 綁定應設定 `UpdateSourceTrigger=LostFocus`，並實作 Enter 鍵觸發 LostFocus。
+    - 使用 `CustomMessageBox` 取代 `System.Windows.MessageBox`。
 - **非同步與執行緒安全**: 
     - 所有 I/O 綁定操作 (硬體、檔案) 必須使用 `Async/Await`。
     - **Semaphore 同步機制**: 在存取硬體匯流排或共享資源時，必須使用 `SemaphoreSlim` 實作非同步鎖定，以防止同時存取造成的封包衝突或死鎖 (Lock)。
@@ -82,3 +84,5 @@
 - **生命週期優化**: 實作 APP 退出時的自動資源回收與子視窗強制關閉邏輯。
 - **繪圖 API 擴充**: `IPlotService` 現支援游標可見性與位置控制、X/Y 軸小數位數精確度設定。
 - **UX 優化**: 繪圖訊號點選感應範圍提升至 200px，並修正了點選訊號與圖表平移的事件衝突。
+- **欄位監控**: `M8322caViewModel` 實作了欄位屬性變更日誌記錄與 `ComboBox` 清單變更時的強制刷新機制。
+- **啟動修復**: 解決 Mutex 導致的啟動卡死問題 (Zombie Process)。
