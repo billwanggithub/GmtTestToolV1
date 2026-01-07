@@ -10,14 +10,16 @@
 ## 🛠 關鍵技術規範 (Technical Standards)
 
 ### 1. 開發慣例 (Coding Style)
-- **語言**: 優先使用 **TypeScript** (若涉及前端) 或 **C# (WPF)**。
+- **語言**: 優先使用 **TypeScript** (若涉及前端) 與 **C# (WPF)**。
 - **MVVM**: 使用 `CommunityToolkit.Mvvm`。
     - 僅在需要資料綁定時使用 `[ObservableProperty]`，其餘情況使用 `{ get; set; }`。
     - 頻繁使用 `[RelayCommand]` 簡化命令實作。
 - **UI 設計**: 
     - 優先使用 `<DockPanel>` 進行佈局，減少過度嵌套的 `<Grid>`。
     - 所有 `TextBox` 綁定應設定 `UpdateSourceTrigger=LostFocus`，並實作 Enter 鍵觸發 LostFocus。
-- **非同步**: 所有 I/O 綁定操作 (硬體、檔案) 必須使用 `Async/Await`。
+- **非同步與執行緒安全**: 
+    - 所有 I/O 綁定操作 (硬體、檔案) 必須使用 `Async/Await`。
+    - **Semaphore 同步機制**: 在存取硬體匯流排或共享資源時，必須使用 `SemaphoreSlim` 實作非同步鎖定，以防止同時存取造成的封包衝突或死鎖 (Lock)。
 
 ### 2. 硬體通訊架構 (Hardware Stack)
 - **傳輸層 (ITransportLayer)**:
@@ -61,7 +63,14 @@
 - 暫存器讀寫時，優先使用 Peripheral 定義的 `Address` 作為 8-bit I2C 位址。
 - 若未定義，預設使用 `0x90` (寫入) / `0x91` (讀取)。
 
-### 4. UI 元件規範
+### 4. 資源管理與退出流程 (Resource & Lifecycle)
+- **預防 Lock**: 硬體讀寫介面必須封裝於 `await _semaphore.WaitAsync()` 區塊中，確保指令序列化執行。
+- **APP 退出機制**: 
+    - 在 `App.xaml.cs` 的 `OnExit` 或主視窗關閉事件中，必須明確呼叫資源釋放邏輯。
+    - **自動釋放資源**: 斷開所有已連線的 USB/串列埠設備，並停止背景監控工作。
+    - **關閉子視窗**: 程式結束前應主動走訪並關閉所有開啟中的子視窗 (如 Console, Plot 視窗)，確保無殘留處理程序。
+
+### 5. UI 元件規範
 - **CustomMessageBox**: 專案內禁止使用 `System.Windows.MessageBox`，必須使用自定義的 `CustomMessageBox` (支援字型大小、顏色、置頂等設定)。
 - **ConsoleWindow**: 日誌輸出視窗支援文字編輯與 Serilog 整合。
 - **日誌加密**: 所有寫入磁碟的日誌檔案必須進行加密處理。
@@ -69,6 +78,7 @@
 ---
 
 ## 📋 最近更新 (Latest Updates: 2026-01-07)
+- **執行緒安全**: 全面導入 `SemaphoreSlim` 保護硬體存取資源，預防多緒併發導致的死鎖。
+- **生命週期優化**: 實作 APP 退出時的自動資源回收與子視窗強制關閉邏輯。
 - **繪圖 API 擴充**: `IPlotService` 現支援游標可見性與位置控制、X/Y 軸小數位數精確度設定。
 - **UX 優化**: 繪圖訊號點選感應範圍提升至 200px，並修正了點選訊號與圖表平移的事件衝突。
-- **自動化**: 實作了完整的硬體啟動序列文檔 (`docs/HARDWARE_STARTUP_SEQUENCE.md`)。
