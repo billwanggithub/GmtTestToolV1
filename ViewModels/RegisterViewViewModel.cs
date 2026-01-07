@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
 using System.ComponentModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -31,6 +32,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly IOperationModeService _operationModeService;
     private readonly IRegistryCacheService _registryCache;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
+    private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -45,6 +47,14 @@ public partial class RegisterViewViewModel : ObservableObject
     /// 主視窗 ViewModel，由 MainWindow 注入
     /// </summary>
     public MainViewModel? MainViewModel { get; set; }
+
+    /// <summary>是否啟用快照加密 (AES)</summary>
+    [ObservableProperty]
+    private bool _isSnapshotEncryptionEnabled = true;
+
+    /// <summary>加密 CheckBox 的顯示狀態 (UserMode 下隱藏)</summary>
+    [ObservableProperty]
+    private Visibility _encryptionCheckBoxVisibility = Visibility.Collapsed;
 
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
@@ -190,6 +200,7 @@ public partial class RegisterViewViewModel : ObservableObject
         IOperationModeService operationModeService,
         IHardwareControlService hardwareControlService,
         IRegistryCacheService registryCache,
+        GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
@@ -202,7 +213,11 @@ public partial class RegisterViewViewModel : ObservableObject
         _operationModeService = operationModeService;
         _hardwareControlService = hardwareControlService;
         _registryCache = registryCache;
+        _snapshotService = snapshotService;
         _messenger = messenger;
+
+        // 初始化加密 UI 狀態
+        UpdateEncryptionUiState();
 
         // 訂閱操作模式變更事件
         _operationModeService.PropertyChanged += OnOperationModeChanged;
@@ -1462,8 +1477,155 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             // 重新應用過濾邏輯
             FilterRegisters();
+            // 更新加密 UI 狀態
+            UpdateEncryptionUiState();
         }
     }
+
+    /// <summary>
+    /// 更新加密 UI 狀態 (UserMode 強制加密且隱藏 CheckBox)
+    /// </summary>
+    private void UpdateEncryptionUiState()
+    {
+        if (_operationModeService.CurrentMode == OperationMode.UserMode)
+        {
+            // UserMode: 強制加密，隱藏 CheckBox
+            IsSnapshotEncryptionEnabled = true;
+            EncryptionCheckBoxVisibility = Visibility.Collapsed;
+        }
+        else
+        {
+            // 非 UserMode: 顯示 CheckBox，保留當前選擇 (或預設)
+            EncryptionCheckBoxVisibility = Visibility.Visible;
+        }
+    }
+
+    #region Snapshot Commands
+
+    [RelayCommand]
+    public async Task SaveSnapshotAsync()
+    {
+        try
+        {
+            var snapshot = GetSnapshotData();
+            if (snapshot.Registers.Count == 0)
+            {
+                CustomMessageBox.Show("目前沒有暫存器數據可供儲存。", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
+                return;
+            }
+
+            // 計算 CRC
+            snapshot.RegisterCrc = _snapshotService.CalculateCrc(snapshot.Registers);
+
+            var saveFileDialog = new SaveFileDialog
+            {
+                Filter = GlobalConstants.SNAPSHOT_FILE_FILTER,
+                FileName = $"Snapshot_{snapshot.ChipTag}_{DateTime.Now:yyyyMMdd_HHmmss}"
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                // 依據 IsSnapshotEncryptionEnabled 決定儲存方式
+                if (IsSnapshotEncryptionEnabled)
+                {
+                    await _snapshotService.SaveToEncryptedAsync(saveFileDialog.FileName, snapshot);
+                }
+                else
+                {
+                    await _snapshotService.SaveToPlainJsonAsync(saveFileDialog.FileName, snapshot);
+                }
+
+                _logger.Information($"暫存器快照已儲存至：{saveFileDialog.FileName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"儲存快照失敗：{ex.Message}");
+            CustomMessageBox.Show($"儲存失敗：{ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+        }
+    }
+
+    [RelayCommand]
+    public async Task LoadSnapshotAsync()
+    {
+        try
+        {
+            var openFileDialog = new OpenFileDialog
+            {
+                Filter = GlobalConstants.SNAPSHOT_FILE_FILTER
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                var snapshot = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
+                if (snapshot == null)
+                {
+                    CustomMessageBox.Show("無法載入快照檔案，格式不正確或解密失敗。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                    return;
+                }
+
+                // 安全檢查
+                bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
+                bool isEncrypted = !openFileDialog.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+
+                if (isUserMode && !isEncrypted)
+                {
+                    CustomMessageBox.Show(GlobalConstants.ERR_SNAPSHOT_USER_MODE_ENCRYPTED_REQUIRED, "安全警告", MsgBoxButton.OK, MsgBoxImage.Warning);
+                    return;
+                }
+
+                // Chip Tag 比對
+                if (snapshot.ChipTag != SelectedChip?.Name)
+                {
+                    if (isUserMode)
+                    {
+                        CustomMessageBox.Show(GlobalConstants.ERR_SNAPSHOT_MODE_MISMATCH, "警告", MsgBoxButton.OK, MsgBoxImage.Warning);
+                        return;
+                    }
+                    else
+                    {
+                        // Engineering/Backdoor Mode: 自動切換
+                        _logger.Information(string.Format(GlobalConstants.MSG_SNAPSHOT_AUTO_SWITCHING, snapshot.ChipName));
+                        
+                        // 尋找晶片
+                        var targetChip = AvailableChips.FirstOrDefault(c => c.Name == snapshot.ChipTag);
+                        if (targetChip != null)
+                        {
+                            SelectedChip = targetChip;
+                            // 等待一小段時間讓 UI 樹建立
+                            await WaitForLoadAsync();
+                        }
+                        else
+                        {
+                            CustomMessageBox.Show($"找不到對應的晶片定義：{snapshot.ChipTag}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                            return;
+                        }
+                    }
+                }
+
+                // 套用數值
+                ApplySnapshotData(snapshot);
+
+                // CRC 驗證
+                uint currentCrc = _snapshotService.CalculateCrc(snapshot.Registers);
+                if (currentCrc != snapshot.RegisterCrc)
+                {
+                    CustomMessageBox.Show(GlobalConstants.ERR_SNAPSHOT_CRC_MISMATCH, "校驗警告", MsgBoxButton.OK, MsgBoxImage.Warning);
+                }
+                else
+                {
+                    _logger.Information("快照載入成功，CRC 校驗通過。");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"載入快照失敗：{ex.Message}");
+            CustomMessageBox.Show($"載入失敗：{ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+        }
+    }
+
+    #endregion
 
     /// <summary>
     /// 檢查是否為 Backdoor 周邊

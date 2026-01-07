@@ -35,28 +35,30 @@
                     <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)..." />
                     <Separator />
                     <MenuItem Header="配置快照">
-                        <MenuItem Command="{Binding SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
-                        <MenuItem Command="{Binding LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
-                        <Separator Visibility="{Binding EncryptionCheckBoxVisibility}" />
+                        <MenuItem Command="{Binding RegisterView.SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
+                        <MenuItem Command="{Binding RegisterView.LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
+                        <Separator Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}" />
                         <MenuItem
                             Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
                             IsCheckable="True"
-                            IsChecked="{Binding IsSnapshotEncryptionEnabled}"
-                            Visibility="{Binding EncryptionCheckBoxVisibility}" />
+                            IsChecked="{Binding RegisterView.IsSnapshotEncryptionEnabled}"
+                            Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}" />
                     </MenuItem>
                     <Separator />
-                    <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
-                    <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
-                    <Separator />
-                    <MenuItem Header="加密模式設定">
-                        <MenuItem
-                            Header="AES (進階加密)"
-                            IsCheckable="True"
-                            IsChecked="{Binding IsAesMethodSelected}" />
-                        <MenuItem
-                            Header="XOR (日誌流加密)"
-                            IsCheckable="True"
-                            IsChecked="{Binding IsXorMethodSelected}" />
+                    <MenuItem Header="安全與加密工具">
+                        <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
+                        <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
+                        <Separator />
+                        <MenuItem Header="加密模式設定">
+                            <MenuItem
+                                Header="AES (進階加密)"
+                                IsCheckable="True"
+                                IsChecked="{Binding IsAesMethodSelected}" />
+                            <MenuItem
+                                Header="XOR (日誌流加密)"
+                                IsCheckable="True"
+                                IsChecked="{Binding IsXorMethodSelected}" />
+                        </MenuItem>
                     </MenuItem>
                     <Separator />
                     <MenuItem

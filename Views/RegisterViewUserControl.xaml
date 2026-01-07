@@ -6,6 +6,7 @@
     xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:GmtTestTool.Models"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
     x:Name="self"
     mc:Ignorable="d">
@@ -188,10 +189,21 @@
     <DockPanel>
         <!--  選單列  -->
         <Menu DockPanel.Dock="Top">
-            <!--  檔案選單  -->
-            <MenuItem Header="檔案(_F)">
-                <MenuItem Command="{Binding LoadFileCommand}" Header="載入檔案(_O)" />
-                <MenuItem Command="{Binding SaveToJsonCommand}" Header="儲存(_S)" />
+            <!--  暫存器選單  -->
+            <MenuItem Header="暫存器(_R)">
+                <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)" />
+                <MenuItem Command="{Binding SaveToJsonCommand}" Header="儲存暫存器定義(_S)" />
+                <Separator />
+                <MenuItem Header="配置快照">
+                    <MenuItem Command="{Binding SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
+                    <MenuItem Command="{Binding LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
+                    <Separator Visibility="{Binding EncryptionCheckBoxVisibility}" />
+                    <MenuItem
+                        Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
+                        IsCheckable="True"
+                        IsChecked="{Binding IsSnapshotEncryptionEnabled}"
+                        Visibility="{Binding EncryptionCheckBoxVisibility}" />
+                </MenuItem>
                 <Separator />
                 <MenuItem Command="{Binding RefreshCommand}" Header="重新整理(_R)" />
             </MenuItem>
