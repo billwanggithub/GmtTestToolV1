@@ -14,13 +14,18 @@
     mc:Ignorable="d">
 
     <Window.InputBindings>
-        <KeyBinding Key="F11" Modifiers="Control+Shift+Alt" Command="{Binding ToggleBackDoorModeCommand}" />
-        <KeyBinding Key="F1" Modifiers="Control+Shift+Alt" Command="{Binding ToggleEngineeringModeCommand}" />
+        <KeyBinding Key="F11"
+                    Modifiers="Control+Shift+Alt"
+                    Command="{Binding ToggleBackDoorModeCommand}"/>
+        <KeyBinding Key="F1"
+                    Modifiers="Control+Shift+Alt"
+                    Command="{Binding ToggleEngineeringModeCommand}"/>
     </Window.InputBindings>
 
     <DockPanel>
         <!--  MainWindow 工具列 - 停靠在頂部  -->
-        <DockPanel DockPanel.Dock="Top" Background="#F8F8F8">
+        <DockPanel DockPanel.Dock="Top"
+                   Background="#F8F8F8">
             <!-- Company Logo -->
             <Image
                 DockPanel.Dock="Right"
@@ -28,70 +33,96 @@
                 Margin="0,0,10,0"
                 VerticalAlignment="Center"
                 Source="/Assets/gmt_horizonaltal_logo.png"
-                Stretch="Uniform" />
+                Stretch="Uniform"/>
 
-            <Menu VerticalAlignment="Center" Background="Transparent">
+            <Menu VerticalAlignment="Center"
+                  Background="Transparent">
                 <MenuItem Header="檔案(_F)">
                     <MenuItem
                         Command="{Binding LoadFileCommand}"
                         Header="載入暫存器定義(_O)..."
-                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <MenuItem Header="配置快照">
-                        <MenuItem Command="{Binding RegisterView.SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
-                        <MenuItem Command="{Binding RegisterView.LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
-                        <Separator Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}" />
+                        <MenuItem Command="{Binding RegisterView.SaveSnapshotCommand}"
+                                  Header="儲存暫存器配置(_S)..."/>
+                        <MenuItem Command="{Binding RegisterView.LoadSnapshotCommand}"
+                                  Header="載入暫存器配置(_L)..."/>
+                        <Separator Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}"/>
                         <MenuItem
                             Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
                             IsCheckable="True"
                             IsChecked="{Binding RegisterView.IsSnapshotEncryptionEnabled}"
-                            Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}" />
+                            Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}"/>
                     </MenuItem>
-                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    <MenuItem Header="安全與加密工具" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
-                        <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
-                        <Separator />
+                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <MenuItem Header="安全與加密工具"
+                              Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Command="{Binding EncryptFileCommand}"
+                                  Header="加密檔案(_E)..."/>
+                        <MenuItem Command="{Binding DecryptFileCommand}"
+                                  Header="解密檔案(_D)..."/>
+                        <Separator/>
                         <MenuItem Header="加密模式設定">
                             <MenuItem
                                 Header="AES (進階加密)"
                                 IsCheckable="True"
-                                IsChecked="{Binding IsAesMethodSelected}" />
+                                IsChecked="{Binding IsAesMethodSelected}"/>
                             <MenuItem
                                 Header="XOR (日誌流加密)"
                                 IsCheckable="True"
-                                IsChecked="{Binding IsXorMethodSelected}" />
+                                IsChecked="{Binding IsXorMethodSelected}"/>
                         </MenuItem>
                     </MenuItem>
-                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <MenuItem
                         Header="啟用日誌加密"
                         IsCheckable="True"
                         IsChecked="{Binding IsLogEncryptionEnabled}"
-                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 </MenuItem>
                 <MenuItem Header="工具箱">
-                    <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
-                    <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
-                    <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
-                    <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
-                    <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
-                    <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
-                    <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM 測試" />
-                    <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
-                    <MenuItem Command="{Binding OpenM8322caTestCommand}" Header="M8322CA 測試" />
-                    <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot 測試" />
-                    <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
+                    <!-- 檢視與編輯 -->
+                    <MenuItem Header="檢視與編輯">
+                        <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
+                        <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
+                    </MenuItem>
                     <Separator />
-                    <MenuItem Command="{Binding OpenConsoleCommand}" Header="打開控制台(_C)" />
+
+                    <!-- 通訊介面 -->
+                    <MenuItem Header="通訊介面">
+                        <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
+                        <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
+                        <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
+                        <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
+                    </MenuItem>
+                    <Separator />
+
+                    <!-- 硬體測試 -->
+                    <MenuItem Header="硬體測試">
+                        <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM 測試" />
+                        <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
+                        <MenuItem Command="{Binding OpenM8322caTestCommand}" Header="M8322CA 專用測試" />
+                    </MenuItem>
+                    <Separator />
+
+                    <!-- 系統與診斷 -->
+                    <MenuItem Header="系統與診斷">
+                        <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot 繪圖測試" />
+                        <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
+                        <Separator />
+                        <MenuItem Command="{Binding OpenConsoleCommand}" Header="打開控制台(_C)" />
+                    </MenuItem>
                 </MenuItem>
             </Menu>
         </DockPanel>
         <!--  狀態列 - 停靠在底部  -->
-        <StatusBar Background="#F0F0F0" DockPanel.Dock="Bottom">
+        <StatusBar Background="#F0F0F0"
+                   DockPanel.Dock="Bottom">
             <!--  USB 連接狀態  -->
             <StatusBarItem>
-                <StackPanel Orientation="Horizontal" ToolTip="{Binding UsbConnectionDetails}">
+                <StackPanel Orientation="Horizontal"
+                            ToolTip="{Binding UsbConnectionDetails}">
                     <!--  USB 圖示 (使用 Segoe MDL2 Assets 字體)  -->
                     <TextBlock
                         Margin="0,0,5,0"
@@ -100,10 +131,13 @@
                         Text="&#xE88E;">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="Red" />
+                                <Setter Property="Foreground"
+                                        Value="Red"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding UsbIsConnected}" Value="True">
-                                        <Setter Property="Foreground" Value="Green" />
+                                    <DataTrigger Binding="{Binding UsbIsConnected}"
+                                                 Value="True">
+                                        <Setter Property="Foreground"
+                                                Value="Green"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -111,15 +145,21 @@
                     </TextBlock>
 
                     <!--  連接狀態文字  -->
-                    <TextBlock d:Text="USB" Text="{Binding UsbConnectionStatusText}">
+                    <TextBlock d:Text="USB"
+                               Text="{Binding UsbConnectionStatusText}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="Red" />
-                                <Setter Property="FontWeight" Value="Normal" />
+                                <Setter Property="Foreground"
+                                        Value="Red"/>
+                                <Setter Property="FontWeight"
+                                        Value="Normal"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding UsbIsConnected}" Value="True">
-                                        <Setter Property="Foreground" Value="Green" />
-                                        <Setter Property="FontWeight" Value="Bold" />
+                                    <DataTrigger Binding="{Binding UsbIsConnected}"
+                                                 Value="True">
+                                        <Setter Property="Foreground"
+                                                Value="Green"/>
+                                        <Setter Property="FontWeight"
+                                                Value="Bold"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -127,18 +167,18 @@
                     </TextBlock>
                 </StackPanel>
             </StatusBarItem>
-            
-            <Separator />
-            
+
+            <Separator/>
+
             <!-- Operation Mode Status -->
             <StatusBarItem>
-                 <TextBlock Text="{Binding OperationModeStatusText}" 
-                            Foreground="Blue" 
-                            FontWeight="Bold" />
+                <TextBlock Text="{Binding OperationModeStatusText}"
+                           Foreground="Blue"
+                           FontWeight="Bold"/>
             </StatusBarItem>
         </StatusBar>
 
         <!-- Main Content Area -->
-        <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+        <root:RegisterViewUserControl DataContext="{Binding RegisterView}"/>
     </DockPanel>
 </Window>
