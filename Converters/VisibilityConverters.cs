@@ -31,6 +31,31 @@ public class BoolToVisibilityConverter : IValueConverter
 }
 
 /// <summary>
+/// 反轉布林值轉可見性轉換器 (True -> Collapsed, False -> Visible)
+/// </summary>
+[ValueConversion(typeof(bool), typeof(System.Windows.Visibility))]
+public class InverseBoolToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is bool boolValue)
+        {
+            return boolValue ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+        }
+        return System.Windows.Visibility.Visible;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is System.Windows.Visibility visibility)
+        {
+            return visibility != System.Windows.Visibility.Visible;
+        }
+        return false;
+    }
+}
+
+/// <summary>
 /// 項目類型轉可見性轉換器
 /// 根據 RegisterItemViewModel 的 Type 屬性控制可見性
 /// 也可用於比較數值(例如 BitWidth)

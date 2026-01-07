@@ -114,33 +114,33 @@ namespace GmtTestTool.ViewModels;
     }
 
     /// <summary>讀取暫存器的委派（由 RegisterViewViewModel 提供）</summary>
-    public Func<RegisterItemViewModel, Task>? ReadRegisterAction { get; set; }
+    public Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? ReadRegisterAction { get; set; }
 
     /// <summary>寫入暫存器的委派（由 RegisterViewViewModel 提供）</summary>
-    public Func<RegisterItemViewModel, Task>? WriteRegisterAction { get; set; }
+    public Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? WriteRegisterAction { get; set; }
 
     /// <summary>
     /// 讀取暫存器命令（僅用於 Register 類型）
     /// </summary>
     [RelayCommand]
-    private async Task ReadRegister()
+    private async Task ReadRegister(System.Threading.CancellationToken token)
     {
         if (Type != ItemType.Register || ReadRegisterAction == null)
             return;
 
-        await ReadRegisterAction(this);
+        await ReadRegisterAction(this, token);
     }
 
     /// <summary>
     /// 寫入暫存器命令（僅用於 Register 類型）
     /// </summary>
     [RelayCommand]
-    private async Task WriteRegister()
+    private async Task WriteRegister(System.Threading.CancellationToken token)
     {
         if (Type != ItemType.Register || WriteRegisterAction == null)
             return;
 
-        await WriteRegisterAction(this);
+        await WriteRegisterAction(this, token);
     }
 
     /// <summary>
@@ -189,8 +189,8 @@ namespace GmtTestTool.ViewModels;
     /// <param name="readRegisterAction">讀取暫存器的委派（可選）</param>
     /// <param name="writeRegisterAction">寫入暫存器的委派（可選）</param>
     public static RegisterItemViewModel FromPeripheral(PeripheralModel peripheral, uint addressSize, ILogger logger,
-        Func<RegisterItemViewModel, Task>? readRegisterAction = null,
-        Func<RegisterItemViewModel, Task>? writeRegisterAction = null)
+        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? readRegisterAction = null,
+        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null)
     {
         var viewModel = new RegisterItemViewModel
         {
@@ -239,8 +239,8 @@ namespace GmtTestTool.ViewModels;
     /// <param name="readRegisterAction">讀取暫存器的委派（可選）</param>
     /// <param name="writeRegisterAction">寫入暫存器的委派（可選）</param>
     public static RegisterItemViewModel FromRegister(RegisterModel register, uint baseAddress, uint addressSize, ILogger logger,
-        Func<RegisterItemViewModel, Task>? readRegisterAction = null,
-        Func<RegisterItemViewModel, Task>? writeRegisterAction = null)
+        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? readRegisterAction = null,
+        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null)
     {
         string addressFormat = GetHexFormat(addressSize);
         string valueFormat = GetHexFormat(register.Size);

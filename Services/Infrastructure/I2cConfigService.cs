@@ -44,20 +44,16 @@ public class I2cConfigService
     }
 
     /// <summary>
-    /// 取得當前配置的副本（避免外部直接修改）
+    /// 取得當前配置的副本（注意：這是同步方法，可能會導致微小阻塞，建議優先使用 GetConfigAsync）
     /// </summary>
+    [Obsolete("請優先使用 GetConfigAsync 以避免潛在的 UI 阻塞")]
     public I2cConfig GetConfig()
     {
-        // 為了相容同步建構子，暫時保留同步讀取，但使用 SemaphoreSlim.Wait 確保安全
-        // 注意：這可能會阻塞 UI 線程，但在載入時通常能接受
-        _semaphore.Wait();
-        try
+        // 這裡改用 lock 進行極速的記憶體複製，避免與非同步的 semaphore 競爭導致的死鎖風險
+        // 由於 CloneConfig 只是簡單的屬性賦值，lock 的效能損失幾乎為零
+        lock (_config)
         {
             return CloneConfig();
-        }
-        finally
-        {
-            _semaphore.Release();
         }
     }
     

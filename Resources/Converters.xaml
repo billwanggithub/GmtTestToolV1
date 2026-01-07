@@ -8,6 +8,7 @@
 
     <!--  布林值與可見性轉換器  -->
     <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+    <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" />
     <conv:InverseBooleanConverter x:Key="InverseBoolConverter" />
     <conv:ReadOnlyMultiConverter x:Key="ReadOnlyMultiConverter" />
 

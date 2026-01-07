@@ -366,16 +366,28 @@
                 <Separator Margin="8,4" />
 
                 <!--  讀寫操作  -->
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <Button
+                        Margin="4,0,0,0"
+                        Command="{Binding ReadAllCommand}"
+                        Content="讀取全部"
+                        Style="{StaticResource ModernButtonStyle}" />
+                    <Button
+                        Margin="4,0,0,0"
+                        Command="{Binding WriteAllCommand}"
+                        Content="寫入全部"
+                        Style="{StaticResource ModernButtonStyle}" />
+                </StackPanel>
+
+                <!-- 中斷按鈕 (僅在忙碌時顯示) -->
                 <Button
                     Margin="4,0,0,0"
-                    Command="{Binding ReadAllCommand}"
-                    Content="讀取全部"
+                    Command="{Binding CancelOperationCommand}"
+                    Content="中斷操作"
+                    Background="#E81123"
+                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"
                     Style="{StaticResource ModernButtonStyle}" />
-                <Button
-                    Margin="4,0,0,0"
-                    Command="{Binding WriteAllCommand}"
-                    Content="寫入全部"
-                    Style="{StaticResource ModernButtonStyle}" />
+
                 <Separator Margin="8,4" />
                 <Button
                     Margin="4,0,0,0"
@@ -444,6 +456,27 @@
             <StatusBarItem>
                 <TextBlock Foreground="{StaticResource TextPrimaryBrush}" Text="{Binding StatusMessage}" />
             </StatusBarItem>
+            
+            <Separator Margin="8,4" />
+            
+            <!-- 操作進度條 -->
+            <StatusBarItem Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Grid Width="200">
+                    <ProgressBar 
+                        Height="14" 
+                        Minimum="0" 
+                        Maximum="100" 
+                        Value="{Binding OpProgress}" />
+                    <TextBlock 
+                        Text="{Binding OpProgress, StringFormat={}{0:F0}%}" 
+                        HorizontalAlignment="Center" 
+                        VerticalAlignment="Center" 
+                        FontSize="10" 
+                        FontWeight="Bold" 
+                        Foreground="Black" />
+                </Grid>
+            </StatusBarItem>
+
             <Separator Margin="8,4" />
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal">

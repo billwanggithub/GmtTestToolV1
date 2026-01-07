@@ -73,6 +73,26 @@ public partial class MainViewModel : ObservableObject
         _snapshotService = snapshotService;
         _plotVM = plotVM;
         _messenger = messenger;
+
+        // 訂閱 USB 連接狀態變更，以更新狀態列和視窗標題
+        _usbConnectionViewModel.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected) || 
+                e.PropertyName == nameof(UsbConnectionViewModel.ConnectedDeviceName))
+            {
+                OnPropertyChanged(nameof(UsbIsConnected));
+                OnPropertyChanged(nameof(UsbConnectionStatusText));
+                UpdateWindowTitle();
+            }
+            else if (e.PropertyName == nameof(UsbConnectionViewModel.ConnectionStatus))
+            {
+                OnPropertyChanged(nameof(UsbConnectionDetails));
+            }
+            else if (e.PropertyName == nameof(UsbConnectionViewModel.FirmwareVersion))
+            {
+                UpdateWindowTitle();
+            }
+        };
     }
 
     /// <summary>

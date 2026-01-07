@@ -98,7 +98,11 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
-            await _operationLock.WaitAsync();
+            if (!await _operationLock.WaitAsync(5000))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，硬體可能正在忙碌中。");
+            }
+
             try
             {
                 // 更新屬性
@@ -143,7 +147,11 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
-            await _operationLock.WaitAsync();
+            if (!await _operationLock.WaitAsync(5000))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，硬體可能正在忙碌中。");
+            }
+
             try
             {
                 // 更新屬性
@@ -194,7 +202,12 @@ namespace GmtTestTool.Services
                 return;
             }
 
-            await _operationLock.WaitAsync();
+            if (!await _operationLock.WaitAsync(5000))
+            {
+                _logger.Warning("取得 UART 資源鎖定超時");
+                return;
+            }
+
             try
             {
                 string command = "UART:deinit\n";
@@ -271,7 +284,11 @@ namespace GmtTestTool.Services
                 return Array.Empty<uint>();
             }
 
-            await _operationLock.WaitAsync(cancellationToken);
+            if (!await _operationLock.WaitAsync(5000, cancellationToken))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，批次讀取操作已中止。");
+            }
+
             try
             {
                 // 計算顯示位數（十六進位字元數）
@@ -396,7 +413,11 @@ namespace GmtTestTool.Services
                 return;
             }
 
-            await _operationLock.WaitAsync(cancellationToken);
+            if (!await _operationLock.WaitAsync(5000, cancellationToken))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，批次寫入操作已中止。");
+            }
+
             try
             {
                 // 計算顯示位數（十六進位字元數）
