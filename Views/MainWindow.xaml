@@ -30,80 +30,56 @@
                 Source="/Assets/gmt_horizonaltal_logo.png"
                 Stretch="Uniform" />
 
-            <StackPanel Orientation="Horizontal">
-                <ToolBarTray VerticalAlignment="Center" Background="Transparent">
-                    <ToolBar>
-                        <Button
-                            Padding="10,5"
-                            Command="{Binding LoadFileCommand}"
-                            Content="載入檔案" />
-                        <Separator />
-                        <CheckBox
-                            Content="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
-                            IsChecked="{Binding IsSnapshotEncryptionEnabled}"
-                            Visibility="{Binding EncryptionCheckBoxVisibility}"
-                            VerticalAlignment="Center"
-                            Margin="0,0,10,0" />
+            <Menu VerticalAlignment="Center" Background="Transparent">
+                <MenuItem Header="檔案(_F)">
+                    <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)..." />
+                    <Separator />
+                    <MenuItem Header="配置快照">
+                        <MenuItem Command="{Binding SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
+                        <MenuItem Command="{Binding LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
                         <Separator Visibility="{Binding EncryptionCheckBoxVisibility}" />
-                        <Button
-                            Padding="10,5"
-                            Command="{Binding SaveSnapshotCommand}"
-                            Content="儲存配置" />
-                        <Button
-                            Padding="10,5"
-                            Command="{Binding LoadSnapshotCommand}"
-                            Content="載入配置" />
-                        <Separator />
-                        <Button
-                            Padding="10,5"
-                            Command="{Binding OpenConsoleCommand}"
-                            Content="打開控制台" />
-                    </ToolBar>
-                </ToolBarTray>
-                <Menu VerticalAlignment="Center" Background="Transparent">
-                    <MenuItem Header="檔案(_F)">
-                        <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)..." />
-                        <Separator />
-                        <MenuItem Header="配置快照">
-                            <MenuItem Command="{Binding SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
-                            <MenuItem Command="{Binding LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
-                        </MenuItem>
-                        <Separator />
-                        <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
-                        <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
-                        <Separator />
-                        <MenuItem Header="加密模式設定">
-                            <MenuItem
-                                Header="AES (進階加密)"
-                                IsCheckable="True"
-                                IsChecked="{Binding IsAesMethodSelected}" />
-                            <MenuItem
-                                Header="XOR (日誌流加密)"
-                                IsCheckable="True"
-                                IsChecked="{Binding IsXorMethodSelected}" />
-                        </MenuItem>
-                        <Separator />
                         <MenuItem
-                            Header="啟用日誌加密"
+                            Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
                             IsCheckable="True"
-                            IsChecked="{Binding IsLogEncryptionEnabled}" />
+                            IsChecked="{Binding IsSnapshotEncryptionEnabled}"
+                            Visibility="{Binding EncryptionCheckBoxVisibility}" />
                     </MenuItem>
-                    <MenuItem Header="工具箱">
-                        <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
-                        <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
-                        <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
-                        <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
-                                                    <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
-                                                    <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
-                                                    <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM 測試" />
-                                                    <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
-                                                    <MenuItem Command="{Binding OpenM8322caTestCommand}" Header="M8322CA 測試" />
-                                                    <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot 測試" />
-                                                    <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
-                                                </MenuItem>
-                        
-                </Menu>
-            </StackPanel>
+                    <Separator />
+                    <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
+                    <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
+                    <Separator />
+                    <MenuItem Header="加密模式設定">
+                        <MenuItem
+                            Header="AES (進階加密)"
+                            IsCheckable="True"
+                            IsChecked="{Binding IsAesMethodSelected}" />
+                        <MenuItem
+                            Header="XOR (日誌流加密)"
+                            IsCheckable="True"
+                            IsChecked="{Binding IsXorMethodSelected}" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem
+                        Header="啟用日誌加密"
+                        IsCheckable="True"
+                        IsChecked="{Binding IsLogEncryptionEnabled}" />
+                </MenuItem>
+                <MenuItem Header="工具箱">
+                    <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
+                    <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
+                    <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
+                    <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
+                    <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
+                    <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
+                    <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM 測試" />
+                    <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO 測試" />
+                    <MenuItem Command="{Binding OpenM8322caTestCommand}" Header="M8322CA 測試" />
+                    <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot 測試" />
+                    <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="韌體更新" />
+                    <Separator />
+                    <MenuItem Command="{Binding OpenConsoleCommand}" Header="打開控制台(_C)" />
+                </MenuItem>
+            </Menu>
         </DockPanel>
         <!--  狀態列 - 停靠在底部  -->
         <StatusBar Background="#F0F0F0" DockPanel.Dock="Bottom">

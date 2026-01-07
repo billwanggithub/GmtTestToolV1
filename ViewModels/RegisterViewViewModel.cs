@@ -29,6 +29,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly I2cConfigService _i2cConfigService;
     private readonly RegisterTestViewModel _registerTestViewModel;
     private readonly IOperationModeService _operationModeService;
+    private readonly IRegistryCacheService _registryCache;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
@@ -188,6 +189,7 @@ public partial class RegisterViewViewModel : ObservableObject
         RegisterTestViewModel registerTestViewModel,
         IOperationModeService operationModeService,
         IHardwareControlService hardwareControlService,
+        IRegistryCacheService registryCache,
         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
@@ -199,6 +201,7 @@ public partial class RegisterViewViewModel : ObservableObject
         _registerTestViewModel = registerTestViewModel;
         _operationModeService = operationModeService;
         _hardwareControlService = hardwareControlService;
+        _registryCache = registryCache;
         _messenger = messenger;
 
         // 訂閱操作模式變更事件
@@ -277,32 +280,16 @@ public partial class RegisterViewViewModel : ObservableObject
                 targetChipName = settings.ChipName;
                 _logger.Debug($"使用 system.json 指定的晶片名稱：{targetChipName}");
 
-                // 將其更新到 Registry (強制同步)
-                try
-                {
-                    using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
-                    key?.SetValue("ActiveChipName", targetChipName);
-                }
-                catch (Exception ex)
-                {
-                    _logger.Warning($"更新 Registry 失敗：{ex.Message}");
-                }
+                // 將其更新到快取服務
+                _registryCache.SetValue("ActiveChipName", targetChipName);
             }
             else
             {
-                // 若 system.json 未指定，則嘗試讀取 Registry
-                try
+                // 若 system.json 未指定，則嘗試從快取讀取
+                targetChipName = _registryCache.GetValue("ActiveChipName", string.Empty);
+                if (!string.IsNullOrEmpty(targetChipName))
                 {
-                    using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
-                    if (key?.GetValue("ActiveChipName") is string registryChipName && !string.IsNullOrEmpty(registryChipName))
-                    {
-                        targetChipName = registryChipName;
-                        _logger.Debug($"從 Registry 讀取到上次使用的晶片名稱：{targetChipName}");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.Warning($"讀取 Registry 失敗：{ex.Message}");
+                    _logger.Debug($"從快取讀取到上次使用的晶片名稱：{targetChipName}");
                 }
             }
 
@@ -336,6 +323,7 @@ public partial class RegisterViewViewModel : ObservableObject
             _logger.Error($"自動載入晶片失敗：{ex.Message}");
         }
     }
+
 
     /// <summary>
     /// 從 I2C 配置服務和 uartconfig.json 載入硬體通訊參數
@@ -981,19 +969,11 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             _logger.Debug($"晶片已切換為: {value.Name}，正在啟動載入程序...");
             
-            // 儲存 Active Chip Name 到 Registry
+            // 儲存 Active Chip Name 到快取
             if (!_suppressRegistrySave)
             {
-                try
-                {
-                    using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
-                    key?.SetValue("ActiveChipName", value.Name);
-                    _logger.Debug($"已儲存 ActiveChipName 到 Registry: {value.Name}");
-                }
-                catch (Exception ex)
-                {
-                    _logger.Warning($"無法儲存 ActiveChipName 到 Registry: {ex.Message}");
-                }
+                _registryCache.SetValue("ActiveChipName", value.Name);
+                _logger.Debug($"已儲存 ActiveChipName 到快取: {value.Name}");
             }
 
             // 切換協議

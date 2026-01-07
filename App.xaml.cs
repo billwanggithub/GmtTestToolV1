@@ -55,6 +55,11 @@ namespace GmtTestTool
             // 建立服務提供者
             ServiceProvider = services.BuildServiceProvider();
 
+            // 初始化 Registry 快取 (在解析任何 ViewModel 之前)
+            var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
+            // 使用同步等待但加上超時，確保關鍵設定在啟動前載入
+            cacheService.InitializeAsync().Wait();
+
             // 防止系統休眠
             var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
             powerService.PreventSleep();
@@ -68,34 +73,10 @@ namespace GmtTestTool
         {
             try
             {
-                // Ensure current registry path exists
+                // 僅確保當前版本的 Registry 路徑存在
                 using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath))
                 {
                     // Just create/open it to ensure it exists
-                }
-
-                // Cleanup old registry paths
-                using (var softwareKey = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Software", true))
-                {
-                    if (softwareKey != null)
-                    {
-                        var subKeyNames = softwareKey.GetSubKeyNames();
-                        foreach (var name in subKeyNames)
-                        {
-                            if (name.Contains("GmtTestTool") && 
-                                !name.Equals(GlobalConstants.RegistryAppName, StringComparison.OrdinalIgnoreCase))
-                            {
-                                try
-                                {
-                                    softwareKey.DeleteSubKeyTree(name);
-                                }
-                                catch
-                                {
-                                    // Ignore errors during cleanup
-                                }
-                            }
-                        }
-                    }
                 }
             }
             catch

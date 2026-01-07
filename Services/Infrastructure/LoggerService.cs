@@ -14,8 +14,9 @@ public class LoggerService : ILogger
 {
     private readonly ConsoleViewModel _consoleViewModel;
     private readonly IServiceProvider _serviceProvider;
-    private IOperationModeService? _operationModeService;
+    private readonly IRegistryCacheService _registryCache;
     private readonly Serilog.ILogger _serilogLogger;
+    private IOperationModeService? _operationModeService;
     private bool _isDebugEnabled = true;
     private bool _isEncryptionEnabled = true;
 
@@ -25,30 +26,24 @@ public class LoggerService : ILogger
     public bool IsEncryptionEnabled
     {
         get => _isEncryptionEnabled;
-        set => _isEncryptionEnabled = value;
+        set
+        {
+            _isEncryptionEnabled = value;
+            _registryCache.SetValue(GlobalConstants.Security.RegValue_EnableLogEncryption, value);
+        }
     }
 
     /// <summary>
     /// 建構函式
     /// </summary>
-    public LoggerService(ConsoleViewModel consoleViewModel, IServiceProvider serviceProvider)
+    public LoggerService(ConsoleViewModel consoleViewModel, IServiceProvider serviceProvider, IRegistryCacheService registryCache)
     {
         _consoleViewModel = consoleViewModel;
         _serviceProvider = serviceProvider;
+        _registryCache = registryCache;
 
-        // 從 Registry 讀取初始加密設定 (預設為 true)
-        try
-        {
-            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath))
-            {
-                var val = key?.GetValue(GlobalConstants.Security.RegValue_EnableLogEncryption);
-                _isEncryptionEnabled = val == null || (int)val != 0;
-            }
-        }
-        catch
-        {
-            _isEncryptionEnabled = true;
-        }
+        // 從快取讀取初始加密設定
+        _isEncryptionEnabled = _registryCache.GetValue(GlobalConstants.Security.RegValue_EnableLogEncryption, true);
 
         var outputTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] {Message:lj}{NewLine}{Exception}";
         var formatter = new MessageTemplateTextFormatter(outputTemplate);
