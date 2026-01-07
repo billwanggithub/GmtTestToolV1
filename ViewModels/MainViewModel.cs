@@ -81,6 +81,7 @@ public partial class MainViewModel : ObservableObject
                 e.PropertyName == nameof(IOperationModeService.ModeStatusText))
             {
                 OnPropertyChanged(nameof(OperationModeStatusText));
+                OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
             }
         };
 
@@ -371,6 +372,11 @@ public partial class MainViewModel : ObservableObject
     }
 
     public string OperationModeStatusText => _operationModeService.ModeStatusText;
+
+    /// <summary>
+    /// 是否為後門模式或工程模式（用於 UI 權限控制）
+    /// </summary>
+    public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
 
     /// <summary>
     /// 載入檔案（轉發到 RegisterViewViewModel）

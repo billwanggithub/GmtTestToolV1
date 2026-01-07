@@ -32,8 +32,11 @@
 
             <Menu VerticalAlignment="Center" Background="Transparent">
                 <MenuItem Header="檔案(_F)">
-                    <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)..." />
-                    <Separator />
+                    <MenuItem
+                        Command="{Binding LoadFileCommand}"
+                        Header="載入暫存器定義(_O)..."
+                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <MenuItem Header="配置快照">
                         <MenuItem Command="{Binding RegisterView.SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
                         <MenuItem Command="{Binding RegisterView.LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
@@ -44,8 +47,8 @@
                             IsChecked="{Binding RegisterView.IsSnapshotEncryptionEnabled}"
                             Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}" />
                     </MenuItem>
-                    <Separator />
-                    <MenuItem Header="安全與加密工具">
+                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    <MenuItem Header="安全與加密工具" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                         <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
                         <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
                         <Separator />
@@ -60,11 +63,12 @@
                                 IsChecked="{Binding IsXorMethodSelected}" />
                         </MenuItem>
                     </MenuItem>
-                    <Separator />
+                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <MenuItem
                         Header="啟用日誌加密"
                         IsCheckable="True"
-                        IsChecked="{Binding IsLogEncryptionEnabled}" />
+                        IsChecked="{Binding IsLogEncryptionEnabled}"
+                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                 </MenuItem>
                 <MenuItem Header="工具箱">
                     <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
