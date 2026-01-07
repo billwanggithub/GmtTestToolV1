@@ -1667,7 +1667,6 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
         bool isSearching = !string.IsNullOrWhiteSpace(SearchText);
-        string searchLower = isSearching ? SearchText.ToLower() : string.Empty;
 
         foreach (var item in RegisterTree)
         {
@@ -1681,7 +1680,7 @@ public partial class RegisterViewViewModel : ObservableObject
             if (isSearching)
             {
                 // 過濾搜尋
-                FilterItem(item, searchLower);
+                FilterItem(item, SearchText);
             }
             else
             {
@@ -1696,26 +1695,37 @@ public partial class RegisterViewViewModel : ObservableObject
     /// </summary>
     private bool FilterItem(RegisterItemViewModel item, string searchText)
     {
-        bool isVisible = false;
+        // 1. 檢查當前項目本身是否匹配
+        bool selfMatches = 
+            item.DisplayName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+            item.AddressInfo.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+            (item.Description != null && item.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (item.Peripheral?.Tag != null && item.Peripheral.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (item.Register?.Tag != null && item.Register.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (item.Field?.Tag != null && item.Field.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase));
 
-        // 檢查當前項目是否符合搜尋條件
-        if (item.DisplayName.ToLower().Contains(searchText) ||
-            (item.Description != null && item.Description.ToLower().Contains(searchText)))
-        {
-            isVisible = true;
-        }
-
-        // 遞迴檢查子項目
+        // 2. 遞迴檢查子項目，並收集是否有任何子項目匹配
+        bool anyChildMatches = false;
         foreach (var child in item.Children)
         {
             if (FilterItem(child, searchText))
             {
-                isVisible = true;
-                item.IsExpanded = true; // 展開包含搜尋結果的項目
+                anyChildMatches = true;
             }
         }
 
+        // 3. 決定當前項目的可見性：
+        // - 如果自己匹配，則可見
+        // - 如果任何子項目匹配，則自己也必須可見（以顯示匹配的子項）
+        bool isVisible = selfMatches || anyChildMatches;
         item.IsVisible = isVisible;
+
+        // 如果是因為子項目匹配而顯示，自動展開以顯示結果
+        if (anyChildMatches && !string.IsNullOrWhiteSpace(searchText))
+        {
+            item.IsExpanded = true;
+        }
+
         return isVisible;
     }
 
