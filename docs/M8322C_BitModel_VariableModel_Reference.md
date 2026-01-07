@@ -1,8 +1,8 @@
 # M8322C (M8322CA) BitModel & VariableModel 完整參考文件
 
-> **文件版本：** v1.1
+> **文件版本：** v1.2
 > **建立日期：** 2026-01-06
-> **最後更新：** 2026-01-06
+> **最後更新：** 2026-01-07
 > **適用晶片：** M8322CA (M8322C 系列)
 > **資料來源：** MxxxxViewModel.M8322.cs, M8322caModel.cs
 
@@ -19,20 +19,26 @@
   - [1.6 啟動控制位元](#16-啟動控制位元)
   - [1.7 測試模式位元](#17-測試模式位元)
 - [二、M8322C 特有的 VariableModel 屬性](#二m8322c-特有的-variablemodel-屬性)
-- [三、M8322C 特有的 PWM 頻率配置](#三m8322c-特有的-pwm-頻率配置)
-- [四、M8322C 專屬的暫存器配置差異](#四m8322c-專屬的暫存器配置差異)
-- [五、M8322C 條件邏輯專屬處理](#五m8322c-條件邏輯專屬處理)
-- [六、M8322C 特有的 Bank 配置](#六m8322c-特有的-bank-配置)
-- [七、M8322C 測試功能專屬處理](#七m8322c-測試功能專屬處理)
-- [八、程式碼識別 M8322C 的條件判斷](#八程式碼識別-m8322c-的條件判斷)
-- [九、與 M8322BA/BB 的主要差異總結](#九與-m8322babb-的主要差異總結)
-- [十、重要注意事項](#十重要注意事項)
+- [三、M8322C 速度曲線與通用參數 (Speed Curve & Common Variables)](#三m8322c-速度曲線與通用參數-speed-curve--common-variables)
+  - [3.1 速度曲線 VariableModel](#31-速度曲線-variablemodel)
+  - [3.2 M8322C OOO 模式特殊公式](#32-m8322c-ooo-模式特殊公式)
+  - [3.3 速度曲線相關 BitModel](#33-速度曲線相關-bitmodel)
+  - [3.4 其他通用 VariableModel](#34-其他通用-variablemodel)
+- [四、M8322C 特有的 PWM 頻率配置](#四m8322c-特有的-pwm-頻率配置)
+- [五、M8322C 專屬的暫存器配置差異](#五m8322c-專屬的暫存器配置差異)
+- [六、M8322C 條件邏輯專屬處理](#六m8322c-條件邏輯專屬處理)
+- [七、M8322C 特有的 Bank 配置](#七m8322c-特有的-bank-配置)
+- [八、M8322C 測試功能專屬處理](#八m8322c-測試功能專屬處理)
+- [九、程式碼識別 M8322C 的條件判斷](#九程式碼識別-m8322c-的條件判斷)
+- [十、與 M8322BA/BB 的主要差異總結](#十與-m8322babb-的主要差異總結)
+- [十一、重要注意事項](#十一重要注意事項)
 - [附錄：快速查詢表](#附錄快速查詢表)
   - [A.0 完整欄位對照表（按暫存器地址排序）](#a0-m8322c-完整欄位對照表按暫存器地址排序)
   - [A.1 M8322C 特有 BitModel 快速查詢](#a1-m8322c-特有-bitmodel-快速查詢)
   - [A.2 M8322C 特有 VariableModel 快速查詢](#a2-m8322c-特有-variablemodel-快速查詢)
-  - [A.3 M8322C 組合位元計算快速查詢](#a3-m8322c-組合位元計算快速查詢)
-  - [A.4 M8322C 與 BA/BB 暫存器差異快速對照](#a4-m8322c-與-babb-暫存器差異快速對照)
+  - [A.3 M8322C 速度曲線參數快速查詢](#a3-m8322c-速度曲線參數快速查詢)
+  - [A.4 M8322C 組合位元計算快速查詢](#a4-m8322c-組合位元計算快速查詢)
+  - [A.5 M8322C 與 BA/BB 暫存器差異快速對照](#a5-m8322c-與-babb-暫存器差異快速對照)
 
 ---
 
@@ -275,7 +281,57 @@ M8322LaSettingIndex = (VariableModel?)RegisterCollection?.Get(0x02, 3);
 
 ---
 
-## 三、M8322C 特有的 PWM 頻率配置
+## 三、M8322C 速度曲線與通用參數 (Speed Curve & Common Variables)
+
+### 3.1 速度曲線 VariableModel
+
+| 屬性名稱 | 暫存器 | 位元範圍 | 用途說明 | M8322C 特有 |
+|---------|--------|---------|---------|-----------|
+| `Xp1Var` | 0x05 | [6:2] | Input duty point 1 (XP1) | 否 |
+| `Xp2Var` | 0x06 | [3:0] | Input duty point 2 (XP2) | 否 |
+| `Yp1Var` | 0x07 | [5:0] | Output duty point 1 (YP1) | 否 |
+| `Yp2Var` | 0x08 | [5:0] | Output duty point 2 (YP2) | 否 |
+| `Rp1Var` | 0x09 | [5:0] | RP1 (Max Speed) / **XP3 in OOO** | ✅ (OOO模式) |
+| `Rp2Var` | 0x0A | [5:0] | RP2 (Max Speed) / **YP3 in OOO** | ✅ (OOO模式) |
+| `Xp1ModeVar`| 0x08 | [7:6] | XP1 Shutdown/Min mode setting | 否 |
+
+### 3.2 M8322C OOO 模式特殊公式
+
+在 **OOO (Open-Open-Open)** 模式下，M8322C 對速度曲線變數有特殊定義（請見 `UpdateM8322XpYpStuff` 方法）：
+
+1. **RP1 變更為 XP3**:
+   - 名稱顯示為 `XP3(%)`
+   - 公式反轉: `100 - (step * 0.782)` (一般模式為 `step * 0.782`)
+2. **RP2 變更為 YP3**:
+   - 名稱顯示為 `YP3(%)`
+   - 作為第三段輸出點使用
+3. **XP2 公式變更**:
+   - 公式: `75 - (step * 3.128)`
+4. **YP2 公式變更**:
+   - 公式: `75 - (step * 0.782)`
+
+### 3.3 速度曲線相關 BitModel
+
+| 屬性名稱 | 暫存器 | 位元 | 用途說明 |
+|---------|--------|-----|---------|
+| `FancurveMinModeBit` | 0x06 | [4] | 0=Shutdown Mode, 1=Min Mode |
+| `OptionOCLoopBit` | 0x05 | [7] | Option for open loop to closed loop |
+| `OptionCOLoopBit` | 0x0A | [7] | Option for closed loop to open loop |
+| `OptionRpmLimitBit` | 0x0B | [0] | RPM Limit Enable |
+
+### 3.4 其他通用 VariableModel
+
+| 屬性名稱 | 暫存器 | 位元 | 用途說明 |
+|---------|--------|-----|---------|
+| `M8322LockOffTimeVar` | 0x07 | [6] | Lock Off Time setting (Bit 6 only) |
+| `M8322FgRatioVar` | 0x0B | [2] | FG Ratio setting (Bit 2 only) |
+| `FanCurveModeVar` | 0x05 | [1:0]| Speed Profile Mode (COO/CCO/OOO/COP) |
+| `OptionRpmLimitLatchVar`| 0x01| [4] | RPM Limit Latch setting |
+| `SoTypeVar` | 0x04 | [0] | SO Type / Pole Pairs setting |
+
+---
+
+## 四、M8322C 特有的 PWM 頻率配置
 
 | 屬性名稱 | 類型 | 選項清單 | M8322C 特有 |
 |---------|------|---------|-----------|
@@ -313,9 +369,9 @@ M8322PwmFrequencyList = new()
 
 ---
 
-## 四、M8322C 專屬的暫存器配置差異
+## 五、M8322C 專屬的暫存器配置差異
 
-### 4.1 REG00 差異
+### 5.1 REG00 差異
 
 | 位元 | M8322C (CA) | M8322BA/BB |
 |-----|------------|------------|
@@ -328,7 +384,7 @@ M8322PwmFrequencyList = new()
 
 ---
 
-### 4.2 REG02 完全重新定義（M8322C 特有）
+### 5.2 REG02 完全重新定義（M8322C 特有）
 
 **M8322C REG02 完整欄位：**
 ```
@@ -351,7 +407,7 @@ Bit [0]: AD function Enable    - 外部 AD pin 功能
 
 ---
 
-### 4.3 REG04[7] 新增（M8322C）
+### 5.3 REG04[7] 新增（M8322C）
 
 | 位元 | M8322C (CA) | M8322BA/BB |
 |-----|------------|------------|
@@ -364,7 +420,7 @@ Bit [0]: AD function Enable    - 外部 AD pin 功能
 
 ---
 
-### 4.4 REG0C[0] 重新定義（M8322C）
+### 5.4 REG0C[0] 重新定義（M8322C）
 
 | 位元 | M8322C (CA) | M8322BA/BB |
 |-----|------------|------------|
@@ -377,7 +433,7 @@ Bit [0]: AD function Enable    - 外部 AD pin 功能
 
 ---
 
-### 4.5 REG0D[3] 新增用途（M8322C）
+### 5.5 REG0D[3] 新增用途（M8322C）
 
 | 位元 | M8322C (CA) | M8322BA/BB |
 |-----|------------|------------|
@@ -389,7 +445,7 @@ Bit [0]: AD function Enable    - 外部 AD pin 功能
 
 ---
 
-### 4.6 REG0F 新增控制位元（M8322C）
+### 5.6 REG0F 新增控制位元（M8322C）
 
 | 位元 | M8322C (CA) | M8322BA/BB |
 |-----|------------|------------|
@@ -402,9 +458,9 @@ Bit [0]: AD function Enable    - 外部 AD pin 功能
 
 ---
 
-## 五、M8322C 條件邏輯專屬處理
+## 六、M8322C 條件邏輯專屬處理
 
-### 5.1 速度曲線 OOO 模式特殊處理
+### 6.1 速度曲線 OOO 模式特殊處理
 
 **M8322C 特有邏輯（MxxxxViewModel.M8322.cs:1184-1211）：**
 ```csharp
@@ -462,7 +518,7 @@ else
 
 ---
 
-### 5.2 浮動角度控制邏輯差異
+### 6.2 浮動角度控制邏輯差異
 
 **M8322C 版本（MxxxxViewModel.M8322.cs:807-827）：**
 ```csharp
@@ -504,7 +560,7 @@ else
 
 ---
 
-### 5.3 IPD CL Level 值控制
+### 6.3 IPD CL Level 值控制
 
 **M8322C 版本（MxxxxViewModel.M8322.cs:828）：**
 ```csharp
@@ -529,7 +585,7 @@ else
 
 ---
 
-### 5.4 初始化順序差異
+### 6.4 初始化順序差異
 
 **M8322C 初始化流程（M8322caModel.cs）：**
 ```csharp
@@ -566,7 +622,7 @@ public M8322caModel(MxxxxViewModel? parent) : base(parent)
 
 ---
 
-## 六、M8322C 特有的 Bank 配置
+## 七、M8322C 特有的 Bank 配置
 
 | 屬性 | 值 | 說明 | M8322C 特有 |
 |-----|---|------|-----------|
@@ -599,9 +655,9 @@ BankSelectionVar.Value = 1;  // 選擇 Bank 1
 
 ---
 
-## 七、M8322C 測試功能專屬處理
+## 八、M8322C 測試功能專屬處理
 
-### 7.1 IPD 測試模式控制
+### 8.1 IPD 測試模式控制
 
 **啟用 IPD 測試模式：**
 ```csharp
@@ -632,9 +688,9 @@ if (StaticProperty.SelectedChip.Contains("m8322c", StringComparison.OrdinalIgnor
 
 ---
 
-## 八、程式碼識別 M8322C 的條件判斷
+## 九、程式碼識別 M8322C 的條件判斷
 
-### 8.1 標準判斷式
+### 9.1 標準判斷式
 
 **在程式碼中，使用以下條件判斷來識別 M8322C：**
 ```csharp
@@ -645,7 +701,7 @@ StaticProperty.SelectedChip.Contains("m8322c", StringComparison.OrdinalIgnoreCas
 - 此條件會同時匹配 `m8322ca`、`m8322cb`、`m8322cc` 等所有 M8322C 系列晶片
 - 大小寫不敏感（使用 `OrdinalIgnoreCase`）
 
-### 8.2 常見使用範例
+### 9.2 常見使用範例
 
 **範例 1：初始化特定屬性**
 ```csharp
@@ -684,7 +740,7 @@ if (!string.IsNullOrEmpty(StaticProperty.SelectedChip)
 
 ---
 
-## 九、與 M8322BA/BB 的主要差異總結
+## 十、與 M8322BA/BB 的主要差異總結
 
 | 差異項目 | M8322C (CA) | M8322BA/BB |
 |---------|------------|------------|
@@ -705,9 +761,9 @@ if (!string.IsNullOrEmpty(StaticProperty.SelectedChip)
 
 ---
 
-## 十、重要注意事項
+## 十一、重要注意事項
 
-### 10.1 位元綁定順序
+### 11.1 位元綁定順序
 
 **必須遵守的初始化順序：**
 ```csharp
@@ -734,7 +790,7 @@ InitializeBitBindings();
 
 ---
 
-### 10.2 UI 更新觸發
+### 11.2 UI 更新觸發
 
 **當 M8322C 的 REG02 任何位元變更時，可能需要觸發速度曲線更新：**
 ```csharp
@@ -753,7 +809,7 @@ if (UpdateSpeedCurveDlg != null)
 
 ---
 
-### 10.3 燒錄驗證
+### 11.3 燒錄驗證
 
 **M8322C 的雙 Bank 配置需要特別注意：**
 ```csharp
@@ -784,7 +840,7 @@ if (bankIndex < 0 || bankIndex > 1)
 
 ---
 
-### 10.4 測試模式警告
+### 11.4 測試模式警告
 
 **IPD 測試模式使用注意事項：**
 ```csharp
@@ -814,7 +870,7 @@ finally
 
 ---
 
-### 10.5 暫存器衝突
+### 11.5 暫存器衝突
 
 **REG02 在 M8322C 中完全重新定義，載入錯誤版本的配置會導致功能錯誤：**
 ```csharp
@@ -855,7 +911,7 @@ public bool ValidateChipConfigCompatibility(string chipType, string configChipTy
 
 ---
 
-### 10.6 速度曲線公式差異
+### 11.6 速度曲線公式差異
 
 **M8322C OOO 模式的公式與 BA/BB 完全不同：**
 ```csharp
@@ -877,7 +933,7 @@ xp2List[i] = $"{(100 - (xp2Count - 1 - i) * 3.128):F3}";  // XP2
 
 ---
 
-### 10.7 檔案格式版本控制
+### 11.7 檔案格式版本控制
 
 **建議在配置檔案中加入版本標識：**
 ```json
@@ -915,6 +971,7 @@ if (configFile.ConfigCompatibility != null
 | Register Address | Bit Offset | Field Bit Width | Field Name | Model Type | 用途說明 |
 |------------------|-----------|-----------------|------------|------------|---------|
 | 0x00 | 6 | 1 | OLT Mode | BitModel | 過載鎖定模式 |
+| 0x01 | 4 | 2 | Option Rpm Limit Latch | VariableModel | RPM Limit Latch 設定 |
 | 0x02 | 0 | 1 | AD function Enable | BitModel | 外部 AD pin 功能啟用/停止 |
 | 0x02 | 1 | 1 | option_6_floating | BitModel | 運轉開窗模式（1 floating / 6 floating） |
 | 0x02 | 2 | 1 | LA fix before auto | BitModel | 六開窗下進相角設定 |
@@ -922,10 +979,25 @@ if (configFile.ConfigCompatibility != null
 | 0x02 | 5 | 1 | Floating option [1] | BitModel | 浮動角度高位（與 0x0B[1] 組合） |
 | 0x02 | 6 | 1 | Option_ss_double | BitModel | 軟啟動時間加倍選項 |
 | 0x02 | 7 | 1 | Option_channel_off | BitModel | 減速幅度過大時非互補 |
+| 0x04 | 0 | 1 | SoType | VariableModel | SO Type / Pole Pairs 設定 |
 | 0x04 | 7 | 1 | Update Time Option | BitModel | 降低穩態區占空比變化速度 |
+| 0x05 | 0 | 2 | FanCurveMode | VariableModel | 速度曲線模式 (COO/CCO/OOO/COP) |
+| 0x05 | 2 | 5 | XP1 | VariableModel | 輸入占空比點 1 (XP1) |
+| 0x05 | 7 | 1 | Option OC Loop | BitModel | Open Loop to Closed Loop 選項 |
+| 0x06 | 0 | 4 | XP2 | VariableModel | 輸入占空比點 2 (XP2) |
+| 0x06 | 4 | 1 | Fancurve Min Mode | BitModel | 0=Shutdown, 1=Min Mode |
 | 0x06 | 7 | 1 | option_start_duty | BitModel | 閉迴路啟動占空比選項 |
+| 0x07 | 0 | 6 | YP1 | VariableModel | 輸出占空比點 1 (YP1) |
+| 0x07 | 6 | 1 | Lock Off Time | VariableModel | Lock Off Time 設定 (Bit 6) |
+| 0x08 | 0 | 6 | YP2 | VariableModel | 輸出占空比點 2 (YP2) |
+| 0x08 | 6 | 2 | XP1 Mode | VariableModel | XP1 Shutdown/Min mode 設定 |
+| 0x09 | 0 | 6 | RP1 | VariableModel | Max Speed / **XP3 (OOO)** |
+| 0x0A | 0 | 6 | RP2 | VariableModel | Max Speed / **YP3 (OOO)** |
 | 0x0A | 7 | 1 | Steady zone option | BitModel | 穩態區範圍（25%/50%） |
+| 0x0A | 7 | 1 | Option CO Loop | BitModel | Closed Loop to Open Loop 選項 (同 bit) |
+| 0x0B | 0 | 1 | Option Rpm Limit | BitModel | RPM Limit Enable |
 | 0x0B | 1 | 1 | Floating option [0] | BitModel | 浮動角度低位（與 0x02[5] 組合） |
+| 0x0B | 2 | 1 | FG Ratio | VariableModel | FG Ratio 設定 (Bit 2) |
 | 0x0C | 0 | 1 | IPD option[0] | BitModel | IPD 檢測電流低位（與 0x0D[3] 組合） |
 | 0x0C | 7 | 1 | Decrease start-up time | BitModel | 減少啟動時間 |
 | 0x0D | 3 | 1 | IPD option[1] | BitModel | IPD 檢測電流高位（與 0x0C[0] 組合） |
@@ -986,7 +1058,18 @@ if (configFile.ConfigCompatibility != null
 
 ---
 
-### A.3 M8322C 組合位元計算快速查詢
+### A.3 M8322C 速度曲線參數快速查詢
+
+| 變數 | 一般模式 | M8322C OOO 模式 | 備註 |
+|:---:|:---:|:---:|:---|
+| **RP1** | RP1 (Max Speed) | **XP3** (Input) | 公式反轉 (100 - x) |
+| **RP2** | RP2 (Max Speed) | **YP3** (Output) | 名稱變更 |
+| **XP2** | XP2 (Input) | XP2 (Input) | 公式範圍變更 (75 max) |
+| **YP2** | YP2 (Output) | YP2 (Output) | 公式範圍變更 (75 max) |
+
+---
+
+### A.4 M8322C 組合位元計算快速查詢
 
 | 組合屬性 | 計算公式 | 範圍 |
 |---------|---------|------|
@@ -996,7 +1079,7 @@ if (configFile.ConfigCompatibility != null
 
 ---
 
-### A.4 M8322C 與 BA/BB 暫存器差異快速對照
+### A.5 M8322C 與 BA/BB 暫存器差異快速對照
 
 | 暫存器 | Bit | M8322C | M8322BA/BB |
 |--------|-----|--------|------------|
@@ -1014,7 +1097,7 @@ if (configFile.ConfigCompatibility != null
 ## 文件維護資訊
 
 **建立時間：** 2026-01-06
-**版本：** v1.1
+**版本：** v1.2
 **維護者：** Development Team
 **資料來源：**
 - `D:\github\Motor_Test_APP\GmtTestTool\GmtTestTool\MXXXX\ViewModels\M8322\MxxxxViewModel.M8322.cs`
@@ -1022,6 +1105,7 @@ if (configFile.ConfigCompatibility != null
 - `D:\github\Motor_Test_APP\GmtTestTool\GmtTestTool\MXXXXV1\Models\MxxxxModel.cs`
 
 **更新記錄：**
+- 2026-01-07 v1.2: 新增「三、M8322C 速度曲線與通用參數」章節，補完 XP/YP/RP 及其他通用 VariableModel 說明
 - 2026-01-06 v1.1: 新增附錄 A.0「完整欄位對照表」，包含 Register Address、Bit Offset、Field Bit Width、Field Name 等欄位
 - 2026-01-06 v1.0: 初始版本，完整記錄 M8322C 所有 BitModel 和 VariableModel 屬性
 
