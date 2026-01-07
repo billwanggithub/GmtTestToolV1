@@ -23,6 +23,7 @@ public partial class MainViewModel : ObservableObject
     private readonly UsbConnectionViewModel _usbConnectionViewModel;
     private readonly IOperationModeService _operationModeService;
     private readonly GmtTestTool.Services.Interfaces.IPlotService _plotService;
+    private readonly IHardwareInitializationService _hardwareInitializationService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     
     [ObservableProperty]
@@ -55,6 +56,7 @@ public partial class MainViewModel : ObservableObject
                         UsbConnectionViewModel usbConnectionViewModel,
                         IOperationModeService operationModeService,
                         GmtTestTool.Services.Interfaces.IPlotService plotService,
+                        IHardwareInitializationService hardwareInitializationService,
                         PlotViewModel plotVM,
                         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
@@ -64,12 +66,13 @@ public partial class MainViewModel : ObservableObject
         _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
         _operationModeService = operationModeService;
         _plotService = plotService;
+        _hardwareInitializationService = hardwareInitializationService;
         _plotVM = plotVM;
         _messenger = messenger;
     }
 
     /// <summary>
-    /// 執行啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 載入 Chip JSON 檔案
+    /// 執行啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 硬體初始化 -> 載入 Chip JSON 檔案
     /// </summary>
     public async Task PerformStartupFlowAsync()
     {
@@ -106,8 +109,27 @@ public partial class MainViewModel : ObservableObject
             _logger.Information("步驟 2: 跳過韌體版本檢查 (未連接裝置)");
         }
 
-        // 步驟 3: 載入 Chip JSON 檔案
-        _logger.Debug("步驟 3: 正在載入 Chip JSON 檔案...");
+        // 步驟 3: 硬體初始化 (僅在 Normal 模式連線下執行)
+        if (UsbIsConnected)
+        {
+            _logger.Information("步驟 3: 正在執行硬體初始化序列...");
+            try
+            {
+                await _hardwareInitializationService.InitializeHardwareAsync();
+                _logger.Notice("步驟 3: 硬體初始化序列執行成功");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"步驟 3: 硬體初始化失敗: {ex.Message}");
+            }
+        }
+        else
+        {
+            _logger.Information("步驟 3: 跳過硬體初始化 (未連接裝置)");
+        }
+
+        // 步驟 4: 載入 Chip JSON 檔案
+        _logger.Debug("步驟 4: 正在載入 Chip JSON 檔案...");
         await InitializeRegisterViewAsync();
 
         _logger.Debug("啟動流程執行完畢");

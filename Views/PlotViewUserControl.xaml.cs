@@ -1,4 +1,5 @@
 using GmtTestTool.ViewModels;
+using GmtTestTool.Services;
 using ScottPlot;
 using System;
 using System.Windows;
@@ -172,7 +173,7 @@ namespace GmtTestTool.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to copy image: {ex.Message}");
+                CustomMessageBox.Show($"Failed to copy image: {ex.Message}", "Error", MsgBoxButton.OK, MsgBoxImage.Error);
             }
         }
 

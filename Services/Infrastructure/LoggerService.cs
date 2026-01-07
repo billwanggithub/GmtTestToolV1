@@ -1,12 +1,14 @@
 using Serilog;
+using Serilog.Formatting.Display;
 using GmtTestTool.Models;
 using GmtTestTool.ViewModels;
+using GmtTestTool.Services.Infrastructure;
 
 namespace GmtTestTool.Services;
 
 /// <summary>
 /// 日誌服務實現
-/// 整合 Serilog，支援多目標輸出：Console Window、檔案、Debug 視窗
+/// 整合 Serilog，支援多目標輸出：Console Window、加密檔案、Debug 視窗
 /// </summary>
 public class LoggerService : ILogger
 {
@@ -21,16 +23,17 @@ public class LoggerService : ILogger
     {
         _consoleViewModel = consoleViewModel;
 
-        // 設置 Serilog 輸出到檔案（停用 Debug 視窗輸出）
+        // 定義輸出格式
+        var outputTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] {Message:lj}{NewLine}{Exception}";
+        var formatter = new MessageTemplateTextFormatter(outputTemplate);
+
+        // 設置 Serilog 輸出到加密檔案
         _serilogLogger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .WriteTo.File(
-                path: "logs/app-.log",
-                rollingInterval: RollingInterval.Day,
-                outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+            .WriteTo.EncryptedFile(
+                path: $"logs/app-{DateTime.Now:yyyy-MM-dd}.log",
+                formatter: formatter
             )
-            // 停用輸出到 Visual Studio Debug 視窗（避免大量調試訊息）
-            // .WriteTo.Debug(outputTemplate: "[{Level:u3}] {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
     }
 

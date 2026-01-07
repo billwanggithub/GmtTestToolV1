@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using GmtTestTool.ViewModels;
+using GmtTestTool.Services;
 
 namespace GmtTestTool.Views
 {
@@ -126,9 +127,9 @@ namespace GmtTestTool.Views
                 Clipboard.SetImage(bmp);
                 // MessageBox.Show("Image captured to clipboard!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
-                MessageBox.Show($"Failed to capture image: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                CustomMessageBox.Show($"Failed to capture image: {ex.Message}", "Error", MsgBoxButton.OK, MsgBoxImage.Error);
             }
         }
 

@@ -1,133 +1,74 @@
 # GEMINI.md
 
-本文件為 Gemini 在處理 **GmtTestTool** 專案時提供背景資訊與開發指引。
+本文件提供 **GmtTestTool** 專案的背景資訊、核心架構與開發規範，供 Gemini 快速理解專案現狀。
 
-## Gemini Added Memories
-- In the GmtTestTool project, the logic for identifying backdoor peripherals in `RegisterViewViewModel.cs` uses `item.Peripheral.Tag` (checking for "backdoor") instead of `item.DisplayName`.
-- Configuration files (i2cconfig.json, uartconfig.json, usbconfig.json, system.json) are now located in the 'configuration' folder.
-- Added <PreserveCompilationContext>true</PreserveCompilationContext> to GmtTestTool.csproj and lazy-loaded ScriptOptions in JsonParser.cs to fix runtime errors in published builds.
-- Converted ScriptOptions to instance member in JsonParser.cs to enable logging of initialization errors and handling of empty Assembly.Location.
-- Implemented manual Regex-based fallback for Enumerable.Range expressions in JsonParser to support Single-File publish where Roslyn fails.
-- **Smart Startup Flow**: Implemented a strict sequential startup: USB Auto-detection -> Firmware Check -> Chip JSON Load. `MainViewModel` orchestrates this via `PerformStartupFlowAsync`.
+## 🚀 專案摘要 (Project Overview)
+**GmtTestTool** 是一款 WPF 應用程式，用於微控制器 (MCU) 暫存器的視覺化、編輯與硬體互動。支援多種晶片定義 (JSON)、USB (HID/CDC) 通訊，並具備強大的即時繪圖與硬體測試功能。
 
-## Project Overview
+---
 
-**GmtTestTool** is a WPF application designed for visualizing, editing, and interacting with microcontroller registers. It acts as a universal register tool that loads definitions from JSON files (supporting multiple chips/devices) and communicates with hardware via USB (HID/CDC) or Serial Port.
+## 🛠 關鍵技術規範 (Technical Standards)
 
-## 建置與執行 (Build and Run)
+### 1. 開發慣例 (Coding Style)
+- **語言**: 優先使用 **TypeScript** (若涉及前端) 或 **C# (WPF)**。
+- **MVVM**: 使用 `CommunityToolkit.Mvvm`。
+    - 僅在需要資料綁定時使用 `[ObservableProperty]`，其餘情況使用 `{ get; set; }`。
+    - 頻繁使用 `[RelayCommand]` 簡化命令實作。
+- **UI 設計**: 
+    - 優先使用 `<DockPanel>` 進行佈局，減少過度嵌套的 `<Grid>`。
+    - 所有 `TextBox` 綁定應設定 `UpdateSourceTrigger=LostFocus`，並實作 Enter 鍵觸發 LostFocus。
+- **非同步**: 所有 I/O 綁定操作 (硬體、檔案) 必須使用 `Async/Await`。
 
-```bash
-# 還原套件
-dotnet restore
+### 2. 硬體通訊架構 (Hardware Stack)
+- **傳輸層 (ITransportLayer)**:
+    - **UsbHidTransport**: 基於 `HidSharp`，採用**事件驅動**非同步讀取，絕無 CPU 輪詢 (No Polling)。
+    - **UsbCdcTransport**: 虛擬序列埠通訊。
+- **協議層**: `I2cProtocolService`, `UartProtocolService`。
+- **自動初始化**: `HardwareInitializationService` 負責 USB 連接後的自動初始化序列 (GPIO -> I2C -> PWM)。
 
-# 建置專案
-dotnet build
+### 3. 繪圖模組 (Plot Module - ScottPlot 5)
+- **高效能優化**: 
+    - **30 FPS 渲染節流 (Throttling)**。
+    - **Min-Max 數據抽取 (Decimation)**：支援 10 萬點以上流暢顯示。
+    - **ConcurrentQueue**: 確保線程安全的批次數據處理。
+- **API 驅動**: 透過 `IPlotService` 提供全域非同步介面 (游標控制、訊號增刪、精確度設定)。
 
-# 執行應用程式
-dotnet run
-```
+---
 
-## 專案依賴 (Dependencies)
+## 📂 檔案結構與資源 (Resources)
 
--   **目標框架**: .NET 9.0 Windows
--   **核心函式庫**:
-    -   `CommunityToolkit.Mvvm` (8.4.0): MVVM 架構 (使用 Source Generators)。
-    -   `Microsoft.Extensions.DependencyInjection` (10.0.1): 依賴注入容器。
-    -   `Newtonsoft.Json` (13.0.4): JSON 解析與序列化。
-    -   `Serilog` (4.3.0): 結構化日誌 (File + Debug sinks)。
-    -   `System.IO.Ports` (9.0.0): 串列通訊。
-    -   `HidSharp` (2.1.0): USB HID 通訊。
-    -   `Microsoft.CodeAnalysis.CSharp.Scripting`: 動態表達式評估 (具備備援邏輯)。
+- **配置路徑**: 所有設定檔 (`usbconfig.json`, `i2cconfig.json`, `system.json`, `pwmconfig.json`) 皆位於 `configuration/` 資料夾。
+- **晶片定義**: `chips/` 下的 JSON 檔案定義了暫存器結構。
+- **動態表達式**: `JsonParser` 支援 `optionsFormula` (C# 腳本)，並在單一檔案發布時具備 Regex 備援機制。
 
-## 架構與設計模式 (Architecture & Design Patterns)
+---
 
-### 1. MVVM 與依賴注入 (DI)
+## 🧠 核心邏輯與記憶 (Gemini Added Memories)
 
--   **DI 設定**: `App.xaml.cs` 初始化 `ServiceCollection`。`ServiceCollectionExtensions.AddApplicationServices()` 負責註冊所有服務與 ViewModels。
--   **資料綁定**: `MainWindow` 透過建構函式注入接收 `MainViewModel`。
--   **視窗建立**: 子視窗 (如 `ConsoleWindow`, `ChipsEditorWindow`) 透過 `IServiceProvider` 解析 (Transient 模式)，以確保狀態乾淨並維持正確的 DI 關係。**切勿在子視窗設定 `Owner` 屬性** 以避免 Z-order 問題；應使用明確的清除機制。
--   **Source Generators**: 大量使用 `[ObservableProperty]` 與 `[RelayCommand]` 以減少重複樣板程式碼。
+### 1. 啟動與連線流程 (Smart Startup Flow)
+1. **USB 偵測**: 掃描 `usbconfig.json` 中的 VID/PID。
+2. **韌體檢查**: 連接後比對 `system.json` 版本的韌體。
+3. **硬體初始化**: 執行 `HardwareInitializationService` 定義的初始化序列。
+4. **JSON 載入**: 初始化 `RegisterViewViewModel` 並載入晶片定義。
 
-### 2. 資料流與 JSON 結構
+### 2. 操作模式 (Operation Mode)
+- **UserMode (預設)**: 隱藏 Tag 為 "backdoor" 的周邊節點。
+- **BackDoorMode**: 快捷鍵 `[CTRL+SHIFT+ALT]+F11`。顯示所有隱藏暫存器。
+- **EngineeringMode**: 快捷鍵 `[CTRL+SHIFT+ALT]+F1`。顯示所有隱藏暫存器。
+- **過濾邏輯**: `RegisterViewViewModel.cs` 使用 `item.Peripheral.Tag.Contains("backdoor")` 進行判斷，而非 DisplayName。
 
--   **來源**: `MXXXX.json` (或類似檔案) 定義了裝置、晶片、周邊 (Peripherals)、暫存器 (Registers) 與欄位 (Fields)。
--   **解析器**: `JsonParser` 將定義讀入 `ChipInfo` 與 `PeripheralModel`。
--   **視覺化**: `RegisterViewViewModel` 將模型映射至 `RegisterItemViewModel` (TreeView 節點)。
--   **編輯**: `ChipsEditorViewModel` 允許透過 GUI 編輯 JSON 結構。
+### 3. I2C 設備位址邏輯
+- 暫存器讀寫時，優先使用 Peripheral 定義的 `Address` 作為 8-bit I2C 位址。
+- 若未定義，預設使用 `0x90` (寫入) / `0x91` (讀取)。
 
-### 3. 資源管理 (關鍵)
+### 4. UI 元件規範
+- **CustomMessageBox**: 專案內禁止使用 `System.Windows.MessageBox`，必須使用自定義的 `CustomMessageBox` (支援字型大小、顏色、置頂等設定)。
+- **ConsoleWindow**: 日誌輸出視窗支援文字編輯與 Serilog 整合。
+- **日誌加密**: 所有寫入磁碟的日誌檔案必須進行加密處理。
 
--   **UI 資產 (圖片/圖示)**:
-    -   **位置**: `Assets/` 目錄。
-    -   **建置動作 (Build Action)**: `Resource` (允許 WPF XAML 透過 `/Assets/...` 路徑存取)。
-    -   **用途**: 應用程式圖示 (`GMT_LOGO.ico`)、公司 Logo (`gmt_horizonaltal_logo.png`)。
--   **晶片定義 (JSON)**:
-    -   **位置**: `chips/` 目錄。
-    -   **建置動作 (Build Action)**: `EmbeddedResource` (嵌入至 EXE 中)。
-    -   **載入邏輯**: `EmbeddedResourceHelper` 會 *優先* 檢查檔案系統 (EXE 旁的 `chips/` 資料夾)，若無則回退使用嵌入式資源。這允許使用者在不重新編譯的情況下覆蓋定義。
+---
 
-### 4. 硬體通訊層
-
-1.  **應用層**: `RegisterItemViewModel` 呼叫 `ReadRegister/WriteRegister`。
-2.  **介面層**: `IHardwareInterface` 定義合約。
-3.  **協定層**:
-    -   `UartProtocolService`: 格式化指令 (例如 `ADDR:VALUE`)。
-    -   `I2cProtocolService`: 處理 I2C 專屬指令。
-4.  **傳輸層** (`ITransportLayer`):
-    -   `UsbHidTransport`: 使用 `HidSharp`。**事件驅動 (Async/Await)**，配合 `SemaphoreSlim` 與 `HidReportParser`。**絕無 CPU 輪詢 (No Polling)**。
-    -   `UsbCdcTransport`: 使用 `SerialPort` (虛擬 COM Port)。
-
-## 核心功能與 ViewModels
-
-### Main Interface
--   **`MainViewModel`**: Orchestrates the app startup flow (`PerformStartupFlowAsync`), manages chip selection (`AvailableChips`), and handles window navigation.
--   **`RegisterViewViewModel`**: Manages the main register tree, search/filtering, and hardware interaction logic. Initialization is async (`InitializeAsync`) to support the startup sequence.
--   **`RegisterItemViewModel`**: Represents a node in the tree (Peripheral/Register/Field). Handles bit manipulation and sync logic.
-
-### 工具與編輯器
--   **`ChipsEditorViewModel`**: 完整的 JSON 編輯器，用於建立/修改晶片定義。
--   **`RegisterTestViewModel`**: 用於批次測試暫存器的「測試工作台」。
--   **`FirmwareUpdateViewModel`**: 透過 Bootloader 協定處理 MCU 韌體更新 (1024-byte 分塊, XOR 編碼)。
--   **`I2cTestViewModel`**: 低階 I2C 指令測試。
-
-### 工具程式
--   **`ConsoleViewModel`**: 透過 `Serilog` 整合顯示應用程式日誌。
-
-## 檔案結構重點
-
--   **`Assets/`**: UI 圖片與圖示 (`Resource`)。
--   **`chips/`**: 暫存器定義 JSON (`EmbeddedResource`)。
--   **`configuration/`**: 設定檔 (`usbconfig.json`, `i2cconfig.json`, `system.json`)。
--   **`Services/`**: 核心邏輯 (硬體, 日誌, 電源)。
--   **`ViewModels/`**: 所有 UI 邏輯。
--   **`Views/`**: XAML 檔案。
--   **`Helpers/`**: `RegisterLookupHelper`, `CrcHelper`, `EmbeddedResourceHelper`.
-
-## 開發慣例
-
--   **Async/Await**: 所有 I/O 綁定操作 (硬體、檔案) 務必使用非同步。
--   **命名規則**: 公開屬性使用 PascalCase，私有欄位使用 camelCase 並加底線 `_` 前綴。
--   **錯誤處理**: 透過 `ILogger` (Serilog) 記錄錯誤。透過 `StatusMessage` 屬性顯示使用者友善訊息。
--   **單一檔案發布**: 應用程式支援單一檔案發布。`JsonParser` 會偵測此模式，若 Roslyn scripting 失敗則自動回退至手動表達式評估。
-
-## Critical Workflows
-
-### 1. Smart Startup Flow (Strict Sequence)
--   **Step 1: USB Auto-Detection**: `UsbConnectionViewModel` scans and waits (up to 5s) for devices defined in `usbconfig.json`. Signals completion via `InitialDetectionTask`.
--   **Step 2: Firmware Check**: `MainViewModel` waits for detection. If connected, it verifies the firmware version against `system.json`. Prompts update if mismatch.
--   **Step 3: JSON Load**: Only after Step 1 & 2 complete, `RegisterViewViewModel.InitializeAsync` is called to load the Chip JSON.
-
-### 2. Register Value Update (UI <-> Hardware)
--   **Write**: User checks box -> `Field.Value` changes -> `Register.UpdateValueFromField` -> `WriteRegisterCommand` -> Protocol Service -> Transport -> Hardware.
--   **Read**: User clicks Read -> Command sent -> Response parsed -> `Register.Value` updated -> `UpdateFieldsFromValue` -> UI updates.
-
-### 3. USB Auto-Connect
--   `UsbDeviceManager` runs a background monitor (500ms interval).
--   Detects VID/PID defined in `usbconfig.json`.
--   Auto-connects if `EnableAutoConnect` is true.
--   Handles hot-plugging (reconnects on insertion).
-
-### 4. I2C Config Sync
--   `I2cConfigService` acts as the source of truth.
--   When `RegisterView` or `I2cTestView` changes a setting -> updates Service -> Service fires `ConfigChanged` -> Other views update.
--   Prevents circular updates using sender checks.
+## 📋 最近更新 (Latest Updates: 2026-01-07)
+- **繪圖 API 擴充**: `IPlotService` 現支援游標可見性與位置控制、X/Y 軸小數位數精確度設定。
+- **UX 優化**: 繪圖訊號點選感應範圍提升至 200px，並修正了點選訊號與圖表平移的事件衝突。
+- **自動化**: 實作了完整的硬體啟動序列文檔 (`docs/HARDWARE_STARTUP_SEQUENCE.md`)。
