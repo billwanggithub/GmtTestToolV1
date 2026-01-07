@@ -52,7 +52,7 @@ namespace GmtTestTool.Models
 
         // Snapshot Messages
         public const string ERR_SNAPSHOT_MODE_MISMATCH = "不允許載入不同的晶片配置。";
-        public const string ERR_SNAPSHOT_USER_MODE_ENCRYPTED_REQUIRED = "使用者模式下僅支援載入加密配置檔 (.enc)。";
+        public const string ERR_SNAPSHOT_USER_MODE_ENCRYPTED_REQUIRED = "配置檔格式錯誤";
         public const string ERR_SNAPSHOT_CRC_MISMATCH = "載入完成，但暫存器 CRC 校驗不符。";
         public const string MSG_SNAPSHOT_AUTO_SWITCHING = "偵測到晶片標籤不符，正在自動切換至：{0}";
         public const string SNAPSHOT_FILE_FILTER = "Register Snapshot (*.json;*.enc)|*.json;*.enc";

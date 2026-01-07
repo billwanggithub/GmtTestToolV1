@@ -7,9 +7,6 @@
              mc:Ignorable="d" 
              d:DesignHeight="600" d:DesignWidth="800">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
-
-        <!-- Toolbar Button Style -->
         <Style x:Key="ToolbarButtonStyle" TargetType="Button">
             <Setter Property="Padding" Value="10,2"/>
             <Setter Property="Margin" Value="2"/>
@@ -85,7 +82,7 @@
                     <ComboBox Grid.Column="5" ItemsSource="{x:Static vm:GpioPinViewModel.ModeMap}" 
                               SelectedIndex="{Binding Mode}" 
                               Margin="5,0,0,0" VerticalAlignment="Center"
-                              Visibility="{Binding DataContext.IsModeVisible, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}"
+                              Visibility="{Binding DataContext.IsModeVisible, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
                               Width="100"/>
                 </Grid>
             </Border>

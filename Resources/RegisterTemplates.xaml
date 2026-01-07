@@ -5,23 +5,8 @@
     xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels">
 
-    <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="/Resources/Converters.xaml" />
-    </ResourceDictionary.MergedDictionaries>
-
-    <!--  Colors and Brushes  -->
-    <Color x:Key="ReadButtonColor">#00D4FF</Color>
-    <Color x:Key="WriteButtonColor">#FF6B9D</Color>
-    <SolidColorBrush x:Key="ReadButtonBrush" Color="{StaticResource ReadButtonColor}" />
-    <SolidColorBrush x:Key="WriteButtonBrush" Color="{StaticResource WriteButtonColor}" />
-    <SolidColorBrush x:Key="PrimaryBrush" Color="#0078D4" />
-    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#106EBE" />
-    <SolidColorBrush x:Key="AccentBrush" Color="#FF8C00" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#666666" />
-    <SolidColorBrush x:Key="BorderBrush" Color="#CCCCCC" />
-
     <!--  Button Styles  -->
-    <Style x:Key="NodeModernButtonStyle" TargetType="Button">
+    <Style x:Key="NodeModernButtonStyle" BasedOn="{StaticResource ModernButtonStyle}" TargetType="Button">
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
         <Setter Property="Foreground" Value="White" />

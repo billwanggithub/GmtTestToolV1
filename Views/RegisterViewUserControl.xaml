@@ -15,34 +15,8 @@
         <!--  Binding Proxy for ContextMenu  -->
         <helpers:BindingProxy x:Key="BindingProxy" Data="{Binding}" />
 
-        <!--  顏色資源  -->
-        <Color x:Key="PrimaryColor">#0078D4</Color>
-        <Color x:Key="PrimaryHoverColor">#106EBE</Color>
-        <Color x:Key="AccentColor">#FF8C00</Color>
-        <Color x:Key="ReadButtonColor">#00D4FF</Color>
-        <Color x:Key="WriteButtonColor">#FF6B9D</Color>
-        <Color x:Key="SuccessColor">#10893E</Color>
-        <Color x:Key="TextPrimaryColor">#1F1F1F</Color>
-        <Color x:Key="TextSecondaryColor">#666666</Color>
-        <Color x:Key="BorderColor">#CCCCCC</Color>
-        <Color x:Key="BackgroundColor">#F5F5F5</Color>
-        <Color x:Key="SurfaceColor">#FFFFFF</Color>
-
-        <!--  刷子資源  -->
-        <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource PrimaryColor}" />
-        <SolidColorBrush x:Key="PrimaryHoverBrush" Color="{StaticResource PrimaryHoverColor}" />
-        <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-        <SolidColorBrush x:Key="ReadButtonBrush" Color="{StaticResource ReadButtonColor}" />
-        <SolidColorBrush x:Key="WriteButtonBrush" Color="{StaticResource WriteButtonColor}" />
-        <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
-        <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
-        <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
-        <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
-        <SolidColorBrush x:Key="BackgroundBrush" Color="{StaticResource BackgroundColor}" />
-        <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
-
-        <!--  專業按鈕樣式  -->
-        <Style x:Key="ModernButtonStyle" TargetType="Button">
+        <!--  專業按鈕樣式 (RegisterView 專用範本)  -->
+        <Style x:Key="RegisterModernButtonStyle" TargetType="Button">
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
             <Setter Property="Foreground" Value="White" />
@@ -87,7 +61,7 @@
         <!--  讀取按鈕樣式  -->
         <Style
             x:Key="ReadButtonStyle"
-            BasedOn="{StaticResource ModernButtonStyle}"
+            BasedOn="{StaticResource RegisterModernButtonStyle}"
             TargetType="Button">
             <Setter Property="Background" Value="{StaticResource ReadButtonBrush}" />
             <Setter Property="Width" Value="28" />
@@ -100,7 +74,7 @@
         <!--  寫入按鈕樣式  -->
         <Style
             x:Key="WriteButtonStyle"
-            BasedOn="{StaticResource ModernButtonStyle}"
+            BasedOn="{StaticResource RegisterModernButtonStyle}"
             TargetType="Button">
             <Setter Property="Background" Value="{StaticResource WriteButtonBrush}" />
             <Setter Property="Width" Value="28" />
@@ -110,49 +84,24 @@
             <Setter Property="FontWeight" Value="Bold" />
         </Style>
 
-        <!--  現代化 TextBox 樣式  -->
-        <Style x:Key="ModernTextBoxStyle" TargetType="TextBox">
+        <!--  現代化 TextBox 樣式 (繼承全域基礎樣式)  -->
+        <Style
+            x:Key="RegisterTextBoxStyle"
+            BasedOn="{StaticResource ModernTextBoxStyle}"
+            TargetType="TextBox">
             <Setter Property="Padding" Value="6,4" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="White" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border
-                            x:Name="Border"
-                            Padding="{TemplateBinding Padding}"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="3">
-                            <ScrollViewer x:Name="PART_ContentHost" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsFocused" Value="True">
-                                <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource PrimaryBrush}" />
-                                <Setter TargetName="Border" Property="BorderThickness" Value="2" />
-                            </Trigger>
-                            <Trigger Property="IsReadOnly" Value="True">
-                                <Setter TargetName="Border" Property="Background" Value="#F5F5F5" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
-        <!--  TreeView 項目樣式  -->
-        <Style x:Key="TreeViewItemStyle" TargetType="TreeViewItem">
-            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+        <!--  TreeView 項目樣式 (繼承全域基礎樣式)  -->
+        <Style
+            x:Key="RegisterTreeViewItemStyle"
+            BasedOn="{StaticResource TreeViewItemStyle}"
+            TargetType="TreeViewItem">
+            <Setter Property="Padding" Value="2,4" />
             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
-            <Setter Property="Padding" Value="4,2" />
             <Setter Property="ContextMenu">
                 <Setter.Value>
                     <ContextMenu>
@@ -438,11 +387,14 @@
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"
                     Text="搜尋:" />
-                <TextBox
-                    Width="200"
-                    VerticalAlignment="Center"
-                    KeyDown="TextBox_KeyDown"
-                    Text="{Binding SearchText, UpdateSourceTrigger=LostFocus}" />
+            <TextBox
+                Grid.Column="0"
+                Margin="0,0,5,0"
+                Padding="8,4"
+                VerticalContentAlignment="Center"
+                Style="{StaticResource RegisterTextBoxStyle}"
+                Tag="Search by name, address, or tag..."
+                Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
             </ToolBar>
         </ToolBarTray>
 
@@ -510,13 +462,12 @@
                         Opacity="0.1"
                         ShadowDepth="2" />
                 </Border.Effect>
-                <TreeView
-                    x:Name="MyTreeView"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    ItemContainerStyle="{StaticResource TreeViewItemStyle}"
-                    ItemsSource="{Binding RegisterTree}"
-                    SelectedItemChanged="TreeView_SelectedItemChanged">
+            <TreeView
+                x:Name="RegisterTreeView"
+                HorizontalContentAlignment="Stretch"
+                ItemContainerStyle="{StaticResource RegisterTreeViewItemStyle}"
+                ItemsSource="{Binding RegisterTree}"
+                SelectedItemChanged="TreeView_SelectedItemChanged">
                     <TreeView.Resources>
                         <!--  使用全域模板  -->
                         <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">

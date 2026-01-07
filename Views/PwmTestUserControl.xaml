@@ -8,33 +8,7 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!--  標題樣式  -->
-        <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="Foreground" Value="#2C3E50" />
-            <Setter Property="Margin" Value="0,0,0,10" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <Style x:Key="SubHeaderStyle" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="#34495E" />
-            <Setter Property="Margin" Value="0,15,0,5" />
-        </Style>
-
-        <!--  輸入框樣式  -->
-        <Style x:Key="InputTextBoxStyle" TargetType="TextBox">
-            <Setter Property="Padding" Value="5,3" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="BorderBrush" Value="#BDC3C7" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-
-        <!--  大數值顯示樣式  -->
+        <!--  大數值顯示樣式 (繼承全域)  -->
         <Style
             x:Key="LargeValueTextBoxStyle"
             BasedOn="{StaticResource InputTextBoxStyle}"
@@ -46,38 +20,7 @@
             <Setter Property="Foreground" Value="#16A085" />
         </Style>
 
-        <!--  按鈕樣式  -->
-        <Style x:Key="ActionButtonStyle" TargetType="Button">
-            <Setter Property="Padding" Value="10,5" />
-            <Setter Property="Margin" Value="2" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Background" Value="#3498DB" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border
-                            Padding="{TemplateBinding Padding}"
-                            Background="{TemplateBinding Background}"
-                            CornerRadius="3">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#2980B9" />
-                </Trigger>
-                <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="#21618C" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-
-        <!--  微調按鈕樣式  -->
+        <!--  微調按鈕樣式 (繼承全域)  -->
         <Style
             x:Key="TuneButtonStyle"
             BasedOn="{StaticResource ActionButtonStyle}"
@@ -91,7 +34,7 @@
             </Style.Triggers>
         </Style>
 
-        <!--  預設值按鈕樣式  -->
+        <!--  預設值按鈕樣式 (繼承全域)  -->
         <Style
             x:Key="PresetButtonStyle"
             BasedOn="{StaticResource ActionButtonStyle}"
@@ -143,7 +86,7 @@
                                 <!--  Channel Selection  -->
                                 <TextBlock
                                     Margin="0,0,0,5"
-                                    Style="{StaticResource SubHeaderStyle}"
+                                    Style="{StaticResource SectionHeaderStyle}"
                                     Text="PWM Channel" />
                                 <ComboBox
                                     Margin="0,0,0,10"
@@ -235,7 +178,7 @@
                                 <!--  Frequency Presets  -->
                                 <TextBlock
                                     Margin="0,5,0,10"
-                                    Style="{StaticResource SubHeaderStyle}"
+                                    Style="{StaticResource SectionHeaderStyle}"
                                     Text="Frequency Presets" />
 
                                 <ItemsControl ItemsSource="{Binding FrequencyPresetItems}">

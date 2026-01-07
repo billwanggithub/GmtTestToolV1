@@ -116,9 +116,11 @@ public partial class RegisterViewUserControl : UserControl
     /// </summary>
     private void TreeView_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
-        if (_viewModel != null && e.NewValue is RegisterItemViewModel selectedItem)
+        // 優先使用 _viewModel，若無則從 DataContext 獲取
+        var vm = _viewModel ?? DataContext as RegisterViewViewModel;
+        if (vm != null && e.NewValue is RegisterItemViewModel selectedItem)
         {
-            _viewModel.SelectedTreeItem = selectedItem;
+            vm.SelectedTreeItem = selectedItem;
         }
     }
 
