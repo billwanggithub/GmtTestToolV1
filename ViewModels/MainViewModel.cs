@@ -8,6 +8,7 @@ using System.Windows;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
+using GmtTestTool.Helpers;
 
 namespace GmtTestTool.ViewModels;
 
@@ -183,6 +184,116 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _operationModeService.CurrentMode = OperationMode.EngineeringMode;
+        }
+    }
+
+    /// <summary>
+    /// 是否啟用日誌加密 (綁定至 Registry)
+    /// </summary>
+    public bool IsLogEncryptionEnabled
+    {
+        get
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
+                var val = key?.GetValue(GlobalConstants.Security.RegValue_EnableLogEncryption);
+                return val == null || (int)val != 0;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+        set
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
+                key?.SetValue(GlobalConstants.Security.RegValue_EnableLogEncryption, value ? 1 : 0);
+                
+                // 同步更新 LoggerService 快取
+                _logger.IsEncryptionEnabled = value;
+                OnPropertyChanged();
+                _logger.Information($"日誌加密狀態已變更為: {(value ? "啟用" : "停用")}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"無法儲存日誌加密設定: {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 手動加密檔案命令
+    /// </summary>
+    [RelayCommand]
+    private async Task EncryptFileAsync()
+    {
+        string? inputFile = FileHelper.ShowLoadFileDialog("log", "選擇要加密的原始檔案");
+        if (string.IsNullOrEmpty(inputFile)) return;
+
+        string? outputFile = FileHelper.ShowSaveFileDialog("enc", "選擇加密後的儲存路徑", Path.GetFileNameWithoutExtension(inputFile) + ".enc");
+        if (string.IsNullOrEmpty(outputFile)) return;
+
+        try
+        {
+            await Task.Run(() => FileHelper.EncryptFile(inputFile, outputFile));
+            CustomMessageBox.Show("檔案加密成功！", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
+            _logger.Information($"檔案加密成功: {inputFile} -> {outputFile}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"加密失敗: {ex.Message}");
+            CustomMessageBox.Show($"加密失敗: {ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+        }
+    }
+
+    /// <summary>
+    /// 手動解密檔案命令
+    /// </summary>
+    [RelayCommand]
+    private async Task DecryptFileAsync()
+    {
+        string? inputFile = FileHelper.ShowLoadFileDialog("log", "選擇要解密的加密檔案");
+        if (string.IsNullOrEmpty(inputFile)) return;
+
+        string? outputFile = FileHelper.ShowSaveFileDialog("log", "選擇解密後的儲存路徑", Path.GetFileNameWithoutExtension(inputFile) + "_dec.log");
+        if (string.IsNullOrEmpty(outputFile)) return;
+
+        try
+        {
+            bool success = false;
+            string ext = Path.GetExtension(inputFile).ToLower();
+
+            // 如果是日誌檔案，使用 XOR 解密
+            if (ext == ".log" || ext == ".enc")
+            {
+                byte[] encryptedData = await Task.Run(() => File.ReadAllBytes(inputFile));
+                byte[] decryptedData = FileHelper.Xor(encryptedData);
+                await File.WriteAllBytesAsync(outputFile, decryptedData);
+                success = true;
+            }
+            else
+            {
+                // 一般檔案使用 AES 解密
+                success = await Task.Run(() => FileHelper.DecryptFile(inputFile, outputFile));
+            }
+
+            if (success)
+            {
+                CustomMessageBox.Show("檔案解密成功！", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
+                _logger.Information($"檔案解密成功: {inputFile} -> {outputFile}");
+            }
+            else
+            {
+                CustomMessageBox.Show("解密失敗，請檢查金鑰或檔案格式。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"解密錯誤: {ex.Message}");
+            CustomMessageBox.Show($"解密錯誤: {ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
         }
     }
 

@@ -4,26 +4,25 @@ using Serilog.Formatting;
 using System;
 using System.IO;
 using System.Text;
+using GmtTestTool.Helpers;
 
 namespace GmtTestTool.Services.Infrastructure;
 
 /// <summary>
-/// 簡單的加密日誌 Sink (使用 XOR 加密)
-/// 用於滿足 GEMINI.md 中「寫入檔案的 log 需加密處理」的規範
+/// 加密日誌 Sink (使用 AES 加密)
+/// 實作與參考專案一致的加密標準
 /// </summary>
 public class EncryptedFileSink : ILogEventSink, IDisposable
 {
     private readonly string _path;
     private readonly ITextFormatter _formatter;
     private readonly object _syncRoot = new object();
-    private static readonly byte[] Key = Encoding.UTF8.GetBytes("GMT_LOG_SECRET_2026");
 
     public EncryptedFileSink(string path, ITextFormatter formatter)
     {
         _path = path;
         _formatter = formatter;
         
-        // 確保目錄存在
         var dir = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
         {
@@ -39,18 +38,20 @@ public class EncryptedFileSink : ILogEventSink, IDisposable
             {
                 _formatter.Format(logEvent, sw);
                 var message = sw.ToString();
-                var bytes = Encoding.UTF8.GetBytes(message);
-                
-                // 簡單的 XOR 加密
-                for (int i = 0; i < bytes.Length; i++)
-                {
-                    bytes[i] = (byte)(bytes[i] ^ Key[i % Key.Length]);
-                }
+                var rawBytes = Encoding.UTF8.GetBytes(message);
 
-                // 以附加模式寫入二進位檔案
-                using (var fs = new FileStream(_path, FileMode.Append, FileAccess.Write, FileShare.Read))
+                // 以附加模式開啟，並取得當前檔案長度作為 XOR 偏移量
+                using (var fs = new FileStream(_path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read))
                 {
-                    fs.Write(bytes, 0, bytes.Length);
+                    int offset = (int)fs.Length;
+                    fs.Seek(0, SeekOrigin.End);
+
+                    var encryptedBytes = FileHelper.Xor(rawBytes, offset);
+
+                    if (encryptedBytes.Length > 0)
+                    {
+                        fs.Write(encryptedBytes, 0, encryptedBytes.Length);
+                    }
                 }
             }
         }

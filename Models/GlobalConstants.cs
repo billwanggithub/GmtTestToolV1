@@ -5,6 +5,31 @@ namespace GmtTestTool.Models
         public const string RegistryAppName = "GmtTestTool260101";
         public const string RegistryPath = @"Software\" + RegistryAppName;
 
+        /// <summary>
+        /// 安全與加密相關常數
+        /// </summary>
+        public static class Security
+        {
+            /// <summary>預設 AES 金鑰 (與參考專案一致)</summary>
+            public const string DefaultAESKey = "gmtbillwang";
+
+            /// <summary>預設 AES IV (與參考專案一致)</summary>
+            public const string DefaultAESIV = "1234567890123456";
+
+            /// <summary>UI 日誌過濾關鍵字 (UserMode 下不顯示)</summary>
+            public const string BackdoorTag = "backdoor";
+
+            /// <summary>Registry 鍵名：是否啟用日誌加密</summary>
+            public const string RegValue_EnableLogEncryption = "EnableLogEncryption";
+        }
+
+        // UI Constants
+        public static class UI
+        {
+            public const string LogFileFilter = "Log Files (*.log)|*.log|All Files (*.*)|*.*";
+            public const string EncryptedFileFilter = "Encrypted Files (*.enc;*.log)|*.enc;*.log|All Files (*.*)|*.*";
+        }
+
         // Plot Constants
         public const int DefaultPlotWidth = 800;
         public const int DefaultPlotHeight = 600;

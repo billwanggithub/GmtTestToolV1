@@ -44,6 +44,17 @@
                     </ToolBar>
                 </ToolBarTray>
                 <Menu VerticalAlignment="Center" Background="Transparent">
+                    <MenuItem Header="檔案(_F)">
+                        <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)..." />
+                        <Separator />
+                        <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
+                        <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
+                        <Separator />
+                        <MenuItem
+                            Header="啟用日誌加密"
+                            IsCheckable="True"
+                            IsChecked="{Binding IsLogEncryptionEnabled}" />
+                    </MenuItem>
                     <MenuItem Header="工具箱">
                         <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
                         <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />

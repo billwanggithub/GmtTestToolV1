@@ -6,35 +6,14 @@ namespace GmtTestTool.Services;
 /// 日誌服務接口
 /// 提供統一的日誌輸出抽象，支援多種輸出目標（Console Window、檔案、Debug 視窗等）
 /// </summary>
-public interface ILogger
-{
-    /// <summary>
-    /// 寫入資訊訊息（藍色）
-    /// </summary>
-    void Information(string message);
-
-    /// <summary>
-    /// 寫入通知訊息（綠色）
-    /// </summary>
-    void Notice(string message);
-
-    /// <summary>
-    /// 寫入警告訊息（橙色）
-    /// </summary>
-    void Warning(string message);
-
-    /// <summary>
-    /// 寫入錯誤訊息（紅色）
-    /// </summary>
-    void Error(string message);
-
-    /// <summary>
-    /// 寫入例外訊息（紅色，包含堆疊追蹤）
-    /// </summary>
-    void Exception(string message, System.Exception ex);
-
-    /// <summary>
-    /// 寫入除錯訊息（僅在 DEBUG 模式下輸出）
-    /// </summary>
-    void Debug(string message);
-}
+    public interface ILogger
+    {
+        bool IsEncryptionEnabled { get; set; }
+        void Information(string message, bool toFile = true);
+        void Notice(string message, bool toFile = true);
+        void Warning(string message, bool toFile = true);
+        void Error(string message, bool toFile = true);
+        void Exception(string message, Exception ex, bool toFile = true);
+        void Debug(string message, bool toFile = true);
+        void SetDebugEnabled(bool enabled);
+    }
