@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Helpers;
 using GmtTestTool.Models;
@@ -58,10 +59,62 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private RegisterItemViewModel? _field8204;
 
     /// <summary>
+    /// 是否正在執行全域刷新
+    /// </summary>
+    [ObservableProperty] private bool _isRefreshing = false;
+
+    /// <summary>
     /// 是否已成功綁定欄位
     /// </summary>
     [ObservableProperty]
     private bool _hasFields = false;
+    #region Commands
+
+    /// <summary>
+    /// 刷新所有相關暫存器的數值
+    /// </summary>
+    [RelayCommand]
+    private async Task RefreshAllAsync()
+    {
+        if (IsRefreshing || !HasFields) return;
+
+        IsRefreshing = true;
+        _logger.Information("[M8322CA] 開始執行全域刷新...");
+
+        try
+        {
+            // 收集所有不重複的暫存器 ViewModel
+            var registers = this.GetType().GetProperties()
+                .Where(p => p.Name.StartsWith("Field") && p.PropertyType == typeof(RegisterItemViewModel))
+                .Select(p => p.GetValue(this) as RegisterItemViewModel)
+                .Where(item => item != null && item.Parent != null)
+                .Select(item => item!.Parent) // 欄位的 Parent 是 Register
+                .Distinct()
+                .ToList();
+
+            int count = 0;
+            foreach (var reg in registers)
+            {
+                if (reg != null && reg.ReadRegisterCommand.CanExecute(null))
+                {
+                    await reg.ReadRegisterCommand.ExecuteAsync(null);
+                    count++;
+                }
+            }
+
+            _logger.Information($"[M8322CA] 全域刷新完成，共讀取 {count} 個暫存器。");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[M8322CA] 全域刷新失敗: {ex.Message}");
+        }
+        finally
+        {
+            IsRefreshing = false;
+        }
+    }
+
+    #endregion
 
     #region UI Synthesis Properties (Bidirectional Bindings)
 
@@ -89,6 +142,11 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private string? _m8322Yp2Setting;
 
     /// <summary>
+    /// Action called when the plot needs to be redrawn
+    /// </summary>
+    public Action? RequestPlotUpdate { get; set; }
+
+    /// <summary>
     /// M8322PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
     /// </summary>
     [ObservableProperty] private int? _m8322PwmFrequency;
@@ -107,6 +165,11 @@ public partial class M8322caViewModel : ObservableObject
     /// M8322AccelerationStability (Synthetic 2-bit logic from 0x0F[3] and 0x05[7])
     /// </summary>
     [ObservableProperty] private int? _m8322AccelerationStability;
+
+    /// <summary>
+    /// M8322IpdClLevelValue (Synthetic 2-bit value from 0x0F[2] and 0x0D[3])
+    /// </summary>
+    [ObservableProperty] private int? _m8322IpdClLevelValue;
 
     /// <summary>
     /// StartupMode (Synthetic control for 0x0C[6] and 0x0D[7])
@@ -131,6 +194,7 @@ public partial class M8322caViewModel : ObservableObject
     private bool _isUpdatingKp = false;
     private bool _isUpdatingPwmFreq = false;
     private bool _isUpdatingIpdCurrent = false;
+    private bool _isUpdatingIpdClLevel = false;
     private bool _isUpdatingFloatingPhase = false;
     private bool _isUpdatingAccelStability = false;
     private bool _isUpdatingStartupMode = false;
@@ -324,6 +388,16 @@ public partial class M8322caViewModel : ObservableObject
         }
         finally { _isUpdatingAccelStability = false; }
 
+        // M8322IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
+        _isUpdatingIpdClLevel = true;
+        try
+        {
+            bool bit1 = Field0F02?.Field?.NumericValue == 1;
+            bool bit0 = Field0D03?.Field?.NumericValue == 1;
+            M8322IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+        }
+        finally { _isUpdatingIpdClLevel = false; }
+
         // StartupMode (0x0C[6] and 0x0D[7])
         _isUpdatingStartupMode = true;
         try
@@ -456,6 +530,9 @@ public partial class M8322caViewModel : ObservableObject
             M8322Xp2Setting = $"{xp2 * 3.128 + 53.08:F1}%";
             M8322Yp1Setting = $"{yp1 * 0.782:F1}%";
             M8322Yp2Setting = $"{yp2 * 0.782 + 50.734:F1}%";
+
+            // Trigger Plot Update
+            RequestPlotUpdate?.Invoke();
         }
         catch { }
     }
@@ -616,6 +693,18 @@ public partial class M8322caViewModel : ObservableObject
         finally { _isUpdatingAccelStability = false; }
     }
 
+    partial void OnM8322IpdClLevelValueChanged(int? value)
+    {
+        if (_isUpdatingIpdClLevel || value == null) return;
+        _isUpdatingIpdClLevel = true;
+        try
+        {
+            if (Field0F02?.Field != null) Field0F02.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0D03?.Field != null) Field0D03.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
+        }
+        finally { _isUpdatingIpdClLevel = false; }
+    }
+
     partial void OnStartupModeChanged(int? value)
     {
         if (_isUpdatingStartupMode || value == null) return;
@@ -747,6 +836,19 @@ public partial class M8322caViewModel : ObservableObject
                     _logger.Debug($"[M8322CA] Bits changed -> M8322AccelerationStability: {M8322AccelerationStability}");
                 }
                 finally { _isUpdatingAccelStability = false; }
+            }
+
+            // M8322IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
+            if (!_isUpdatingIpdClLevel && (sender == Field0F02?.Field || sender == Field0D03?.Field))
+            {
+                _isUpdatingIpdClLevel = true;
+                try {
+                    bool bit1 = Field0F02?.Field?.NumericValue == 1;
+                    bool bit0 = Field0D03?.Field?.NumericValue == 1;
+                    M8322IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> M8322IpdClLevelValue: {M8322IpdClLevelValue}");
+                }
+                finally { _isUpdatingIpdClLevel = false; }
             }
 
             // StartupMode (0x0C[6] and 0x0D[7])

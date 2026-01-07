@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     d:DataContext="{d:DesignInstance viewModels:M8322caViewModel,
                                      IsDesignTimeCreatable=False}"
@@ -11,11 +12,47 @@
     d:DesignWidth="1000"
     mc:Ignorable="d">
 
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Resources/Colors.xaml"/>
+                <ResourceDictionary Source="/Resources/Converters.xaml"/>
+                <ResourceDictionary Source="/Resources/ControlStyles.xaml"/>
+                <ResourceDictionary Source="/Resources/RegisterTemplates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
     <DockPanel Background="#F5F5F5" LastChildFill="True">
         
-        <TextBlock DockPanel.Dock="Top" 
-                   Text="M8322CA 晶片配置 (Chip Configuration)" 
-                   FontSize="18" FontWeight="Bold" Margin="15,15,15,5" Foreground="#333"/>
+        <!-- Top Toolbar -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10,5">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="M8322CA 晶片配置" FontSize="18" FontWeight="Bold" Foreground="#333" VerticalAlignment="Center" Margin="5,0,20,0"/>
+                    
+                    <Button Command="{Binding RefreshAllCommand}" 
+                            Width="120" Height="30"
+                            IsEnabled="{Binding IsRefreshing, Converter={StaticResource InverseBoolConverter}}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource NodeModernButtonStyle}">
+                                <Setter Property="Content" Value="讀取所有欄位"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRefreshing}" Value="True">
+                                        <Setter Property="Content" Value="正在讀取..."/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+
+                <TextBlock Text="* 所有變更將自動同步至硬體" 
+                           DockPanel.Dock="Right" 
+                           VerticalAlignment="Center" 
+                           Foreground="#888" FontSize="11" FontStyle="Italic" Margin="10,0"/>
+            </DockPanel>
+        </Border>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <WrapPanel Orientation="Horizontal" Margin="10">
@@ -35,14 +72,14 @@
                 </WrapPanel.Resources>
 
                 <!-- Group 0: Core Dynamic Config (Phase 1 & 2) -->
-                <GroupBox Header="核心動態配置 (Core Dynamic Config)" Width="690">
+                <GroupBox Header="核心動態配置 (Core Dynamic Config)" Width="690" BorderBrush="{StaticResource PrimaryBrush}" BorderThickness="1.5">
                     <StackPanel>
                         <UniformGrid Columns="2">
                             <!-- Phase 1: Synthesis Properties -->
                             <StackPanel Margin="0,0,5,0">
                                 <TextBlock Text="合成屬性 (Synthesis Props)" FontWeight="Bold" Margin="0,0,0,5" Foreground="{StaticResource PrimaryBrush}"/>
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="Kp Gain" VerticalAlignment="Center" Width="100"/>
+                                    <TextBlock Text="Kp Gain" VerticalAlignment="Center" Width="110"/>
                                     <ComboBox SelectedIndex="{Binding M8322Kp, Mode=TwoWay}" VerticalAlignment="Center">
                                         <ComboBoxItem Content="0 (25% / disable)"/>
                                         <ComboBoxItem Content="1 (50% / disable)"/>
@@ -51,7 +88,7 @@
                                     </ComboBox>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="PWM Freq" VerticalAlignment="Center" Width="100"/>
+                                    <TextBlock Text="PWM Freq" VerticalAlignment="Center" Width="110"/>
                                     <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}" VerticalAlignment="Center">
                                         <ComboBoxItem Content="0 (64k / 32k)"/>
                                         <ComboBoxItem Content="1 (64k / 64k)"/>
@@ -60,7 +97,7 @@
                                     </ComboBox>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="Accel Stability" VerticalAlignment="Center" Width="100"/>
+                                    <TextBlock Text="Accel Stability" VerticalAlignment="Center" Width="110"/>
                                     <ComboBox SelectedIndex="{Binding M8322AccelerationStability, Mode=TwoWay}" VerticalAlignment="Center">
                                         <ComboBoxItem Content="0 (Normal / Disable)"/>
                                         <ComboBoxItem Content="1 (Normal / Enable)"/>
@@ -69,7 +106,7 @@
                                     </ComboBox>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="Floating Phase" VerticalAlignment="Center" Width="100"/>
+                                    <TextBlock Text="Floating Phase" VerticalAlignment="Center" Width="110"/>
                                     <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}" VerticalAlignment="Center">
                                         <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
                                         <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
@@ -78,7 +115,7 @@
                                     </ComboBox>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="IPD Current" VerticalAlignment="Center" Width="100"/>
+                                    <TextBlock Text="IPD Current" VerticalAlignment="Center" Width="110"/>
                                     <ComboBox SelectedIndex="{Binding M8322IpdDetectionCurrent, Mode=TwoWay}" VerticalAlignment="Center">
                                         <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
                                         <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
@@ -87,7 +124,16 @@
                                     </ComboBox>
                                 </DockPanel>
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="Startup Mode" VerticalAlignment="Center" Width="100"/>
+                                    <TextBlock Text="IPD CL Level" VerticalAlignment="Center" Width="110"/>
+                                    <ComboBox SelectedIndex="{Binding M8322IpdClLevelValue, Mode=TwoWay}" VerticalAlignment="Center">
+                                        <ComboBoxItem Content="0 (250mA/400mA | Norm)"/>
+                                        <ComboBoxItem Content="1 (250mA/400mA | -160)"/>
+                                        <ComboBoxItem Content="2 (Normal | Norm)"/>
+                                        <ComboBoxItem Content="3 (Normal | -160)"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,5" Height="35">
+                                    <TextBlock Text="Startup Mode" VerticalAlignment="Center" Width="110"/>
                                     <ComboBox SelectedIndex="{Binding StartupMode, Mode=TwoWay}" VerticalAlignment="Center">
                                         <ComboBoxItem Content="0 (Normal)"/>
                                         <ComboBoxItem Content="1 (One Cycle)"/>
@@ -99,14 +145,14 @@
                             <!-- Phase 2: Dynamic List Triggers -->
                             <StackPanel Margin="5,0,0,0">
                                 <TextBlock Text="動態連動欄位 (Dynamic Trigger Fields)" FontWeight="Bold" Margin="0,0,0,5" Foreground="{StaticResource AccentBrush}"/>
-                                <ContentControl Content="{Binding Field0206}" Height="35"/> <!-- SS Double (Trigger) -->
+                                <ContentControl Content="{Binding Field0206}" Height="35" ToolTip="SS Double: 切換 SS Time 的數值範圍 (0.5-10s 或 1-20s)"/> <!-- SS Double (Trigger) -->
                                 <ContentControl Content="{Binding Field0300}" Height="35"/> <!-- SS Time (Target) -->
                                 <Separator Margin="0,5"/>
 
                                 <!-- SO Type & FG Ratio Linkage -->
-                                <ContentControl Content="{Binding Field0400}" Height="35"/> <!-- SO Type (Trigger) -->
+                                <ContentControl Content="{Binding Field0400}" Height="35" ToolTip="SO Type: 變更後會連動重新計算 FG Ratio 的列表值"/> <!-- SO Type (Trigger) -->
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="FG Ratio" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                    <TextBlock Text="FG Ratio" VerticalAlignment="Center" Width="110" FontSize="11"/>
                                     <ComboBox ItemsSource="{Binding Field0B02.Field.ComboBoxList}" 
                                               SelectedValue="{Binding Field0B02.Field.NumericValue, Mode=TwoWay}"
                                               SelectedValuePath="Index"
@@ -116,8 +162,8 @@
                                 <Separator Margin="0,5"/>
                                 
                                 <!-- Align Cycle (Trigger) -->
-                                <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="啟動週期次數" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                <DockPanel Margin="0,0,0,5" Height="35" ToolTip="Align Cycle: 變更後會重新計算 Align Speed 與 IPD Speed 列表">
+                                    <TextBlock Text="啟動週期次數" VerticalAlignment="Center" Width="110" FontSize="11"/>
                                     <ComboBox ItemsSource="{Binding Field0F05.Field.ItemList}" 
                                               SelectedIndex="{Binding Field0F05.Field.NumericValue, Mode=TwoWay}"
                                               VerticalAlignment="Center"/>
@@ -125,7 +171,7 @@
 
                                 <!-- Align Speed (Target) -->
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="啟動截止轉速" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                    <TextBlock Text="啟動截止轉速" VerticalAlignment="Center" Width="110" FontSize="11"/>
                                     <ComboBox ItemsSource="{Binding Field0303.Field.ItemList}" 
                                               SelectedIndex="{Binding Field0303.Field.NumericValue, Mode=TwoWay}"
                                               VerticalAlignment="Center"/>
@@ -133,7 +179,7 @@
 
                                 <!-- IPD Enable Speed (Target of Align Speed) -->
                                 <DockPanel Margin="0,0,0,5" Height="35">
-                                    <TextBlock Text="慣性偵測轉速" VerticalAlignment="Center" Width="100" FontSize="11"/>
+                                    <TextBlock Text="慣性偵測轉速" VerticalAlignment="Center" Width="110" FontSize="11"/>
                                     <ComboBox ItemsSource="{Binding Field0C04.Field.ItemList}" 
                                               SelectedIndex="{Binding Field0C04.Field.NumericValue, Mode=TwoWay}"
                                               VerticalAlignment="Center"
@@ -145,7 +191,7 @@
                 </GroupBox>
 
                 <!-- Group 1: Speed Curve Parameters -->
-                <GroupBox Header="速度曲線參數 (Speed Curve)">
+                <GroupBox Header="速度曲線參數 (Speed Curve)" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1.5">
                     <StackPanel>
                         <ContentControl Content="{Binding Field0500}"/> <!-- FanCurveMode / Speed Curve -->
                         <ContentControl Content="{Binding Field0B02}"/> <!-- FG Ratio -->
@@ -185,6 +231,11 @@
                         <ContentControl Content="{Binding Field0806}"/> <!-- XP1 Mode -->
 
                         <ContentControl Content="{Binding Field0604}"/> <!-- Fancurve Min Mode -->
+
+                        <!-- Speed Curve Chart Preview -->
+                        <GroupBox Header="曲線預覽 (Curve Preview)" Height="220" Margin="0,10,0,0" BorderBrush="#2196F3" BorderThickness="1">
+                            <scott:WpfPlot x:Name="SpeedCurvePlot"/>
+                        </GroupBox>
                     </StackPanel>
                 </GroupBox>
 
