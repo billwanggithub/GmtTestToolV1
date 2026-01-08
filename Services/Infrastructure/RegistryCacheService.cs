@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.Win32;
+using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Models;
 
 namespace GmtTestTool.Services
@@ -44,12 +45,16 @@ namespace GmtTestTool.Services
     public class RegistryCacheService : IRegistryCacheService
     {
         private readonly ConcurrentDictionary<string, object> _cache = new();
+        private readonly IServiceProvider _serviceProvider;
         private bool _isInitialized = false;
 
         public bool IsInitialized => _isInitialized;
 
-        public RegistryCacheService()
+        private ILogger Logger => _serviceProvider.GetRequiredService<ILogger>();
+
+        public RegistryCacheService(IServiceProvider serviceProvider)
         {
+            _serviceProvider = serviceProvider;
         }
 
         public void Initialize()
@@ -71,11 +76,11 @@ namespace GmtTestTool.Services
                     }
                 }
                 _isInitialized = true;
-                System.Diagnostics.Debug.WriteLine($"Registry 快取初始化完成 (同步)，載入 {_cache.Count} 個項目");
+                Logger.Information($"Registry 快取初始化完成 (同步)，載入 {_cache.Count} 個項目");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Registry 快取初始化失敗 (同步): {ex.Message}");
+                Logger.Error($"Registry 快取初始化失敗 (同步): {ex.Message}");
             }
         }
 
@@ -113,16 +118,16 @@ namespace GmtTestTool.Services
                         _cache[kvp.Key] = kvp.Value;
                     }
                     _isInitialized = true;
-                    System.Diagnostics.Debug.WriteLine($"Registry 快取初始化完成，載入 {result.Count} 個項目");
+                    Logger.Information($"Registry 快取初始化完成，載入 {result.Count} 個項目");
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine("Registry 快取初始化超時，將使用預設值");
+                    Logger.Warning("Registry 快取初始化超時，將使用預設值");
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Registry 快取初始化失敗: {ex.Message}");
+                Logger.Error($"Registry 快取初始化失敗: {ex.Message}");
             }
         }
 
@@ -167,7 +172,7 @@ namespace GmtTestTool.Services
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"背景寫入 Registry 失敗 ({key}): {ex.Message}");
+                    Logger.Error($"背景寫入 Registry 失敗 ({key}): {ex.Message}");
                 }
             });
         }
