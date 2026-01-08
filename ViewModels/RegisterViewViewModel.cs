@@ -1007,7 +1007,7 @@ public partial class RegisterViewViewModel : ObservableObject
         if (value != null)
         {
             _logger.Debug($"晶片已切換為: {value.Name}，正在啟動載入程序...");
-            
+
             // 儲存 Active Chip Name 到快取
             if (!_suppressRegistrySave)
             {
@@ -1080,7 +1080,7 @@ public partial class RegisterViewViewModel : ObservableObject
             if (IsConnected)
             {
                 StatusMessage = $"已切換至 {CurrentProtocol} 協議（連接中）";
-                
+
                 // 如果切換到 I2C 協定且 USB 已連接，自動啟用 AutoWrite 和 AutoVerify
                 UpdateAutoWriteAndVerifyForI2c();
 
@@ -1183,7 +1183,7 @@ public partial class RegisterViewViewModel : ObservableObject
                 }
             }
         }
-        
+
         _logger.Information($"已套用快照數據：{snapshot.Registers.Count} 個暫存器");
     }
 
@@ -1610,7 +1610,7 @@ public partial class RegisterViewViewModel : ObservableObject
                     {
                         // Engineering/Backdoor Mode: 自動切換
                         _logger.Information(string.Format(GlobalConstants.MSG_SNAPSHOT_AUTO_SWITCHING, snapshot.ChipName));
-                        
+
                         // 尋找晶片
                         var targetChip = AvailableChips.FirstOrDefault(c => c.Name == snapshot.ChipTag);
                         if (targetChip != null)
@@ -1696,7 +1696,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private bool FilterItem(RegisterItemViewModel item, string searchText)
     {
         // 1. 檢查當前項目本身是否匹配
-        bool selfMatches = 
+        bool selfMatches =
             item.DisplayName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             item.AddressInfo.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (item.Description != null && item.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
@@ -1967,7 +1967,7 @@ public partial class RegisterViewViewModel : ObservableObject
                     _operationCts.Token.ThrowIfCancellationRequested();
 
                     var batch = new List<RegisterItemViewModel> { writableRegisters[i] };
-                    while (i + 1 < writableRegisters.Count && 
+                    while (i + 1 < writableRegisters.Count &&
                            writableRegisters[i + 1].Register!.AddressOffset == writableRegisters[i].Register!.AddressOffset + 1)
                     {
                         i++;
@@ -2116,7 +2116,7 @@ public partial class RegisterViewViewModel : ObservableObject
                     {
                         // 單一寫入
                         await _hardwareService.WriteRegisterAsync(startAddress, resetValue);
-                        
+
                         // 更新 UI
                         batchRegisters[0].Register!.SetValueFromHardware(resetValue);
                         batchRegisters[0].SaveCurrentValueAsReference(); // 重置顏色
@@ -2362,7 +2362,7 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         foreach (var peripheralItem in RegisterTree)
         {
-            if (peripheralItem.Peripheral != null && 
+            if (peripheralItem.Peripheral != null &&
                 string.Equals(peripheralItem.Peripheral.Tag, "General", StringComparison.OrdinalIgnoreCase))
             {
                 return peripheralItem.Peripheral;
@@ -2870,7 +2870,7 @@ public partial class RegisterViewViewModel : ObservableObject
         if (_accessDemoWindow == null || !_accessDemoWindow.IsLoaded)
         {
             _accessDemoWindow = _serviceProvider.GetRequiredService<RegisterAccessDemoWindow>();
-            _accessDemoWindow.Closed += (s, e) => 
+            _accessDemoWindow.Closed += (s, e) =>
             {
                 _accessDemoWindow = null;
                 _logger.Information("Access Demo window closed");
