@@ -2188,6 +2188,15 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 重新整理：重新讀取暫存器值（對應 XAML 的 RefreshCommand）
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
+    private async Task Refresh()
+    {
+        await ReadAll();
+    }
+
+    /// <summary>
     /// 判斷硬體命令是否可執行
     /// </summary>
     private bool CanExecuteHardwareCommands() => IsConnected;
