@@ -533,6 +533,7 @@ public partial class M8322caViewModel : ObservableObject
         finally { _isUpdatingIpdSpeed = false; }
     }
 
+    // BM:UpdateRpmSettings()
     private void UpdateRpmSettings()
     {
         // 根據公式計算 RPM 顯示文字
@@ -554,10 +555,12 @@ public partial class M8322caViewModel : ObservableObject
 
             // Calculation: Duty% * CloseLoopRPM / 100
             // RP1 Duty = rp1 * 0.782
-            M8322Rpm1Setting = FormattableString.Invariant($"{(rp1 * 0.782m * closeLoopRpm / 100m):F0}");
+            decimal val1 = (rp1 * 0.782m * closeLoopRpm / 100m);
+            M8322Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
             
             // RP2 Duty = rp2 * 0.782 + 50.734
-            M8322Rpm2Setting = FormattableString.Invariant($"{((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m):F0}");
+            decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
+            M8322Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
         }
         catch { }
     }

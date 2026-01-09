@@ -6,7 +6,10 @@
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels">
 
     <!--  Button Styles  -->
-    <Style x:Key="NodeModernButtonStyle" BasedOn="{StaticResource ModernButtonStyle}" TargetType="Button">
+    <Style
+        x:Key="NodeModernButtonStyle"
+        BasedOn="{StaticResource ModernButtonStyle}"
+        TargetType="Button">
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
         <Setter Property="Foreground" Value="White" />
@@ -146,10 +149,10 @@
             <TextBox
                 x:Name="RegisterTextBox"
                 Width="60"
+                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 FontFamily="Consolas"
                 Foreground="{Binding Register.ValueColor}"
                 KeyDown="TextBox_KeyDown"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}">
                 <TextBox.IsReadOnly>
@@ -188,9 +191,9 @@
                 Width="60"
                 Margin="2"
                 VerticalAlignment="Center"
+                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 FontFamily="Consolas"
                 KeyDown="TextBox_KeyDown"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
                 <TextBox.IsReadOnly>
@@ -307,11 +310,11 @@
             <TextBox
                 x:Name="RegisterTextBox"
                 Width="60"
+                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 DockPanel.Dock="Right"
                 FontFamily="Consolas"
                 Foreground="{Binding Register.ValueColor}"
                 KeyDown="TextBox_KeyDown"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}">
                 <TextBox.IsReadOnly>
@@ -379,10 +382,10 @@
                 Width="60"
                 Margin="5,0,0,0"
                 VerticalAlignment="Center"
+                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 DockPanel.Dock="Right"
                 FontFamily="Consolas"
                 KeyDown="TextBox_KeyDown"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
                 <TextBox.Visibility>

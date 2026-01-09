@@ -31,7 +31,10 @@
     </Style>
 
     <!--  繼承基礎 TextBox 樣式的 InputTextBoxStyle (用於測試面板)  -->
-    <Style x:Key="InputTextBoxStyle" BasedOn="{StaticResource ModernTextBoxStyle}" TargetType="TextBox">
+    <Style
+        x:Key="InputTextBoxStyle"
+        BasedOn="{StaticResource ModernTextBoxStyle}"
+        TargetType="TextBox">
         <Setter Property="Width" Value="100" />
         <Setter Property="Margin" Value="5,2" />
     </Style>
@@ -58,7 +61,10 @@
     </Style>
 
     <!--  ActionButtonStyle (主要行動按鈕)  -->
-    <Style x:Key="ActionButtonStyle" BasedOn="{StaticResource ModernButtonStyle}" TargetType="Button">
+    <Style
+        x:Key="ActionButtonStyle"
+        BasedOn="{StaticResource ModernButtonStyle}"
+        TargetType="Button">
         <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="BorderThickness" Value="0" />
