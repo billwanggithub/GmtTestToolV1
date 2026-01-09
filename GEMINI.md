@@ -57,8 +57,9 @@
 
 ### 2. 操作模式 (Operation Mode)
 - **UserMode (預設)**: 隱藏 Tag 為 "backdoor" 的周邊節點。
-- **BackDoorMode**: 快捷鍵 `[CTRL+SHIFT+ALT]+F11`。顯示所有隱藏暫存器。
-- **EngineeringMode**: 快捷鍵 `[CTRL+SHIFT+ALT]+F1`。顯示所有隱藏暫存器。
+- **全域快捷鍵**: 支援在**所有視窗**中使用以下組合鍵切換模式：
+    - **BackDoorMode**: `[CTRL+SHIFT+ALT]+F11`。顯示所有隱藏暫存器。
+    - **EngineeringMode**: `[CTRL+SHIFT+ALT]+F1`。顯示所有隱藏暫存器。
 - **過濾邏輯**: `RegisterViewViewModel.cs` 使用 `item.Peripheral.Tag.Contains("backdoor")` 進行判斷，而非 DisplayName。
 
 ### 3. I2C 設備位址邏輯
@@ -79,7 +80,8 @@
 
 ---
 
-## 📋 最近更新 (Latest Updates: 2026-01-07)
+## 📋 最近更新 (Latest Updates: 2026-01-09)
+- **全域熱鍵**: 在 `App.xaml.cs` 透過 `EventManager.RegisterClassHandler` 實作了全域熱鍵支援，確保在任何子視窗皆可使用 `Ctrl+Shift+Alt+F11/F1` 切換操作模式。
 - **執行緒安全**: 全面導入 `SemaphoreSlim` 保護硬體存取資源，預防多緒併發導致的死鎖。
 - **生命週期優化**: 實作 APP 退出時的自動資源回收與子視窗強制關閉邏輯。
 - **繪圖 API 擴充**: `IPlotService` 現支援游標可見性與位置控制、X/Y 軸小數位數精確度設定。
