@@ -130,7 +130,9 @@ namespace GmtTestTool.Views.M8322ca
             if (_viewModel != null && _viewModel.IsUserMode) return;
 
             DependencyObject source = (DependencyObject)e.OriginalSource;
-            if (source is TextBox || source is ComboBox || source is ScrollViewer) return;
+            
+            // Check if clicking on interactive controls
+            if (IsInteractive(source)) return;
 
             ListBoxItem? item = FindVisualParent<ListBoxItem>(source);
             if (item != null)
@@ -147,6 +149,16 @@ namespace GmtTestTool.Views.M8322ca
                 item.Focus();
                 e.Handled = true; 
             }
+        }
+
+        private bool IsInteractive(DependencyObject source)
+        {
+            if (source == null) return false;
+            if (FindVisualParent<ComboBox>(source) != null) return true;
+            if (FindVisualParent<TextBox>(source) != null) return true;
+            if (FindVisualParent<Button>(source) != null) return true;
+            if (FindVisualParent<CheckBox>(source) != null) return true;
+            return false;
         }
 
         private void ListBox_PreviewMouseMove(object sender, MouseEventArgs e)

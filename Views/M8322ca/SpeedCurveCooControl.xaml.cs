@@ -135,16 +135,15 @@ namespace GmtTestTool.Views.M8322ca
             SpeedCurvePlot.Refresh();
         }
 
-        // ==========================================
         // Drag Logic
-        // ==========================================
         private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (_viewModel != null && _viewModel.IsUserMode) return; // Disable drag in User Mode
+            if (_viewModel != null && _viewModel.IsUserMode) return;
 
             DependencyObject source = (DependencyObject)e.OriginalSource;
-            // Allow dragging only if not clicking inside a TextBox/ComboBox
-            if (source is TextBox || source is ComboBox || source is ScrollViewer) return;
+            
+            // Check if clicking on interactive controls
+            if (IsInteractive(source)) return;
 
             ListBoxItem? item = FindVisualParent<ListBoxItem>(source);
             if (item != null)
@@ -161,6 +160,19 @@ namespace GmtTestTool.Views.M8322ca
                 item.Focus();
                 e.Handled = true; 
             }
+        }
+
+        private bool IsInteractive(DependencyObject source)
+        {
+            if (source == null) return false;
+            
+            // Check for common interactive controls
+            if (FindVisualParent<ComboBox>(source) != null) return true;
+            if (FindVisualParent<TextBox>(source) != null) return true;
+            if (FindVisualParent<Button>(source) != null) return true;
+            if (FindVisualParent<CheckBox>(source) != null) return true;
+            
+            return false;
         }
 
         private void ListBox_PreviewMouseMove(object sender, MouseEventArgs e)

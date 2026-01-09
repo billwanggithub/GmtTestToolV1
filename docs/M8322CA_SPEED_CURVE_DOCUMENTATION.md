@@ -1,6 +1,6 @@
 # M8322CA Speed Curve & Dynamic Binding Documentation
 
-**Version:** v1.0
+**Version:** v1.1
 **Date:** 2026-01-09
 **Consolidated from:** 
 * `M8322CA_SPEED_CURVE_IMPLEMENTATION_PLAN.md`
@@ -18,7 +18,7 @@
 2. [UI Architecture (Draggable Canvas)](#2-ui-architecture-draggable-canvas)
 3. [Speed Curve Profiles & Logic](#3-speed-curve-profiles--logic)
 4. [Mathematical Formulas](#4-mathematical-formulas)
-5. [Dynamic Binding Mechanism](#5-dynamic-binding-mechanism)
+5. [Dynamic Binding & Logging](#5-dynamic-binding--logging)
 6. [Register & Field Reference](#6-register--field-reference)
 7. [Implementation Details](#7-implementation-details)
 
@@ -43,54 +43,62 @@ To achieve pixel-perfect layouts that can be adjusted at runtime, we utilize a *
 ### 2.1 Parent Container
 *   **File**: `Views/M8322caTestUserControl.xaml`
 *   **Role**: Orchestrator. Switches content based on `Field0500` (Speed Curve Mode).
-*   **Header**: Contains global settings (`Speed Curve Mode`, `SO Type`) that persist across views.
+*   **Header**: Contains global settings that persist across views:
+    *   **Speed Curve Mode** (`Field0500`)
+    *   **SO Type** (`Field0400`)
+    *   **Open Loop RPM** (`M8322RpmSettingOpenLoop`)
 
 ### 2.2 Profile Views
 Located in `Views/M8322ca/`. Each view corresponds to a specific Speed Curve Mode.
 
 | View | Mode | Description |
 | :--- | :--- | :--- |
-| `SpeedCurveCooControl.xaml` | **COO** (Close-Open-Open) | Standard 3-point curve. |
+| `SpeedCurveCcoControl.xaml` | **COO** (Close-Open-Open) | Standard 3-point curve. Removed RP2 controls. |
 | `SpeedCurveCcoControl.xaml` | **CCO** (Close-Close-Open) | Adds `RP2` setting for Close-Close transition. |
 | `SpeedCurveCopControl.xaml` | **COP** (Close-Open-Protection) | Adds `RPM Limit` line and settings. |
-| `SpeedCurveOooControl.xaml` | **OOO** (Open-Open-Open) | Uses unique `XP3`/`YP3` logic (remapped registers). |
+| `SpeedCurveOooControl.xaml` | **OOO** (Open-Open-Open) | Uses unique `XP3`/`YP3` logic. Includes specific `XP1 Shutdown/Min` switch. |
 
-### 2.3 Technical Pattern
+### 2.3 Interaction Logic (Draggable vs Clickable)
 *   **Container**: `ListBox` with `ItemsPanel` set to `Canvas`.
-*   **Items**: UI elements (TextBoxes, Plots) are `ListBoxItem`s with absolute `Canvas.Left/Top`.
 *   **Dragging**: Enabled in code-behind when `IsUserMode == false`.
+*   **Conflict Resolution**: A helper method `IsInteractive(source)` prevents drag initiation when clicking on interactive controls like `ComboBox`, `TextBox`, `Button`, or `CheckBox`. This ensures users can still interact with inputs while in Engineering Mode.
 
 ---
 
 ## 3. Speed Curve Profiles & Logic
 
 ### 3.1 Common Logic
-*   **Plotting**: All curves start at `(0,0)`.
-*   **X-Axis**: Represents Duty Cycle (%).
-*   **Y-Axis**: Represents RPM (%).
+*   **Plotting**: All curves theoretically start at `(0,0)`.
+*   **Axes**: 
+    *   **X-Axis**: Input Duty Cycle (%).
+    *   **Y-Axis (Left)**: Output Duty Cycle (%).
+    *   **Y-Axis (Right)**: Output RPM (%) - Enabled for COO/CCO/COP.
 
-### 3.2 Mode Specifics
+### 3.2 Start Point Behavior
+*   **Shutdown Mode**: Output stays at 0 until the start threshold, then jumps. Visualized as `(0,0) -> (StartPoint, 0) -> (XP1, YP1)`.
+*   **Min Mode**: Output stays at Minimum Duty (YP1/RP1) from 0. Visualized as `(0, YP1) -> (XP1, YP1)` (Flat line).
+
+### 3.3 Mode Specifics
 
 #### A. COO (Close-Open-Open)
-*   **Curve**: `(0,0) -> (XP1, RP1) -> (XP2, YP2) -> (100, 100)`
-*   **Registers Used**: `XP1`, `XP2`, `YP2`, `RP1` (effective YP1).
-*   **Note**: `YP1` register is often hidden/unused in UI, effectively using `RP1`.
+*   **Curve**: `Start -> (XP1, YP1) -> (XP2, YP2) -> (100, 100)`
+*   **Registers Used**: `XP1`, `XP2`, `YP2`, `RP1` (displayed as Min. Duty).
+*   **Visual**: Standard curve with vertical jump at XP1 if configured.
 
 #### B. CCO (Close-Close-Open)
-*   **Curve**: `(0,0) -> (XP1, RP1) -> (XP2, YP2) -> (100, 100)`
+*   **Curve**: `Start -> (XP1, RP1) -> (XP2, RP2) -> Jump -> (XP2, YP2) -> (100, 100)`
 *   **Registers Used**: Adds `RP2` for intermediate close-loop control.
 
 #### C. COP (Close-Open-Protection)
 *   **Curve**: Similar to COO but adds a horizontal **Limit Line**.
-*   **Limit Line Y**: Derived from `RP2` (remapped as Limit Level).
-*   **Visual**: Orange line at `LimitLevel`.
+*   **Limit Line**: Drawn in Orange at `LimitLevel` derived from RP2.
 
 #### D. OOO (Open-Open-Open)
-*   **Curve**: `(0,0) -> (XP1, YP1) -> (XP2, YP2) -> (XP3, YP3) -> (100, 100)`
+*   **Curve**: `Start -> (XP1, YP1) -> (XP2, YP2) -> (XP3, YP3) -> (100, 100)`
 *   **Register Remapping**:
-    *   **RP1** register becomes **XP3**.
-    *   **RP2** register becomes **YP3**.
-    *   Formulas for `XP3`, `YP2`, `XP2` are inverted/changed.
+    *   **RP1** register -> **XP3**.
+    *   **RP2** register -> **YP3**.
+*   **XP1 Shutdown List**: Uses a custom descending list `{7.82, 4.695, 1.57, 0}` in this mode.
 
 ---
 
@@ -113,49 +121,29 @@ Located in `Views/M8322ca/`. Each view corresponds to a specific Speed Curve Mod
 | :--- | :--- | :--- | :--- |
 | **XP3** | `Field0900` | `100 - (63 - val) * 0.782` | Remapped from RP1 |
 | **YP3** | `Field0A00` | `val * 0.782 + 50.734` | Remapped from RP2 |
-| **XP2** | `Field0600` | `75 - (val * 3.128)` | Formula Changed |
+| **XP2** | `Field0600` | `75 - (15 - val) * 3.128` | **Base 75** (Verified) |
 | **YP2** | `Field0800` | `75 - (63 - val) * 0.782` | Formula Changed |
+
+### 4.3 RPM Calculation
+Displayed in green read-only boxes.
+*   **Formula**: `(RegisterValue * Coeff) * CloseLoopRPM / 100`
+*   **Precision**: Rounded to 1 decimal place (`F1`).
 
 ---
 
-## 5. Dynamic Binding Mechanism
+## 5. Dynamic Binding & Logging
 
-The `M8322caViewModel` handles complex dependencies where one register change affects multiple UI properties or lists.
-
-### 5.1 Bidirectional Bit-Mapping
-Used for synthetic properties composed of multiple bits scattered across registers.
-
-*   **Guard Flags**: `_isUpdatingKp`, etc., prevent infinite loops.
-*   **Pattern**:
-    ```csharp
-    // UI -> Bits
-    partial void OnSyntheticPropChanged(int? val) {
-       _isUpdating = true;
-       Bit1.NumericValue = ...;
-       Bit2.NumericValue = ...;
-       _isUpdating = false;
-    }
-    
-    // Bits -> UI (in OnFieldPropertyChanged)
-    if (sender == Bit1 || sender == Bit2) {
-       _isUpdating = true;
-       SyntheticProp = Calc(Bit1, Bit2);
-       _isUpdating = false;
-    }
-    ```
+### 5.1 Logging
+The system logs key events with the prefix `[M8322CA]`:
+*   **Mode Change**: "Speed Curve Mode Changed: COO (0)"
+*   **Parameter Change**: "Curve Parameter Changed: XP1 = 15.2%"
+*   **Plot Refresh**: "Triggering Plot Refresh..."
+*   **RPM Calc**: "RPM Settings Calculated: RP1=1500, RP2=3000"
 
 ### 5.2 Dynamic List Updates
-Used when the available options in a ComboBox depend on another register.
-
-*   **AlignSpeed List**: Depends on `AlignCycle`.
-*   **OutputDutyChangeTime**: Depends on `OptionSsDouble`.
-*   **Pattern**: Use **Null-Restore** to force ComboBox refresh.
-    ```csharp
-    var oldVal = Field.NumericValue;
-    Field.ItemList = NewList;
-    Field.NumericValue = null; // Force reset
-    Field.NumericValue = oldVal; // Restore
-    ```
+*   **OOO Mode**: Dynamically updates `XP1 Shutdown Mode` list to custom values.
+*   **FG Ratio**: Syncs with Open/Close Loop settings.
+*   **Null-Restore Pattern**: Used to force ComboBox refreshes when underlying ItemLists change.
 
 ---
 
@@ -168,33 +156,29 @@ Used when the available options in a ComboBox depend on another register.
 | **FanCurveMode** | 0x05 | [0:1] | `Field0500` | COO/CCO/OOO/COP Selector |
 | **XP1** | 0x05 | [2:6] | `Field0502` | Input Point 1 |
 | **XP2** | 0x06 | [0:3] | `Field0600` | Input Point 2 |
-| **YP1** | 0x07 | [0:5] | `Field0700` | Output Point 1 |
+| **YP1** | 0x07 | [0:5] | `Field0700` | Output Point 1 (Min Duty in COO) |
 | **YP2** | 0x08 | [0:5] | `Field0800` | Output Point 2 |
 | **RP1** | 0x09 | [0:5] | `Field0900` | Max Speed / **XP3** (OOO) |
 | **RP2** | 0x0A | [0:5] | `Field0A00` | Max Speed / **YP3** (OOO) |
 | **SO Type** | 0x04 | [0:2] | `Field0400` | Speed Output Type |
-| **OptionSsDouble**| 0x02 | [6] | `Field0206` | Soft Start Time Double |
+| **XP1 Min Mode** | 0x06 | [4] | `Field0604` | 0=Shutdown, 1=Min Mode |
+| **XP1 Mode Val** | 0x08 | [6:7] | `Field0806` | Shutdown Value |
 
 ---
 
 ## 7. Implementation Details
 
 ### 7.1 Plotting Logic
+*   **Library**: ScottPlot 5.
 *   **Trigger**: `RequestPlotUpdate` action in ViewModel.
-*   **Subscribers**: Profile Views (`.xaml.cs`) subscribe to this action.
 *   **Logic**:
     1.  Clear Plot.
     2.  Calculate X/Y arrays based on current Register Values and Formulas (Mode-aware).
-    3.  `Plot.Add.Scatter(xs, ys)`.
-    4.  `Plot.Refresh()`.
+    3.  **Start Segment**: Logic handles `isMinMode` to draw either a flat line at YP1 or a step from 0.
+    4.  **Segments**: Draws line segments connecting calculated points.
+    5.  `Plot.Refresh()`.
 
-### 7.2 M8322C vs BA/BB Differences
-*   **REG02**: Completely redefined in M8322C (7 new control bits).
-*   **OOO Mode**: Formulas are inverted in M8322C.
-*   **PWM Freq Options**: Different order and values.
-*   **IPD Test Mode**: M8322C has a specific backdoor bit (0x82[4]).
-
-### 7.3 Validation
-*   **Unit Tests**: Verify bidirectional binding logic (UI <-> Bits).
-*   **Integration Tests**: Verify layout switching and plotting correctness.
-*   **Manual Verification**: Drag UI elements to match reference images in Engineering Mode.
+### 7.2 Validation Status
+*   **COO**: Layout verified against reference. RP2 hidden. Min Duty added.
+*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied.
+*   **Interaction**: ComboBox selection working in Engineering Mode.

@@ -61,3 +61,21 @@ To satisfy the requirement for "exact" positioning matching reference images, we
 4.  Select the desired mode (e.g., COO).
 5.  **Click and Drag** any UI element (Textboxes, Labels, Plot) to the desired position.
 6.  (Optional) To persist changes, note the final coordinates (or implement a saving mechanism) and update the XAML `Canvas.Left/Top` properties.
+
+## 5. Recent Fixes (2026-01-09 Afternoon Update)
+
+### 5.1 COO Mode Layout Fixes
+*   **Removed RP2**: Hidden RP2 field and value box in COO mode as per requirement.
+*   **Added Min. Duty**: Renamed 'YP1' to 'Min. Duty(%)' in UI for COO/COP modes.
+*   **Right Y-Axis**: Enabled secondary Y-axis for RPM display in COO/CCO/COP modes.
+
+### 5.2 OOO Mode Logic Fixes
+*   **Custom Lists**: Implemented the correct inverted formula for 'XP2' (Base 75%) and the custom descending list for 'XP1 Shutdown Mode' ({7.82, 4.695, 1.57, 0}).
+*   **Start Logic**: Fixed plotting to show a 'Step' behavior in Shutdown Mode (0 -> Start -> YP1) and 'Flat' behavior in Min Mode.
+*   **Visuals**: Changed line style to **Dashed** for OOO mode.
+
+### 5.3 Interaction Fixes
+*   **ComboBox Bug**: Resolved an issue where ComboBoxes were unclickable in Engineering Mode due to the drag layer capturing events. Added 'IsInteractive' hit-testing.
+*   **Logging**: Added comprehensive logging for parameter changes and plot refreshes.
+*   **RPM Sync**: Fixed an issue where changing the Close Loop Speed ComboBox did not trigger an RPM display update.
+
