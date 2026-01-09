@@ -137,6 +137,7 @@ GmtTestTool/
 *   **覆蓋機制**：如需自訂晶片定義，只需在執行檔目錄建立 `chips/` 資料夾並放置同名 JSON 檔案，程式會優先載入文件系統版本。
 
 ### 2. 操作模式切換
+現在支援在應用程式的**任何視窗**（包含主視窗與所有子工具視窗）中使用以下全域熱鍵：
 *   `CTRL+SHIFT+ALT+F11`: 切換至 **BackDoor Mode**。
 *   `CTRL+SHIFT+ALT+F1`: 切換至 **Engineering Mode**。
 
@@ -144,4 +145,4 @@ GmtTestTool/
 透過「工具箱 -> 韌體更新」進入介面，選擇 `.bin` 檔案後即可開始自動更新流程。過程中可透過「控制台」觀察詳細通訊日誌。
 
 ---
-*文件更新日期：2026-01-06 (Added M8322CA Specialized Test Panel)*
+*文件更新日期：2026-01-09 (Implemented Global Hotkeys and M8322CA specialized test features)*
