@@ -24,6 +24,11 @@ namespace GmtTestTool.Views.M8322ca
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
+
+            // Enable Right Y-Axis for RP(%)
+            SpeedCurvePlot.Plot.Axes.Right.Label.Text = "RP(%)";
+            SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
+
             SpeedCurvePlot.Plot.Title("Open Loop (Protection)");
             SpeedCurvePlot.Refresh();
         }
