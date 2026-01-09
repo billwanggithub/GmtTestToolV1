@@ -75,15 +75,17 @@ private void OnFieldPropertyChanged(object? sender, PropertyChangedEventArgs e) 
 // 5. 欄位清除和計數
 private void ClearAllFields() { ... }
 private int CountActiveFields() { ... }
+
+// 6. 動態列表初始化 (2026-01-09 新增)
+// - XP1 (32階), XP2 (16階), YP1 (64階) ItemList 初始化
+// - AlignSpeed List 動態計算
+// - OutputDuty List 動態切換
 ```
 
 **❌ 缺少的功能：**
 
-1. **動態 ItemList 變更** (5 種類型)
-   - Xp/Yp/Rp ItemLists 計算
-   - AlignSpeed ItemList 生成
+1. **動態 ItemList 變更** (剩餘 2 種)
    - IpdSpeedVar ItemList 計算
-   - OutputDutyChangeTime ItemList 切換
    - M8322FgRatioVar ItemList 更新
 
 2. **雙向位元映射** (8 種類型)

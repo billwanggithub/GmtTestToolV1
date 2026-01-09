@@ -634,6 +634,20 @@ public partial class M8322caViewModel : ObservableObject
         _isUpdatingSpeedCurveLists = true;
         try
         {
+            // Initialize fixed lists for XP1, XP2, YP1
+            if (Field0502?.Field != null) {
+                Field0502.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}")).ToList();
+                Field0502.Field.Refresh();
+            }
+            if (Field0600?.Field != null) {
+                Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
+                Field0600.Field.Refresh();
+            }
+            if (Field0700?.Field != null) {
+                Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F3}")).ToList();
+                Field0700.Field.Refresh();
+            }
+
             uint mode = Field0500.Field.NumericValue;
             // OOO Mode = 2, and check if it's M8322C
             bool isM8322C = _registerViewViewModel.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;

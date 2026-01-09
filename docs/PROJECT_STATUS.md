@@ -22,6 +22,10 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **M8322CA 動態列表實作 (Dynamic ItemList Implementation)** (2026-01-09):
+    - 於 `M8322caViewModel` 實作 `UpdateSpeedCurveLists` 邏輯。
+    - 完成 XP1 (32階), XP2 (16階), YP1 (64階) 的 ItemList 初始化與格式化 (F3)。
+    - 確保啟動時正確載入預設列表，解決 ComboBox 選項空白問題。
 - [x] **M8322CA 測試面板完成** (2026-01-07):
     - 擴充 `M8322caViewModel` 支援 34 個專屬欄位 (含 CMD Type)。
     - 重構 UI 為 `WrapPanel` + `GroupBox` 響應式佈局，並優化欄位分組 (Speed Curve, System Config 等)。
