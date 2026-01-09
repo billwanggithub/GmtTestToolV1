@@ -114,10 +114,16 @@
             <ListBoxItem Canvas.Left="800" Canvas.Top="510" Width="220" Height="40"
                          Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-             <!-- Status Box -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="550" Width="250" Height="100">
+            <!-- 4. STATUS BOX (Bottom Left) -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="550" Width="250" Height="130">
                 <Border BorderBrush="Black" BorderThickness="1" Background="White" Padding="5">
                     <StackPanel>
+                        <!-- Cursor Control -->
+                        <DockPanel Margin="0,0,0,5" LastChildFill="True">
+                            <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center" DockPanel.Dock="Left"/>
+                            <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold" Foreground="Blue" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+
                         <DockPanel Margin="0,2">
                             <TextBlock Text="起轉點(%)" Width="140"/>
                             <TextBox Text="{Binding M8322RunStartPoint}" IsReadOnly="True" Background="LightYellow"/>
@@ -125,6 +131,14 @@
                         <DockPanel Margin="0,2">
                             <TextBlock Text="停轉點(%)" Width="140"/>
                             <TextBox Text="{Binding M8322RunStopPoint}" IsReadOnly="True" Background="LightYellow"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock Text="Close loop -> Open(%)" Width="140"/>
+                            <TextBox Text="{Binding M8322Close2OpenPoint}" IsReadOnly="True" Background="LightYellow"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock Text="Open loop -> Close(%)" Width="140"/>
+                            <TextBox Text="{Binding M8322Open2ClosePoint}" IsReadOnly="True" Background="LightYellow"/>
                         </DockPanel>
                     </StackPanel>
                 </Border>

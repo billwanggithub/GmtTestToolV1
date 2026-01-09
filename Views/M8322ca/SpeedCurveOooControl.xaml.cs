@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using GmtTestTool.ViewModels;
+using GmtTestTool.Helpers;
 using ScottPlot;
 
 namespace GmtTestTool.Views.M8322ca
@@ -14,6 +15,7 @@ namespace GmtTestTool.Views.M8322ca
         private double _initialY;
         private bool _isDragging;
         private M8322caViewModel? _viewModel;
+        private SpeedCurvePlotHelper? _cursorHelper;
 
         public SpeedCurveOooControl()
         {
@@ -25,6 +27,10 @@ namespace GmtTestTool.Views.M8322ca
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
             SpeedCurvePlot.Plot.Title("Open Loop (OOO)");
+            
+            // Init Cursor Helper
+            _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
+            
             SpeedCurvePlot.Refresh();
         }
 
@@ -37,6 +43,7 @@ namespace GmtTestTool.Views.M8322ca
             if (e.NewValue is M8322caViewModel newVm)
             {
                 _viewModel = newVm;
+                _cursorHelper?.SetViewModel(newVm);
                 newVm.RequestPlotUpdate += DrawSpeedCurve;
                 DrawSpeedCurve();
             }
@@ -105,6 +112,9 @@ namespace GmtTestTool.Views.M8322ca
             sp.LinePattern = LinePattern.Dashed; // Match reference style
             sp.Color = System.Windows.Media.Colors.Blue.ToScottColor(); 
             sp.MarkerSize = 5;
+            
+            // Register signal for cursor tracking
+            _cursorHelper?.RegisterSignal(sp);
 
             SpeedCurvePlot.Refresh();
         }

@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-09 17:00
+> **Last Updated:** 2026-01-09 18:30
 > **Current Phase:** M8322CA Speed Curve Tuning Implementation
 
 ## 🛠 Technical Context (Environment)
@@ -22,6 +22,13 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **全域熱鍵支援 (Global Hotkeys)** (2026-01-09):
+    - 於 `App.xaml.cs` 透過 `EventManager.RegisterClassHandler` 實作全域熱鍵。
+    - 支援 `Ctrl+Shift+Alt+F11/F1` 在任何視窗切換 BackDoor/Engineering 模式。
+- [x] **Speed Curve 互動游標實作 (Cursor Feature)** (2026-01-09):
+    - **封裝互動輔助類別**：實作 `SpeedCurvePlotHelper` 統整 ScottPlot 5 游標邏輯，支援滑鼠座標轉座標數值與最近點吸附 (Snapping)。
+    - **多模式整合**：將游標功能整合至 COO、CCO、COP、OOO 四種控制項，並於狀態區塊提供 CheckBox 開關與即時數值顯示。
+    - **UI 優化**：更新狀態區塊佈局，確保游標座標文字 (`XP: XX.X%, YP: YY.Y%`) 清晰易讀。
 - [x] **M8322CA Speed Curve Tuning 完整實作** (2026-01-09):
     - **多模式 UI 支援**：實作 COO、CCO、COP、OOO 四種速度曲線模式的獨立佈局與 UserControl。
     - **Draggable Canvas 架構**：引入「可拖曳畫布」機制，允許在工程模式下自由調整所有參數控制項的位置，以達成像素級的介面還原。

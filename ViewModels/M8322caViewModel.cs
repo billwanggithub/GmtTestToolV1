@@ -207,6 +207,16 @@ public partial class M8322caViewModel : ObservableObject
 
     [ObservableProperty] private bool _isUiDragEnabled;
 
+    /// <summary>
+    /// 控制 Speed Curve 圖表的游標顯示
+    /// </summary>
+    [ObservableProperty] private bool _isShowCursor = false;
+
+    /// <summary>
+    /// 顯示游標當前的座標數值
+    /// </summary>
+    [ObservableProperty] private string _cursorStatusText = "";
+
     #endregion
 
     partial void OnM8322RpmSettingCloseLoopSelectedIndexChanged(object? value)
