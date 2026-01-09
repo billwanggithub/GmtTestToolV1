@@ -675,6 +675,12 @@ public partial class M8322caViewModel : ObservableObject
                     Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{75 - (63 - i) * 0.782:F3}")).ToList();
                     Field0800.Field.Refresh();
                 }
+
+                // XP2 formula change for OOO (Base 75, Step 3.128)
+                if (Field0600?.Field != null) {
+                    Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{75 - (15 - i) * 3.128:F3}")).ToList();
+                    Field0600.Field.Refresh();
+                }
             }
             else
             {
@@ -1007,7 +1013,8 @@ public partial class M8322caViewModel : ObservableObject
             }
 
             if (sender == Field0502?.Field || sender == Field0600?.Field || 
-                sender == Field0700?.Field || sender == Field0800?.Field)
+                sender == Field0700?.Field || sender == Field0800?.Field ||
+                sender == Field0900?.Field || sender == Field0A00?.Field)
             {
                 UpdateSpeedCurvePoints();
             }

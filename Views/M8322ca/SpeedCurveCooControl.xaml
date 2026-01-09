@@ -1,0 +1,190 @@
+<UserControl x:Class="GmtTestTool.Views.M8322ca.SpeedCurveCooControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+             xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+             xmlns:local="clr-namespace:GmtTestTool.Views.M8322ca"
+             xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="1000"
+             d:DataContext="{d:DesignInstance viewModels:M8322caViewModel}">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/Resources/Colors.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/Resources/Converters.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/Resources/ControlStyles.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/Resources/RegisterTemplates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Field Template Wrapper -->
+            <DataTemplate x:Key="CanvasFieldTemplate">
+                <ContentControl Content="{Binding}" 
+                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                VerticalAlignment="Center"/>
+            </DataTemplate>
+
+            <!-- Green Read-only Box Template -->
+            <DataTemplate x:Key="GreenBoxTemplate">
+                <DockPanel LastChildFill="True" Height="24">
+                    <TextBlock Text="{Binding Label}" 
+                               Background="DarkGreen" Foreground="White"
+                               Width="100" Padding="5,2" VerticalAlignment="Center"
+                               TextAlignment="Center" DockPanel.Dock="Left"/>
+                    <TextBox Text="{Binding Value}" 
+                             Background="LightYellow" IsReadOnly="True"
+                             VerticalAlignment="Center" VerticalContentAlignment="Center"
+                             BorderBrush="#CCC" BorderThickness="1"/>
+                </DockPanel>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="#F8F8F8">
+        <ListBox x:Name="CanvasListBox" 
+                 Background="Transparent"
+                 BorderThickness="0"
+                 PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+                 PreviewMouseMove="ListBox_PreviewMouseMove"
+                 PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+            
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas Background="Transparent" Width="1000" Height="700"/>
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="OuterBorder" 
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}">
+                                    <ContentPresenter />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                            <Condition Binding="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#88CCFF"/>
+                                        <Setter TargetName="OuterBorder" Property="BorderThickness" Value="1"/>
+                                        <Setter TargetName="OuterBorder" Property="Cursor" Value="SizeAll"/>
+                                    </MultiDataTrigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+
+            <!-- ============================================= -->
+            <!--              COO Layout Items                 -->
+            <!-- ============================================= -->
+
+            <!-- 1. PLOT (Center) -->
+            <ListBoxItem Canvas.Left="300" Canvas.Top="50" Width="680" Height="450">
+                <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
+                    <scott:WpfPlot x:Name="SpeedCurvePlot" />
+                </Border>
+            </ListBoxItem>
+
+            <!-- 2. LEFT COLUMN Controls -->
+            
+            <!-- YP2 (%) -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="80" Width="220" Height="40"
+                         Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- RP2 (Read-Only Green) - Mapped to M8322Rpm2Setting -->
+            <!-- Using a synthetic object for binding -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="120" Width="220" Height="30">
+                <DockPanel LastChildFill="True">
+                    <TextBlock Text="RP2" Background="DarkGreen" Foreground="White" 
+                               Width="100" TextAlignment="Center" Padding="0,5"/>
+                    <TextBox Text="{Binding M8322Rpm2Setting}" IsReadOnly="True" Background="LightYellow" VerticalContentAlignment="Center"/>
+                </DockPanel>
+            </ListBoxItem>
+            
+            <!-- Close Loop Speed -->
+             <ListBoxItem Canvas.Left="10" Canvas.Top="200" Width="220" Height="30">
+                <DockPanel LastChildFill="True">
+                    <TextBlock Text="閉環轉速" Background="DarkGreen" Foreground="White" 
+                               Width="100" TextAlignment="Center" Padding="0,5"/>
+                    <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}"
+                              SelectedValue="{Binding M8322RpmSettingCloseLoopSelectedIndex}"
+                              SelectedValuePath="Index" DisplayMemberPath="Value"/>
+                </DockPanel>
+            </ListBoxItem>
+
+            <!-- Min Duty -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="380" Width="220" Height="40"
+                         Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- RP1 (%) -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="420" Width="220" Height="40"
+                         Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- RP1 (Read-Only Green) -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="460" Width="220" Height="30">
+                <DockPanel LastChildFill="True">
+                    <TextBlock Text="RP1" Background="DarkGreen" Foreground="White" 
+                               Width="100" TextAlignment="Center" Padding="0,5"/>
+                    <TextBox Text="{Binding M8322Rpm1Setting}" IsReadOnly="True" Background="LightYellow" VerticalContentAlignment="Center"/>
+                </DockPanel>
+            </ListBoxItem>
+
+            <!-- XP1 Shutdown Mode -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="500" Width="220" Height="40"
+                         Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- 3. BOTTOM ROW Controls (X-Axis) -->
+
+            <!-- XP1 (%) -->
+            <ListBoxItem Canvas.Left="350" Canvas.Top="510" Width="220" Height="40"
+                         Content="{Binding Field0502}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- XP2 (%) -->
+            <ListBoxItem Canvas.Left="650" Canvas.Top="510" Width="220" Height="40"
+                         Content="{Binding Field0600}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- 4. STATUS BOX (Bottom Left) -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="550" Width="250" Height="100">
+                <Border BorderBrush="Black" BorderThickness="1" Background="White" Padding="5">
+                    <StackPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock Text="起轉點(%)" Width="140"/>
+                            <TextBox Text="{Binding M8322RunStartPoint}" IsReadOnly="True" Background="LightYellow"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock Text="停轉點(%)" Width="140"/>
+                            <TextBox Text="{Binding M8322RunStopPoint}" IsReadOnly="True" Background="LightYellow"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock Text="Close loop -> Open(%)" Width="140"/>
+                            <TextBox Text="{Binding M8322Close2OpenPoint}" IsReadOnly="True" Background="LightYellow"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,2">
+                            <TextBlock Text="Open loop -> Close(%)" Width="140"/>
+                            <TextBox Text="{Binding M8322Open2ClosePoint}" IsReadOnly="True" Background="LightYellow"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </ListBoxItem>
+
+        </ListBox>
+    </Grid>
+</UserControl>

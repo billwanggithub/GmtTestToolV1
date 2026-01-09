@@ -8,6 +8,7 @@
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     xmlns:converters="clr-namespace:GmtTestTool.Converters"
     xmlns:local="clr-namespace:GmtTestTool.Views"
+    xmlns:localM8322ca="clr-namespace:GmtTestTool.Views.M8322ca"
     d:DataContext="{d:DesignInstance viewModels:M8322caViewModel,
                                      IsDesignTimeCreatable=False}"
     d:DesignHeight="800"
@@ -380,180 +381,62 @@
             <TabItem Header=" 速度曲線調校 (Curve) "
                     FontSize="14"
                     Padding="15,5">
-                <Grid Background="#F0F0F0">
-                    <Grid.Resources>
-                        <!--  Wrapper Template for Field (Minimal, no border)  -->
-                        <DataTemplate x:Key="CanvasFieldTemplate">
-                            <Grid Background="Transparent">
-                                <!-- Transparent background makes the whole area draggable -->
-                                <ContentControl Content="{Binding}"
-                                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
-                                        VerticalAlignment="Center"/>
-                            </Grid>
-                        </DataTemplate>
-
-                        <!--  Plot Template (With a handle, no resize)  -->
-                        <DataTemplate x:Key="CanvasPlotTemplate">
-                            <Grid Background="White">
-                                <Border BorderBrush="#CCC"
-                                        BorderThickness="1">
-                                    <DockPanel LastChildFill="True">
-                                        <!-- Header as Drag Handle -->
-                                        <Border DockPanel.Dock="Top"
-                                                Background="#EEE"
-                                                BorderBrush="#CCC"
-                                                BorderThickness="0,0,0,1"
-                                                Padding="5,2"
-                                                Cursor="SizeAll">
-                                            <TextBlock Text="{Binding DisplayName}"
-                                                    FontSize="11"
-                                                    FontWeight="Bold"
-                                                    HorizontalAlignment="Center"/>
-                                        </Border>
-                                        <scott:WpfPlot x:Name="SpeedCurvePlot"
-                                                Loaded="SpeedCurvePlot_Loaded"
-                                                       MouseDown="SpeedCurvePlot_MouseDown"
-                                                       MouseMove="SpeedCurvePlot_MouseMove"
-                                                       MouseUp="SpeedCurvePlot_MouseUp"
-                                                       Background="White"/>
-                                    </DockPanel>
-                                </Border>
-                            </Grid>
-                        </DataTemplate>
-
-                        <!-- Selector -->
-                        <local:TestItemTemplateSelector x:Key="CurveTabItemSelector"
-                                                        FieldTemplate="{StaticResource CanvasFieldTemplate}"
-                                                        PlotTemplate="{StaticResource CanvasPlotTemplate}"/>
-                    </Grid.Resources>
-
-                    <ListBox x:Name="CurveItemsListBox"
-                             Background="White"
-                             BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             VirtualizingStackPanel.IsVirtualizing="False"
-                             PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
-                             PreviewMouseMove="ListBox_PreviewMouseMove">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <Canvas Background="White"
-                                        MouseLeftButtonDown="Canvas_MouseLeftButtonDown"/>
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding"
-                                        Value="0"/>
-                                <Setter Property="Background"
-                                        Value="Transparent"/>
-                                <Setter Property="BorderThickness"
-                                        Value="0"/>
-                                <Setter Property="HorizontalContentAlignment"
-                                        Value="Stretch"/>
-                                <Setter Property="VerticalContentAlignment"
-                                        Value="Stretch"/>
-                                <Setter Property="Panel.ZIndex"
-                                        Value="1"/>
-                                <Setter Property="Template">
-                                    <Setter.Value>
-                                        <ControlTemplate TargetType="ListBoxItem">
-                                            <Border x:Name="OuterBorder"
-                                                    Background="{TemplateBinding Background}"
-                                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                                    Padding="{TemplateBinding Padding}"
-                                                    SnapsToDevicePixels="True">
-                                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <!-- Hover Effect: Only when NOT in User Mode -->
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}"
-                                                                Value="True"/>
-                                                        <Condition Binding="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                Value="False"/>
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter TargetName="OuterBorder"
-                                                            Property="Background"
-                                                            Value="#F0F8FF"/>
-                                                    <Setter TargetName="OuterBorder"
-                                                            Property="BorderBrush"
-                                                            Value="#AADDFF"/>
-                                                    <Setter TargetName="OuterBorder"
-                                                            Property="BorderThickness"
-                                                            Value="1"/>
-                                                </MultiDataTrigger>
-                                                <!-- Selection Effect: Only when NOT in User Mode -->
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}"
-                                                                Value="True"/>
-                                                        <Condition Binding="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                Value="False"/>
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter TargetName="OuterBorder"
-                                                            Property="Background"
-                                                            Value="#E0EEFF"/>
-                                                    <Setter TargetName="OuterBorder"
-                                                            Property="BorderBrush"
-                                                            Value="#88CCFF"/>
-                                                    <Setter TargetName="OuterBorder"
-                                                            Property="BorderThickness"
-                                                            Value="1"/>
-                                                </MultiDataTrigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Setter.Value>
-                                </Setter>
+                <DockPanel Background="#F0F0F0" LastChildFill="True">
+                    <!-- Global Settings Header -->
+                    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
+                        <StackPanel Orientation="Horizontal">
+                            <ContentControl Content="{Binding Field0500}" 
+                                            ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                            VerticalAlignment="Center" Margin="0,0,20,0"/>
+                            
+                            <ContentControl Content="{Binding Field0400}" 
+                                            ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                            VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <!-- Dynamic Profile Content -->
+                    <ContentControl x:Name="ProfileContentControl">
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
                                 <Style.Triggers>
-                                    <Trigger Property="IsSelected"
-                                            Value="True">
-                                        <Setter Property="Panel.ZIndex"
-                                                Value="100"/>
-                                    </Trigger>
+                                    <!-- 0: COO -->
+                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="0">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <localM8322ca:SpeedCurveCooControl/>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                    <!-- 1: CCO -->
+                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="1">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <localM8322ca:SpeedCurveCcoControl/>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                    <!-- 2: OOO -->
+                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="2">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <localM8322ca:SpeedCurveOooControl/>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                    <!-- 3: COP -->
+                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="3">
+                                        <Setter Property="Content">
+                                            <Setter.Value>
+                                                <localM8322ca:SpeedCurveCopControl/>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </ListBox.ItemContainerStyle>
-
-                        <!-- Static Hardcoded Items -->
-                        <!-- 1. Plot Item -->
-                        <ListBoxItem Canvas.Left="260" Canvas.Top="60" Width="600" Height="400"
-                                     ContentTemplate="{StaticResource CanvasPlotTemplate}">
-                            <ListBoxItem.Content>
-                                <viewModels:RegisterItemViewModel Type="Plot" DisplayName="Speed Curve Plot"/>
-                            </ListBoxItem.Content>
-                        </ListBoxItem>
-
-                        <!-- 2. Control Fields -->
-                        <ListBoxItem Canvas.Left="10" Canvas.Top="10" Width="220" Height="40"
-                                     Content="{Binding Field0500}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        <ListBoxItem Canvas.Left="240" Canvas.Top="10" Width="220" Height="40"
-                                     Content="{Binding Field0400}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-
-                        <ListBoxItem Canvas.Left="10" Canvas.Top="100" Width="220" Height="40"
-                                     Content="{Binding Field0A00}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        <ListBoxItem Canvas.Left="10" Canvas.Top="200" Width="220" Height="40"
-                                     Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        <ListBoxItem Canvas.Left="10" Canvas.Top="300" Width="220" Height="40"
-                                     Content="{Binding Field0700}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-
-                        <ListBoxItem Canvas.Left="10" Canvas.Top="480" Width="220" Height="40"
-                                     Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        <ListBoxItem Canvas.Left="10" Canvas.Top="530" Width="220" Height="40"
-                                     Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-
-                        <ListBoxItem Canvas.Left="260" Canvas.Top="480" Width="220" Height="40"
-                                     Content="{Binding Field0502}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        <ListBoxItem Canvas.Left="500" Canvas.Top="480" Width="220" Height="40"
-                                     Content="{Binding Field0600}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        <ListBoxItem Canvas.Left="740" Canvas.Top="480" Width="220" Height="40"
-                                     Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                    </ListBox>
-                </Grid>
+                        </ContentControl.Style>
+                    </ContentControl>
+                </DockPanel>
             </TabItem>
         </TabControl>
     </DockPanel>
