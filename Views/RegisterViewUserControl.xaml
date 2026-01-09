@@ -135,7 +135,30 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel>
+    <DockPanel Background="Transparent">
+        <DockPanel.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="重置顏色"
+                          Command="{Binding ResetColorCommand}" />
+                <MenuItem Header="數值格式">
+                    <MenuItem Header="Binary" 
+                              Command="{Binding SetGlobalFormatCommand}" 
+                              CommandParameter="0"
+                              IsCheckable="True"
+                              IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}"/>
+                    <MenuItem Header="Hex" 
+                              Command="{Binding SetGlobalFormatCommand}" 
+                              CommandParameter="1"
+                              IsCheckable="True"
+                              IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}"/>
+                    <MenuItem Header="Decimal" 
+                              Command="{Binding SetGlobalFormatCommand}" 
+                              CommandParameter="2"
+                              IsCheckable="True"
+                              IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}"/>
+                </MenuItem>
+            </ContextMenu>
+        </DockPanel.ContextMenu>
         <!--  選單列  -->
         <Menu DockPanel.Dock="Top">
             <!--  暫存器選單  -->
@@ -338,13 +361,6 @@
                     Style="{StaticResource ModernButtonStyle}" />
 
                 <Separator Margin="8,4" />
-                <Button
-                    Margin="4,0,0,0"
-                    Command="{Binding ResetColorCommand}"
-                    Content="重置顏色"
-                    Style="{StaticResource ModernButtonStyle}" />
-
-                <Separator Margin="8,4" />
 
                 <!--  Reset Value  -->
                 <TextBlock
@@ -362,23 +378,6 @@
                     Command="{Binding ResetVisibleRegistersCommand}"
                     Content="Reset"
                     Style="{StaticResource ModernButtonStyle}" />
-
-                <Separator />
-
-                <!--  數值格式  -->
-                <TextBlock
-                    Margin="10,0,5,0"
-                    VerticalAlignment="Center"
-                    Text="數值格式:" />
-                <ComboBox
-                    Width="80"
-                    VerticalAlignment="Center"
-                    SelectedIndex="1"
-                    SelectionChanged="GlobalFormatComboBox_SelectionChanged">
-                    <ComboBoxItem Content="Binary" Tag="0" />
-                    <ComboBoxItem Content="Hex" Tag="1" />
-                    <ComboBoxItem Content="Decimal" Tag="2" />
-                </ComboBox>
 
                 <Separator />
 

@@ -13,6 +13,7 @@
     <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" />
     <conv:InverseBooleanConverter x:Key="InverseBoolConverter" />
+    <conv:EqualityToBooleanConverter x:Key="EqualityToBoolConverter" />
     <conv:ReadOnlyMultiConverter x:Key="ReadOnlyMultiConverter" />
 
     <!--  Null 檢查與可見性轉換器  -->

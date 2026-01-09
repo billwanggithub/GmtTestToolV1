@@ -137,6 +137,9 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private bool _autoVerify = false;
 
+    /// <summary>是否為後門模式或工程模式</summary>
+    public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
+
     /// <summary>是否正在載入晶片定義</summary>
     [ObservableProperty]
     private bool _isLoading = false;
@@ -1503,6 +1506,8 @@ public partial class RegisterViewViewModel : ObservableObject
             FilterRegisters();
             // 更新加密 UI 狀態
             UpdateEncryptionUiState();
+            // 通知屬性變更
+            OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
         }
     }
 
@@ -2185,6 +2190,20 @@ public partial class RegisterViewViewModel : ObservableObject
         }
         StatusMessage = "已重置所有暫存器顏色";
         _logger.Information("使用者手動重置所有暫存器顏色");
+    }
+
+    /// <summary>
+    /// 設定全域數值顯示格式指令
+    /// </summary>
+    /// <param name="formatIndex">格式索引 (0:Binary, 1:Hex, 2:Decimal)</param>
+    [RelayCommand]
+    private void SetGlobalFormat(string formatIndex)
+    {
+        if (int.TryParse(formatIndex, out int index))
+        {
+            GlobalFormat = (NumericFormat)index;
+            _logger.Information($"全域顯示格式已變更為: {GlobalFormat}");
+        }
     }
 
     /// <summary>
