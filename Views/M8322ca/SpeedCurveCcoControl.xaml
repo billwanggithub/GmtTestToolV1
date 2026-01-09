@@ -52,18 +52,18 @@
                             <ControlTemplate TargetType="ListBoxItem">
                                 <Border x:Name="OuterBorder" 
                                         Background="{TemplateBinding Background}"
-                                        BorderBrush="{TemplateBinding BorderBrush}"
-                                        BorderThickness="{TemplateBinding BorderThickness}">
+                                        BorderBrush="Transparent"
+                                        BorderThickness="1">
                                     <ContentPresenter />
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <MultiDataTrigger>
                                         <MultiDataTrigger.Conditions>
                                             <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
-                                            <Condition Binding="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"/>
+                                            <Condition Binding="{Binding DataContext.IsUiDragEnabled, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
                                         </MultiDataTrigger.Conditions>
                                         <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#88CCFF"/>
-                                        <Setter TargetName="OuterBorder" Property="BorderThickness" Value="1"/>
+                                        <Setter TargetName="OuterBorder" Property="Background" Value="#1088CCFF"/>
                                         <Setter TargetName="OuterBorder" Property="Cursor" Value="SizeAll"/>
                                     </MultiDataTrigger>
                                 </ControlTemplate.Triggers>

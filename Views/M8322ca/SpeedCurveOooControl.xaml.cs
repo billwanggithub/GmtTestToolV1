@@ -112,7 +112,8 @@ namespace GmtTestTool.Views.M8322ca
         // Drag Logic
         private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            if (_viewModel != null && _viewModel.IsUserMode) return;
+            // Only allow dragging if the global flag is enabled
+            if (_viewModel == null || !_viewModel.IsUiDragEnabled) return;
 
             DependencyObject source = (DependencyObject)e.OriginalSource;
             

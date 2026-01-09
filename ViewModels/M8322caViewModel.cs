@@ -205,6 +205,8 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private object? _m8322RpmSettingOpenLoopSelectedIndex;
     [ObservableProperty] private object? _m8322RpmSettingCloseLoopSelectedIndex;
 
+    [ObservableProperty] private bool _isUiDragEnabled;
+
     #endregion
 
     partial void OnM8322RpmSettingCloseLoopSelectedIndexChanged(object? value)
@@ -278,6 +280,12 @@ public partial class M8322caViewModel : ObservableObject
             {
                 UpdateBinding(m.Value);
             }));
+        });
+
+        // 監聽 UI 拖曳狀態變更
+        messenger.Register<UiDragStateChangedMessage>(this, (r, m) =>
+        {
+            IsUiDragEnabled = m.Value;
         });
 
         // Check if chip is already loaded

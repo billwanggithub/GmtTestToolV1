@@ -49,6 +49,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _windowTitle = "GMT Test Tool";
 
+    [ObservableProperty]
+    private bool _isUiDragEnabled;
+
+    partial void OnIsUiDragEnabledChanged(bool value)
+    {
+        _messenger.Send(new UiDragStateChangedMessage(value));
+    }
+
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>

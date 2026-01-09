@@ -86,6 +86,11 @@
                     <MenuItem Header="檢視與編輯">
                         <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
                         <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
+                        <MenuItem
+                            Header="啟用 UI 拖曳功能"
+                            IsCheckable="True"
+                            IsChecked="{Binding IsUiDragEnabled}"
+                            Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                     <Separator />
 
