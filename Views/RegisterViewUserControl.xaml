@@ -157,6 +157,18 @@
                               IsCheckable="True"
                               IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}"/>
                 </MenuItem>
+                <MenuItem Header="周邊顯示(_P)" 
+                          ItemsSource="{Binding RegisterTree}"
+                          Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem">
+                            <Setter Property="Header" Value="{Binding DisplayName}" />
+                            <Setter Property="IsCheckable" Value="True" />
+                            <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
+                            <Setter Property="StaysOpenOnClick" Value="True" />
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
                 <Separator />
                 <MenuItem
                     Header="允許編輯唯讀暫存器(_E)"
@@ -192,20 +204,6 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Command="{Binding RefreshCommand}" Header="重新整理(_R)" />
-            </MenuItem>
-
-            <!--  檢視選單  -->
-            <MenuItem Header="檢視(_V)">
-                <MenuItem Header="周邊顯示(_P)" ItemsSource="{Binding RegisterTree}">
-                    <MenuItem.ItemContainerStyle>
-                        <Style TargetType="MenuItem">
-                            <Setter Property="Header" Value="{Binding DisplayName}" />
-                            <Setter Property="IsCheckable" Value="True" />
-                            <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
-                            <Setter Property="StaysOpenOnClick" Value="True" />
-                        </Style>
-                    </MenuItem.ItemContainerStyle>
-                </MenuItem>
             </MenuItem>
 
             <!--  設定選單  -->
