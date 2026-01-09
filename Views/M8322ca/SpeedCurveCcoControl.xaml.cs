@@ -216,5 +216,16 @@ namespace GmtTestTool.Views.M8322ca
             if (parentObject is T parent) return parent;
             return FindVisualParent<T>(parentObject);
         }
+
+        private void TextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                if (sender is TextBox textBox)
+                {
+                    textBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                }
+            }
+        }
     }
 }
