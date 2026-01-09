@@ -52,12 +52,25 @@ public class ReadOnlyMultiConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
-        // 只要其中一個值為 True (例如本身唯讀或是唯寫模式)，則結果為 True
-        return values.OfType<bool>().Any(b => b);
+        if (values.Length < 2) return values.FirstOrDefault() ?? false;
+
+        bool isReadOnly = values[0] is bool b1 && b1;
+        bool allowEdit = values[1] is bool b2 && b2;
+
+        // 實際的唯讀狀態：是唯讀 且 不允許編輯唯讀項
+        bool result = isReadOnly && !allowEdit;
+
+        // 如果參數是 Invert，則回傳 IsEnabled 狀態 (非唯讀)
+        if (parameter?.ToString() == "Invert")
+        {
+            return !result;
+        }
+
+        return result;
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
     {
-        throw new NotImplementedException();
+        return null;
     }
 }

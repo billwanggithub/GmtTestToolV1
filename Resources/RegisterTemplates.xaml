@@ -244,7 +244,8 @@
                     VerticalAlignment="Center"
                     DisplayMemberPath="Value"
                     ItemsSource="{Binding Field.ComboBoxList}"
-                    SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
+                    PreviewMouseLeftButtonDown="Control_PreviewMouseLeftButtonDown"
+                    SelectedValue="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     SelectedValuePath="Index"
                     Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}">
                     <ComboBox.IsEnabled>
@@ -261,7 +262,8 @@
                     Margin="0,0,5,0"
                     VerticalAlignment="Center"
                     ItemsSource="{Binding Field.ItemList}"
-                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
+                    PreviewMouseLeftButtonDown="Control_PreviewMouseLeftButtonDown"
+                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                     <ComboBox.IsEnabled>
                         <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
                             <Binding Path="IsReadOnly" />
@@ -361,13 +363,28 @@
                     VerticalAlignment="Center"
                     DisplayMemberPath="Value"
                     ItemsSource="{Binding Field.ComboBoxList}"
-                    SelectedValue="{Binding Field.NumericValue, Mode=TwoWay}"
+                    PreviewMouseLeftButtonDown="Control_PreviewMouseLeftButtonDown"
+                    SelectedValue="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     SelectedValuePath="Index"
-                    Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}" />
+                    Visibility="{Binding Field.ComboBoxList, Converter={StaticResource HasItemsConverter}}">
+                    <ComboBox.IsEnabled>
+                        <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
+                            <Binding Path="IsReadOnly" />
+                            <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+                        </MultiBinding>
+                    </ComboBox.IsEnabled>
+                </ComboBox>
                 <ComboBox
                     VerticalAlignment="Center"
                     ItemsSource="{Binding Field.ItemList}"
-                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay}">
+                    PreviewMouseLeftButtonDown="Control_PreviewMouseLeftButtonDown"
+                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                    <ComboBox.IsEnabled>
+                        <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
+                            <Binding Path="IsReadOnly" />
+                            <Binding Path="DataContext.AllowEditReadOnly" RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+                        </MultiBinding>
+                    </ComboBox.IsEnabled>
                     <ComboBox.Visibility>
                         <MultiBinding Converter="{StaticResource ComboBoxItemListVisibilityConverter}">
                             <Binding Path="Field.ComboBoxList" />

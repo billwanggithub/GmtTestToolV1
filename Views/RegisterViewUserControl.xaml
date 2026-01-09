@@ -157,6 +157,20 @@
                               IsCheckable="True"
                               IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}"/>
                 </MenuItem>
+                <Separator />
+                <MenuItem
+                    Header="允許編輯唯讀暫存器(_E)"
+                    IsCheckable="True"
+                    IsChecked="{Binding AllowEditReadOnly}" />
+                <MenuItem
+                    Header="自動寫入(_W)"
+                    IsCheckable="True"
+                    IsChecked="{Binding AutoWrite}" />
+                <MenuItem
+                    Header="自動驗證(_V)"
+                    IsCheckable="True"
+                    IsChecked="{Binding AutoVerify}"
+                    IsEnabled="{Binding AutoWrite}" />
             </ContextMenu>
         </DockPanel.ContextMenu>
         <!--  選單列  -->
@@ -289,21 +303,6 @@
                         </Grid>
                     </MenuItem>
                 </MenuItem>
-
-                <Separator />
-                <MenuItem
-                    Header="允許編輯唯讀暫存器(_E)"
-                    IsCheckable="True"
-                    IsChecked="{Binding AllowEditReadOnly}" />
-                <MenuItem
-                    Header="自動寫入(_W)"
-                    IsCheckable="True"
-                    IsChecked="{Binding AutoWrite}" />
-                <MenuItem
-                    Header="自動驗證(_V)"
-                    IsCheckable="True"
-                    IsChecked="{Binding AutoVerify}"
-                    IsEnabled="{Binding AutoWrite}" />
             </MenuItem>
 
             <!--  工具選單  -->

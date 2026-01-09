@@ -29,5 +29,16 @@ namespace GmtTestTool.Resources
                 }
             }
         }
+
+        private void Control_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            // 防止 TreeViewItem 攔截 ComboBox 的點擊事件
+            if (sender is ComboBox comboBox && !comboBox.IsDropDownOpen)
+            {
+                comboBox.Focus();
+                comboBox.IsDropDownOpen = true;
+                e.Handled = true;
+            }
+        }
     }
 }
