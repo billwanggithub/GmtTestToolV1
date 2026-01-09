@@ -202,7 +202,36 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private List<ComboBoxDataModel>? _m8322RpmSettingOpenLoop;
     [ObservableProperty] private List<ComboBoxDataModel>? _m8322RpmSettingCloseLoop;
 
+    [ObservableProperty] private object? _m8322RpmSettingOpenLoopSelectedIndex;
+    [ObservableProperty] private object? _m8322RpmSettingCloseLoopSelectedIndex;
+
     #endregion
+
+    partial void OnM8322RpmSettingCloseLoopSelectedIndexChanged(object? value)
+    {
+        if (value == null) return;
+        _logger.Information($"[M8322CA] Close Loop RPM Selection Changed: {value}");
+        
+        // Sync to FG Ratio (Field0B02)
+        if (Field0B02?.Field != null)
+        {
+            if (value is int iVal) Field0B02.Field.NumericValue = (uint)iVal;
+            else if (value is uint uVal) Field0B02.Field.NumericValue = uVal;
+            else if (int.TryParse(value.ToString(), out int parsed)) Field0B02.Field.NumericValue = (uint)parsed;
+        }
+
+        // Trigger RPM Calculation
+        UpdateRpmSettings();
+    }
+
+    partial void OnM8322RpmSettingOpenLoopSelectedIndexChanged(object? value)
+    {
+        if (value == null) return;
+        _logger.Information($"[M8322CA] Open Loop RPM Selection Changed: {value}");
+        
+        // Trigger RPM Calculation (if needed for Open Loop display in future)
+        // UpdateRpmSettings(); 
+    }
 
     #region Guard Flags
     private bool _isUpdatingKp = false;
@@ -561,6 +590,8 @@ public partial class M8322caViewModel : ObservableObject
             // RP2 Duty = rp2 * 0.782 + 50.734
             decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
             M8322Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
+
+            _logger.Information($"[M8322CA] RPM Settings Calculated: RP1={M8322Rpm1Setting}, RP2={M8322Rpm2Setting} (Base RPM={closeLoopRpm})");
         }
         catch { }
     }
@@ -582,7 +613,10 @@ public partial class M8322caViewModel : ObservableObject
             // Update Start/Stop info
             UpdateSpeedCurveStartStopInfo();
 
+            _logger.Information($"[M8322CA] Speed Curve Points updated: XP1={M8322Xp1Setting}, XP2={M8322Xp2Setting}, YP1={M8322Yp1Setting}, YP2={M8322Yp2Setting}, Start={M8322RunStartPoint}, Stop={M8322RunStopPoint}");
+
             // Trigger Plot Update
+            _logger.Debug("[M8322CA] Triggering Plot Refresh...");
             RequestPlotUpdate?.Invoke();
         }
         catch { }
@@ -686,7 +720,7 @@ public partial class M8322caViewModel : ObservableObject
 
             if (isOOO)
             {
-                _logger.Information("[M8322CA] 切換至 OOO 模式：更新 XP3/YP3 標籤與反轉公式");
+                _logger.Information("[M8322CA] Switching to OOO Mode: Updating XP3/YP3 labels and Inverted Formulas");
                 
                 // RP1 -> XP3(%)
                 if (Field0900?.Field != null) {
@@ -931,7 +965,25 @@ public partial class M8322caViewModel : ObservableObject
         // 1. Logging
         if (e.PropertyName == nameof(FieldModel.Value) || e.PropertyName == nameof(FieldModel.NumericValue))
         {
-            _logger.Information($"[M8322CA] Field Changed: {field.Name}, {e.PropertyName}={field.FormattedValue} (Tag={field.Tag})");
+            // Special logging for Speed Curve Fields
+            if (sender == Field0500?.Field)
+            {
+                string modeName = field.NumericValue switch { 0 => "COO", 1 => "CCO", 2 => "OOO", 3 => "COP", _ => "Unknown" };
+                _logger.Information($"[M8322CA] Speed Curve Mode Changed: {modeName} ({field.NumericValue})");
+            }
+            else if (sender == Field0502?.Field || sender == Field0600?.Field || sender == Field0700?.Field || 
+                     sender == Field0800?.Field || sender == Field0900?.Field || sender == Field0A00?.Field)
+            {
+                _logger.Information($"[M8322CA] Curve Parameter Changed: {field.Name} = {field.FormattedValue} (Raw: {field.NumericValue})");
+            }
+            else if (sender == Field0604?.Field || sender == Field0806?.Field)
+            {
+                _logger.Information($"[M8322CA] Start Logic Component Changed: {field.Name} = {field.FormattedValue}");
+            }
+            else
+            {
+                _logger.Information($"[M8322CA] Field Changed: {field.Name}, {e.PropertyName}={field.FormattedValue} (Tag={field.Tag})");
+            }
         }
 
         // 2. Bidirectional Bindings (Bits -> UI)
