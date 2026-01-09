@@ -1,201 +1,167 @@
 # Draggable Canvas Layout Implementation Guide
 
-本指南詳細說明如何在 WPF 應用程式中實作「可拖曳畫布 (Draggable Canvas)」佈局。此架構參考自 `M8322caTestUserControl.xaml` 的實作，專為需要自由佈局、動態物件管理且具備操作模式（User/Engineering Mode）區隔的場景設計。
+本指南詳細說明如何在 WPF 應用程式中實作「可拖曳畫布 (Draggable Canvas)」佈局。此架構專為需要固定佈局、但在開發或測試階段需要自由調整位置的場景設計。
 
 ## 1. 核心架構 (Core Architecture)
 
-此佈局模式的核心在於利用 `ListBox` 的資料綁定優勢，配合 `Canvas` 的絕對定位能力。
+此佈局模式結合了 `ListBox` 的狀態管理（選擇、樣式）與 `Canvas` 的絕對定位能力。
 
-*   **View (XAML)**: 使用 `ListBox`，將其 `ItemsPanel` 替換為 `Canvas`。
-*   **ViewModel**: 維護一個 `ObservableCollection<RegisterItemViewModel>`，每個項目包含座標 (`X`, `Y`) 與尺寸 (`Width`, `Height`)。
-*   **Interaction**: 透過 `Code-Behind` 處理滑鼠拖曳事件，並根據 `User Mode` 狀態鎖定互動。
+*   **View (XAML)**: 
+    *   使用 `ListBox` 作為容器。
+    *   將 `ItemsPanel` 替換為 `Canvas`。
+    *   **靜態定義**: 直接在 XAML 中硬編碼 `ListBoxItem` 及其 `Canvas.Left`, `Canvas.Top`, `Width`, `Height`。
+*   **Interaction**: 透過 `Code-Behind` 處理滑鼠拖曳事件，直接操控 `Canvas` 附加屬性，實現「即時拖曳、座標保存在 XAML」的效果。
 
 ---
 
 ## 2. XAML 實作細節
 
-### 2.1 ListBox 佈局設定
-將 `ListBox` 轉化為畫布容器的關鍵在於 `ItemsPanel` 與 `ItemContainerStyle`。
+在 XAML 中硬編碼位置的核心在於「脫離自動佈局」並「手動指定座標」。實作步驟如下：
+1. **容器轉型**：將 `ListBox` 的 `ItemsPanel` 設定為 `Canvas`，這會啟用 `Canvas.Left` 與 `Canvas.Top` 附加屬性。
+2. **手動指定座標**：直接在 XAML 中定義 `ListBoxItem`，並透過附加屬性指定其在畫布上的像素位置。
+3. **顯式宣告尺寸**：由於 `Canvas` 不具備自動撐開功能，必須手動設定 `Width` 與 `Height`。
+
+### 2.1 ListBox 佈局與靜態項目
+將 `ListBox` 轉化為畫布容器，並直接定義內容。
 
 ```xml
 <ListBox x:Name="CanvasListBox" 
-         ItemsSource="{Binding VisualItems}"
-         ItemTemplateSelector="{StaticResource MyItemTemplateSelector}">
+         PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+         PreviewMouseMove="ListBox_PreviewMouseMove">
     
-    <!-- 1. 將佈局容器改為 Canvas -->
+    <!-- 1. 佈局容器改為 Canvas -->
     <ListBox.ItemsPanel>
         <ItemsPanelTemplate>
-            <Canvas Background="White" MouseLeftButtonDown="Canvas_MouseLeftButtonDown"/>
+            <Canvas Background="White" />
         </ItemsPanelTemplate>
     </ListBox.ItemsPanel>
 
-    <!-- 2. 綁定 Item 的座標與尺寸 -->
+    <!-- 2. 容器樣式設定 -->
     <ListBox.ItemContainerStyle>
         <Style TargetType="ListBoxItem">
-            <Setter Property="Canvas.Left" Value="{Binding X, Mode=TwoWay}"/>
-            <Setter Property="Canvas.Top" Value="{Binding Y, Mode=TwoWay}"/>
-            <Setter Property="Width" Value="{Binding Width, Mode=TwoWay}"/>
-            <Setter Property="Height" Value="{Binding Height, Mode=TwoWay}"/>
-            
-            <!-- 重要：確保內容填充容器，否則 Plot 等控制項可能因尺寸為 0 而不顯示 -->
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-            
-            <!-- 重定義 Template 以實作「User Mode 隱形效果」 -->
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="OuterBorder" 
-                                Background="Transparent" 
-                                Padding="{TemplateBinding Padding}">
+                        <Border x:Name="OuterBorder" Background="Transparent">
                             <ContentPresenter />
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <!-- 僅在非 User Mode (Engineering) 下顯示 Hover/Selection 背景 -->
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
-                                    <Condition Binding="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter TargetName="OuterBorder" Property="Background" Value="#F0F8FF"/>
-                                <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#AADDFF"/>
-                                <Setter TargetName="OuterBorder" Property="BorderThickness" Value="1"/>
-                            </MultiDataTrigger>
-                        </ControlTemplate.Triggers>
+                        <!-- Triggers for Hover/Selection (參見原始代碼) -->
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
     </ListBox.ItemContainerStyle>
+
+    <!-- 3. 硬編碼靜態項目 (Static Items) -->
+    <ListBoxItem Canvas.Left="10" Canvas.Top="10" Width="200" Height="40"
+                 Content="{Binding MyField}" 
+                 ContentTemplate="{StaticResource FieldTemplate}"/>
+                 
+    <ListBoxItem Canvas.Left="250" Canvas.Top="10" Width="500" Height="400"
+                 ContentTemplate="{StaticResource PlotTemplate}">
+        <ListBoxItem.Content>
+            <viewModels:RegisterItemViewModel Type="Plot" DisplayName="My Plot"/>
+        </ListBoxItem.Content>
+    </ListBoxItem>
 </ListBox>
 ```
 
-### 2.2 DataTemplates (物件樣板)
-針對不同類型的物件（數值欄位、圖表）定義專屬樣板。
+### 2.2 關鍵屬性定義 (Key Properties)
+在靜態模式下，每個 `ListBoxItem` 都視為一個獨立的圖層物件，需透過以下屬性控制：
 
-*   **欄位樣板 (Field)**: 簡潔，無邊框，直接顯示內容。
-*   **圖表樣板 (Plot)**: 包含一個 **Header (Drag Handle)**，讓使用者可以拖曳整個複雜控制項而不影響內部互動。
+*   **`Canvas.Left` / `Canvas.Top`**: 
+    *   定義物件左上角相對於畫布原點 (0,0) 的絕對位置 (像素)。
+    *   這是在 XAML 中「硬編碼」的核心屬性。
+*   **`Width` / `Height`**: 
+    *   **必須顯式設定**。
+    *   由於 `Canvas` 不提供自動佈局 (Auto Layout)，且內容對齊設為 `Stretch`，若未指定尺寸，某些內容 (如圖表) 可能會塌陷。
+*   **`Panel.ZIndex`**: 
+    *   (選用) 控制堆疊順序。數值越大越上層，可用於處理重疊物件。
 
-```xml
-<DataTemplate x:Key="CanvasPlotTemplate">
-    <Grid Background="White">
-        <Border BorderBrush="#CCC" BorderThickness="1">
-            <DockPanel LastChildFill="True">
-                <!-- 拖曳手柄 (Drag Handle) -->
-                <Border DockPanel.Dock="Top" Background="#EEE" Cursor="SizeAll" Padding="5,2">
-                    <TextBlock Text="{Binding DisplayName}" FontWeight="Bold"/>
-                </Border>
-                <!-- 實際內容 -->
-                <scott:WpfPlot Name="MyPlot" ... />
-            </DockPanel>
-        </Border>
-    </Grid>
-</DataTemplate>
-```
+### 2.3 為什麼選擇硬編碼座標？
+*   **直觀維護**：開發者可以直接在 XAML 中看到 UI 的階層結構與大致位置，不需跳轉至 ViewModel。
+*   **開發效能**：免去在 ViewModel 中維護複雜的座標集合屬性（如 `ObservableCollection` 內的 `X`, `Y`）。
+*   **精確佈局**：對於測試面板或儀表板，絕對座標能確保控制項永遠出現在預期位置，不會受窗口縮放或內容長短影響。
 
 ---
 
-## 3. Code-Behind 拖曳邏輯
+## 3. Code-Behind 拖曳邏輯 (靜態模式)
 
-為了效能與精確控制，拖曳邏輯建議在 View 層 (`.xaml.cs`) 實作。
+當佈局為硬編碼時，拖曳邏輯必須直接操作 `Canvas` 屬性。
 
-### 3.1 關鍵事件處理
-*   **`PreviewMouseLeftButtonDown`**: 判斷是否開始拖曳。
-    *   **User Mode 檢查**: 若為 User Mode，直接返回（禁止移動）。
-    *   **衝突排除**: 若點擊的是 `TextBox`、`Button` 或 `Plot` 內部區域，則不啟動拖曳（保留該控制項的原生行為）。
-    *   **啟動拖曳**: 記錄起始點，並呼叫 `CaptureMouse()`。
-
+### 3.1 下載與移動處理
 ```csharp
 private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
 {
-    // 1. 模式檢查
-    if (DataContext is MyViewModel vm && vm.IsUserMode) return;
-
-    // 2. 衝突排除 (點擊互動元件不拖曳)
+    // 衝突排除邏輯 (排除 TextBox, Plot 內部區域等)
     DependencyObject source = (DependencyObject)e.OriginalSource;
-    if (FindVisualParent<TextBox>(source) != null || FindVisualParent<Button>(source) != null) return;
-    
-    // 3. 圖表特殊處理 (只允許拖曳 Header)
-    // 若點擊的是 Plot 本體但不是 Header，則不拖曳
-    if (FindVisualParent<WpfPlot>(source) != null) return; 
+    if (IsInteractiveControl(source)) return;
 
-    // 4. 啟動拖曳
-    var item = FindVisualParent<ListBoxItem>(source);
-    if (item != null && item.DataContext is RegisterItemViewModel data)
+    ListBoxItem? item = FindVisualParent<ListBoxItem>(source);
+    if (item != null)
     {
         _dragStartPoint = e.GetPosition(CanvasListBox);
-        _initialX = data.X;
-        _initialY = data.Y;
+        // 直接從 Canvas 取得當前位置
+        _initialX = Canvas.GetLeft(item);
+        _initialY = Canvas.GetTop(item);
+        
+        // 處理 NaN 情況
+        if (double.IsNaN(_initialX)) _initialX = 0;
+        if (double.IsNaN(_initialY)) _initialY = 0;
+
         _isDragging = true;
-        // ItemContainerStyle 已綁定 X/Y，無需手動更新 Transform
+        CanvasListBox.SelectedItem = item;
     }
 }
-```
 
-*   **`PreviewMouseMove`**: 計算位移並更新 ViewModel 資料。
-```csharp
 private void ListBox_PreviewMouseMove(object sender, MouseEventArgs e)
 {
     if (_isDragging && e.LeftButton == MouseButtonState.Pressed)
     {
-        // 取得當前 Item Context
-        // 計算 Delta: currentPoint - _dragStartPoint
-        // 更新: data.X = _initialX + deltaX
-    }
-}
-```
-
----
-
-## 4. 完整範本 (Scaffold)
-
-若要建立新的可拖曳視圖，請複製並修改以下範本。
-
-### 4.1 ViewModel 範本
-```csharp
-public partial class DraggableCanvasViewModel : ObservableObject
-{
-    private readonly IOperationModeService _modeService;
-    public ObservableCollection<CanvasItemViewModel> Items { get; } = new();
-    public bool IsUserMode => _modeService.CurrentMode == OperationMode.UserMode;
-
-    public DraggableCanvasViewModel(IOperationModeService modeService)
-    {
-        _modeService = modeService;
-        _modeService.PropertyChanged += (s, e) => 
+        ListBoxItem? item = FindVisualParent<ListBoxItem>((DependencyObject)e.OriginalSource);
+        if (item != null)
         {
-            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
-                OnPropertyChanged(nameof(IsUserMode));
-        };
+            Point currentPoint = e.GetPosition(CanvasListBox);
+            // 計算並直接設定 Canvas 座標
+            Canvas.SetLeft(item, _initialX + (currentPoint.X - _dragStartPoint.X));
+            Canvas.SetTop(item, _initialY + (currentPoint.Y - _dragStartPoint.Y));
+        }
     }
-}
-```
-
-### 4.2 Item ViewModel 範本
-確保實作 `INotifyPropertyChanged` 以支援雙向綁定。
-```csharp
-public partial class CanvasItemViewModel : ObservableObject
-{
-    [ObservableProperty] double _x;
-    [ObservableProperty] double _y;
-    [ObservableProperty] double _width;
-    [ObservableProperty] double _height;
-    // ... 其他業務屬性
 }
 ```
 
 ---
 
-## 5. 常見問題與解決方案
+## 4. 開發與調校流程 (Development Workflow)
 
-### Q1: 為什麼 User Mode 下滑鼠移過去沒有反應？
-**A:** 這是設計好的行為。在 `ListBox.ItemContainerStyle` 的 `ControlTemplate` 中使用了 `MultiDataTrigger`，只有當 `IsUserMode == False` 時，Hover 觸發器才會生效並改變背景色。
+採用「硬編碼座標」並不代表必須憑空猜測數值。建議採用以下流程進行 UI 設計：
 
-### Q2: 為什麼無法拖曳圖表？
-**A:** 請確認您是否點擊了圖表的 **Header (Drag Handle)** 區域。直接點擊圖表內容區 (WpfPlot) 會被視為圖表操作 (Zoom/Pan)，Code-behind 中的邏輯會排除這種情況以避免衝突。
+1.  **初步估算 (Initial Guess)**: 在 XAML 中填入大概的 `Canvas.Left/Top` 與 `Width/Height`。
+2.  **執行時調整 (Runtime Adjustment)**: 啟動應用程式，利用已實作的拖曳功能，直接在畫面上將元件拖放到理想位置。
+3.  **獲取座標 (Get Coordinates)**: 
+    *   方法 A (目測): 觀察相對位置。
+    *   方法 B (日誌): 在 `MouseUp` 事件中 `Debug.WriteLine` 輸出當前 Item 的 `Canvas.GetLeft/Top` 數值。
+4.  **回寫 XAML (Update XAML)**: 將滿意的座標數值填回 XAML 檔案，完成定版。
 
-### Q3: 為什麼 TextBox 無法輸入？
-**A:** 請檢查 `PreviewMouseLeftButtonDown` 中的衝突排除邏輯。必須明確檢查 `OriginalSource` 是否為 `TextBox`，若是則直接 `return`，讓事件繼續傳遞給 TextBox 處理。
+---
+
+## 5. 兩種模式的選擇 (Static vs Dynamic)
+
+| 特性 | 靜態模式 (Static - 目前採用的) | 動態模式 (Dynamic) |
+| :--- | :--- | :--- |
+| **定義位置** | XAML (`ListBoxItem`) | ViewModel (`ObservableCollection`) |
+| **適用場景** | 介面面板固定，只需精確調整位置 | 項目數量不固定 (例如從資料庫讀取) |
+| **維護性** | 直觀，直接在 XAML 看到 UI 結構 | 邏輯複雜，但擴充性高 |
+| **拖曳實作** | 使用 `Canvas.SetLeft` | 綁定 ViewModel 的 `X/Y` 屬性 |
+
+---
+
+## 6. 常見問題與解決方案
 
 ### Q4: 為什麼圖表 (Plot) 是隱形的或只看到 Header？
 **A:** 這通常是因為 `ListBoxItem` 的內容對齊預設為 `Left/Top`。當您手動指定 `ListBoxItem` 的 `Width/Height` 時，內部的 `WpfPlot` 若沒有設定 `HorizontalContentAlignment="Stretch"`，可能會塌陷至零尺寸。請確保 `ItemContainerStyle` 中包含 `Stretch` 設定。
+
+### Q5: 拖曳後重啟程式，位置會還原嗎？
+**A:** 是的。目前的「硬編碼模式」拖曳僅供**執行時動態調整**以便找尋最佳座標。調整滿意後，請手動將畫面上理想的座標數值寫回 XAML 的 `Canvas.Left` 與 `Canvas.Top` 中。

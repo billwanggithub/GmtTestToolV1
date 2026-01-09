@@ -342,15 +342,20 @@ namespace GmtTestTool.Views
 
             // 4. Find the ListBoxItem to start dragging the whole item
             ListBoxItem? listBoxItem = FindVisualParent<ListBoxItem>(clickedSource);
-            if (listBoxItem != null && listBoxItem.DataContext is RegisterItemViewModel data)
+            if (listBoxItem != null)
             {
                 _dragStartPoint = e.GetPosition(CurveItemsListBox);
-                _initialX = data.X;
-                _initialY = data.Y;
+                _initialX = Canvas.GetLeft(listBoxItem);
+                _initialY = Canvas.GetTop(listBoxItem);
+                
+                // If NaN (not set), use 0
+                if (double.IsNaN(_initialX)) _initialX = 0;
+                if (double.IsNaN(_initialY)) _initialY = 0;
+
                 _isCanvasItemDragging = true;
                 
                 // Select the item visually
-                CurveItemsListBox.SelectedItem = data;
+                CurveItemsListBox.SelectedItem = listBoxItem;
             }
         }
 
@@ -359,14 +364,14 @@ namespace GmtTestTool.Views
             if (_isCanvasItemDragging && e.LeftButton == MouseButtonState.Pressed)
             {
                 ListBoxItem? listBoxItem = FindVisualParent<ListBoxItem>((DependencyObject)e.OriginalSource);
-                if (listBoxItem?.DataContext is RegisterItemViewModel data)
+                if (listBoxItem != null)
                 {
                     Point currentPoint = e.GetPosition(CurveItemsListBox);
                     double deltaX = currentPoint.X - _dragStartPoint.X;
                     double deltaY = currentPoint.Y - _dragStartPoint.Y;
 
-                    data.X = _initialX + deltaX;
-                    data.Y = _initialY + deltaY;
+                    Canvas.SetLeft(listBoxItem, _initialX + deltaX);
+                    Canvas.SetTop(listBoxItem, _initialY + deltaY);
                 }
             }
             else

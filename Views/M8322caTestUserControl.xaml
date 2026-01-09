@@ -428,8 +428,6 @@
                     </Grid.Resources>
 
                     <ListBox x:Name="CurveItemsListBox"
-                             ItemsSource="{Binding CurveTabItems}"
-                             ItemTemplateSelector="{StaticResource CurveTabItemSelector}"
                              Background="White"
                              BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
@@ -451,14 +449,6 @@
                                         Value="Transparent"/>
                                 <Setter Property="BorderThickness"
                                         Value="0"/>
-                                <Setter Property="Canvas.Left"
-                                        Value="{Binding X, Mode=TwoWay}"/>
-                                <Setter Property="Canvas.Top"
-                                        Value="{Binding Y, Mode=TwoWay}"/>
-                                <Setter Property="Width"
-                                        Value="{Binding Width, Mode=TwoWay}"/>
-                                <Setter Property="Height"
-                                        Value="{Binding Height, Mode=TwoWay}"/>
                                 <Setter Property="HorizontalContentAlignment"
                                         Value="Stretch"/>
                                 <Setter Property="VerticalContentAlignment"
@@ -528,6 +518,40 @@
                                 </Style.Triggers>
                             </Style>
                         </ListBox.ItemContainerStyle>
+
+                        <!-- Static Hardcoded Items -->
+                        <!-- 1. Plot Item -->
+                        <ListBoxItem Canvas.Left="260" Canvas.Top="60" Width="600" Height="400"
+                                     ContentTemplate="{StaticResource CanvasPlotTemplate}">
+                            <ListBoxItem.Content>
+                                <viewModels:RegisterItemViewModel Type="Plot" DisplayName="Speed Curve Plot"/>
+                            </ListBoxItem.Content>
+                        </ListBoxItem>
+
+                        <!-- 2. Control Fields -->
+                        <ListBoxItem Canvas.Left="10" Canvas.Top="10" Width="220" Height="40"
+                                     Content="{Binding Field0500}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                        <ListBoxItem Canvas.Left="240" Canvas.Top="10" Width="220" Height="40"
+                                     Content="{Binding Field0400}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+                        <ListBoxItem Canvas.Left="10" Canvas.Top="100" Width="220" Height="40"
+                                     Content="{Binding Field0A00}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                        <ListBoxItem Canvas.Left="10" Canvas.Top="200" Width="220" Height="40"
+                                     Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                        <ListBoxItem Canvas.Left="10" Canvas.Top="300" Width="220" Height="40"
+                                     Content="{Binding Field0700}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+                        <ListBoxItem Canvas.Left="10" Canvas.Top="480" Width="220" Height="40"
+                                     Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                        <ListBoxItem Canvas.Left="10" Canvas.Top="530" Width="220" Height="40"
+                                     Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+                        <ListBoxItem Canvas.Left="260" Canvas.Top="480" Width="220" Height="40"
+                                     Content="{Binding Field0502}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                        <ListBoxItem Canvas.Left="500" Canvas.Top="480" Width="220" Height="40"
+                                     Content="{Binding Field0600}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                        <ListBoxItem Canvas.Left="740" Canvas.Top="480" Width="220" Height="40"
+                                     Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
                     </ListBox>
                 </Grid>
             </TabItem>

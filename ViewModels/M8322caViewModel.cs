@@ -19,11 +19,6 @@ public partial class M8322caViewModel : ObservableObject
     private readonly RegisterViewViewModel _registerViewViewModel;
     private readonly IOperationModeService _operationModeService;
 
-    /// <summary>
-    /// Items for the Draggable Speed Curve Tab
-    /// </summary>
-    public ObservableCollection<RegisterItemViewModel> CurveTabItems { get; } = new();
-
     public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
 
     [ObservableProperty] private RegisterItemViewModel? _field0006;
@@ -366,9 +361,6 @@ public partial class M8322caViewModel : ObservableObject
     {
         _logger.Debug("[M8322CA] 初始化動態合成屬性與列表...");
 
-        // Initialize CurveTabItems for Drag-and-Drop Layout
-        InitializeCurveTabItems();
-
         // 手動設置 Align cycle 列表
         if (Field0F05?.Field != null)
         {
@@ -457,58 +449,6 @@ public partial class M8322caViewModel : ObservableObject
         UpdateSpeedCurveLists();
         UpdateSpeedCurvePoints();
         UpdateFgRatioList();
-    }
-
-    private void InitializeCurveTabItems()
-    {
-        CurveTabItems.Clear();
-
-        // 1. Plot Item
-        var plotItem = new RegisterItemViewModel
-        {
-            Type = RegisterItemViewModel.ItemType.Plot,
-            DisplayName = "Speed Curve Plot",
-            X = 250,
-            Y = 50,
-            Width = 500,
-            Height = 400
-        };
-        CurveTabItems.Add(plotItem);
-
-        // 2. Control Fields (ComboBoxes)
-        // Helper to add if not null
-        void AddItem(RegisterItemViewModel? item, double x, double y)
-        {
-            if (item != null)
-            {
-                item.X = x;
-                item.Y = y;
-                // Default size if not set
-                if (double.IsNaN(item.Width) || item.Width == 0) item.Width = 220;
-                if (double.IsNaN(item.Height) || item.Height == 0) item.Height = 40;
-                
-                if (!CurveTabItems.Contains(item))
-                {
-                    CurveTabItems.Add(item);
-                }
-            }
-        }
-
-        // Mode Selection (Top Left)
-        AddItem(Field0500, 20, 20); // Speed Curve Mode
-        AddItem(Field0400, 20, 70); // SO Type
-
-        // YP Column (Left)
-        AddItem(Field0A00, 20, 150); // YP3 / RP2
-        AddItem(Field0800, 20, 200); // YP2
-        AddItem(Field0700, 20, 250); // YP1
-        AddItem(Field0900, 20, 300); // RP1
-
-        // XP Row (Bottom)
-        AddItem(Field0604, 250, 460); // XP1 Shutdown Mode
-        AddItem(Field0806, 450, 460); // XP1 Shutdown Value
-        AddItem(Field0502, 250, 510); // XP1
-        AddItem(Field0600, 450, 510); // XP2
     }
 
     #region Dynamic List Updates
