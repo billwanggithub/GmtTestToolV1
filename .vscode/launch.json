@@ -8,8 +8,11 @@
             "program": "${workspaceFolder}/bin/Debug/net9.0-windows/GmtTestTool.exe",
             "args": [],
             "cwd": "${workspaceFolder}",
-            "stopAtEntry": true,
-            "justMyCode": false,
+            "stopAtEntry": false,
+            "justMyCode": true,
+            "logging": {
+                "moduleLoad": false
+            },
             "console": "externalTerminal",
             "preLaunchTask": "build"
         }
