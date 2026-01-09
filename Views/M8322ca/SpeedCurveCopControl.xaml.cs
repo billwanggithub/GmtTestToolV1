@@ -48,15 +48,63 @@ namespace GmtTestTool.Views.M8322ca
 
             SpeedCurvePlot.Plot.Clear();
             
+            // Standard Formulas
             double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
             double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
-            double effectiveYp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // RP1
-            double effectiveYp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // YP2
-            double limitLevel = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.0; // RP2 Limit Level
+            double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // Start Level
+            double yp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782; // Target at XP1
+            double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734; 
+            
+            double limitLevel = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.0; // Limit Line
 
-            // Green Line (Standard)
-            List<double> xs = new() { 0, xp1, xp2, 100 };
-            List<double> ys = new() { 0, effectiveYp1, effectiveYp2, 100 };
+            // Start Logic (Min vs Shutdown)
+            bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
+            
+            double xp1ModeVal = 0;
+            if (_viewModel.Field0806?.Field?.ItemList != null && 
+                _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
+            {
+                string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
+                if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
+                {
+                     xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
+                }
+            }
+            else
+            {
+                 xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
+            }
+
+            List<double> xs = new();
+            List<double> ys = new();
+
+            // 1. Start Segment
+            if (isMinMode)
+            {
+                xs.Add(0); ys.Add(rp1);
+                xs.Add(xp1); ys.Add(rp1);
+            }
+            else
+            {
+                xs.Add(0); ys.Add(0);
+                if (xp1ModeVal > 0)
+                {
+                    xs.Add(xp1ModeVal); ys.Add(0);
+                    xs.Add(xp1ModeVal); ys.Add(rp1);
+                }
+                xs.Add(xp1); ys.Add(rp1);
+            }
+
+            // 2. Vertical Jump (RP1 -> YP1)
+            xs.Add(xp1); ys.Add(yp1);
+
+            // 3. Middle (XP1, YP1 -> XP2, YP2)
+            xs.Add(xp2); ys.Add(yp2);
+
+            // 4. End (XP2, YP2 -> 100, 100)
+            xs.Add(100); ys.Add(100);
+
+            // Plot Line
             var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
             sp.LineWidth = 2;
             sp.Color = System.Windows.Media.Colors.Green.ToScottColor();
@@ -67,8 +115,6 @@ namespace GmtTestTool.Views.M8322ca
             limitLine.Color = System.Windows.Media.Colors.Orange.ToScottColor();
             limitLine.LineWidth = 2;
             limitLine.LinePattern = LinePattern.Solid; // Explicitly solid
-            
-            // Add Label for Limit if needed, or just the line is enough per image
             
             SpeedCurvePlot.Refresh();
         }

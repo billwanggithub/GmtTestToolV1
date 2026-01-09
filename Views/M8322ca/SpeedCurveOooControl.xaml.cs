@@ -57,16 +57,53 @@ namespace GmtTestTool.Views.M8322ca
             double yp2 = 75.0 - (63.0 - (_viewModel.Field0800?.Field?.NumericValue ?? 0)) * 0.782;
             double yp3 = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
 
-            // Curve Points: (0,0) -> (XP1, YP1) -> (XP2, YP2) -> (XP3, YP3) -> (100, 100)
-            // Note: Start point logic might apply, but basic OOO shape is usually 3 segments.
-            // Assuming (0,0) start.
+            // Check Min Mode (Field0604)
+            bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
             
-            List<double> xs = new() { 0, xp1, xp2, xp3, 100 };
-            List<double> ys = new() { 0, yp1, yp2, yp3, 100 };
+            // Calculate Start Point (XP1 Mode + 1.2 approx, or parse from ViewModel)
+            double xp1ModeVal = 0;
+            if (_viewModel.Field0806?.Field?.ItemList != null && 
+                _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
+            {
+                string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
+                double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal);
+            }
+            // Standard offset for start point seems to be roughly + 1.2 in logic, 
+            // but let's assume the "Shutdown Mode %" IS the start threshold base.
+            // In ViewModel logic: Start = xp1Mode + 1.2.
+            double startPoint = xp1ModeVal + 1.2;
+            if (startPoint > xp1) startPoint = xp1; // Clamp
+
+            List<double> xs = new();
+            List<double> ys = new();
+
+            if (isMinMode)
+            {
+                // Min Mode: Start at (0, YP1) -> (XP1, YP1)
+                xs.Add(0); ys.Add(yp1);
+                xs.Add(xp1); ys.Add(yp1);
+            }
+            else
+            {
+                // Shutdown Mode: Step behavior
+                // (0,0) -> (stopPoint, 0) -> (stopPoint, yp1) -> (xp1, yp1)
+                xs.Add(0); ys.Add(0);
+                if (xp1ModeVal > 0)
+                {
+                    xs.Add(xp1ModeVal); ys.Add(0);
+                    xs.Add(xp1ModeVal); ys.Add(yp1);
+                }
+                xs.Add(xp1); ys.Add(yp1);
+            }
+
+            xs.Add(xp2); ys.Add(yp2);
+            xs.Add(xp3); ys.Add(yp3);
+            xs.Add(100); ys.Add(100);
 
             var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
             sp.LineWidth = 2;
-            sp.Color = System.Windows.Media.Colors.Blue.ToScottColor(); // Blue for OOO
+            sp.LinePattern = LinePattern.Dashed; // Match reference style
+            sp.Color = System.Windows.Media.Colors.Blue.ToScottColor(); 
             sp.MarkerSize = 5;
 
             SpeedCurvePlot.Refresh();

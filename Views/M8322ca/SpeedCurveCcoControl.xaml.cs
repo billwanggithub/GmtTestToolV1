@@ -48,23 +48,66 @@ namespace GmtTestTool.Views.M8322ca
 
             SpeedCurvePlot.Plot.Clear();
             
+            // Standard Formulas
             double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
             double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
-            double effectiveYp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // RP1
-            double effectiveYp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // YP2
+            
+            double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // Start/First Level
+            double rp2 = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // Second Level (Middle)
+            double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // Target Level at XP2
 
-            List<double> xs = new() { 0, xp1, xp2, 100 };
-            List<double> ys = new() { 0, effectiveYp1, effectiveYp2, 100 };
+            // Start Logic
+            bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
+            
+            double xp1ModeVal = 0;
+            if (_viewModel.Field0806?.Field?.ItemList != null && 
+                _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
+            {
+                string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
+                if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
+                {
+                     xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
+                }
+            }
+            else
+            {
+                 xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
+            }
+
+            List<double> xs = new();
+            List<double> ys = new();
+
+            // 1. Start Segment (to XP1, RP1)
+            if (isMinMode)
+            {
+                xs.Add(0); ys.Add(rp1);
+                xs.Add(xp1); ys.Add(rp1);
+            }
+            else
+            {
+                xs.Add(0); ys.Add(0);
+                if (xp1ModeVal > 0)
+                {
+                    xs.Add(xp1ModeVal); ys.Add(0);
+                    xs.Add(xp1ModeVal); ys.Add(rp1);
+                }
+                xs.Add(xp1); ys.Add(rp1);
+            }
+
+            // 2. Middle Segment (XP1, RP1 -> XP2, RP2)
+            // No vertical jump at XP1 for CCO, just linear connection
+            xs.Add(xp2); ys.Add(rp2);
+
+            // 3. Vertical Jump at XP2 (RP2 -> YP2)
+            xs.Add(xp2); ys.Add(yp2);
+
+            // 4. End Segment (XP2, YP2 -> 100, 100)
+            xs.Add(100); ys.Add(100);
 
             var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
             sp.LineWidth = 2;
             sp.Color = System.Windows.Media.Colors.Green.ToScottColor(); // CCO might imply Green (Close loop)
             sp.MarkerSize = 5;
-
-            // In CCO, maybe the line style is solid? The images show dashed for "Open Loop" segments.
-            // CCO = Close-Close-Open. So the first part is Close Loop.
-            // But ScottPlot 5 Scatter is one line style. 
-            // I'll stick to a simple green line for now as per the "Update position layout" request primarily.
             
             SpeedCurvePlot.Refresh();
         }

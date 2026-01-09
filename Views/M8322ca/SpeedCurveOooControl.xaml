@@ -90,10 +90,14 @@
                          Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
             
             <!-- YP1 (%) -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="420" Width="220" Height="40"
+            <ListBoxItem Canvas.Left="10" Canvas.Top="380" Width="220" Height="40"
                          Content="{Binding Field0700}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-            <!-- XP1 Shutdown Mode -->
+            <!-- XP1 Shutdown/Min Switch -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="460" Width="220" Height="40"
+                         Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- XP1 Shutdown Mode Value -->
             <ListBoxItem Canvas.Left="10" Canvas.Top="500" Width="220" Height="40"
                          Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 

@@ -106,21 +106,11 @@
             <!-- 2. LEFT COLUMN Controls -->
             
             <!-- YP2 (%) -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="80" Width="220" Height="40"
+            <ListBoxItem Canvas.Left="10" Canvas.Top="50" Width="220" Height="40"
                          Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-            <!-- RP2 (Read-Only Green) - Mapped to M8322Rpm2Setting -->
-            <!-- Using a synthetic object for binding -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="120" Width="220" Height="30">
-                <DockPanel LastChildFill="True">
-                    <TextBlock Text="RP2" Background="DarkGreen" Foreground="White" 
-                               Width="100" TextAlignment="Center" Padding="0,5"/>
-                    <TextBox Text="{Binding M8322Rpm2Setting}" IsReadOnly="True" Background="LightYellow" VerticalContentAlignment="Center"/>
-                </DockPanel>
-            </ListBoxItem>
-            
             <!-- Close Loop Speed -->
-             <ListBoxItem Canvas.Left="10" Canvas.Top="200" Width="220" Height="30">
+             <ListBoxItem Canvas.Left="10" Canvas.Top="90" Width="220" Height="30">
                 <DockPanel LastChildFill="True">
                     <TextBlock Text="閉環轉速" Background="DarkGreen" Foreground="White" 
                                Width="100" TextAlignment="Center" Padding="0,5"/>
@@ -130,16 +120,16 @@
                 </DockPanel>
             </ListBoxItem>
 
-            <!-- Min Duty -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="380" Width="220" Height="40"
-                         Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <!-- Min. Duty (%) (Field0700) -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="130" Width="220" Height="40"
+                         Content="{Binding Field0700}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
             <!-- RP1 (%) -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="420" Width="220" Height="40"
+            <ListBoxItem Canvas.Left="10" Canvas.Top="170" Width="220" Height="40"
                          Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
             <!-- RP1 (Read-Only Green) -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="460" Width="220" Height="30">
+            <ListBoxItem Canvas.Left="10" Canvas.Top="210" Width="220" Height="30">
                 <DockPanel LastChildFill="True">
                     <TextBlock Text="RP1" Background="DarkGreen" Foreground="White" 
                                Width="100" TextAlignment="Center" Padding="0,5"/>
@@ -147,8 +137,12 @@
                 </DockPanel>
             </ListBoxItem>
 
-            <!-- XP1 Shutdown Mode -->
-            <ListBoxItem Canvas.Left="10" Canvas.Top="500" Width="220" Height="40"
+            <!-- XP1 Shutdown/Min Switch -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="250" Width="220" Height="40"
+                         Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+            <!-- XP1 Shutdown Mode Value -->
+            <ListBoxItem Canvas.Left="10" Canvas.Top="290" Width="220" Height="40"
                          Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
             <!-- 3. BOTTOM ROW Controls (X-Axis) -->

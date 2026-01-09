@@ -24,6 +24,11 @@ namespace GmtTestTool.Views.M8322ca
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
+            
+            // Enable Right Y-Axis for RP(%)
+            SpeedCurvePlot.Plot.Axes.Right.Label.Text = "RP(%)";
+            SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
+            
             SpeedCurvePlot.Plot.Title("Open Loop");
             SpeedCurvePlot.Refresh();
         }
@@ -48,52 +53,77 @@ namespace GmtTestTool.Views.M8322ca
 
             SpeedCurvePlot.Plot.Clear();
 
-            // Get Values (safely parsing strings or using NumericValue if available via helpers, 
-            // but ViewModel properties like _m8322Xp1Setting are strings. 
-            // Better to access the raw Fields directly if possible, or parse the formatted strings).
+            // Fetch Values
+            // Note: In Standard Mode (COO), V0 logic uses RP1 as the start level (before XP1).
+            // YP1 is the target level at XP1 (after vertical jump).
             
-            // Accessing raw fields via ViewModel
             double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
             double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
-            double yp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // RP1 as YP1? No, based on Plan YP1 is Field0900?? 
-            // Wait, Plan says: Registers: Field0800(YP2), Field0900(RP1), Field0502(XP1), Field0600(XP2).
-            // But typical curve is (XP1, YP1), (XP2, YP2). 
-            // In COO mode: "Input duty 0%~xp1/xp1~xp2/xp2~100%"
-            // Checking M8322CaViewModel.cs register definitions...
-            // Field0700 is YP1(%). Field0800 is YP2(%).
-            // In COO Layout Plan, I listed: YP2, RP1.  Where is YP1? 
-            // Looking at the COO image... "YP2(%)" is visible. "RP1(%)" is visible. "YP1" is NOT visible in the column.
-            // But the curve must use YP1? Or is RP1 used as YP1 in this mode?
-            // "M8322SpeedCurvePage.xaml" (V0) binding showed: 
-            // YP1 Visibility={Binding FanCurveModeVar... Hidden}. So YP1 is hidden in COO.
-            // RP1 is Visible.
-            // It seems for COO, the curve uses RP1 as the first Y point? Or maybe YP1 is fixed?
-            // "RP1(%)" Tag="RP1(%)", Reg09[0]. 
-            // Let's assume standard points: (XP1, RP1) and (XP2, YP2) for COO if YP1 is hidden.
-            // Actually, Reg09 says "RP1". Reg07 is "YP1".
-            // If YP1 is hidden in UI, it might imply RP1 is the functional parameter or YP1 is just not editable.
-            // However, typical 3-point curve: (XP1, YP1), (XP2, YP2).
-            // Let's look at the image again. "RP1(%)" is at the bottom of the column.
-            // The graph shows a point at (XP1, RP1) ??
-            // Let's use RP1 as the Y-coord for XP1 point for now, as YP1 is hidden.
             
-            double effectiveYp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // RP1
-            double effectiveYp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // YP2
+            // RP1 (Start Level)
+            double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782;
             
-            // Coordinates
+            // YP1 (Target Level after jump) - Field0700
+            double yp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782; 
+            
+            // YP2
+            double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+
+            // Start Logic (Min vs Shutdown)
+            bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
+            
+            // Calculate Start Point (XP1 Mode)
+            double xp1ModeVal = 0;
+            if (_viewModel.Field0806?.Field?.ItemList != null && 
+                _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
+            {
+                // Try parse item list (Standard list is usually linear, but safe to parse)
+                string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
+                if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
+                {
+                     xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
+                }
+            }
+            else
+            {
+                 xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
+            }
+            double startPoint = xp1ModeVal + 1.2;
+            if (startPoint > xp1) startPoint = xp1;
+
             List<double> xs = new();
             List<double> ys = new();
 
-            // P0
-            xs.Add(0); ys.Add(0);
+            // 1. Start Segment (to XP1, RP1)
+            if (isMinMode)
+            {
+                // Min Mode: Flat at RP1
+                xs.Add(0); ys.Add(rp1);
+                xs.Add(xp1); ys.Add(rp1);
+            }
+            else
+            {
+                // Shutdown Mode: 0 -> Start -> RP1
+                xs.Add(0); ys.Add(0);
+                if (xp1ModeVal > 0)
+                {
+                    xs.Add(xp1ModeVal); ys.Add(0); // Start Point (0)
+                    xs.Add(xp1ModeVal); ys.Add(rp1); // Jump to RP1?
+                    // V0 Logic: dataX0 = {0, xp1Mode, xp1Mode, xp1}. dataY0 = {0, 0, rp1, rp1}
+                    // This implies Step UP at StartPoint to RP1, then Flat to XP1.
+                }
+                xs.Add(xp1); ys.Add(rp1);
+            }
 
-            // P1 (XP1, RP1)
-            xs.Add(xp1); ys.Add(effectiveYp1);
+            // 2. Vertical Jump at XP1 (RP1 -> YP1)
+            // Note: Only add if RP1 != YP1 to avoid duplicate points? 
+            // ScottPlot handles duplicates fine usually.
+            xs.Add(xp1); ys.Add(yp1);
 
-            // P2 (XP2, YP2)
-            xs.Add(xp2); ys.Add(effectiveYp2);
+            // 3. Middle Segment (XP1, YP1 -> XP2, YP2)
+            xs.Add(xp2); ys.Add(yp2);
 
-            // P3 (100, 100)
+            // 4. End Segment (XP2, YP2 -> 100, 100)
             xs.Add(100); ys.Add(100);
 
             // Plot Line

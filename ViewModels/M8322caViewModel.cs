@@ -541,8 +541,23 @@ public partial class M8322caViewModel : ObservableObject
             uint rp1 = Field0900?.Field?.NumericValue ?? 0;
             uint rp2 = Field0A00?.Field?.NumericValue ?? 0;
             
-            M8322Rpm1Setting = FormattableString.Invariant($"{rp1 * 0.782:F1}%");
-            M8322Rpm2Setting = FormattableString.Invariant($"{rp2 * 0.782 + 50.734:F1}%");
+            // Get Close Loop RPM Value
+            decimal closeLoopRpm = 0;
+            if (M8322RpmSettingCloseLoop != null && Field0B02?.Field?.NumericValue < M8322RpmSettingCloseLoop.Count)
+            {
+                var item = M8322RpmSettingCloseLoop[(int)(Field0B02.Field.NumericValue)]; // Use FG Ratio index
+                if (item != null && item.Value != null)
+                {
+                    closeLoopRpm = Convert.ToDecimal(item.Value);
+                }
+            }
+
+            // Calculation: Duty% * CloseLoopRPM / 100
+            // RP1 Duty = rp1 * 0.782
+            M8322Rpm1Setting = FormattableString.Invariant($"{(rp1 * 0.782m * closeLoopRpm / 100m):F0}");
+            
+            // RP2 Duty = rp2 * 0.782 + 50.734
+            M8322Rpm2Setting = FormattableString.Invariant($"{((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m):F0}");
         }
         catch { }
     }
@@ -579,8 +594,20 @@ public partial class M8322caViewModel : ObservableObject
             if (double.TryParse(M8322Xp1Setting?.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx1)) xp1 = dx1;
             if (double.TryParse(M8322Xp2Setting?.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
 
-            uint modeValue = Field0806?.Field?.NumericValue ?? 0;
-            xp1Mode = modeValue * 3.125; // Standard XP1 mode step
+            // Dynamic XP1 Mode Calculation
+            if (Field0806?.Field?.ItemList != null && 
+                Field0806.Field.NumericValue < Field0806.Field.ItemList.Count)
+            {
+                string? valStr = Field0806.Field.ItemList[(int)Field0806.Field.NumericValue]?.ToString();
+                if (!double.TryParse(valStr, NumberStyles.Any, CultureInfo.InvariantCulture, out xp1Mode))
+                {
+                    xp1Mode = (Field0806.Field.NumericValue) * 3.125;
+                }
+            }
+            else
+            {
+                xp1Mode = (Field0806?.Field?.NumericValue ?? 0) * 3.125; 
+            }
 
             bool isMinMode = Field0604?.Field?.NumericValue == 1;
             uint fanCurveMode = Field0500?.Field?.NumericValue ?? 0;
@@ -591,12 +618,12 @@ public partial class M8322caViewModel : ObservableObject
             M8322Close2OpenPoint = null;
             M8322Open2ClosePoint = null;
 
-            if (xp1 > 0)
+            if (xp1 >= 0)
             {
-                if (!isMinMode && modeValue > 0)
+                if (!isMinMode && xp1Mode >= 0)
                 {
-                    M8322RunStartPoint = (decimal?)(xp1Mode + 1.2);
-                    M8322RunStopPoint = (decimal?)xp1Mode;
+                    M8322RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
+                    M8322RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
                 }
 
                 switch (fanCurveMode)
@@ -652,6 +679,7 @@ public partial class M8322caViewModel : ObservableObject
             // OOO Mode = 2, and check if it's M8322C
             bool isM8322C = _registerViewViewModel.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
             bool isOOO = (mode == 2) && isM8322C;
+            bool isCooCop = (mode == 0 || mode == 3);
 
             if (isOOO)
             {
@@ -681,6 +709,16 @@ public partial class M8322caViewModel : ObservableObject
                     Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{75 - (15 - i) * 3.128:F3}")).ToList();
                     Field0600.Field.Refresh();
                 }
+
+                // XP1 Shutdown mode(%) change for OOO: {7.82, 4.695, 1.57, 0}
+                if (Field0806?.Field != null) {
+                    Field0806.Field.ItemList = new List<object?> { "7.82", "4.695", "1.57", "0" };
+                    Field0806.Field.Refresh();
+                }
+
+                if (Field0700?.Field != null) {
+                    Field0700.Field.Name = "YP1(%)";
+                }
             }
             else
             {
@@ -699,6 +737,10 @@ public partial class M8322caViewModel : ObservableObject
                 if (Field0800?.Field != null) {
                     Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
                     Field0800.Field.Refresh();
+                }
+
+                if (Field0700?.Field != null) {
+                    Field0700.Field.Name = isCooCop ? "Min. Duty(%)" : "YP1(%)";
                 }
             }
         }
@@ -1014,7 +1056,8 @@ public partial class M8322caViewModel : ObservableObject
 
             if (sender == Field0502?.Field || sender == Field0600?.Field || 
                 sender == Field0700?.Field || sender == Field0800?.Field ||
-                sender == Field0900?.Field || sender == Field0A00?.Field)
+                sender == Field0900?.Field || sender == Field0A00?.Field ||
+                sender == Field0604?.Field || sender == Field0806?.Field)
             {
                 UpdateSpeedCurvePoints();
             }
