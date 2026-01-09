@@ -16,8 +16,8 @@ namespace GmtTestTool.Services.Infrastructure
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("<!-- GmtTestTool Layout Export -->");
             sb.AppendLine("<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation");
-            sb.AppendLine("        xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml");
-            sb.AppendLine("        Width=\"" + container.ActualWidth + "\" Height=\"" + container.ActualHeight + ">");
+            sb.AppendLine("        xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"");
+            sb.AppendLine("        Width=\"" + container.ActualWidth + "\" Height=\"" + container.ActualHeight + "\">");
             sb.AppendLine();
 
             if (container is ItemsControl itemsControl)
@@ -51,6 +51,8 @@ namespace GmtTestTool.Services.Infrastructure
         {
             double left = Canvas.GetLeft(element);
             double top = Canvas.GetTop(element);
+            double width = element.ActualWidth;
+            double height = element.ActualHeight;
 
             if (double.IsNaN(left)) left = 0;
             if (double.IsNaN(top)) top = 0;
@@ -59,20 +61,71 @@ namespace GmtTestTool.Services.Infrastructure
             string displayName = "Unknown";
             string comment = "";
 
-            if (element.DataContext is RegisterItemViewModel rivm)
+            // Try to find a meaningful name
+            // 1. Check DataContext or Content for RegisterItemViewModel
+            RegisterItemViewModel rivm = element.DataContext as RegisterItemViewModel;
+            if (rivm == null && element is ContentControl cc)
+            {
+                rivm = cc.Content as RegisterItemViewModel;
+            }
+
+            if (rivm != null)
             {
                 displayName = rivm.Field?.Name ?? rivm.DisplayName ?? "Item";
                 comment = " <!-- Field: " + displayName + " (Addr: " + rivm.AddressInfo + ") -->";
             }
-            else if (element.DataContext != null)
+            else
             {
-                displayName = element.DataContext.GetType().Name;
+                // 2. Try to see if there is a named functional child inside (e.g., WpfPlot)
+                var namedChild = FindNamedChild(element);
+                if (namedChild != null)
+                {
+                    displayName = namedChild.Name;
+                    comment = " <!-- Content: " + namedChild.GetType().Name + " -->";
+                }
+                else
+                {
+                    // 3. Fallback
+                    displayName = typeName;
+                }
             }
 
             string safeName = SanitizeName(displayName);
 
-            sb.Append("    <" + typeName + " x:Name=\"" + safeName + "_Container\" Canvas.Left=\"" + left.ToString("F1") + "\" Canvas.Top=\"" + top.ToString("F1") + "\" />" + comment);
+            sb.Append("    <" + typeName + " x:Name=\"" + safeName + "_Container\"");
+            sb.Append(" Canvas.Left=\"" + left.ToString("F1") + "\"");
+            sb.Append(" Canvas.Top=\"" + top.ToString("F1") + "\"");
+            sb.Append(" Width=\"" + width.ToString("F1") + "\"");
+            sb.Append(" Height=\"" + height.ToString("F1") + "\" />");
+            sb.Append(comment);
             sb.AppendLine();
+        }
+
+        private FrameworkElement FindNamedChild(DependencyObject parent)
+        {
+            if (parent == null) return null;
+
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is FrameworkElement fe && !string.IsNullOrEmpty(fe.Name))
+                {
+                    // Ignore internal template parts and generic names
+                    if (fe.Name != "OuterBorder" && 
+                        fe.Name != "ResizeThumb" && 
+                        fe.Name != "ContentPresenter" && 
+                        fe.Name != "templateRoot" &&
+                        !fe.Name.StartsWith("PART_"))
+                    {
+                        return fe;
+                    }
+                }
+                
+                var found = FindNamedChild(child);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private string SanitizeName(string name)

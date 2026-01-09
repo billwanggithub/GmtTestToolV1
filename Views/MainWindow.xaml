@@ -26,9 +26,9 @@
         <DockPanel.ContextMenu>
             <ContextMenu>
                 <MenuItem
-                    Header="啟用 UI 拖曳功能"
+                    Header="編輯模式 (Edit Mode)"
                     IsCheckable="True"
-                    IsChecked="{Binding IsUiDragEnabled}"
+                    IsChecked="{Binding IsEditMode}"
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <MenuItem

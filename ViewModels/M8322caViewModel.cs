@@ -205,7 +205,7 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private object? _m8322RpmSettingOpenLoopSelectedIndex;
     [ObservableProperty] private object? _m8322RpmSettingCloseLoopSelectedIndex;
 
-    [ObservableProperty] private bool _isUiDragEnabled;
+    [ObservableProperty] private bool _isEditMode;
 
     /// <summary>
     /// 控制 Speed Curve 圖表的游標顯示
@@ -293,9 +293,9 @@ public partial class M8322caViewModel : ObservableObject
         });
 
         // 監聽 UI 拖曳狀態變更
-        messenger.Register<UiDragStateChangedMessage>(this, (r, m) =>
+        messenger.Register<EditModeChangedMessage>(this, (r, m) =>
         {
-            IsUiDragEnabled = m.Value;
+            IsEditMode = m.Value;
         });
 
         // Check if chip is already loaded

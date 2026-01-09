@@ -23,6 +23,56 @@
                                 ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
                                 VerticalAlignment="Center"/>
             </DataTemplate>
+
+            <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Grid>
+                                <Border x:Name="OuterBorder" 
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="Transparent"
+                                        BorderThickness="1">
+                                    <ContentPresenter />
+                                </Border>
+
+                                <!-- Resize Thumb at Bottom-Right -->
+                                <Thumb x:Name="ResizeThumb" 
+                                       Width="10" Height="10" 
+                                       HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                       Cursor="SizeNWSE"
+                                       Visibility="Collapsed"
+                                       DragDelta="ResizeThumb_DragDelta">
+                                    <Thumb.Template>
+                                        <ControlTemplate>
+                                            <Border Background="#88CCFF" CornerRadius="2"/>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                        <Condition Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#88CCFF"/>
+                                    <Setter TargetName="OuterBorder" Property="Background" Value="#1088CCFF"/>
+                                    <Setter TargetName="OuterBorder" Property="Cursor" Value="SizeAll"/>
+                                </MultiDataTrigger>
+                                <DataTrigger Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                    <Setter TargetName="ResizeThumb" Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -30,6 +80,7 @@
         <ListBox x:Name="CanvasListBox" 
                  Background="Transparent"
                  BorderThickness="0"
+                 ItemContainerStyle="{StaticResource DraggableItemStyle}"
                  PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
                  PreviewMouseMove="ListBox_PreviewMouseMove"
                  PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp">
@@ -39,39 +90,6 @@
                     <Canvas Background="Transparent" Width="1000" Height="700"/>
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
-
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Padding" Value="0"/>
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="BorderThickness" Value="0"/>
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                    <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="OuterBorder" 
-                                        Background="{TemplateBinding Background}"
-                                        BorderBrush="Transparent"
-                                        BorderThickness="1">
-                                    <ContentPresenter />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <MultiDataTrigger>
-                                        <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
-                                            <Condition Binding="{Binding DataContext.IsUiDragEnabled, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True"/>
-                                        </MultiDataTrigger.Conditions>
-                                        <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#88CCFF"/>
-                                        <Setter TargetName="OuterBorder" Property="Background" Value="#1088CCFF"/>
-                                        <Setter TargetName="OuterBorder" Property="Cursor" Value="SizeAll"/>
-                                    </MultiDataTrigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
 
             <!-- Plot -->
             <ListBoxItem Canvas.Left="300" Canvas.Top="50" Width="680" Height="450">

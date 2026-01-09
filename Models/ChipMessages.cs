@@ -13,11 +13,11 @@ public class ChipLoadedMessage : ValueChangedMessage<string>
 }
 
 /// <summary>
-/// Message sent when the UI Dragging state is toggled in the Main Window.
+/// Message sent when the Edit Mode state is toggled in the Main Window.
 /// </summary>
-public class UiDragStateChangedMessage : ValueChangedMessage<bool>
+public class EditModeChangedMessage : ValueChangedMessage<bool>
 {
-    public UiDragStateChangedMessage(bool isEnabled) : base(isEnabled)
+    public EditModeChangedMessage(bool isEnabled) : base(isEnabled)
     {
     }
 }

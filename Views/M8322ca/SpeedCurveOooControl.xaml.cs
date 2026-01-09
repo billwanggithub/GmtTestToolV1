@@ -123,7 +123,7 @@ namespace GmtTestTool.Views.M8322ca
         private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             // Only allow dragging if the global flag is enabled
-            if (_viewModel == null || !_viewModel.IsUiDragEnabled) return;
+            if (_viewModel == null || !_viewModel.IsEditMode) return;
 
             DependencyObject source = (DependencyObject)e.OriginalSource;
             
@@ -150,10 +150,14 @@ namespace GmtTestTool.Views.M8322ca
         private bool IsInteractive(DependencyObject source)
         {
             if (source == null) return false;
+            
+            // Check for common interactive controls
             if (FindVisualParent<ComboBox>(source) != null) return true;
             if (FindVisualParent<TextBox>(source) != null) return true;
             if (FindVisualParent<Button>(source) != null) return true;
             if (FindVisualParent<CheckBox>(source) != null) return true;
+            if (FindVisualParent<System.Windows.Controls.Primitives.Thumb>(source) != null) return true;
+            
             return false;
         }
 
@@ -177,6 +181,24 @@ namespace GmtTestTool.Views.M8322ca
         private void ListBox_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
             _isDragging = false;
+        }
+
+        private void ResizeThumb_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+        {
+            if (_viewModel == null || !_viewModel.IsEditMode) return;
+
+            if (sender is System.Windows.Controls.Primitives.Thumb thumb)
+            {
+                ListBoxItem? item = FindVisualParent<ListBoxItem>(thumb);
+                if (item != null)
+                {
+                    double newWidth = item.ActualWidth + e.HorizontalChange;
+                    double newHeight = item.ActualHeight + e.VerticalChange;
+
+                    if (newWidth > 20) item.Width = newWidth;
+                    if (newHeight > 20) item.Height = newHeight;
+                }
+            }
         }
 
         private static T? FindVisualParent<T>(DependencyObject child) where T : DependencyObject
