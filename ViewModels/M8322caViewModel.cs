@@ -3,8 +3,11 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Helpers;
 using GmtTestTool.Models;
+using GmtTestTool.Services;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 
@@ -12,8 +15,16 @@ namespace GmtTestTool.ViewModels;
 
 public partial class M8322caViewModel : ObservableObject
 {
-    private readonly Services.ILogger _logger;
+    private readonly ILogger _logger;
     private readonly RegisterViewViewModel _registerViewViewModel;
+    private readonly IOperationModeService _operationModeService;
+
+    /// <summary>
+    /// Items for the Draggable Speed Curve Tab
+    /// </summary>
+    public ObservableCollection<RegisterItemViewModel> CurveTabItems { get; } = new();
+
+    public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
 
     [ObservableProperty] private RegisterItemViewModel? _field0006;
     [ObservableProperty] private RegisterItemViewModel? _field0104;
@@ -216,12 +227,22 @@ public partial class M8322caViewModel : ObservableObject
     // 用於追蹤已訂閱的 FieldModel，以便解綁
     private readonly List<FieldModel> _monitoredFieldModels = new();
 
-    public M8322caViewModel(Services.ILogger logger, 
+    public M8322caViewModel(ILogger logger, 
                            RegisterViewViewModel registerViewViewModel,
-                           CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
+                           CommunityToolkit.Mvvm.Messaging.IMessenger messenger,
+                           IOperationModeService operationModeService)
     {
         _logger = logger;
         _registerViewViewModel = registerViewViewModel;
+        _operationModeService = operationModeService;
+
+        _operationModeService.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+            {
+                OnPropertyChanged(nameof(IsUserMode));
+            }
+        };
 
         // 監聽載入完成訊息
         messenger.Register<ChipLoadedMessage>(this, (r, m) =>
@@ -234,6 +255,12 @@ public partial class M8322caViewModel : ObservableObject
                 UpdateBinding(m.Value);
             }));
         });
+
+        // Check if chip is already loaded
+        if (_registerViewViewModel.SelectedChip != null)
+        {
+             UpdateBinding(_registerViewViewModel.SelectedChip.Name);
+        }
     }
 
     public void UpdateBinding(string? chipName = null)
@@ -339,6 +366,9 @@ public partial class M8322caViewModel : ObservableObject
     {
         _logger.Debug("[M8322CA] 初始化動態合成屬性與列表...");
 
+        // Initialize CurveTabItems for Drag-and-Drop Layout
+        InitializeCurveTabItems();
+
         // 手動設置 Align cycle 列表
         if (Field0F05?.Field != null)
         {
@@ -427,6 +457,58 @@ public partial class M8322caViewModel : ObservableObject
         UpdateSpeedCurveLists();
         UpdateSpeedCurvePoints();
         UpdateFgRatioList();
+    }
+
+    private void InitializeCurveTabItems()
+    {
+        CurveTabItems.Clear();
+
+        // 1. Plot Item
+        var plotItem = new RegisterItemViewModel
+        {
+            Type = RegisterItemViewModel.ItemType.Plot,
+            DisplayName = "Speed Curve Plot",
+            X = 250,
+            Y = 50,
+            Width = 500,
+            Height = 400
+        };
+        CurveTabItems.Add(plotItem);
+
+        // 2. Control Fields (ComboBoxes)
+        // Helper to add if not null
+        void AddItem(RegisterItemViewModel? item, double x, double y)
+        {
+            if (item != null)
+            {
+                item.X = x;
+                item.Y = y;
+                // Default size if not set
+                if (double.IsNaN(item.Width) || item.Width == 0) item.Width = 220;
+                if (double.IsNaN(item.Height) || item.Height == 0) item.Height = 40;
+                
+                if (!CurveTabItems.Contains(item))
+                {
+                    CurveTabItems.Add(item);
+                }
+            }
+        }
+
+        // Mode Selection (Top Left)
+        AddItem(Field0500, 20, 20); // Speed Curve Mode
+        AddItem(Field0400, 20, 70); // SO Type
+
+        // YP Column (Left)
+        AddItem(Field0A00, 20, 150); // YP3 / RP2
+        AddItem(Field0800, 20, 200); // YP2
+        AddItem(Field0700, 20, 250); // YP1
+        AddItem(Field0900, 20, 300); // RP1
+
+        // XP Row (Bottom)
+        AddItem(Field0604, 250, 460); // XP1 Shutdown Mode
+        AddItem(Field0806, 450, 460); // XP1 Shutdown Value
+        AddItem(Field0502, 250, 510); // XP1
+        AddItem(Field0600, 450, 510); // XP2
     }
 
     #region Dynamic List Updates
@@ -519,8 +601,8 @@ public partial class M8322caViewModel : ObservableObject
             uint rp1 = Field0900?.Field?.NumericValue ?? 0;
             uint rp2 = Field0A00?.Field?.NumericValue ?? 0;
             
-            M8322Rpm1Setting = $"{rp1 * 0.782:F1}%";
-            M8322Rpm2Setting = $"{rp2 * 0.782 + 50.734:F1}%";
+            M8322Rpm1Setting = FormattableString.Invariant($"{rp1 * 0.782:F1}%");
+            M8322Rpm2Setting = FormattableString.Invariant($"{rp2 * 0.782 + 50.734:F1}%");
         }
         catch { }
     }
@@ -534,10 +616,10 @@ public partial class M8322caViewModel : ObservableObject
             uint yp1 = Field0700?.Field?.NumericValue ?? 0;
             uint yp2 = Field0800?.Field?.NumericValue ?? 0;
 
-            M8322Xp1Setting = $"{xp1 * 1.564:F1}%";
-            M8322Xp2Setting = $"{xp2 * 3.128 + 53.08:F1}%";
-            M8322Yp1Setting = $"{yp1 * 0.782:F1}%";
-            M8322Yp2Setting = $"{yp2 * 0.782 + 50.734:F1}%";
+            M8322Xp1Setting = FormattableString.Invariant($"{xp1 * 1.564:F1}%");
+            M8322Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F1}%");
+            M8322Yp1Setting = FormattableString.Invariant($"{yp1 * 0.782:F1}%");
+            M8322Yp2Setting = FormattableString.Invariant($"{yp2 * 0.782 + 50.734:F1}%");
 
             // Update Start/Stop info
             UpdateSpeedCurveStartStopInfo();
@@ -554,8 +636,8 @@ public partial class M8322caViewModel : ObservableObject
         {
             // Parse base values
             double xp1 = 0, xp1Mode = 0, xp2 = 0;
-            if (double.TryParse(M8322Xp1Setting?.Replace("%", ""), out double dx1)) xp1 = dx1;
-            if (double.TryParse(M8322Xp2Setting?.Replace("%", ""), out double dx2)) xp2 = dx2;
+            if (double.TryParse(M8322Xp1Setting?.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx1)) xp1 = dx1;
+            if (double.TryParse(M8322Xp2Setting?.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
 
             uint modeValue = Field0806?.Field?.NumericValue ?? 0;
             xp1Mode = modeValue * 3.125; // Standard XP1 mode step
@@ -624,15 +706,19 @@ public partial class M8322caViewModel : ObservableObject
                 // RP1 -> XP3(%)
                 if (Field0900?.Field != null) {
                     Field0900.Field.Name = "XP3(%)";
-                    Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{100 - (63 - i) * 0.782:F3}").ToList();
+                    Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{100 - (63 - i) * 0.782:F3}")).ToList();
                     Field0900.Field.Refresh();
                 }
                 // RP2 -> YP3(%)
-                if (Field0A00?.Field != null) Field0A00.Field.Name = "YP3(%)";
+                if (Field0A00?.Field != null) {
+                    Field0A00.Field.Name = "YP3(%)";
+                    Field0A00.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
+                    Field0A00.Field.Refresh();
+                }
 
                 // YP2 formula change for OOO
                 if (Field0800?.Field != null) {
-                    Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{75 - (63 - i) * 0.782:F3}").ToList();
+                    Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{75 - (63 - i) * 0.782:F3}")).ToList();
                     Field0800.Field.Refresh();
                 }
             }
@@ -641,13 +727,17 @@ public partial class M8322caViewModel : ObservableObject
                 // Restore Standard Mode
                 if (Field0900?.Field != null) {
                     Field0900.Field.Name = "RP1(%)";
-                    Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{i * 0.782:F3}").ToList();
+                    Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F3}")).ToList();
                     Field0900.Field.Refresh();
                 }
-                if (Field0A00?.Field != null) Field0A00.Field.Name = "RP2(%)";
+                if (Field0A00?.Field != null) {
+                    Field0A00.Field.Name = "RP2(%)";
+                    Field0A00.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
+                    Field0A00.Field.Refresh();
+                }
 
                 if (Field0800?.Field != null) {
-                    Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)$"{i * 0.782 + 50.734:F3}").ToList();
+                    Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
                     Field0800.Field.Refresh();
                 }
             }

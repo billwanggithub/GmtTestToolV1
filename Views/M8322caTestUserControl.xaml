@@ -7,6 +7,7 @@
     xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     xmlns:converters="clr-namespace:GmtTestTool.Converters"
+    xmlns:local="clr-namespace:GmtTestTool.Views"
     d:DataContext="{d:DesignInstance viewModels:M8322caViewModel,
                                      IsDesignTimeCreatable=False}"
     d:DesignHeight="800"
@@ -23,345 +24,508 @@
             </ResourceDictionary.MergedDictionaries>
 
             <!-- 1. Base TextBox Style -->
-            <Style x:Key="DisplayValueStyle" TargetType="TextBox">
-                <Setter Property="Background" Value="LightYellow"/>
-                <Setter Property="IsReadOnly" Value="True"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="TextAlignment" Value="Left"/>
-                <Setter Property="Padding" Value="5,2"/>
-                <Setter Property="Margin" Value="0,0,5,0"/>
-                <Setter Property="MinWidth" Value="80"/>
-                <Setter Property="Height" Value="24"/>
-                <Setter Property="FontSize" Value="11"/>
+            <Style x:Key="DisplayValueStyle"
+                    TargetType="TextBox">
+                <Setter Property="Background"
+                        Value="LightYellow"/>
+                <Setter Property="IsReadOnly"
+                        Value="True"/>
+                <Setter Property="VerticalAlignment"
+                        Value="Center"/>
+                <Setter Property="TextAlignment"
+                        Value="Left"/>
+                <Setter Property="Padding"
+                        Value="5,2"/>
+                <Setter Property="Margin"
+                        Value="0,0,5,0"/>
+                <Setter Property="MinWidth"
+                        Value="80"/>
+                <Setter Property="Height"
+                        Value="24"/>
+                <Setter Property="FontSize"
+                        Value="11"/>
             </Style>
 
             <!-- 2. Base Label Style (Purple) -->
-            <Style x:Key="CompactLabelStyle" TargetType="TextBlock">
-                <Setter Property="Background" Value="#A080D0"/>
-                <Setter Property="Foreground" Value="White"/>
-                <Setter Property="TextAlignment" Value="Center"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="Padding" Value="10,2"/>
-                <Setter Property="Margin" Value="0,0,5,0"/>
-                <Setter Property="MinWidth" Value="120"/>
-                <Setter Property="Height" Value="24"/>
-                <Setter Property="FontSize" Value="11"/>
+            <Style x:Key="CompactLabelStyle"
+                    TargetType="TextBlock">
+                <Setter Property="Background"
+                        Value="#A080D0"/>
+                <Setter Property="Foreground"
+                        Value="White"/>
+                <Setter Property="TextAlignment"
+                        Value="Center"/>
+                <Setter Property="VerticalAlignment"
+                        Value="Center"/>
+                <Setter Property="Padding"
+                        Value="10,2"/>
+                <Setter Property="Margin"
+                        Value="0,0,5,0"/>
+                <Setter Property="MinWidth"
+                        Value="120"/>
+                <Setter Property="Height"
+                        Value="24"/>
+                <Setter Property="FontSize"
+                        Value="11"/>
             </Style>
 
             <!-- 3. Green Label Style -->
-            <Style x:Key="CompactLabelGreenStyle" TargetType="TextBlock" BasedOn="{StaticResource CompactLabelStyle}">
-                <Setter Property="Background" Value="DarkGreen"/>
+            <Style x:Key="CompactLabelGreenStyle"
+                    TargetType="TextBlock"
+                    BasedOn="{StaticResource CompactLabelStyle}">
+                <Setter Property="Background"
+                        Value="DarkGreen"/>
             </Style>
 
             <!-- 4. Footer Info Label Style -->
-            <Style x:Key="InfoBoxTextStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="11"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="Margin" Value="2"/>
+            <Style x:Key="InfoBoxTextStyle"
+                    TargetType="TextBlock">
+                <Setter Property="FontSize"
+                        Value="11"/>
+                <Setter Property="VerticalAlignment"
+                        Value="Center"/>
+                <Setter Property="Margin"
+                        Value="2"/>
             </Style>
 
             <!-- 5. Footer Info Value Style -->
-            <Style x:Key="InfoValueStyle" TargetType="TextBox" BasedOn="{StaticResource DisplayValueStyle}">
-                <Setter Property="Background" Value="Transparent"/>
-                <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="BorderBrush" Value="#CCC"/>
-                <Setter Property="Width" Value="60"/>
-                <Setter Property="Height" Value="20"/>
+            <Style x:Key="InfoValueStyle"
+                    TargetType="TextBox"
+                    BasedOn="{StaticResource DisplayValueStyle}">
+                <Setter Property="Background"
+                        Value="Transparent"/>
+                <Setter Property="BorderThickness"
+                        Value="1"/>
+                <Setter Property="BorderBrush"
+                        Value="#CCC"/>
+                <Setter Property="Width"
+                        Value="60"/>
+                <Setter Property="Height"
+                        Value="20"/>
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <DockPanel Background="#F5F5F5" LastChildFill="True">
+    <DockPanel Background="#F5F5F5"
+            LastChildFill="True">
         <!-- Top Toolbar -->
-        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10,5">
+        <Border DockPanel.Dock="Top"
+                Background="White"
+                BorderBrush="#DDD"
+                BorderThickness="0,0,0,1"
+                Padding="10,5">
             <DockPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="M8322CA 晶片配置" FontSize="18" FontWeight="Bold" Foreground="#333" VerticalAlignment="Center" Margin="5,0,20,0"/>
-                    <Button Command="{Binding RefreshAllCommand}" Width="120" Height="30" 
+                <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="M8322CA 晶片配置"
+                            FontSize="18"
+                            FontWeight="Bold"
+                            Foreground="#333"
+                            VerticalAlignment="Center"
+                            Margin="5,0,20,0"/>
+                    <Button Command="{Binding RefreshAllCommand}"
+                            Width="120"
+                            Height="30"
                             IsEnabled="{Binding IsRefreshing, Converter={StaticResource InverseBoolConverter}}">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource NodeModernButtonStyle}">
-                                <Setter Property="Content" Value="讀取所有欄位"/>
+                            <Style TargetType="Button"
+                                    BasedOn="{StaticResource NodeModernButtonStyle}">
+                                <Setter Property="Content"
+                                        Value="讀取所有欄位"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsRefreshing}" Value="True">
-                                        <Setter Property="Content" Value="正在讀取..."/>
+                                    <DataTrigger Binding="{Binding IsRefreshing}"
+                                            Value="True">
+                                        <Setter Property="Content"
+                                                Value="正在讀取..."/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
                     </Button>
                 </StackPanel>
-                <TextBlock Text="* 所有變更將自動同步至硬體" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#888" FontSize="11" FontStyle="Italic" Margin="10,0"/>
+                <TextBlock Text="* 所有變更將自動同步至硬體"
+                        DockPanel.Dock="Right"
+                        VerticalAlignment="Center"
+                        Foreground="#888"
+                        FontSize="11"
+                        FontStyle="Italic"
+                        Margin="10,0"/>
             </DockPanel>
         </Border>
 
-        <TabControl Background="#F5F5F5" BorderThickness="0,1,0,0" Padding="0">
+        <TabControl Background="#F5F5F5"
+                BorderThickness="0,1,0,0"
+                Padding="0">
             <!-- Tab 1: General Configuration -->
-            <TabItem Header=" 基礎配置 (General) " FontSize="14" Padding="15,5">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <WrapPanel Orientation="Horizontal" Margin="10">
+            <TabItem Header=" 基礎配置 (General) "
+                    FontSize="14"
+                    Padding="15,5">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+                    <WrapPanel Orientation="Horizontal"
+                            Margin="10">
                         <WrapPanel.Resources>
-                            <Style TargetType="ContentControl" BasedOn="{StaticResource AutoHideStyle}">
-                                <Setter Property="ContentTemplate" Value="{StaticResource CardWrapperTemplate}"/>
-                                <Setter Property="Margin" Value="0,0,0,5"/>
-                                <Setter Property="Height" Value="40"/>
+                            <Style TargetType="ContentControl"
+                                    BasedOn="{StaticResource AutoHideStyle}">
+                                <Setter Property="ContentTemplate"
+                                        Value="{StaticResource CardWrapperTemplate}"/>
+                                <Setter Property="Margin"
+                                        Value="0,0,0,5"/>
+                                <Setter Property="Height"
+                                        Value="40"/>
                             </Style>
                             <Style TargetType="GroupBox">
-                                <Setter Property="Margin" Value="5"/>
-                                <Setter Property="Padding" Value="5"/>
-                                <Setter Property="BorderBrush" Value="#DDD"/>
-                                <Setter Property="Background" Value="White"/>
-                                <Setter Property="Width" Value="340"/>
+                                <Setter Property="Margin"
+                                        Value="5"/>
+                                <Setter Property="Padding"
+                                        Value="5"/>
+                                <Setter Property="BorderBrush"
+                                        Value="#DDD"/>
+                                <Setter Property="Background"
+                                        Value="White"/>
+                                <Setter Property="Width"
+                                        Value="340"/>
                             </Style>
                         </WrapPanel.Resources>
 
-                        <GroupBox Header="核心動態配置" Width="690" BorderBrush="{StaticResource PrimaryBrush}" BorderThickness="1.5">
+                        <GroupBox Header="核心動態配置"
+                                Width="690"
+                                BorderBrush="{StaticResource PrimaryBrush}"
+                                BorderThickness="1.5">
                             <UniformGrid Columns="2">
                                 <StackPanel Margin="0,0,5,0">
-                                    <TextBlock Text="合成屬性" FontWeight="Bold" Margin="0,0,0,5" Foreground="{StaticResource PrimaryBrush}"/>
+                                    <TextBlock Text="合成屬性"
+                                            FontWeight="Bold"
+                                            Margin="0,0,0,5"
+                                            Foreground="{StaticResource PrimaryBrush}"/>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="Kp Gain" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322Kp, Mode=TwoWay}" VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (25% / disable)"/><ComboBoxItem Content="1 (50% / disable)"/><ComboBoxItem Content="2 (25% / enable)"/><ComboBoxItem Content="3 (50% / enable)"/>
+                                        <TextBlock Text="Kp Gain"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox SelectedIndex="{Binding M8322Kp, Mode=TwoWay}"
+                                                VerticalAlignment="Center">
+                                            <ComboBoxItem Content="0 (25% / disable)"/>
+                                            <ComboBoxItem Content="1 (50% / disable)"/>
+                                            <ComboBoxItem Content="2 (25% / enable)"/>
+                                            <ComboBoxItem Content="3 (50% / enable)"/>
                                         </ComboBox>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="PWM Freq" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}" VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (64k / 32k)"/><ComboBoxItem Content="1 (64k / 64k)"/><ComboBoxItem Content="2 (32k / 32k)"/><ComboBoxItem Content="3 (32k / 64k)"/>
+                                        <TextBlock Text="PWM Freq"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}"
+                                                VerticalAlignment="Center">
+                                            <ComboBoxItem Content="0 (64k / 32k)"/>
+                                            <ComboBoxItem Content="1 (64k / 64k)"/>
+                                            <ComboBoxItem Content="2 (32k / 32k)"/>
+                                            <ComboBoxItem Content="3 (32k / 64k)"/>
                                         </ComboBox>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="Accel Stability" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322AccelerationStability, Mode=TwoWay}" VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Normal / Disable)"/><ComboBoxItem Content="1 (Normal / Enable)"/><ComboBoxItem Content="2 (25% Duty / Disable)"/><ComboBoxItem Content="3 (25% Duty / Enable)"/>
+                                        <TextBlock Text="Accel Stability"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox SelectedIndex="{Binding M8322AccelerationStability, Mode=TwoWay}"
+                                                VerticalAlignment="Center">
+                                            <ComboBoxItem Content="0 (Normal / Disable)"/>
+                                            <ComboBoxItem Content="1 (Normal / Enable)"/>
+                                            <ComboBoxItem Content="2 (25% Duty / Disable)"/>
+                                            <ComboBoxItem Content="3 (25% Duty / Enable)"/>
                                         </ComboBox>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="Floating Phase" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}" VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/><ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/><ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/><ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
+                                        <TextBlock Text="Floating Phase"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}"
+                                                VerticalAlignment="Center">
+                                            <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
+                                            <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
+                                            <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
+                                            <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
                                         </ComboBox>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="IPD Current" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322IpdDetectionCurrent, Mode=TwoWay}" VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/><ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/><ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/><ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
+                                        <TextBlock Text="IPD Current"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox SelectedIndex="{Binding M8322IpdDetectionCurrent, Mode=TwoWay}"
+                                                VerticalAlignment="Center">
+                                            <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
+                                            <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
+                                            <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
+                                            <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
                                         </ComboBox>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="IPD CL Level" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322IpdClLevelValue, Mode=TwoWay}" VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (250mA/400mA | Norm)"/><ComboBoxItem Content="1 (250mA/400mA | -160)"/><ComboBoxItem Content="2 (Normal | Norm)"/><ComboBoxItem Content="3 (Normal | -160)"/>
+                                        <TextBlock Text="IPD CL Level"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox SelectedIndex="{Binding M8322IpdClLevelValue, Mode=TwoWay}"
+                                                VerticalAlignment="Center">
+                                            <ComboBoxItem Content="0 (250mA/400mA | Norm)"/>
+                                            <ComboBoxItem Content="1 (250mA/400mA | -160)"/>
+                                            <ComboBoxItem Content="2 (Normal | Norm)"/>
+                                            <ComboBoxItem Content="3 (Normal | -160)"/>
                                         </ComboBox>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="Startup Mode" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding StartupMode, Mode=TwoWay}" VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Normal)"/><ComboBoxItem Content="1 (One Cycle)"/><ComboBoxItem Content="2 (Full Duty)"/>
+                                        <TextBlock Text="Startup Mode"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox SelectedIndex="{Binding StartupMode, Mode=TwoWay}"
+                                                VerticalAlignment="Center">
+                                            <ComboBoxItem Content="0 (Normal)"/>
+                                            <ComboBoxItem Content="1 (One Cycle)"/>
+                                            <ComboBoxItem Content="2 (Full Duty)"/>
                                         </ComboBox>
                                     </DockPanel>
                                 </StackPanel>
                                 <StackPanel Margin="5,0,0,0">
-                                    <TextBlock Text="動態連動欄位" FontWeight="Bold" Margin="0,0,0,5" Foreground="{StaticResource AccentBrush}"/>
-                                    <ContentControl Content="{Binding Field0206}" Height="35"/>
-                                    <ContentControl Content="{Binding Field0300}" Height="35"/>
+                                    <TextBlock Text="動態連動欄位"
+                                            FontWeight="Bold"
+                                            Margin="0,0,0,5"
+                                            Foreground="{StaticResource AccentBrush}"/>
+                                    <ContentControl Content="{Binding Field0206}"
+                                            Height="35"/>
+                                    <ContentControl Content="{Binding Field0300}"
+                                            Height="35"/>
                                     <Separator Margin="0,5"/>
-                                    <ContentControl Content="{Binding Field0400}" Height="35"/>
+                                    <ContentControl Content="{Binding Field0400}"
+                                            Height="35"/>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="FG Ratio" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0B02.Field.ComboBoxList}" 
-                                                  SelectedValue="{Binding Field0B02.Field.NumericValue, Mode=TwoWay}" SelectedValuePath="Index" DisplayMemberPath="Value" VerticalAlignment="Center"/>
+                                        <TextBlock Text="FG Ratio"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding Field0B02.Field.ComboBoxList}"
+                                                  SelectedValue="{Binding Field0B02.Field.NumericValue, Mode=TwoWay}"
+                                                SelectedValuePath="Index"
+                                                DisplayMemberPath="Value"
+                                                VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <Separator Margin="0,5"/>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="啟動週期次數" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0F05.Field.ItemList}" SelectedIndex="{Binding Field0F05.Field.NumericValue, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="啟動週期次數"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding Field0F05.Field.ItemList}"
+                                                SelectedIndex="{Binding Field0F05.Field.NumericValue, Mode=TwoWay}"
+                                                VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="啟動截止轉速" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0303.Field.ItemList}" SelectedIndex="{Binding Field0303.Field.NumericValue, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="啟動截止轉速"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding Field0303.Field.ItemList}"
+                                                SelectedIndex="{Binding Field0303.Field.NumericValue, Mode=TwoWay}"
+                                                VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <DockPanel Height="35">
-                                        <TextBlock Text="慣性偵測轉速" Width="110" VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0C04.Field.ItemList}" SelectedIndex="{Binding Field0C04.Field.NumericValue, Mode=TwoWay}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="慣性偵測轉速"
+                                                Width="110"
+                                                VerticalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding Field0C04.Field.ItemList}"
+                                                SelectedIndex="{Binding Field0C04.Field.NumericValue, Mode=TwoWay}"
+                                                VerticalAlignment="Center"/>
                                     </DockPanel>
                                 </StackPanel>
                             </UniformGrid>
                         </GroupBox>
 
-                        <GroupBox Header="系統配置"><StackPanel><ContentControl Content="{Binding Field0400}"/><ContentControl Content="{Binding Field0404}"/><ContentControl Content="{Binding Field0104}"/><ContentControl Content="{Binding Field0706}"/></StackPanel></GroupBox>
-                        <GroupBox Header="功能選項"><StackPanel><ContentControl Content="{Binding Field0507}"/><ContentControl Content="{Binding Field0A07}"/><ContentControl Content="{Binding Field0B00}"/><ContentControl Content="{Binding Field0407}"/><ContentControl Content="{Binding Field0006}"/><ContentControl Content="{Binding Field0607}"/><ContentControl Content="{Binding Field0C07}"/></StackPanel></GroupBox>
-                        <GroupBox Header="進階控制"><StackPanel><ContentControl Content="{Binding Field0200}"/><ContentControl Content="{Binding Field0201}"/><ContentControl Content="{Binding Field0202}"/><ContentControl Content="{Binding Field0203}"/><ContentControl Content="{Binding Field0205}"/><ContentControl Content="{Binding Field0207}"/></StackPanel></GroupBox>
-                        <GroupBox Header="其他設定"><StackPanel><ContentControl Content="{Binding Field0B01}"/><ContentControl Content="{Binding Field0C00}"/><ContentControl Content="{Binding Field0D03}"/><ContentControl Content="{Binding Field0F02}"/><ContentControl Content="{Binding Field0F04}"/><ContentControl Content="{Binding Field8204}"/></StackPanel></GroupBox>
+                        <GroupBox Header="系統配置">
+                            <StackPanel>
+                                <ContentControl Content="{Binding Field0400}"/>
+                                <ContentControl Content="{Binding Field0404}"/>
+                                <ContentControl Content="{Binding Field0104}"/>
+                                <ContentControl Content="{Binding Field0706}"/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="功能選項">
+                            <StackPanel>
+                                <ContentControl Content="{Binding Field0507}"/>
+                                <ContentControl Content="{Binding Field0A07}"/>
+                                <ContentControl Content="{Binding Field0B00}"/>
+                                <ContentControl Content="{Binding Field0407}"/>
+                                <ContentControl Content="{Binding Field0006}"/>
+                                <ContentControl Content="{Binding Field0607}"/>
+                                <ContentControl Content="{Binding Field0C07}"/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="進階控制">
+                            <StackPanel>
+                                <ContentControl Content="{Binding Field0200}"/>
+                                <ContentControl Content="{Binding Field0201}"/>
+                                <ContentControl Content="{Binding Field0202}"/>
+                                <ContentControl Content="{Binding Field0203}"/>
+                                <ContentControl Content="{Binding Field0205}"/>
+                                <ContentControl Content="{Binding Field0207}"/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="其他設定">
+                            <StackPanel>
+                                <ContentControl Content="{Binding Field0B01}"/>
+                                <ContentControl Content="{Binding Field0C00}"/>
+                                <ContentControl Content="{Binding Field0D03}"/>
+                                <ContentControl Content="{Binding Field0F02}"/>
+                                <ContentControl Content="{Binding Field0F04}"/>
+                                <ContentControl Content="{Binding Field8204}"/>
+                            </StackPanel>
+                        </GroupBox>
                     </WrapPanel>
                 </ScrollViewer>
             </TabItem>
 
             <!-- Tab 2: Speed Curve Tuning -->
-            <TabItem Header=" 速度曲線調校 (Curve) " FontSize="14" Padding="15,5">
-                <DockPanel Margin="10" Background="White">
-                    <!-- Top: Selection -->
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
-                        <TextBlock Text="Speed Curve" Style="{StaticResource CompactLabelStyle}" Width="120"/>
-                        <ComboBox ItemsSource="{Binding Field0500.Field.ItemList}" SelectedIndex="{Binding Field0500.Field.NumericValue, Mode=TwoWay}" Width="100" Margin="0,0,20,0"/>
-                        <TextBlock Text="SO Type" Style="{StaticResource CompactLabelStyle}" Width="120" Background="#DDD" Foreground="#666"/>
-                        <ComboBox ItemsSource="{Binding Field0400.Field.ItemList}" SelectedIndex="{Binding Field0400.Field.NumericValue}" Width="100" IsEnabled="False"/>
-                    </StackPanel>
+            <TabItem Header=" 速度曲線調校 (Curve) "
+                    FontSize="14"
+                    Padding="15,5">
+                <Grid Background="#F0F0F0">
+                    <Grid.Resources>
+                        <!--  Wrapper Template for Field (Minimal, no border)  -->
+                        <DataTemplate x:Key="CanvasFieldTemplate">
+                            <Grid Background="Transparent">
+                                <!-- Transparent background makes the whole area draggable -->
+                                <ContentControl Content="{Binding}"
+                                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                        VerticalAlignment="Center"/>
+                            </Grid>
+                        </DataTemplate>
 
-                    <!-- Bottom: XP Row & Info -->
-                    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <ContentControl Content="{Binding Field0604}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" Width="180" Margin="0,0,5,0"/>
-                            
-                            <StackPanel Orientation="Horizontal" Margin="0,0,5,0">
-                                <TextBlock Text="XP1 Shutdown mode(%)" Style="{StaticResource CompactLabelStyle}" Width="160"/>
-                                <ComboBox ItemsSource="{Binding Field0806.Field.ItemList}" SelectedIndex="{Binding Field0806.Field.NumericValue, Mode=TwoWay}" Width="80"/>
-                            </StackPanel>
+                        <!--  Plot Template (With a handle, no resize)  -->
+                        <DataTemplate x:Key="CanvasPlotTemplate">
+                            <Grid Background="White">
+                                <Border BorderBrush="#CCC"
+                                        BorderThickness="1">
+                                    <DockPanel LastChildFill="True">
+                                        <!-- Header as Drag Handle -->
+                                        <Border DockPanel.Dock="Top"
+                                                Background="#EEE"
+                                                BorderBrush="#CCC"
+                                                BorderThickness="0,0,0,1"
+                                                Padding="5,2"
+                                                Cursor="SizeAll">
+                                            <TextBlock Text="{Binding DisplayName}"
+                                                    FontSize="11"
+                                                    FontWeight="Bold"
+                                                    HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <scott:WpfPlot x:Name="SpeedCurvePlot"
+                                                Loaded="SpeedCurvePlot_Loaded"
+                                                       MouseDown="SpeedCurvePlot_MouseDown"
+                                                       MouseMove="SpeedCurvePlot_MouseMove"
+                                                       MouseUp="SpeedCurvePlot_MouseUp"
+                                                       Background="White"/>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,0,5,0">
-                                <TextBlock Text="XP1(%)" Style="{StaticResource CompactLabelStyle}" Width="100"/>
-                                <ComboBox ItemsSource="{Binding Field0502.Field.ItemList}" SelectedIndex="{Binding Field0502.Field.NumericValue, Mode=TwoWay}" Width="100"/>
-                            </StackPanel>
+                        <!-- Selector -->
+                        <local:TestItemTemplateSelector x:Key="CurveTabItemSelector"
+                                                        FieldTemplate="{StaticResource CanvasFieldTemplate}"
+                                                        PlotTemplate="{StaticResource CanvasPlotTemplate}"/>
+                    </Grid.Resources>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,0,5,0">
-                                <TextBlock Text="XP2(%)" Style="{StaticResource CompactLabelStyle}" Width="100"/>
-                                <ComboBox ItemsSource="{Binding Field0600.Field.ItemList}" SelectedIndex="{Binding Field0600.Field.NumericValue, Mode=TwoWay}" Width="100"/>
-                            </StackPanel>
-
-                            <!-- XP3 (Visible in OOO) -->
-                            <StackPanel Orientation="Horizontal">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="2">
-                                                <Setter Property="Visibility" Value="Visible"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Text="XP3(%)" Style="{StaticResource CompactLabelStyle}" Width="100"/>
-                                <ComboBox ItemsSource="{Binding Field0900.Field.ItemList}" SelectedIndex="{Binding Field0900.Field.NumericValue, Mode=TwoWay}" Width="100"/>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <Border BorderBrush="Black" BorderThickness="1" HorizontalAlignment="Left" Padding="2">
-                            <UniformGrid Columns="2" Width="400">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="起轉點(%)" Style="{StaticResource InfoBoxTextStyle}" Width="100"/>
-                                    <TextBox Text="{Binding M8322RunStartPoint}" Style="{StaticResource InfoValueStyle}"/>
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Close loop ->Open loop(%)" Style="{StaticResource InfoBoxTextStyle}" Width="150"/>
-                                    <TextBox Text="{Binding M8322Close2OpenPoint}" Style="{StaticResource InfoValueStyle}"/>
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="停轉點(%)" Style="{StaticResource InfoBoxTextStyle}" Width="100"/>
-                                    <TextBox Text="{Binding M8322RunStopPoint}" Style="{StaticResource InfoValueStyle}"/>
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Open loop ->close loop(%)" Style="{StaticResource InfoBoxTextStyle}" Width="150"/>
-                                    <TextBox Text="{Binding M8322Open2ClosePoint}" Style="{StaticResource InfoValueStyle}"/>
-                                </StackPanel>
-                            </UniformGrid>
-                        </Border>
-                    </StackPanel>
-
-                    <!-- Left: YP Column -->
-                    <StackPanel DockPanel.Dock="Left" Width="220" Margin="0,0,10,0">
-                        <TextBlock Text="Open Loop" Foreground="Blue" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,5"/>
-                        
-                        <!-- YP3 (OOO Mode Only) -->
-                        <StackPanel Margin="0,0,0,10">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="2">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <TextBlock Text="YP3(%)" Style="{StaticResource CompactLabelStyle}"/>
-                            <ComboBox ItemsSource="{Binding Field0A00.Field.ItemList}" SelectedIndex="{Binding Field0A00.Field.NumericValue, Mode=TwoWay}"/>
-                        </StackPanel>
-
-                        <!-- YP2 -->
-                        <StackPanel Margin="0,0,0,10">
-                            <TextBlock Text="YP2(%)" Style="{StaticResource CompactLabelStyle}"/>
-                            <ComboBox ItemsSource="{Binding Field0800.Field.ItemList}" SelectedIndex="{Binding Field0800.Field.NumericValue, Mode=TwoWay}"/>
-                        </StackPanel>
-
-                        <!-- YP1 (OOO Mode Only) -->
-                        <StackPanel Margin="0,0,0,10">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="2">
-                                            <Setter Property="Visibility" Value="Visible"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <TextBlock Text="YP1(%)" Style="{StaticResource CompactLabelStyle}"/>
-                            <ComboBox ItemsSource="{Binding Field0700.Field.ItemList}" SelectedIndex="{Binding Field0700.Field.NumericValue, Mode=TwoWay}"/>
-                        </StackPanel>
-
-                        <!-- Standard Mode Items -->
-                        <StackPanel>
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="2">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="RP2(%)" Style="{StaticResource CompactLabelStyle}"/>
-                                <ComboBox ItemsSource="{Binding Field0A00.Field.ItemList}" SelectedIndex="{Binding Field0A00.Field.NumericValue, Mode=TwoWay}"/>
-                                <DockPanel Margin="0,5,0,0">
-                                    <TextBlock Text="RP2" Style="{StaticResource CompactLabelGreenStyle}" Width="80"/>
-                                    <TextBox Text="{Binding M8322Rpm2Setting}" Style="{StaticResource DisplayValueStyle}" Width="100"/>
-                                </DockPanel>
-                            </StackPanel>
-
-                            <GroupBox Header="閉環轉速" Margin="0,0,0,10">
-                                <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}" SelectedValue="{Binding Field0B02.Field.NumericValue, Mode=TwoWay}" SelectedValuePath="Index" DisplayMemberPath="Value"/>
-                            </GroupBox>
-
-                            <StackPanel Margin="0,0,0,10">
-                                <TextBlock Text="RP1(%)" Style="{StaticResource CompactLabelStyle}"/>
-                                <ComboBox ItemsSource="{Binding Field0900.Field.ItemList}" SelectedIndex="{Binding Field0900.Field.NumericValue, Mode=TwoWay}"/>
-                                <DockPanel Margin="0,5,0,0">
-                                    <TextBlock Text="RP1" Style="{StaticResource CompactLabelGreenStyle}" Width="80"/>
-                                    <TextBox Text="{Binding M8322Rpm1Setting}" Style="{StaticResource DisplayValueStyle}" Width="100"/>
-                                </DockPanel>
-                            </StackPanel>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- Center: Graph -->
-                    <Grid>
-                        <TextBlock Text="Close Loop" Foreground="Blue" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,10,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="2">
-                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <scott:WpfPlot x:Name="SpeedCurvePlot"/>
-                    </Grid>
-                </DockPanel>
+                    <ListBox x:Name="CurveItemsListBox"
+                             ItemsSource="{Binding CurveTabItems}"
+                             ItemTemplateSelector="{StaticResource CurveTabItemSelector}"
+                             Background="White"
+                             BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             VirtualizingStackPanel.IsVirtualizing="False"
+                             PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+                             PreviewMouseMove="ListBox_PreviewMouseMove">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas Background="White"
+                                        MouseLeftButtonDown="Canvas_MouseLeftButtonDown"/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding"
+                                        Value="0"/>
+                                <Setter Property="Background"
+                                        Value="Transparent"/>
+                                <Setter Property="BorderThickness"
+                                        Value="0"/>
+                                <Setter Property="Canvas.Left"
+                                        Value="{Binding X, Mode=TwoWay}"/>
+                                <Setter Property="Canvas.Top"
+                                        Value="{Binding Y, Mode=TwoWay}"/>
+                                <Setter Property="Width"
+                                        Value="{Binding Width, Mode=TwoWay}"/>
+                                <Setter Property="Height"
+                                        Value="{Binding Height, Mode=TwoWay}"/>
+                                <Setter Property="Panel.ZIndex"
+                                        Value="1"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="OuterBorder"
+                                                    Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    Padding="{TemplateBinding Padding}"
+                                                    SnapsToDevicePixels="True">
+                                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <!-- Hover Effect: Only when NOT in User Mode -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}"
+                                                                Value="True"/>
+                                                        <Condition Binding="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                Value="False"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter TargetName="OuterBorder"
+                                                            Property="Background"
+                                                            Value="#F0F8FF"/>
+                                                    <Setter TargetName="OuterBorder"
+                                                            Property="BorderBrush"
+                                                            Value="#AADDFF"/>
+                                                    <Setter TargetName="OuterBorder"
+                                                            Property="BorderThickness"
+                                                            Value="1"/>
+                                                </MultiDataTrigger>
+                                                <!-- Selection Effect: Only when NOT in User Mode -->
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}"
+                                                                Value="True"/>
+                                                        <Condition Binding="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                Value="False"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter TargetName="OuterBorder"
+                                                            Property="Background"
+                                                            Value="#E0EEFF"/>
+                                                    <Setter TargetName="OuterBorder"
+                                                            Property="BorderBrush"
+                                                            Value="#88CCFF"/>
+                                                    <Setter TargetName="OuterBorder"
+                                                            Property="BorderThickness"
+                                                            Value="1"/>
+                                                </MultiDataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected"
+                                            Value="True">
+                                        <Setter Property="Panel.ZIndex"
+                                                Value="100"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                </Grid>
             </TabItem>
         </TabControl>
     </DockPanel>

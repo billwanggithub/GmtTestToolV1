@@ -65,7 +65,8 @@ namespace GmtTestTool.ViewModels;
                 Peripheral,
                 Register,
                 Field,
-                Image
+                Image,
+                Plot
             }
     
 

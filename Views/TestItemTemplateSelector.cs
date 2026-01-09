@@ -6,9 +6,10 @@ namespace GmtTestTool.Views
 {
     public class TestItemTemplateSelector : DataTemplateSelector
     {
-        public required DataTemplate RegisterTemplate { get; set; }
-        public required DataTemplate FieldTemplate { get; set; }
-        public required DataTemplate ImageTemplate { get; set; }
+        public DataTemplate? RegisterTemplate { get; set; }
+        public DataTemplate? FieldTemplate { get; set; }
+        public DataTemplate? ImageTemplate { get; set; }
+        public DataTemplate? PlotTemplate { get; set; }
 
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
         {
@@ -17,11 +18,13 @@ namespace GmtTestTool.Views
                 switch (viewModel.Type)
                 {
                     case RegisterItemViewModel.ItemType.Register:
-                        return RegisterTemplate;
+                        return RegisterTemplate ?? base.SelectTemplate(item, container);
                     case RegisterItemViewModel.ItemType.Field:
-                        return FieldTemplate;
+                        return FieldTemplate ?? base.SelectTemplate(item, container);
                     case RegisterItemViewModel.ItemType.Image:
-                        return ImageTemplate;
+                        return ImageTemplate ?? base.SelectTemplate(item, container);
+                    case RegisterItemViewModel.ItemType.Plot:
+                        return PlotTemplate ?? base.SelectTemplate(item, container);
                 }
             }
             return base.SelectTemplate(item, container);
