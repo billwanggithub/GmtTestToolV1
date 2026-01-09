@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Input;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.Services;
@@ -51,6 +52,9 @@ namespace GmtTestTool
             // 初始化並清理 Registry
             InitializeRegistry();
 
+            // 註冊全域熱鍵 (針對所有視窗)
+            RegisterGlobalKeys();
+
             base.OnStartup(e);
 
             // 建立 DI 容器
@@ -74,6 +78,57 @@ namespace GmtTestTool
             // 從 DI 容器解析並顯示主窗口
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
+        }
+
+        private void RegisterGlobalKeys()
+        {
+            // 為所有 Window 類別註冊 KeyDown 事件處理器
+            EventManager.RegisterClassHandler(typeof(Window), Window.KeyDownEvent, new KeyEventHandler(OnGlobalKeyDown));
+        }
+
+        private void OnGlobalKeyDown(object sender, KeyEventArgs e)
+        {
+            // 檢查是否按下了 Ctrl + Shift + Alt
+            if (Keyboard.Modifiers != (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt))
+                return;
+
+            bool isBackDoor = e.Key == Key.F11;
+            bool isEngineering = e.Key == Key.F1;
+
+            if (!isBackDoor && !isEngineering)
+                return;
+
+            // 解析操作模式服務
+            // 注意：這裡使用 ServiceProvider?.GetService 避免在容器尚未建立完成前觸發異常（雖然 OnStartup 順序已確保）
+            var modeService = ServiceProvider?.GetService<IOperationModeService>();
+            if (modeService == null) return;
+
+            if (isBackDoor)
+            {
+                // 切換 BackDoor Mode
+                if (modeService.CurrentMode == OperationMode.BackDoorMode)
+                {
+                    modeService.CurrentMode = OperationMode.UserMode;
+                }
+                else
+                {
+                    modeService.CurrentMode = OperationMode.BackDoorMode;
+                }
+            }
+            else // Engineering
+            {
+                // 切換 Engineering Mode
+                if (modeService.CurrentMode == OperationMode.EngineeringMode)
+                {
+                    modeService.CurrentMode = OperationMode.UserMode;
+                }
+                else
+                {
+                    modeService.CurrentMode = OperationMode.EngineeringMode;
+                }
+            }
+
+            e.Handled = true;
         }
 
         private void InitializeRegistry()
