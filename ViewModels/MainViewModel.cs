@@ -90,6 +90,12 @@ public partial class MainViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(OperationModeStatusText));
                 OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
+
+                // 安全機制：切換至 UserMode 時自動停用拖拽功能
+                if (_operationModeService.CurrentMode == OperationMode.UserMode)
+                {
+                    IsUiDragEnabled = false;
+                }
             }
         };
 

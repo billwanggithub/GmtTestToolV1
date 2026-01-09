@@ -22,7 +22,16 @@
                     Command="{Binding ToggleEngineeringModeCommand}"/>
     </Window.InputBindings>
 
-    <DockPanel>
+    <DockPanel Background="Transparent">
+        <DockPanel.ContextMenu>
+            <ContextMenu>
+                <MenuItem
+                    Header="啟用 UI 拖曳功能"
+                    IsCheckable="True"
+                    IsChecked="{Binding IsUiDragEnabled}"
+                    Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </ContextMenu>
+        </DockPanel.ContextMenu>
         <!--  MainWindow 工具列 - 停靠在頂部  -->
         <DockPanel DockPanel.Dock="Top"
                    Background="#F8F8F8">
@@ -86,11 +95,6 @@
                     <MenuItem Header="檢視與編輯">
                         <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="暫存器檢視器" />
                         <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="晶片編輯器" />
-                        <MenuItem
-                            Header="啟用 UI 拖曳功能"
-                            IsCheckable="True"
-                            IsChecked="{Binding IsUiDragEnabled}"
-                            Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </MenuItem>
                     <Separator />
 
