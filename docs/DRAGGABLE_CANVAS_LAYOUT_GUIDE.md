@@ -37,6 +37,10 @@
             <Setter Property="Width" Value="{Binding Width, Mode=TwoWay}"/>
             <Setter Property="Height" Value="{Binding Height, Mode=TwoWay}"/>
             
+            <!-- 重要：確保內容填充容器，否則 Plot 等控制項可能因尺寸為 0 而不顯示 -->
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            
             <!-- 重定義 Template 以實作「User Mode 隱形效果」 -->
             <Setter Property="Template">
                 <Setter.Value>
@@ -192,3 +196,6 @@ public partial class CanvasItemViewModel : ObservableObject
 
 ### Q3: 為什麼 TextBox 無法輸入？
 **A:** 請檢查 `PreviewMouseLeftButtonDown` 中的衝突排除邏輯。必須明確檢查 `OriginalSource` 是否為 `TextBox`，若是則直接 `return`，讓事件繼續傳遞給 TextBox 處理。
+
+### Q4: 為什麼圖表 (Plot) 是隱形的或只看到 Header？
+**A:** 這通常是因為 `ListBoxItem` 的內容對齊預設為 `Left/Top`。當您手動指定 `ListBoxItem` 的 `Width/Height` 時，內部的 `WpfPlot` 若沒有設定 `HorizontalContentAlignment="Stretch"`，可能會塌陷至零尺寸。請確保 `ItemContainerStyle` 中包含 `Stretch` 設定。

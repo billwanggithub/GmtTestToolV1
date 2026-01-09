@@ -459,6 +459,10 @@
                                         Value="{Binding Width, Mode=TwoWay}"/>
                                 <Setter Property="Height"
                                         Value="{Binding Height, Mode=TwoWay}"/>
+                                <Setter Property="HorizontalContentAlignment"
+                                        Value="Stretch"/>
+                                <Setter Property="VerticalContentAlignment"
+                                        Value="Stretch"/>
                                 <Setter Property="Panel.ZIndex"
                                         Value="1"/>
                                 <Setter Property="Template">
