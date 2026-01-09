@@ -62,6 +62,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<GmtTestTool.Services.Interfaces.IPlotService, GmtTestTool.Services.Data.PlotService>();
         services.AddSingleton<CommunityToolkit.Mvvm.Messaging.IMessenger>(CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default);
 
+        // 註冊佈局序列化服務 (Singleton)
+        services.AddSingleton<GmtTestTool.Services.Infrastructure.LayoutSerializationService>();
+
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();
@@ -102,6 +105,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<PlotTestWindow>(); // Plot Module Test 視窗
         services.AddTransient<M8322caViewModel>(); // M8322CA 專用 ViewModel
         services.AddTransient<M8322caTestWindow>(); // M8322CA 專用測試視窗
+        services.AddTransient<LayoutPreviewViewModel>(); // 佈局預覽 ViewModel
 
         return services;
     }

@@ -30,6 +30,11 @@
                     IsCheckable="True"
                     IsChecked="{Binding IsUiDragEnabled}"
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <MenuItem
+                    Header="預覽並匯出佈局 (.xaml)"
+                    Command="{Binding PreviewLayoutCommand}"
+                    Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
             </ContextMenu>
         </DockPanel.ContextMenu>
         <!--  MainWindow 工具列 - 停靠在頂部  -->

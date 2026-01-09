@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
@@ -24,6 +26,7 @@ public partial class MainViewModel : ObservableObject
     private readonly UsbConnectionViewModel _usbConnectionViewModel;
     private readonly IOperationModeService _operationModeService;
     private readonly GmtTestTool.Services.Interfaces.IPlotService _plotService;
+    private readonly GmtTestTool.Services.Infrastructure.LayoutSerializationService _layoutSerializationService;
     private readonly IHardwareInitializationService _hardwareInitializationService;
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
@@ -66,6 +69,7 @@ public partial class MainViewModel : ObservableObject
                         UsbConnectionViewModel usbConnectionViewModel,
                         IOperationModeService operationModeService,
                         GmtTestTool.Services.Interfaces.IPlotService plotService,
+                        GmtTestTool.Services.Infrastructure.LayoutSerializationService layoutSerializationService,
                         IHardwareInitializationService hardwareInitializationService,
                         GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
                         PlotViewModel plotVM,
@@ -77,6 +81,7 @@ public partial class MainViewModel : ObservableObject
         _usbConnectionViewModel = usbConnectionViewModel;  // 注入後立即初始化，觸發 USB 自動掃描
         _operationModeService = operationModeService;
         _plotService = plotService;
+        _layoutSerializationService = layoutSerializationService;
         _hardwareInitializationService = hardwareInitializationService;
         _snapshotService = snapshotService;
         _plotVM = plotVM;
@@ -780,6 +785,71 @@ public partial class MainViewModel : ObservableObject
     /// 提供對 RegisterViewViewModel 的訪問（供需要時使用）
     /// </summary>
     public RegisterViewViewModel RegisterView => _registerViewViewModel;
+
+    /// <summary>
+    /// 預覽目前的 UI 佈局 XAML
+    /// </summary>
+    [RelayCommand]
+    private void PreviewLayout()
+    {
+        _logger.Information("正在擷取 UI 佈局...");
+
+        // 1. 尋找目標容器
+        // 我們優先尋找 M8322ca 測試視窗中的 CanvasListBox
+        FrameworkElement? targetContainer = null;
+
+        if (_m8322caTestWindow != null && _m8322caTestWindow.IsLoaded)
+        {
+            // 在 M8322caTestWindow 中尋找名為 "CanvasListBox" 的控制項
+            targetContainer = FindControlInWindow<ListBox>(_m8322caTestWindow, "CanvasListBox");
+        }
+
+        if (targetContainer == null)
+        {
+            _logger.Warning("找不到支援拖放佈局的活動容器 (CanvasListBox)。");
+            CustomMessageBox.Show("找不到支援拖放佈局的活動容器。\n請先開啟 M8322CA 測試視窗並切換至曲線調校頁面。", "擷取失敗", MsgBoxButton.OK, MsgBoxImage.Warning);
+            return;
+        }
+
+        // 2. 執行序列化
+        try
+        {
+            string xaml = _layoutSerializationService.SerializeToXaml(targetContainer);
+            
+            // 3. 顯示預覽視窗
+            var previewVm = _serviceProvider.GetRequiredService<LayoutPreviewViewModel>();
+            previewVm.XamlContent = xaml;
+            previewVm.StatusMessage = $"已成功擷取容器: {targetContainer.Name}，包含 {((ListBox)targetContainer).Items.Count} 個項目。";
+
+            var previewWindow = new LayoutPreviewWindow(previewVm)
+            {
+                Owner = Application.Current.MainWindow
+            };
+            previewWindow.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"擷取佈局時發生錯誤: {ex.Message}");
+            CustomMessageBox.Show($"擷取佈局時發生錯誤: {ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+        }
+    }
+
+    private T? FindControlInWindow<T>(DependencyObject parent, string name) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T control && (child as FrameworkElement)?.Name == name)
+            {
+                return control;
+            }
+
+            var result = FindControlInWindow<T>(child, name);
+            if (result != null) return result;
+        }
+        return null;
+    }
 
     /// <summary>
     /// USB 裝置是否已連接

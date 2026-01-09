@@ -1,0 +1,35 @@
+<Window x:Class="GmtTestTool.Views.LayoutPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:GmtTestTool.Views"
+        mc:Ignorable="d"
+        Title="佈局 XAML 預覽" Height="600" Width="800"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <DockPanel Margin="10">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock Text="目前的 UI 佈局已擷取為 XAML 片段。" FontSize="14" FontWeight="Bold"/>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="Gray" Margin="0,5,0,0"/>
+        </StackPanel>
+
+        <UniformGrid DockPanel.Dock="Bottom" Rows="1" Columns="3" Margin="0,10,0,0">
+            <Button Content="複製到剪貼簿" Command="{Binding CopyToClipboardCommand}" Margin="5" Padding="10,5"/>
+            <Button Content="儲存為檔案..." Command="{Binding SaveToFileAsyncCommand}" Margin="5" Padding="10,5"/>
+            <Button Content="關閉" Click="CloseButton_Click" Margin="5" Padding="10,5"/>
+        </UniformGrid>
+
+        <Border BorderBrush="LightGray" BorderThickness="1">
+            <TextBox Text="{Binding XamlContent, Mode=OneWay}" 
+                     IsReadOnly="True" 
+                     AcceptsReturn="True" 
+                     VerticalScrollBarVisibility="Auto" 
+                     HorizontalScrollBarVisibility="Auto"
+                     FontFamily="Consolas"
+                     FontSize="12"
+                     Background="#F8F8F8"
+                     Padding="5"/>
+        </Border>
+    </DockPanel>
+</Window>
