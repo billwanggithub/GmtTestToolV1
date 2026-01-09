@@ -18,32 +18,69 @@ namespace GmtTestTool.Helpers
         private Scatter? _currentSignal;
         private Marker? _cursorMarker;
         private Text? _cursorText;
+        private VerticalLine? _vLine;
+        private HorizontalLine? _hLine;
 
         public SpeedCurvePlotHelper(ScottPlot.WPF.WpfPlot wpfPlot)
         {
             _wpfPlot = wpfPlot ?? throw new ArgumentNullException(nameof(wpfPlot));
             
-            // 初始化游標元件
-            _cursorMarker = _wpfPlot.Plot.Add.Marker(0, 0);
-            _cursorMarker.IsVisible = false;
-            _cursorMarker.Color = Colors.Red;
-            _cursorMarker.Size = 10;
-            _cursorMarker.Shape = MarkerShape.OpenCircle;
-
-            _cursorText = _wpfPlot.Plot.Add.Text("", 0, 0);
-            _cursorText.IsVisible = false;
-            _cursorText.LabelFontColor = Colors.Black;
-            _cursorText.LabelFontSize = 14;
-            _cursorText.LabelBold = true;
-            _cursorText.LabelBackgroundColor = Colors.Yellow.WithAlpha(0.8);
-            _cursorText.LabelBorderColor = Colors.Black;
-            _cursorText.LabelBorderWidth = 1;
-            _cursorText.LabelPadding = 2;
+            // 初始化元件 (但不立即加入，由 EnsurePlottablesCreated 處理)
+            InitPlottables();
 
             // 訂閱事件
             _wpfPlot.MouseMove += OnMouseMove;
             _wpfPlot.MouseEnter += OnMouseEnter;
             _wpfPlot.MouseLeave += OnMouseLeave;
+        }
+
+        private void InitPlottables()
+        {
+            // 十字線
+            _vLine = new VerticalLine { X = 0, IsVisible = false };
+            _vLine.LineColor = ScottPlot.Colors.DarkCyan.WithAlpha(0.6);
+            _vLine.LineWidth = 2; // 增加粗細
+            _vLine.LinePattern = LinePattern.Dashed;
+
+            _hLine = new HorizontalLine { Y = 0, IsVisible = false };
+            _hLine.LineColor = ScottPlot.Colors.DarkCyan.WithAlpha(0.6);
+            _hLine.LineWidth = 2; // 增加粗細
+            _hLine.LinePattern = LinePattern.Dashed;
+
+            // 游標點
+            _cursorMarker = new Marker { Location = Coordinates.Origin, IsVisible = false };
+            _cursorMarker.Color = ScottPlot.Colors.Red;
+            _cursorMarker.Size = 10;
+            _cursorMarker.Shape = MarkerShape.OpenCircle;
+
+            // 文字標籤
+            _cursorText = new Text { LabelText = "", Location = Coordinates.Origin, IsVisible = false };
+            _cursorText.LabelFontColor = ScottPlot.Colors.Black;
+            _cursorText.LabelFontSize = 14;
+            _cursorText.LabelBold = true;
+            _cursorText.LabelBackgroundColor = ScottPlot.Colors.Yellow.WithAlpha(0.8);
+            _cursorText.LabelBorderColor = ScottPlot.Colors.Black;
+            _cursorText.LabelBorderWidth = 1;
+            _cursorText.LabelPadding = 2;
+        }
+
+        /// <summary>
+        /// 確保所有元件都存在於圖表中 (處理 Plot.Clear 之後的情況)
+        /// </summary>
+        private void EnsurePlottablesAdded()
+        {
+            var currentPlottables = _wpfPlot.Plot.PlottableList;
+            
+            if (_vLine != null && !currentPlottables.Contains(_vLine)) _wpfPlot.Plot.Add.Plottable(_vLine);
+            if (_hLine != null && !currentPlottables.Contains(_hLine)) _wpfPlot.Plot.Add.Plottable(_hLine);
+            if (_cursorMarker != null && !currentPlottables.Contains(_cursorMarker)) _wpfPlot.Plot.Add.Plottable(_cursorMarker);
+            if (_cursorText != null && !currentPlottables.Contains(_cursorText)) _wpfPlot.Plot.Add.Plottable(_cursorText);
+
+            // 確保游標層級在最上層
+            if (_vLine != null) _wpfPlot.Plot.MoveToFront(_vLine);
+            if (_hLine != null) _wpfPlot.Plot.MoveToFront(_hLine);
+            if (_cursorMarker != null) _wpfPlot.Plot.MoveToFront(_cursorMarker);
+            if (_cursorText != null) _wpfPlot.Plot.MoveToFront(_cursorText);
         }
 
         /// <summary>
@@ -71,11 +108,7 @@ namespace GmtTestTool.Helpers
         public void RegisterSignal(Scatter? signal)
         {
             _currentSignal = signal;
-            
-            // 確保游標層級在最上層
-            if (_cursorMarker != null) _wpfPlot.Plot.MoveToFront(_cursorMarker);
-            if (_cursorText != null) _wpfPlot.Plot.MoveToFront(_cursorText);
-
+            EnsurePlottablesAdded();
             UpdateVisibility();
         }
 
@@ -92,6 +125,8 @@ namespace GmtTestTool.Helpers
         {
             bool isVisible = _viewModel?.IsShowCursor == true && _currentSignal != null;
             
+            if (_vLine != null) _vLine.IsVisible = isVisible;
+            if (_hLine != null) _hLine.IsVisible = isVisible;
             if (_cursorMarker != null) _cursorMarker.IsVisible = isVisible;
             if (_cursorText != null) _cursorText.IsVisible = isVisible;
             
@@ -115,6 +150,10 @@ namespace GmtTestTool.Helpers
 
             if (point.HasValue)
             {
+                // 更新十字線位置
+                if (_vLine != null) _vLine.X = point.Value.X;
+                if (_hLine != null) _hLine.Y = point.Value.Y;
+
                 // 更新游標位置
                 if (_cursorMarker != null)
                 {
@@ -125,7 +164,6 @@ namespace GmtTestTool.Helpers
                 if (_cursorText != null)
                 {
                     _cursorText.Location = point.Value;
-                    // 將文字稍微偏移，避免擋住點
                     _cursorText.OffsetX = 10;
                     _cursorText.OffsetY = -10;
                     _cursorText.LabelText = $"XP: {point.Value.X:F1}%\nYP: {point.Value.Y:F1}%";
@@ -149,7 +187,6 @@ namespace GmtTestTool.Helpers
             
             for (int i = 0; i < points.Count; i++)
             {
-                // 為了更好的吸附效果，我們主要依據 X 軸距離來判斷
                 double diffX = Math.Abs(points[i].X - mouseLocation.X);
 
                 if (diffX < minDistanceX)
@@ -167,6 +204,7 @@ namespace GmtTestTool.Helpers
         {
             if (_viewModel != null && _viewModel.IsShowCursor)
             {
+                EnsurePlottablesAdded();
                 UpdateVisibility();
                 _wpfPlot.Refresh();
             }
@@ -174,7 +212,8 @@ namespace GmtTestTool.Helpers
 
         private void OnMouseLeave(object sender, MouseEventArgs e)
         {
-            // 離開控制項時隱藏游標
+            if (_vLine != null) _vLine.IsVisible = false;
+            if (_hLine != null) _hLine.IsVisible = false;
             if (_cursorMarker != null) _cursorMarker.IsVisible = false;
             if (_cursorText != null) _cursorText.IsVisible = false;
             
