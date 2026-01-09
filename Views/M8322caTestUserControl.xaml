@@ -403,6 +403,12 @@
                                           Width="80"
                                           VerticalContentAlignment="Center"/>
                             </StackPanel>
+
+                            <!-- Cursor Control (Moved here) -->
+                            <StackPanel Orientation="Horizontal" Margin="30,0,0,0" VerticalAlignment="Center">
+                                <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold" Foreground="Blue"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     
