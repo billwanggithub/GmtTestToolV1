@@ -20,8 +20,9 @@ namespace GmtTestTool.Views.M8322ca
         public SpeedCurveCcoControl()
         {
             InitializeComponent();
+            this.Loaded += OnLoaded;
+            this.Unloaded += OnUnloaded;
             DataContextChanged += OnDataContextChanged;
-            this.Unloaded += (s, e) => Cleanup();
             
             // Setup Plot
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
@@ -40,7 +41,19 @@ namespace GmtTestTool.Views.M8322ca
             SpeedCurvePlot.Refresh();
         }
 
-        private void Cleanup()
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is M8322caViewModel vm)
+            {
+                _viewModel = vm;
+                vm.RequestPlotUpdate -= DrawSpeedCurve;
+                vm.RequestPlotUpdate += DrawSpeedCurve;
+                _cursorHelper?.SetViewModel(vm);
+                DrawSpeedCurve();
+            }
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             if (_viewModel != null)
             {
@@ -58,10 +71,16 @@ namespace GmtTestTool.Views.M8322ca
             if (e.NewValue is M8322caViewModel newVm)
             {
                 _viewModel = newVm;
-                _cursorHelper?.SetViewModel(newVm);
+                newVm.RequestPlotUpdate -= DrawSpeedCurve;
                 newVm.RequestPlotUpdate += DrawSpeedCurve;
+                _cursorHelper?.SetViewModel(newVm);
                 DrawSpeedCurve();
             }
+        }
+
+        private void Cleanup()
+        {
+            OnUnloaded(this, new RoutedEventArgs());
         }
 
         private void DrawSpeedCurve()

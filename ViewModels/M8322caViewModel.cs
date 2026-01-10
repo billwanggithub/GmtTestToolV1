@@ -176,11 +176,15 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
     {
         if (_isDisposed) return;
         
-        // 使用 Dispatcher 進行節流，確保在同一幀內多次呼叫只會執行最後一次
+        // 提升優先權至 DataBind，確保在資料更新後立即執行繪圖
         Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
         {
-            if (!_isDisposed) RequestPlotUpdate?.Invoke();
-        }), System.Windows.Threading.DispatcherPriority.Render);
+            if (!_isDisposed) 
+            {
+                _logger.Debug("[M8322CA] 執行繪圖更新 Invoke");
+                RequestPlotUpdate?.Invoke();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
     }
 
     /// <summary>

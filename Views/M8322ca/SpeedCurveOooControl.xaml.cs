@@ -20,8 +20,9 @@ namespace GmtTestTool.Views.M8322ca
         public SpeedCurveOooControl()
         {
             InitializeComponent();
+            this.Loaded += OnLoaded;
+            this.Unloaded += OnUnloaded;
             DataContextChanged += OnDataContextChanged;
-            this.Unloaded += (s, e) => Cleanup();
             
             // Setup Plot
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
@@ -35,7 +36,20 @@ namespace GmtTestTool.Views.M8322ca
             SpeedCurvePlot.Refresh();
         }
 
-        private void Cleanup()
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is M8322caViewModel vm)
+            {
+                _viewModel = vm;
+                // 確保不重複訂閱
+                vm.RequestPlotUpdate -= DrawSpeedCurve;
+                vm.RequestPlotUpdate += DrawSpeedCurve;
+                _cursorHelper?.SetViewModel(vm);
+                DrawSpeedCurve();
+            }
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
         {
             if (_viewModel != null)
             {
@@ -46,6 +60,7 @@ namespace GmtTestTool.Views.M8322ca
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
+            // 如果 DataContext 在 Loaded 狀態下變更，也需要重新處理
             if (e.OldValue is M8322caViewModel oldVm)
             {
                 oldVm.RequestPlotUpdate -= DrawSpeedCurve;
@@ -53,10 +68,17 @@ namespace GmtTestTool.Views.M8322ca
             if (e.NewValue is M8322caViewModel newVm)
             {
                 _viewModel = newVm;
-                _cursorHelper?.SetViewModel(newVm);
+                newVm.RequestPlotUpdate -= DrawSpeedCurve;
                 newVm.RequestPlotUpdate += DrawSpeedCurve;
+                _cursorHelper?.SetViewModel(newVm);
                 DrawSpeedCurve();
             }
+        }
+
+        private void Cleanup()
+        {
+            // 由於已經有 OnUnloaded，這裡主要供外部調用或特殊情況使用
+            OnUnloaded(this, new RoutedEventArgs());
         }
 
         private void DrawSpeedCurve()
@@ -74,6 +96,8 @@ namespace GmtTestTool.Views.M8322ca
             double yp2 = 75.0 - (63.0 - (_viewModel.Field0800?.Field?.NumericValue ?? 0)) * 0.782;
             double yp3 = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
 
+            System.Diagnostics.Debug.WriteLine($"[OOO Plot] XP1={xp1:F1}, XP2={xp2:F1}, XP3={xp3:F1}, YP1={yp1:F1}, YP2={yp2:F1}, YP3={yp3:F1}");
+            
             // Check Min Mode (Field0604)
             bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
             
