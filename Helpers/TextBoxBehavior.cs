@@ -40,12 +40,13 @@ public static class TextBoxBehavior
         {
             if (sender is TextBox textBox)
             {
-                // 移除焦點以觸發 UpdateSourceTrigger=LostFocus
-                var scope = FocusManager.GetFocusScope(textBox);
-                FocusManager.SetFocusedElement(scope, null);
-                Keyboard.ClearFocus();
+                // 如果是多行模式，按 Enter 應該是換行而非失去焦點
+                if (textBox.AcceptsReturn) return;
+
+                // 移動焦點到下一個元素以觸發 UpdateSourceTrigger=LostFocus
+                textBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
                 
-                // 標記事件已處理
+                // 標記事件已處理，防止冒泡
                 e.Handled = true;
             }
         }

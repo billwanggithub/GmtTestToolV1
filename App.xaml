@@ -17,6 +17,10 @@
                 <Setter Property="Icon" Value="/Assets/GMT_LOGO.ico" />
             </Style>
 
+            <!-- 全域 TextBox 樣式，預設開啟 Enter 觸發 LostFocus -->
+            <Style TargetType="TextBox" BasedOn="{StaticResource ModernTextBoxStyle}">
+            </Style>
+
             <!--  Auto-hide when Content is null  -->
             <Style x:Key="AutoHideStyle" TargetType="ContentControl">
                 <Style.Triggers>

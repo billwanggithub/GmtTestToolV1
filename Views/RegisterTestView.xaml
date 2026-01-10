@@ -169,186 +169,153 @@
 
             
 
-                <Grid>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-                    <Grid.RowDefinitions>
+        <!--  Toolbar  -->
+        <StackPanel
+            Grid.Row="0"
+            Margin="5"
+            Orientation="Horizontal">
+            <Button
+                Margin="5,0"
+                Padding="10,2"
+                Command="{Binding AddImageCommand}"
+                Content="Load Image" />
+            <Button
+                Margin="5,0"
+                Padding="10,2"
+                Command="{Binding PasteImageCommand}"
+                Content="Paste"
+                ToolTip="Paste image from clipboard" />
+            <Button
+                Margin="5,0"
+                Padding="10,2"
+                Command="{Binding RemoveItemCommand}"
+                Content="Delete" />
+            <Button
+                Margin="5,0"
+                Padding="10,2"
+                Click="CaptureToClipboard_Click"
+                Content="Capture Item"
+                ToolTip="Capture selected item to clipboard" />
+            <Button
+                Margin="5,0"
+                Padding="10,2"
+                Click="CopyCanvas_Click"
+                Content="Copy Canvas"
+                ToolTip="Capture entire canvas to clipboard" />
+            <Separator Margin="5,0" />
 
-                        <RowDefinition Height="Auto" />
-
-                        <RowDefinition Height="Auto" />
-
-                        <RowDefinition Height="*" />
-
-                    </Grid.RowDefinitions>
-
-            
-
-                    <!--  Toolbar  -->
-
-                    <StackPanel
-
-                        Grid.Row="0"
-
-                        Margin="5"
-
-                        Orientation="Horizontal">
-
-                        <Button
-
-                            Margin="5,0"
-
-                            Padding="10,2"
-
-                            Command="{Binding AddImageCommand}"
-
-                            Content="Load Image" />
-
-                        <Button
-
-                            Margin="5,0"
-
-                            Padding="10,2"
-
-                            Command="{Binding PasteImageCommand}"
-
-                            Content="Paste"
-
-                            ToolTip="Paste image from clipboard" />
-
-                        <Button
-
-                            Margin="5,0"
-
-                            Padding="10,2"
-
-                            Command="{Binding RemoveItemCommand}"
-
-                            Content="Delete" />
-
-                        <Button
-
-                            Margin="5,0"
-
-                            Padding="10,2"
-
-                            Click="CaptureToClipboard_Click"
-
-                            Content="Capture Item"
-
-                            ToolTip="Capture selected item to clipboard" />
-
-                        <Button
-
-                            Margin="5,0"
-
-                            Padding="10,2"
-
-                            Click="CopyCanvas_Click"
-
-                            Content="Copy Canvas"
-
-                            ToolTip="Capture entire canvas to clipboard" />
-
-                        <Separator Margin="5,0" />
-
-            
             <TextBlock
                 VerticalAlignment="Center"
                 FontWeight="Bold"
                 Text="{Binding TestItems.Count, StringFormat='Total Items: {0}'}" />
         </StackPanel>
 
-        <ListBox
-            x:Name="TestItemsListBox"
-            Grid.Row="2"
-            Margin="5"
-            HorizontalContentAlignment="Stretch"
-            AllowDrop="True"
-            Background="LightGray"
-            BorderBrush="Silver"
-            BorderThickness="1"
-            ItemTemplateSelector="{StaticResource TestItemSelector}"
-            ItemsSource="{Binding TestItems}"
-            PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
-            PreviewMouseMove="ListBox_PreviewMouseMove"
-            SelectedItem="{Binding SelectedItem}"
-            VirtualizingStackPanel.IsVirtualizing="False">
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <Canvas Background="White" MouseLeftButtonDown="Canvas_MouseLeftButtonDown" />
-                </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Padding" Value="0" />
-                    <Setter Property="Background" Value="Transparent" />
-                    <Setter Property="BorderThickness" Value="0" />
-                    <Setter Property="Canvas.Left" Value="{Binding X, Mode=TwoWay}" />
-                    <Setter Property="Canvas.Top" Value="{Binding Y, Mode=TwoWay}" />
-                    <Setter Property="Width" Value="{Binding Width, Mode=TwoWay}" />
-                    <Setter Property="Height" Value="{Binding Height, Mode=TwoWay}" />
-                    <!--  Detailed ToolTip for Pos and Size  -->
-                    <Setter Property="ToolTip">
-                        <Setter.Value>
-                            <ToolTip>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Pos: " />
-                                    <TextBlock Text="{Binding X, StringFormat='X:{0:F0}'}" />
-                                    <TextBlock Text="," />
-                                    <TextBlock Text="{Binding Y, StringFormat='Y:{0:F0}'}" />
-                                    <TextBlock Text=" | Size: " />
-                                    <TextBlock Text="{Binding Width, StringFormat='W:{0:F0}'}" />
-                                    <TextBlock Text="x" />
-                                    <TextBlock Text="{Binding Height, StringFormat='H:{0:F0}'}" />
-                                </StackPanel>
-                            </ToolTip>
-                        </Setter.Value>
-                    </Setter>
-                    <!--  Default ZIndex for Images  -->
-                    <Setter Property="Panel.ZIndex" Value="0" />
-                    <EventSetter Event="Drop" Handler="ListBoxItem_Drop" />
-                    <Style.Triggers>
-                        <!--  Registers and Fields always in front of Images  -->
-                        <DataTrigger Binding="{Binding Type}" Value="Register">
-                            <Setter Property="Panel.ZIndex" Value="100" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding Type}" Value="Field">
-                            <Setter Property="Panel.ZIndex" Value="100" />
-                        </DataTrigger>
-                        
-                        <!--  Increase ZIndex when selected within their own layer  -->
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                                <Condition Binding="{Binding Type}" Value="Image" />
-                            </MultiDataTrigger.Conditions>
-                            <Setter Property="Panel.ZIndex" Value="10" />
-                            <Setter Property="BorderBrush" Value="Orange" />
-                            <Setter Property="BorderThickness" Value="2" />
-                        </MultiDataTrigger>
+        <Viewbox
+            x:Name="MainViewbox"
+            Grid.Row="1"
+            Stretch="Uniform">
+            <Grid
+                x:Name="MainGrid"
+                Width="1000"
+                Height="700"
+                Background="#F0F0F0">
+                <ListBox
+                    x:Name="CanvasListBox"
+                    HorizontalContentAlignment="Stretch"
+                    AllowDrop="True"
+                    Background="LightGray"
+                    BorderBrush="Silver"
+                    BorderThickness="1"
+                    ItemTemplateSelector="{StaticResource TestItemSelector}"
+                    ItemsSource="{Binding TestItems}"
+                    PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+                    PreviewMouseMove="ListBox_PreviewMouseMove"
+                    SelectedItem="{Binding SelectedItem}"
+                    VirtualizingStackPanel.IsVirtualizing="False">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas Background="White" MouseLeftButtonDown="Canvas_MouseLeftButtonDown" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="Canvas.Left" Value="{Binding X, Mode=TwoWay}" />
+                            <Setter Property="Canvas.Top" Value="{Binding Y, Mode=TwoWay}" />
+                            <Setter Property="Width" Value="{Binding Width, Mode=TwoWay}" />
+                            <Setter Property="Height" Value="{Binding Height, Mode=TwoWay}" />
+                            <!--  Detailed ToolTip for Pos and Size  -->
+                            <Setter Property="ToolTip">
+                                <Setter.Value>
+                                    <ToolTip>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Pos: " />
+                                            <TextBlock Text="{Binding X, StringFormat='X:{0:F0}'}" />
+                                            <TextBlock Text="," />
+                                            <TextBlock Text="{Binding Y, StringFormat='Y:{0:F0}'}" />
+                                            <TextBlock Text=" | Size: " />
+                                            <TextBlock Text="{Binding Width, StringFormat='W:{0:F0}'}" />
+                                            <TextBlock Text="x" />
+                                            <TextBlock Text="{Binding Height, StringFormat='H:{0:F0}'}" />
+                                        </StackPanel>
+                                    </ToolTip>
+                                </Setter.Value>
+                            </Setter>
+                            <!--  Default ZIndex for Images  -->
+                            <Setter Property="Panel.ZIndex" Value="0" />
+                            <EventSetter Event="Drop" Handler="ListBoxItem_Drop" />
+                            <Style.Triggers>
+                                <!--  Registers and Fields always in front of Images  -->
+                                <DataTrigger Binding="{Binding Type}" Value="Register">
+                                    <Setter Property="Panel.ZIndex" Value="100" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Type}" Value="Field">
+                                    <Setter Property="Panel.ZIndex" Value="100" />
+                                </DataTrigger>
 
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                                <Condition Binding="{Binding Type}" Value="Register" />
-                            </MultiDataTrigger.Conditions>
-                            <Setter Property="Panel.ZIndex" Value="110" />
-                            <Setter Property="BorderBrush" Value="Orange" />
-                            <Setter Property="BorderThickness" Value="2" />
-                        </MultiDataTrigger>
+                                <!--  Increase ZIndex when selected within their own layer  -->
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                                        <Condition Binding="{Binding Type}" Value="Image" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Panel.ZIndex" Value="10" />
+                                    <Setter Property="BorderBrush" Value="Orange" />
+                                    <Setter Property="BorderThickness" Value="2" />
+                                </MultiDataTrigger>
 
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                                <Condition Binding="{Binding Type}" Value="Field" />
-                            </MultiDataTrigger.Conditions>
-                            <Setter Property="Panel.ZIndex" Value="110" />
-                            <Setter Property="BorderBrush" Value="Orange" />
-                            <Setter Property="BorderThickness" Value="2" />
-                        </MultiDataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </ListBox.ItemContainerStyle>
-        </ListBox>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                                        <Condition Binding="{Binding Type}" Value="Register" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Panel.ZIndex" Value="110" />
+                                    <Setter Property="BorderBrush" Value="Orange" />
+                                    <Setter Property="BorderThickness" Value="2" />
+                                </MultiDataTrigger>
+
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                                        <Condition Binding="{Binding Type}" Value="Field" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Panel.ZIndex" Value="110" />
+                                    <Setter Property="BorderBrush" Value="Orange" />
+                                    <Setter Property="BorderThickness" Value="2" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Grid>
+        </Viewbox>
     </Grid>
 </UserControl>
