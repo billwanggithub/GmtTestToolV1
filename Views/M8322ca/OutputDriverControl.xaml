@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
              mc:Ignorable="d" 
-             d:DesignHeight="700" d:DesignWidth="1000"
+             d:DesignHeight="750" d:DesignWidth="1000"
              d:DataContext="{d:DesignInstance viewModels:M8322caViewModel}">
 
     <UserControl.Resources>
@@ -18,12 +18,9 @@
             </ResourceDictionary.MergedDictionaries>
 
             <DataTemplate x:Key="CanvasFieldTemplate">
-                <Border BorderBrush="#DDD" BorderThickness="1" Background="#FFF" CornerRadius="2" Padding="2">
-                    <ContentControl Content="{Binding}" 
-                                    ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
-                                    VerticalAlignment="Center"
-                                    MinWidth="150"/>
-                </Border>
+                <ContentControl Content="{Binding}" 
+                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                VerticalAlignment="Center"/>
             </DataTemplate>
 
             <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
@@ -74,18 +71,19 @@
                 </Setter>
             </Style>
 
-            <Style x:Key="ImageTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="14"/>
-                <Setter Property="FontWeight" Value="Bold"/>
-                <Setter Property="Foreground" Value="#444"/>
-                <Setter Property="HorizontalAlignment" Value="Center"/>
-                <Setter Property="Margin" Value="0,0,0,5"/>
+            <Style x:Key="PurpleLabelStyle" TargetType="TextBlock">
+                <Setter Property="Background" Value="#A080D0"/>
+                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="TextAlignment" Value="Center"/>
+                <Setter Property="Padding" Value="10,2"/>
+                <Setter Property="Height" Value="24"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
     <Viewbox x:Name="MainViewbox" Stretch="Fill">
-        <Grid x:Name="MainGrid" Background="#F8F8F8" Width="1000" Height="700">
+        <Grid x:Name="MainGrid" Background="White" Width="1000" Height="750">
             <ListBox x:Name="CanvasListBox" 
                      Background="Transparent"
                      BorderThickness="0"
@@ -96,84 +94,92 @@
 
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <Canvas Background="Transparent" Width="1000" Height="700"/>
+                        <Canvas Background="Transparent" Width="1000" Height="750"/>
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
 
-                <!-- Section 1: Modulation -->
-                <ListBoxItem x:Name="Modulation_Img_Container" Canvas.Left="50" Canvas.Top="50" Width="400" Height="250">
-                    <Border DataContext="{Binding Field0D06}" BorderBrush="#DDD" BorderThickness="1" Background="White" Padding="10">
-                        <StackPanel>
-                            <TextBlock Text="PWM Modulation" Style="{StaticResource ImageTitleStyle}"/>
-                            <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Stretch="Uniform" Height="150" Margin="0,10"/>
-                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        </StackPanel>
-                    </Border>
-                </ListBoxItem>
-
-                <!-- Section 2: Direction -->
-                <ListBoxItem x:Name="Direction_Img_Container" Canvas.Left="500" Canvas.Top="50" Width="400" Height="250">
-                    <Border DataContext="{Binding Field0405}" BorderBrush="#DDD" BorderThickness="1" Background="White" Padding="10">
-                        <StackPanel>
-                            <TextBlock Text="Rotation Direction" Style="{StaticResource ImageTitleStyle}"/>
-                            <Image Source="pack://application:,,,/Assets/M8322Direction.png" Stretch="Uniform" Height="150" Margin="0,10"/>
-                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                        </StackPanel>
-                    </Border>
-                </ListBoxItem>
-
-                <!-- Section 3: Complementary -->
-                <ListBoxItem x:Name="Complementary_Img_Container" Canvas.Left="50" Canvas.Top="350" Width="400" Height="300">
-                    <Border DataContext="{Binding Field0403}" BorderBrush="#DDD" BorderThickness="1" Background="White" Padding="10">
-                        <StackPanel>
-                            <TextBlock Text="Complementary Output" Style="{StaticResource ImageTitleStyle}"/>
-                            <Image Source="pack://application:,,,/Assets/M8322Complementtary.png" Stretch="Uniform" Height="150" Margin="0,10"/>
-                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                            
-                            <!-- Conditional Option: Hidden when Complementary is Enabled (BinValue=1) -->
-                            <Border Margin="0,10,0,0" 
-                                    Visibility="{Binding Field.NumericValue, Converter={StaticResource InverseBoolToVisibilityConverter}}">
-                                <ContentControl Content="{Binding DataContext.Field0207, RelativeSource={RelativeSource AncestorType=UserControl}}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                            </Border>
-                        </StackPanel>
-                    </Border>
-                </ListBoxItem>
-
-                <!-- Section 4: General Settings (Right Column) -->
-                <ListBoxItem x:Name="FloatingPhase_Container" Canvas.Left="500" Canvas.Top="350" Width="220" Height="40"
+                <!-- ROW 1 -->
+                
+                <!-- SECTION 1: FLOATING PHASE (Top Left) -->
+                <ListBoxItem x:Name="L_Floating_Degree" Canvas.Left="20" Canvas.Top="20" Width="180" Height="30"
                              Content="{Binding Field0205}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                
+                <ListBoxItem x:Name="L_Floating_Phase_Group" Canvas.Left="210" Canvas.Top="20" Width="220" Height="30">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="開窗相位" Style="{StaticResource PurpleLabelStyle}" Width="100"/>
+                        <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}" Width="100" VerticalContentAlignment="Center">
+                            <ComboBoxItem Content="7.5°"/>
+                            <ComboBoxItem Content="10°"/>
+                            <ComboBoxItem Content="15°"/>
+                            <ComboBoxItem Content="22.5°"/>
+                        </ComboBox>
+                    </StackPanel>
+                </ListBoxItem>
 
-                <ListBoxItem x:Name="PwmFreq_Container" Canvas.Left="500" Canvas.Top="400" Width="220" Height="40"
-                             Content="{Binding Field0404}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                <ListBoxItem x:Name="L_Floating_Img" Canvas.Left="20" Canvas.Top="60" Width="420" Height="180">
+                    <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png" Stretch="Uniform"/>
+                </ListBoxItem>
 
-                <ListBoxItem x:Name="LeadingAngle_Container" Canvas.Left="500" Canvas.Top="450" Width="220" Height="40"
+                <!-- SECTION 2: MODULATION (Top Right) -->
+                <ListBoxItem x:Name="R_Modulation_Bit" Canvas.Left="520" Canvas.Top="20" Width="200" Height="30"
+                             Content="{Binding Field0D06}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                
+                <ListBoxItem x:Name="R_Modulation_Img" Canvas.Left="520" Canvas.Top="60" Width="420" Height="180">
+                    <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Stretch="Uniform"/>
+                </ListBoxItem>
+
+                <!-- ROW 2 -->
+
+                <!-- SECTION 3: DIRECTION (Mid Left) -->
+                <ListBoxItem x:Name="L_Direction_Bit" Canvas.Left="20" Canvas.Top="260" Width="200" Height="30"
+                             Content="{Binding Field0405}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                
+                <ListBoxItem x:Name="L_Direction_Img" Canvas.Left="20" Canvas.Top="300" Width="420" Height="180">
+                    <Image Source="pack://application:,,,/Assets/M8322Direction.png" Stretch="Uniform"/>
+                </ListBoxItem>
+
+                <!-- SECTION 4: FREQUENCY (Mid Right) -->
+                <ListBoxItem x:Name="R_Freq_Group" Canvas.Left="520" Canvas.Top="260" Width="250" Height="60">
+                    <StackPanel>
+                        <TextBlock Text="驅動頻率" Style="{StaticResource PurpleLabelStyle}" Width="150" HorizontalAlignment="Left"/>
+                        <ComboBox SelectedValue="{Binding Field0107.Field.NumericValue, Mode=TwoWay}" 
+                                  ItemsSource="{Binding Field0107.Field.ComboBoxList}"
+                                  SelectedValuePath="Index"
+                                  DisplayMemberPath="Value"
+                                  Width="150" HorizontalAlignment="Left" VerticalContentAlignment="Center"/>
+                    </StackPanel>
+                </ListBoxItem>
+                
+                <ListBoxItem x:Name="R_Freq_Img" Canvas.Left="520" Canvas.Top="330" Width="420" Height="150">
+                    <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png" Stretch="Uniform"/>
+                </ListBoxItem>
+
+                <!-- ROW 3 -->
+
+                <!-- SECTION 5: COMPLEMENTARY (Bottom Left) -->
+                <ListBoxItem x:Name="L_Comp_Bit" Canvas.Left="20" Canvas.Top="500" Width="200" Height="30"
+                             Content="{Binding Field0403}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                
+                <ListBoxItem x:Name="L_Comp_Img" Canvas.Left="20" Canvas.Top="540" Width="420" Height="160">
+                    <Image Source="pack://application:,,,/Assets/M8322Complementtary.png" Stretch="Uniform"/>
+                </ListBoxItem>
+
+                <ListBoxItem x:Name="L_OptionOff_Bit" Canvas.Left="20" Canvas.Top="710" Width="250" Height="30"
+                             Visibility="{Binding Field0403.Field.NumericValue, Converter={StaticResource InverseBoolToVisibilityConverter}}"
+                             Content="{Binding Field0207}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+                <!-- SECTION 6: LEADING ANGLE & MODES (Bottom Right) -->
+                <ListBoxItem x:Name="R_LeadingAngle_Bit" Canvas.Left="520" Canvas.Top="500" Width="200" Height="30"
                              Content="{Binding Field0F06}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-
-                <ListBoxItem x:Name="SixFloating_Container" Canvas.Left="500" Canvas.Top="500" Width="220" Height="40"
+                
+                <ListBoxItem x:Name="R_SixFloating_Bit" Canvas.Left="520" Canvas.Top="540" Width="200" Height="30"
                              Content="{Binding Field0201}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!-- Synthetic Properties -->
-                <ListBoxItem x:Name="SyntheticGroupBox" Canvas.Left="750" Canvas.Top="350" Width="220" Height="300">
-                    <GroupBox Header="Synthetic Controls" BorderBrush="#88CCFF">
-                        <StackPanel Margin="5">
-                            <TextBlock Text="PWM Freq (2-bit)" Margin="0,5"/>
-                            <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}">
-                                <ComboBoxItem Content="0 (64k / 32k)"/>
-                                <ComboBoxItem Content="1 (64k / 64k)"/>
-                                <ComboBoxItem Content="2 (32k / 32k)"/>
-                                <ComboBoxItem Content="3 (32k / 64k)"/>
-                            </ComboBox>
+                <ListBoxItem x:Name="R_FgFollow_Bit" Canvas.Left="520" Canvas.Top="580" Width="200" Height="30"
+                             Content="{Binding Field0F04}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                            <TextBlock Text="Floating Phase (2-bit)" Margin="0,10,0,5"/>
-                            <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}">
-                                <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
-                                <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
-                                <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
-                                <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
-                            </ComboBox>
-                        </StackPanel>
-                    </GroupBox>
-                </ListBoxItem>
+                <ListBoxItem x:Name="R_PhaseMin_Bit" Canvas.Left="520" Canvas.Top="620" Width="200" Height="30"
+                             Content="{Binding Field0F03}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
             </ListBox>
         </Grid>
