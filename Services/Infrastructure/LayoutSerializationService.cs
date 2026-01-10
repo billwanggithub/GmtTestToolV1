@@ -15,21 +15,44 @@ namespace GmtTestTool.Services.Infrastructure
 
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("<!-- GmtTestTool Layout Export -->");
-            sb.AppendLine("<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation");
-            sb.AppendLine("        xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"");
-            sb.AppendLine("        Width=\"" + container.ActualWidth + "\" Height=\"" + container.ActualHeight + "\">");
-            sb.AppendLine();
+
+            // Find parents to check for hierarchy
+            Viewbox rootViewbox = FindParent<Viewbox>(container);
+            Grid parentGrid = FindParent<Grid>(container);
+
+            if (rootViewbox != null)
+            {
+                sb.AppendFormat("<Viewbox xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"\n");
+                sb.AppendFormat("         xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"\n");
+                sb.AppendFormat("         Stretch=\"{0}\">\n", rootViewbox.Stretch);
+            }
+            else
+            {
+                sb.AppendLine("<Canvas xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"");
+                sb.AppendLine("        xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"");
+                sb.AppendFormat("        Width=\"{0}\" Height=\"{1}\">\n", container.ActualWidth, container.ActualHeight);
+            }
+
+            if (parentGrid != null)
+            {
+                sb.AppendFormat("    <Grid Width=\"{0}\" Height=\"{1}\" Background=\"{2}\">\n", 
+                    parentGrid.ActualWidth > 0 ? parentGrid.ActualWidth : parentGrid.Width, 
+                    parentGrid.ActualHeight > 0 ? parentGrid.ActualHeight : parentGrid.Height,
+                    parentGrid.Background);
+            }
 
             if (container is ItemsControl itemsControl)
             {
+                sb.AppendFormat("        <{0} x:Name=\"{1}\">\n", container.GetType().Name, container.Name);
                 foreach (var item in itemsControl.Items)
                 {
                     var containerItem = itemsControl.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
                     if (containerItem != null)
                     {
-                        AppendElementXaml(sb, containerItem);
+                        AppendElementXaml(sb, containerItem, "            ");
                     }
                 }
+                sb.AppendLine("        </" + container.GetType().Name + ">");
             }
             else
             {
@@ -38,16 +61,27 @@ namespace GmtTestTool.Services.Infrastructure
                 {
                     if (VisualTreeHelper.GetChild(container, i) is FrameworkElement child)
                     {
-                        AppendElementXaml(sb, child);
+                        AppendElementXaml(sb, child, "    ");
                     }
                 }
             }
 
-            sb.AppendLine("</Canvas>");
+            if (parentGrid != null) sb.AppendLine("    </Grid>");
+            if (rootViewbox != null) sb.AppendLine("</Viewbox>");
+            else if (rootViewbox == null) sb.AppendLine("</Canvas>");
+
             return sb.ToString();
         }
 
-        private void AppendElementXaml(StringBuilder sb, FrameworkElement element)
+        private T FindParent<T>(DependencyObject child) where T : DependencyObject
+        {
+            DependencyObject parentObject = VisualTreeHelper.GetParent(child);
+            if (parentObject == null) return null;
+            if (parentObject is T parent) return parent;
+            return FindParent<T>(parentObject);
+        }
+
+        private void AppendElementXaml(StringBuilder sb, FrameworkElement element, string indent)
         {
             double left = Canvas.GetLeft(element);
             double top = Canvas.GetTop(element);
@@ -56,13 +90,14 @@ namespace GmtTestTool.Services.Infrastructure
 
             if (double.IsNaN(left)) left = 0;
             if (double.IsNaN(top)) top = 0;
+            if (width <= 0) width = element.Width;
+            if (height <= 0) height = element.Height;
 
             string typeName = element.GetType().Name;
-            string displayName = "Unknown";
+            string explicitName = element.Name;
             string comment = "";
 
-            // Try to find a meaningful name
-            // 1. Check DataContext or Content for RegisterItemViewModel
+            // Try to find a meaningful description for the comment
             RegisterItemViewModel rivm = element.DataContext as RegisterItemViewModel;
             if (rivm == null && element is ContentControl cc)
             {
@@ -71,28 +106,29 @@ namespace GmtTestTool.Services.Infrastructure
 
             if (rivm != null)
             {
-                displayName = rivm.Field?.Name ?? rivm.DisplayName ?? "Item";
-                comment = " <!-- Field: " + displayName + " (Addr: " + rivm.AddressInfo + ") -->";
-            }
-            else
-            {
-                // 2. Try to see if there is a named functional child inside (e.g., WpfPlot)
-                var namedChild = FindNamedChild(element);
-                if (namedChild != null)
+                if (rivm.Type == RegisterItemViewModel.ItemType.Field && rivm.Field != null)
                 {
-                    displayName = namedChild.Name;
-                    comment = " <!-- Content: " + namedChild.GetType().Name + " -->";
+                    uint regAddr = (rivm.Register?.ParentPeripheral?.BaseAddress ?? 0) + (rivm.Register?.AddressOffset ?? 0);
+                    comment = $" <!-- Field: {rivm.Field.Name} (Addr: [{regAddr:X2}:{rivm.Field.BitOffset:X2}]) -->";
                 }
                 else
                 {
-                    // 3. Fallback
-                    displayName = typeName;
+                    comment = $" <!-- Content: {rivm.DisplayName} -->";
+                }
+            }
+            else
+            {
+                var namedChild = FindNamedChild(element);
+                if (namedChild != null)
+                {
+                    comment = " <!-- Content: " + namedChild.GetType().Name + " -->";
                 }
             }
 
-            string safeName = SanitizeName(displayName);
+            // Use the explicit x:Name from XAML if available, otherwise generate one
+            string safeName = !string.IsNullOrEmpty(explicitName) ? explicitName : SanitizeName(typeName) + "_Container";
 
-            sb.Append("    <" + typeName + " x:Name=\"" + safeName + "_Container\"");
+            sb.Append(indent + "<" + typeName + " x:Name=\"" + safeName + "\"");
             sb.Append(" Canvas.Left=\"" + left.ToString("F1") + "\"");
             sb.Append(" Canvas.Top=\"" + top.ToString("F1") + "\"");
             sb.Append(" Width=\"" + width.ToString("F1") + "\"");
