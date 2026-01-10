@@ -21,6 +21,7 @@ namespace GmtTestTool.Views.M8322ca
         {
             InitializeComponent();
             DataContextChanged += OnDataContextChanged;
+            this.Unloaded += (s, e) => Cleanup();
             
             // Setup Plot
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
@@ -37,6 +38,15 @@ namespace GmtTestTool.Views.M8322ca
             _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
             
             SpeedCurvePlot.Refresh();
+        }
+
+        private void Cleanup()
+        {
+            if (_viewModel != null)
+            {
+                _viewModel.RequestPlotUpdate -= DrawSpeedCurve;
+            }
+            _cursorHelper?.SetViewModel(null);
         }
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

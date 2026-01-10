@@ -34,7 +34,7 @@
                                Background="DarkGreen" Foreground="White"
                                Width="100" Padding="5,2" VerticalAlignment="Center"
                                TextAlignment="Center" DockPanel.Dock="Left"/>
-                    <TextBox Text="{Binding Value}" 
+                    <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" 
                              Background="LightYellow" IsReadOnly="True"
                              VerticalAlignment="Center" VerticalContentAlignment="Center"
                              BorderBrush="#CCC" BorderThickness="1"/>

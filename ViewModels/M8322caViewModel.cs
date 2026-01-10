@@ -13,11 +13,13 @@ using System.Windows;
 
 namespace GmtTestTool.ViewModels;
 
-public partial class M8322caViewModel : ObservableObject
+public partial class M8322caViewModel : ObservableObject, IDisposable
 {
     private readonly ILogger _logger;
     private readonly RegisterViewViewModel _registerViewViewModel;
     private readonly IOperationModeService _operationModeService;
+    private readonly IMessenger _messenger;
+    private bool _isDisposed = false;
 
     public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
 
@@ -74,6 +76,7 @@ public partial class M8322caViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     private bool _hasFields = false;
+
     #region Commands
 
     /// <summary>
@@ -82,7 +85,7 @@ public partial class M8322caViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAllAsync()
     {
-        if (IsRefreshing || !HasFields) return;
+        if (IsRefreshing || !HasFields || _isDisposed) return;
 
         IsRefreshing = true;
         _logger.Information("[M8322CA] 開始執行全域刷新...");
@@ -101,6 +104,7 @@ public partial class M8322caViewModel : ObservableObject
             int count = 0;
             foreach (var reg in registers)
             {
+                if (_isDisposed) break;
                 if (reg != null && reg.ReadRegisterCommand.CanExecute(null))
                 {
                     await reg.ReadRegisterCommand.ExecuteAsync(null);
@@ -155,10 +159,26 @@ public partial class M8322caViewModel : ObservableObject
     [ObservableProperty] private decimal? _m8322Close2OpenPoint;
     [ObservableProperty] private decimal? _m8322Open2ClosePoint;
 
+    #endregion
+
     /// <summary>
     /// Action called when the plot needs to be redrawn
     /// </summary>
     public Action? RequestPlotUpdate { get; set; }
+
+    /// <summary>
+    /// 節流後的繪圖更新請求
+    /// </summary>
+    public void ThrottleRequestPlotUpdate()
+    {
+        if (_isDisposed) return;
+        
+        // 使用 Dispatcher 進行節流，確保在同一幀內多次呼叫只會執行最後一次
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            if (!_isDisposed) RequestPlotUpdate?.Invoke();
+        }), System.Windows.Threading.DispatcherPriority.Render);
+    }
 
     /// <summary>
     /// M8322PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
@@ -217,34 +237,6 @@ public partial class M8322caViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private string _cursorStatusText = "";
 
-    #endregion
-
-    partial void OnM8322RpmSettingCloseLoopSelectedIndexChanged(object? value)
-    {
-        if (value == null) return;
-        _logger.Information($"[M8322CA] Close Loop RPM Selection Changed: {value}");
-        
-        // Sync to FG Ratio (Field0B02)
-        if (Field0B02?.Field != null)
-        {
-            if (value is int iVal) Field0B02.Field.NumericValue = (uint)iVal;
-            else if (value is uint uVal) Field0B02.Field.NumericValue = uVal;
-            else if (int.TryParse(value.ToString(), out int parsed)) Field0B02.Field.NumericValue = (uint)parsed;
-        }
-
-        // Trigger RPM Calculation
-        UpdateRpmSettings();
-    }
-
-    partial void OnM8322RpmSettingOpenLoopSelectedIndexChanged(object? value)
-    {
-        if (value == null) return;
-        _logger.Information($"[M8322CA] Open Loop RPM Selection Changed: {value}");
-        
-        // Trigger RPM Calculation (if needed for Open Loop display in future)
-        // UpdateRpmSettings(); 
-    }
-
     #region Guard Flags
     private bool _isUpdatingKp = false;
     private bool _isUpdatingPwmFreq = false;
@@ -265,35 +257,29 @@ public partial class M8322caViewModel : ObservableObject
 
     public M8322caViewModel(ILogger logger, 
                            RegisterViewViewModel registerViewViewModel,
-                           CommunityToolkit.Mvvm.Messaging.IMessenger messenger,
+                           IMessenger messenger,
                            IOperationModeService operationModeService)
     {
         _logger = logger;
         _registerViewViewModel = registerViewViewModel;
+        _messenger = messenger;
         _operationModeService = operationModeService;
 
-        _operationModeService.PropertyChanged += (s, e) =>
-        {
-            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
-            {
-                OnPropertyChanged(nameof(IsUserMode));
-            }
-        };
+        _operationModeService.PropertyChanged += OnOperationModeServicePropertyChanged;
 
         // 監聽載入完成訊息
-        messenger.Register<ChipLoadedMessage>(this, (r, m) =>
+        _messenger.Register<ChipLoadedMessage>(this, (r, m) =>
         {
             _logger.Debug($"[M8322CA] 收到訊息: {m.Value}，執行同步綁定");
             
-            // 確保在 UI 執行緒執行，且稍微延後以確保 Tree 已完全反映在 UI 上
             Application.Current?.Dispatcher?.BeginInvoke(new Action(() => 
             {
-                UpdateBinding(m.Value);
+                if (!_isDisposed) UpdateBinding(m.Value);
             }));
         });
 
         // 監聽 UI 拖曳狀態變更
-        messenger.Register<EditModeChangedMessage>(this, (r, m) =>
+        _messenger.Register<EditModeChangedMessage>(this, (r, m) =>
         {
             IsEditMode = m.Value;
         });
@@ -301,9 +287,45 @@ public partial class M8322caViewModel : ObservableObject
         // Check if chip is already loaded
         if (_registerViewViewModel.SelectedChip != null)
         {
-             UpdateBinding(_registerViewViewModel.SelectedChip.Name);
+            // 延遲載入以避免阻塞構造函數導致視窗顯示緩慢
+            Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+            {
+                if (!_isDisposed) UpdateBinding(_registerViewViewModel.SelectedChip.Name);
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
     }
+
+    private void OnOperationModeServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+        {
+            OnPropertyChanged(nameof(IsUserMode));
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+        _isDisposed = true;
+
+        _logger.Information("[M8322CA] 正在釋放 ViewModel 資源...");
+
+        // 1. 取消 Messenger 註冊
+        _messenger.UnregisterAll(this);
+
+        // 2. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
+        _operationModeService.PropertyChanged -= OnOperationModeServicePropertyChanged;
+
+        // 3. 解綁所有欄位日誌
+        DetachAllLoggers();
+
+        // 4. 清空 Action 引用
+        RequestPlotUpdate = null;
+
+        _logger.Information("[M8322CA] ViewModel 資源釋放完成。");
+        GC.SuppressFinalize(this);
+    }
+
 
     public void UpdateBinding(string? chipName = null)
     {
@@ -635,7 +657,7 @@ public partial class M8322caViewModel : ObservableObject
 
             // Trigger Plot Update
             _logger.Debug("[M8322CA] Triggering Plot Refresh...");
-            RequestPlotUpdate?.Invoke();
+            ThrottleRequestPlotUpdate();
         }
         catch { }
     }

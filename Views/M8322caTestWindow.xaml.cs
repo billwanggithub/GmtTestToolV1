@@ -12,6 +12,15 @@ namespace GmtTestTool.Views
         {
             InitializeComponent();
             DataContext = viewModel;
+
+            this.Closing += (s, e) =>
+            {
+                if (DataContext is System.IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+                DataContext = null;
+            };
         }
     }
 }
