@@ -36,7 +36,9 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0300;
     [ObservableProperty] private RegisterItemViewModel? _field0303;
     [ObservableProperty] private RegisterItemViewModel? _field0400;
+    [ObservableProperty] private RegisterItemViewModel? _field0403;
     [ObservableProperty] private RegisterItemViewModel? _field0404;
+    [ObservableProperty] private RegisterItemViewModel? _field0405;
     [ObservableProperty] private RegisterItemViewModel? _field0407;
     [ObservableProperty] private RegisterItemViewModel? _field0500;
     [ObservableProperty] private RegisterItemViewModel? _field0502;
@@ -59,11 +61,13 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0C06;
     [ObservableProperty] private RegisterItemViewModel? _field0C07;
     [ObservableProperty] private RegisterItemViewModel? _field0D03;
+    [ObservableProperty] private RegisterItemViewModel? _field0D06;
     [ObservableProperty] private RegisterItemViewModel? _field0D07;
     [ObservableProperty] private RegisterItemViewModel? _field0F02;
     [ObservableProperty] private RegisterItemViewModel? _field0F03;
     [ObservableProperty] private RegisterItemViewModel? _field0F04;
     [ObservableProperty] private RegisterItemViewModel? _field0F05;
+    [ObservableProperty] private RegisterItemViewModel? _field0F06;
     [ObservableProperty] private RegisterItemViewModel? _field8204;
 
     /// <summary>
@@ -162,9 +166,9 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
     #endregion
 
     /// <summary>
-    /// Action called when the plot needs to be redrawn
+    /// Event called when the plot needs to be redrawn
     /// </summary>
-    public Action? RequestPlotUpdate { get; set; }
+    public event Action? RequestPlotUpdate;
 
     /// <summary>
     /// 節流後的繪圖更新請求
@@ -287,11 +291,11 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         // Check if chip is already loaded
         if (_registerViewViewModel.SelectedChip != null)
         {
-            // 延遲載入以避免阻塞構造函數導致視窗顯示緩慢
+            // 提高優先權，確保視窗開啟時欄位立即載入
             Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
             {
                 if (!_isDisposed) UpdateBinding(_registerViewViewModel.SelectedChip.Name);
-            }), System.Windows.Threading.DispatcherPriority.Background);
+            }), System.Windows.Threading.DispatcherPriority.DataBind);
         }
     }
 
@@ -327,103 +331,111 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
     }
 
 
-    public void UpdateBinding(string? chipName = null)
+    public async void UpdateBinding(string? chipName = null)
     {
         // 0. 清除舊的監聽器
         DetachAllLoggers();
 
         string selectedChip = chipName ?? _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
-        var tree = _registerViewViewModel.RegisterTree;
-
-        // 1. 晶片型號檢查 (必須包含 m8322c)
-        bool isM8322ca = !string.IsNullOrEmpty(selectedChip) && 
-                         selectedChip.Contains("m8322c", StringComparison.OrdinalIgnoreCase);
-
-        _logger.Information($"[M8322CA] 嘗試綁定: Chip={selectedChip} (Matched={isM8322ca}), 樹狀模組數={tree.Count}");
-
-        if (!isM8322ca)
+        
+        // 重試機制：最多嘗試 3 次，每次間隔 200ms
+        int retryCount = 0;
+        int found = 0;
+        
+        while (retryCount < 3)
         {
-            _logger.Information("[M8322CA] 晶片型號不匹配或為空，清空欄位");
-            ClearAllFields();
-            HasFields = false;
-            return;
+            var tree = _registerViewViewModel.RegisterTree;
+
+            // 1. 晶片型號檢查 (放寬匹配邏輯)
+            bool isM8322ca = !string.IsNullOrEmpty(selectedChip) && 
+                             (selectedChip.Contains("m8322", StringComparison.OrdinalIgnoreCase));
+
+            _logger.Information($"[M8322CA] 嘗試綁定 (第 {retryCount + 1} 次): Chip={selectedChip}, 節點數={tree?.Count ?? 0}");
+
+            if (!isM8322ca || tree == null || !tree.Any())
+            {
+                if (retryCount < 2) 
+                {
+                    retryCount++;
+                    await Task.Delay(200);
+                    continue;
+                }
+                _logger.Warning($"[M8322CA] 綁定終止: Match={isM8322ca}, TreeEmpty={tree?.Count == 0}");
+                ClearAllFields();
+                HasFields = false;
+                return;
+            }
+
+            // 2. 執行綁定
+            try {
+                DoBinding(tree);
+                found = CountActiveFields();
+                if (found > 0) break; // 成功找到欄位，跳出循環
+            } catch (Exception ex) {
+                _logger.Error($"[M8322CA] 綁定異常: {ex.Message}");
+            }
+
+            retryCount++;
+            if (retryCount < 3) await Task.Delay(200);
         }
 
-        // 2. 執行綁定
-        if (tree != null && tree.Any())
+        HasFields = found > 0;
+        _logger.Information($"[M8322CA] 最終綁定結果: 找到 {found} 個欄位");
+
+        if (found > 0)
         {
-            _logger.Debug($"[M8322CA] 開始從樹狀結構中檢索 34 個欄位...");
-            
-            Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
-            Field0104 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 4);
-            Field0107 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 7);
-            Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
-            Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 1);
-            Field0202 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 2);
-            Field0203 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 3);
-            Field0205 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 5);
-            Field0206 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 6);
-            Field0207 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 7);
-            Field0300 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 0);
-            Field0303 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 3);
-            Field0400 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 0);
-            Field0404 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 4);
-            Field0407 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 7);
-            Field0500 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 0);
-            Field0502 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 2);
-            Field0507 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 7);
-            Field0600 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 0);
-            Field0604 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 4);
-            Field0607 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 7);
-            Field0700 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 0);
-            Field0706 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 6);
-            Field0800 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 0);
-            Field0806 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 6);
-            Field0900 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 0);
-            Field0A00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 0);
-            Field0A07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 7);
-            Field0B00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 0);
-            Field0B01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 1);
-            Field0B02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 2);
-            Field0C00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 0);
-            Field0C04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 4);
-            Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 7);
-            Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 3);
-            Field0D07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 7);
-            Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
-            Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
-            Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
-            Field0F05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 5);
-            Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
-
-            int found = CountActiveFields();
-            HasFields = found > 0;
-            
-            if (found < 34)
-            {
-                _logger.Warning($"[M8322CA] 綁定不完整！僅找到 {found}/34 個欄位。這通常是因為 RegisterTree 的內容與選中的晶片 M8322CA 不符。");
-                LogMissingFields();
-            }
-            else
-            {
-                _logger.Information($"[M8322CA] 成功綁定所有 34 個欄位。");
-            }
-
-            // 3. 重新掛載監聽器
             AttachAllLoggers();
+            InitializeDynamicBindings();
+        }
+    }
 
-            // 4. 初始化動態合成屬性
-            if (HasFields)
-            {
-                InitializeDynamicBindings();
-            }
-        }
-        else
-        {
-            _logger.Warning("[M8322CA] 暫存器樹狀結構完全為空，無法執行綁定");
-            ClearAllFields();
-            HasFields = false;
-        }
+    private void DoBinding(ObservableCollection<RegisterItemViewModel> tree)
+    {
+        Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
+        Field0104 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 4);
+        Field0107 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 7);
+        Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
+        Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 1);
+        Field0202 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 2);
+        Field0203 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 3);
+        Field0205 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 5);
+        Field0206 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 6);
+        Field0207 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 7);
+        Field0300 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 0);
+        Field0303 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 3);
+        Field0400 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 0);
+        Field0403 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 3);
+        Field0404 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 4);
+        Field0405 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 5);
+        Field0407 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 7);
+        Field0500 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 0);
+        Field0502 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 2);
+        Field0507 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 7);
+        Field0600 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 0);
+        Field0604 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 4);
+        Field0607 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 7);
+        Field0700 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 0);
+        Field0706 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 6);
+        Field0800 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 0);
+        Field0806 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 6);
+        Field0900 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 0);
+        Field0A00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 0);
+        Field0A07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 7);
+        Field0B00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 0);
+        Field0B01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 1);
+        Field0B02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 2);
+        Field0C00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 0);
+        Field0C04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 4);
+        Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 7);
+        Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 3);
+        Field0D06 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 6);
+        Field0D07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 7);
+        Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
+        Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
+        Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
+        Field0F05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 5);
+        Field0F06 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 6);
+        Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
     }
 
     private void InitializeDynamicBindings()
@@ -1005,6 +1017,8 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         // 1. Logging
         if (e.PropertyName == nameof(FieldModel.Value) || e.PropertyName == nameof(FieldModel.NumericValue))
         {
+            _logger.Debug($"[M8322CA] Field '{field.Name}' PropertyChanged: {e.PropertyName}={field.FormattedValue}");
+
             // Special logging for Speed Curve Fields
             if (sender == Field0500?.Field)
             {
@@ -1161,6 +1175,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
             if (!_isUpdatingSpeedCurveLists && sender == Field0500?.Field)
             {
                 UpdateSpeedCurveLists();
+                ThrottleRequestPlotUpdate();
             }
 
             // FG Ratio 列表更新
@@ -1210,7 +1225,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null; 
         Field0205 = null; Field0206 = null; Field0207 = null;
         Field0300 = null; Field0303 = null;
-        Field0400 = null; Field0404 = null; Field0407 = null;
+        Field0400 = null; Field0403 = null; Field0404 = null; Field0405 = null; Field0407 = null;
         Field0500 = null; Field0502 = null; Field0507 = null;
         Field0600 = null; Field0604 = null; Field0607 = null;
         Field0700 = null; Field0706 = null;
@@ -1219,8 +1234,8 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         Field0A00 = null; Field0A07 = null; 
         Field0B00 = null; Field0B01 = null; Field0B02 = null;
         Field0C00 = null; Field0C07 = null; 
-        Field0D03 = null; 
-        Field0F02 = null; Field0F03 = null; Field0F04 = null; Field0F05 = null;
+        Field0D03 = null; Field0D06 = null; Field0D07 = null; 
+        Field0F02 = null; Field0F03 = null; Field0F04 = null; Field0F05 = null; Field0F06 = null;
         Field8204 = null;
     }
 

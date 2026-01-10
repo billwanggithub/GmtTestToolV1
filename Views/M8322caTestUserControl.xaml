@@ -455,6 +455,13 @@
                     </ContentControl>
                 </DockPanel>
             </TabItem>
+
+            <!-- Tab 3: Output Driver Configuration -->
+            <TabItem Header=" 輸出驅動 (Output) "
+                    FontSize="14"
+                    Padding="15,5">
+                <localM8322ca:OutputDriverControl/>
+            </TabItem>
         </TabControl>
     </DockPanel>
 </UserControl>
