@@ -39,6 +39,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0403;
     [ObservableProperty] private RegisterItemViewModel? _field0404;
     [ObservableProperty] private RegisterItemViewModel? _field0405;
+    [ObservableProperty] private RegisterItemViewModel? _field0406;
     [ObservableProperty] private RegisterItemViewModel? _field0407;
     [ObservableProperty] private RegisterItemViewModel? _field0500;
     [ObservableProperty] private RegisterItemViewModel? _field0502;
@@ -65,9 +66,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0D07;
     [ObservableProperty] private RegisterItemViewModel? _field0F02;
     [ObservableProperty] private RegisterItemViewModel? _field0F03;
-    [ObservableProperty] private RegisterItemViewModel? _field0F04;
     [ObservableProperty] private RegisterItemViewModel? _field0F05;
-    [ObservableProperty] private RegisterItemViewModel? _field0F06;
     [ObservableProperty] private RegisterItemViewModel? _field8204;
 
     /// <summary>
@@ -407,6 +406,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         Field0403 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 3);
         Field0404 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 4);
         Field0405 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 5);
+        Field0406 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 6);
         Field0407 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 7);
         Field0500 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 0);
         Field0502 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 2);
@@ -432,9 +432,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         Field0D07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 7);
         Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
         Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
-        Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
         Field0F05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 5);
-        Field0F06 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 6);
         Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
     }
 
@@ -463,7 +461,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         _isUpdatingPwmFreq = true;
         try
         {
-            bool bit1 = Field0404?.Field?.NumericValue == 1;
+            bool bit1 = Field0406?.Field?.NumericValue == 1;
             bool bit0 = Field0107?.Field?.NumericValue == 1;
             M8322PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
@@ -901,7 +899,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         _isUpdatingPwmFreq = true;
         try
         {
-            if (Field0404?.Field != null) Field0404.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0406?.Field != null) Field0406.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
             if (Field0107?.Field != null) Field0107.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
         finally { _isUpdatingPwmFreq = false; }
@@ -1057,11 +1055,11 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
             }
 
             // M8322PwmFrequency (Bit1=0x04[6], Bit0=0x01[7])
-            if (!_isUpdatingPwmFreq && (sender == Field0404?.Field || sender == Field0107?.Field))
+            if (!_isUpdatingPwmFreq && (sender == Field0406?.Field || sender == Field0107?.Field))
             {
                 _isUpdatingPwmFreq = true;
                 try {
-                    bool bit1 = Field0404?.Field?.NumericValue == 1;
+                    bool bit1 = Field0406?.Field?.NumericValue == 1;
                     bool bit0 = Field0107?.Field?.NumericValue == 1;
                     M8322PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
                     _logger.Debug($"[M8322CA] Bits changed -> M8322PwmFrequency: {M8322PwmFrequency}");
@@ -1225,7 +1223,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null; 
         Field0205 = null; Field0206 = null; Field0207 = null;
         Field0300 = null; Field0303 = null;
-        Field0400 = null; Field0403 = null; Field0404 = null; Field0405 = null; Field0407 = null;
+        Field0400 = null; Field0403 = null; Field0404 = null; Field0405 = null; Field0406 = null; Field0407 = null;
         Field0500 = null; Field0502 = null; Field0507 = null;
         Field0600 = null; Field0604 = null; Field0607 = null;
         Field0700 = null; Field0706 = null;
@@ -1235,7 +1233,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         Field0B00 = null; Field0B01 = null; Field0B02 = null;
         Field0C00 = null; Field0C07 = null; 
         Field0D03 = null; Field0D06 = null; Field0D07 = null; 
-        Field0F02 = null; Field0F03 = null; Field0F04 = null; Field0F05 = null; Field0F06 = null;
+        Field0F02 = null; Field0F03 = null; Field0F05 = null;
         Field8204 = null;
     }
 
