@@ -1,5 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace GmtTestTool.Models;
 
@@ -98,6 +101,10 @@ public partial class FieldModel : ObservableObject
     /// Python 腳本生成選項（用於 JSON 編輯）
     /// </summary>
     public OptionsPythonData? OptionsPython { get; set; }
+
+    /// <summary>標記 UI 是否正在編輯此欄位（避免背景更新沖掉輸入）</summary>
+    [JsonIgnore]
+    public bool IsEditing { get; set; }
 
     private uint _numericValue;
     /// <summary>欄位數值（用於多位元欄位）</summary>
@@ -202,6 +209,7 @@ public partial class RegisterModel : ObservableObject
     public event EventHandler<uint>? ValueChangedByUser;
 
     private bool _isUpdatingFromHardware;
+    private bool _isInternalUpdating;
 
     /// <summary>暫存器當前值</summary>
     [ObservableProperty]
@@ -330,7 +338,12 @@ public partial class RegisterModel : ObservableObject
     {
         OnPropertyChanged(nameof(ValueHex));
         OnPropertyChanged(nameof(FormattedValue));
-        UpdateFieldsFromValue();
+
+        // 如果不是因為欄位更新而觸發的，才需要更新所有欄位
+        if (!_isInternalUpdating)
+        {
+            UpdateFieldsFromValue();
+        }
 
         // 通知父級 Peripheral 更新 CRC
         ParentPeripheral?.UpdateCrc();
@@ -371,16 +384,31 @@ public partial class RegisterModel : ObservableObject
     /// </summary>
     private void UpdateFieldsFromValue()
     {
-        foreach (var field in Fields)
+        _isInternalUpdating = true;
+        try
         {
-            uint mask = ((1u << field.BitWidth) - 1) << field.BitOffset;
-            uint fieldValue = (Value & mask) >> field.BitOffset;
-
-            if (field.BitWidth == 1)
+            foreach (var field in Fields)
             {
-                field.Value = fieldValue != 0;
+                // 如果欄位正在 UI 編輯中，跳過背景同步更新，防止衝掉使用者輸入
+                if (field.IsEditing) continue;
+
+                uint mask = ((1u << field.BitWidth) - 1) << field.BitOffset;
+                uint fieldValue = (Value & mask) >> field.BitOffset;
+
+                // 只有在值真的不同時才更新，減少 UI 重繪
+                if (field.NumericValue != fieldValue)
+                {
+                    field.NumericValue = fieldValue;
+                    if (field.BitWidth == 1)
+                    {
+                        field.Value = fieldValue != 0;
+                    }
+                }
             }
-            field.NumericValue = fieldValue;
+        }
+        finally
+        {
+            _isInternalUpdating = false;
         }
     }
 
@@ -389,12 +417,27 @@ public partial class RegisterModel : ObservableObject
     /// </summary>
     public void UpdateValueFromField(FieldModel field)
     {
-        uint mask = ((1u << field.BitWidth) - 1) << field.BitOffset;
-        // 統一使用 NumericValue（Value 和 NumericValue 已自動同步）
-        uint fieldValue = field.NumericValue;
+        if (_isUpdatingFromHardware || _isInternalUpdating) return;
 
-        // 清除舊值並設定新值
-        Value = (Value & ~mask) | ((fieldValue << field.BitOffset) & mask);
+        _isInternalUpdating = true;
+        try
+        {
+            uint mask = ((1u << field.BitWidth) - 1) << field.BitOffset;
+            uint fieldValue = field.NumericValue;
+
+            // 原子化計算新值
+            uint newValue = (Value & ~mask) | ((fieldValue << field.BitOffset) & mask);
+
+            // 只有在值真的改變時才觸發 Setter
+            if (Value != newValue)
+            {
+                Value = newValue;
+            }
+        }
+        finally
+        {
+            _isInternalUpdating = false;
+        }
     }
 }
 

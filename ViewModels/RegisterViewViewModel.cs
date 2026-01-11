@@ -2728,6 +2728,13 @@ public partial class RegisterViewViewModel : ObservableObject
             return;
         }
 
+        // 關鍵修正：若硬體正在進行批次操作 (ReadAll/WriteAll)，則不觸發個別暫存器的自動寫入
+        if (IsBusy)
+        {
+            _logger.Debug($"[AutoWrite] 跳過 {register.Name}: 硬體忙碌中");
+            return;
+        }
+
         // 檢查是否為唯讀暫存器
         if (register.IsReadOnly && !AllowEditReadOnly)
         {

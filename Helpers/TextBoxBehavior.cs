@@ -51,4 +51,62 @@ public static class TextBoxBehavior
             }
         }
     }
+
+    #region SyncIsEditing Property
+
+    public static readonly DependencyProperty SyncIsEditingProperty =
+        DependencyProperty.RegisterAttached(
+            "SyncIsEditing",
+            typeof(bool),
+            typeof(TextBoxBehavior),
+            new PropertyMetadata(false, OnSyncIsEditingChanged));
+
+    public static bool GetSyncIsEditing(DependencyObject obj) => (bool)obj.GetValue(SyncIsEditingProperty);
+    public static void SetSyncIsEditing(DependencyObject obj, bool value) => obj.SetValue(SyncIsEditingProperty, value);
+
+    private static void OnSyncIsEditingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TextBox textBox)
+        {
+            if ((bool)e.NewValue)
+            {
+                textBox.GotFocus += TextBox_GotFocus;
+                textBox.LostFocus += TextBox_LostFocus;
+            }
+            else
+            {
+                textBox.GotFocus -= TextBox_GotFocus;
+                textBox.LostFocus -= TextBox_LostFocus;
+            }
+        }
+    }
+
+    private static void TextBox_GotFocus(object sender, RoutedEventArgs e)
+    {
+        SetIsEditing(sender, true);
+    }
+
+    private static void TextBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        SetIsEditing(sender, false);
+    }
+
+    private static void SetIsEditing(object sender, bool value)
+    {
+        if (sender is FrameworkElement fe)
+        {
+            // 嘗試從 DataContext 中尋找 Field 屬性
+            if (fe.DataContext is ViewModels.RegisterItemViewModel vm && vm.Field != null)
+            {
+                vm.Field.IsEditing = value;
+            }
+            // 或者直接是 FieldModel
+            else if (fe.DataContext is Models.FieldModel field)
+            {
+                field.IsEditing = value;
+            }
+        }
+    }
+
+    #endregion
 }

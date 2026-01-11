@@ -73,6 +73,7 @@
     <!--  Register TextBox Style with ReadOnly Trigger  -->
     <Style x:Key="RegisterTextBoxStyle" TargetType="TextBox">
         <Setter Property="Padding" Value="2" />
+        <Setter Property="helpers:TextBoxBehavior.SyncIsEditing" Value="True" />
         <Style.Triggers>
             <Trigger Property="IsReadOnly" Value="True">
                 <Setter Property="Background" Value="#F0F0F0" />
