@@ -56,7 +56,7 @@ Reads data from a specified I2C device register. Supports both 8-bit and 16-bit 
 `I2C:get?:<dd>:<addr>:<count>:<timeout>`
 
 ### Parameters
-*   **`dd`**: Device 7-bit address (Hex).
+*   **`dd`**: Device 8-bit address (Hex).
 *   **`addr`**: Register address (Hex).
     *   2 digits (e.g., `00`): 8-bit address.
     *   4 digits (e.g., `00FF`): 16-bit address.
@@ -112,7 +112,7 @@ I2C:sets:<dd>:<addr>:<count>:<timeout>\n
 
 
 
-*   **`dd`**: Device 7-bit address (Hex).
+*   **`dd`**: Device 8-bit address (Hex).
 
 
 
@@ -274,7 +274,7 @@ Reinitializes the I2C peripheral and sets the clock frequency.
 
 
 
-1.  **Device Address (dd)**: Use the 7-bit hexadecimal address. The firmware handles the R/W bit internally.
+1.  **Device Address (dd)**: Use the 8-bit hexadecimal address. The firmware handles the R/W bit internally.
 
 
 

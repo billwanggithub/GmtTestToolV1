@@ -18,20 +18,53 @@ namespace GmtTestTool.ViewModels
     /// I2C 測試 ViewModel
     /// 提供 I2C 讀寫測試功能，支援配置檔案儲存/載入
     /// </summary>
+    public partial class I2cScannerNode : ObservableObject
+    {
+        [ObservableProperty]
+        private byte _address;
+
+        [ObservableProperty]
+        private bool _isDetected;
+
+        [ObservableProperty]
+        private bool _isSelected;
+    }
+
+    /// <summary>
+    /// I2C 測試 ViewModel
+    /// 提供 I2C 讀寫測試功能，支援配置檔案儲存/載入
+    /// </summary>
     public partial class I2cTestViewModel : ObservableObject
     {
-        private I2cProtocolService? _i2cService;
+        private readonly II2cProtocolService _i2cService;
         private readonly ILogger _logger;
-        private readonly UsbDeviceManager _usbDeviceManager;
         private readonly I2cConfigService _i2cConfigService;
         private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
         private static readonly string ConfigFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json");
 
-        public I2cTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, I2cConfigService i2cConfigService)
+        [ObservableProperty]
+        private ObservableCollection<I2cScannerNode> _scannerNodes = new();
+
+        [ObservableProperty]
+        private ObservableCollection<byte> _scannedDevices = new();
+
+        [ObservableProperty]
+        private bool _isScanning = false;
+
+        [ObservableProperty]
+        private int _scanProgress = 0;
+
+        public I2cTestViewModel(II2cProtocolService i2cService, ILogger logger, I2cConfigService i2cConfigService)
         {
-            _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
+            _i2cService = i2cService ?? throw new ArgumentNullException(nameof(i2cService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _i2cConfigService = i2cConfigService ?? throw new ArgumentNullException(nameof(i2cConfigService));
+
+            // 初始化掃描節點 (0x00 - 0x7F)
+            for (int i = 0; i < 128; i++)
+            {
+                ScannerNodes.Add(new I2cScannerNode { Address = (byte)i, IsDetected = false });
+            }
 
             // 訂閱 I2C 配置變更事件（實現與 Register View 的雙向同步）
             _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
@@ -47,39 +80,23 @@ namespace GmtTestTool.ViewModels
             WriteFormatList = new ObservableCollection<string> { "Hex", "String" };
             ReadFormatList = new ObservableCollection<string> { "Hex", "Decimal", "String" };
 
-            // 初始化 I2C 服務
-            InitializeI2cService();
+            // 套用初始配置到服務
+            ApplyConfigToService();
         }
 
         /// <summary>
-        /// 初始化 I2C 服務
+        /// 將目前配置套用到 I2C 服務
         /// </summary>
-        private void InitializeI2cService()
+        private void ApplyConfigToService()
         {
-            try
-            {
-                // 建立 USB HID Transport
-                var transport = new UsbHidTransport(_usbDeviceManager, _logger);
-
-                // 建立 I2C Protocol Service
-                _i2cService = new I2cProtocolService(transport, _logger);
-
-                // 套用配置
-                _i2cService.DeviceAddress = DeviceAddress;
-                _i2cService.AddressSize = AddressSize;
-                _i2cService.ValueSize = ValueSize;
-                _i2cService.DefaultWriteDelay = WriteDelay;
-                _i2cService.DefaultReadTimeout = ReadTimeout;
-                _i2cService.DefaultReadDelay = ReadDelay;
-                _i2cService.DefaultWriteTimeout = WriteTimeout;
-                _i2cService.BytesPerPage = BytesPerPage;
-
-                _logger.Debug("I2C 服務已初始化");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"初始化 I2C 服務失敗：{ex.Message}");
-            }
+            _i2cService.DeviceAddress = DeviceAddress;
+            _i2cService.AddressSize = AddressSize;
+            _i2cService.ValueSize = ValueSize;
+            _i2cService.DefaultWriteDelay = WriteDelay;
+            _i2cService.DefaultReadTimeout = ReadTimeout;
+            _i2cService.DefaultReadDelay = ReadDelay;
+            _i2cService.DefaultWriteTimeout = WriteTimeout;
+            _i2cService.BytesPerPage = BytesPerPage;
         }
 
         #region 配置屬性
@@ -345,13 +362,6 @@ namespace GmtTestTool.ViewModels
         {
             try
             {
-                if (_i2cService == null)
-                {
-                    UpdateStatus("I2C 服務未初始化", Brushes.Red);
-                    _logger.Error("I2C 服務未初始化");
-                    return;
-                }
-
                 if (!_i2cService.IsConnected)
                 {
                     UpdateStatus("請先連接設備", Brushes.Red);
@@ -362,12 +372,7 @@ namespace GmtTestTool.ViewModels
                 UpdateStatus("正在設定 I2C...", Brushes.Orange);
 
                 // 更新服務配置
-                _i2cService.DeviceAddress = DeviceAddress;
-                _i2cService.AddressSize = AddressSize;
-                _i2cService.ValueSize = ValueSize;
-                _i2cService.DefaultWriteDelay = WriteDelay;
-                _i2cService.DefaultReadDelay = ReadTimeout;
-                _i2cService.BytesPerPage = BytesPerPage;
+                ApplyConfigToService();
 
                 // 設定時鐘
                 await _i2cService.SetClockAsync(Clock);
@@ -390,12 +395,6 @@ namespace GmtTestTool.ViewModels
         {
             try
             {
-                if (_i2cService == null)
-                {
-                    UpdateStatus("I2C 服務未初始化", Brushes.Red);
-                    return;
-                }
-
                 if (!_i2cService.IsConnected)
                 {
                     UpdateStatus("請先連接設備", Brushes.Red);
@@ -469,12 +468,6 @@ namespace GmtTestTool.ViewModels
         {
             try
             {
-                if (_i2cService == null)
-                {
-                    UpdateStatus("I2C 服務未初始化", Brushes.Red);
-                    return;
-                }
-
                 if (!_i2cService.IsConnected)
                 {
                     UpdateStatus("請先連接設備", Brushes.Red);
@@ -713,6 +706,74 @@ namespace GmtTestTool.ViewModels
                 _logger.Error($"儲存配置失敗：{ex.Message}");
                 UpdateStatus($"儲存配置失敗：{ex.Message}", Brushes.Red);
             }
+        }
+
+        /// <summary>
+        /// 掃描 I2C 匯流排命令
+        /// </summary>
+        [RelayCommand]
+        private async Task ScanBusAsync()
+        {
+            if (!_i2cService.IsConnected)
+            {
+                UpdateStatus("請先連接設備", Brushes.Red);
+                return;
+            }
+
+            try
+            {
+                IsScanning = true;
+                ScanProgress = 0;
+                ScannedDevices.Clear();
+                
+                // 重置掃描節點狀態
+                foreach (var node in ScannerNodes)
+                {
+                    node.IsDetected = false;
+                }
+
+                UpdateStatus("正在掃描 I2C 匯流排...", Brushes.Orange);
+
+                var progress = new Progress<int>(p => ScanProgress = p);
+                var devices = await _i2cService.ScanBusAsync(progress);
+
+                foreach (var address in devices)
+                {
+                    ScannedDevices.Add(address);
+                    // 更新對應節點
+                    var node = ScannerNodes.FirstOrDefault(n => n.Address == address);
+                    if (node != null) node.IsDetected = true;
+                }
+
+                UpdateStatus($"掃描完成，偵測到 {devices.Count} 個設備", Brushes.Green);
+                _logger.Information($"I2C 掃描完成：偵測到 {devices.Count} 個設備");
+            }
+            catch (Exception ex)
+            {
+                UpdateStatus($"掃描失敗：{ex.Message}", Brushes.Red);
+                _logger.Error($"I2C 掃描失敗：{ex.Message}");
+            }
+            finally
+            {
+                IsScanning = false;
+            }
+        }
+
+        /// <summary>
+        /// 選取偵測到的設備
+        /// </summary>
+        [RelayCommand]
+        private void SelectDevice(byte address)
+        {
+            DeviceAddress = (byte)(address << 1);
+
+            // 更新選取狀態
+            foreach (var node in ScannerNodes)
+            {
+                node.IsSelected = node.Address == address;
+            }
+
+            UpdateStatus($"已選擇設備位址: 0x{address:X2} (8-bit: 0x{DeviceAddress:X2})", Brushes.Green);
         }
 
         #endregion

@@ -17,7 +17,7 @@ namespace GmtTestTool.Services
     /// - 讀取: I2C:get?:dd:addr:count:timeout\n
     /// - 狀態檢查: I2C:ready?:rw:dd\n
     /// </summary>
-    public class I2cProtocolService : IHardwareInterface
+    public class I2cProtocolService : II2cProtocolService
     {
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
@@ -92,17 +92,18 @@ namespace GmtTestTool.Services
         /// 協議格式：I2C:init:{clock}\n
         /// </summary>
         /// <param name="clock">時鐘頻率（Hz）</param>
-        public async Task SetClockAsync(uint clock)
+        public async Task<bool> SetClockAsync(uint clock)
         {
             if (!IsConnected)
             {
                 _logger.Warning("傳輸層未連接，無法設定時鐘");
-                throw new InvalidOperationException("傳輸層未連接");
+                return false;
             }
 
             if (!await _operationLock.WaitAsync(5000))
             {
-                throw new TimeoutException("取得 I2C 資源鎖定超時，硬體可能正在忙碌中。");
+                _logger.Warning("取得 I2C 資源鎖定超時，硬體可能正在忙碌中。");
+                return false;
             }
 
             try
@@ -111,13 +112,13 @@ namespace GmtTestTool.Services
                 _logger.Debug($"發送 I2C 初始化命令：{command.TrimEnd()}");
 
                 await _transport.SendCommandAsync(command);
-
                 _logger.Information($"I2C 時鐘設定為 {clock} Hz");
+                return true;
             }
             catch (Exception ex)
             {
                 _logger.Error($"設定 I2C 時鐘時發生錯誤：{ex.Message}");
-                throw;
+                return false;
             }
             finally
             {
@@ -126,56 +127,50 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 檢查 I2C 裝置是否準備好進行讀寫操作
-        /// 協議格式：I2C:ready?:rw:dd\n
+        /// 檢查 I2C 裝置是否準備好（透過嘗試讀取 1 byte 達成）
+        /// 協議格式：I2C:get?:dd:00:1\n
         /// </summary>
-        /// <param name="isRead">true=讀取, false=寫入</param>
-        /// <returns>準備狀態字串（如 "READY" 或 "NAK"）</returns>
+        /// <param name="isRead">此參數在目前實作中被忽略，統一使用讀取探測</param>
+        /// <returns>準備狀態字串（"ACK" 或 "NACK"）</returns>
         public async Task<string?> IsDeviceReadyAsync(bool isRead = true)
         {
-            if (!IsConnected)
-            {
-                _logger.Warning("傳輸層未連接，無法檢查裝置狀態");
-                return null;
-            }
+            if (!IsConnected) return null;
 
-            if (!await _operationLock.WaitAsync(5000))
-            {
-                _logger.Warning("取得 I2C 資源鎖定超時");
-                return null;
-            }
+            if (!await _operationLock.WaitAsync(2000)) return null;
 
             try
             {
-                int rw = isRead ? 1 : 0;
-                string deviceAddrHex = DeviceAddress.ToString("X2");
-                string command = $"I2C:ready?:{rw}:{deviceAddrHex}\n";
+                // 使用 8-bit Hex 位址 (由 DeviceAddress 屬性提供)
+                string deviceAddrHex = DeviceAddress.ToString("X2"); 
+                // 使用 get? 讀取位址 0x00 的 1 byte 作為探測
+                string command = $"I2C:get?:{deviceAddrHex}:00:1\n";
 
-                _logger.Debug($"發送 I2C 狀態檢查命令：{command.TrimEnd()}");
+                _logger.Debug($"發送 I2C 探測指令：{command.TrimEnd()}");
 
                 await _transport.SendCommandAsync(command);
 
-                // 等待回應
-                var responseTask = _transport.ReceiveResponseAsync();
-                using var cts = new CancellationTokenSource(2000);
-                var completedTask = await Task.WhenAny(responseTask, Task.Delay(-1, cts.Token));
+                // 1. 等待狀態回應 (0xA1)
+                using var cts = new CancellationTokenSource(500);
+                string response = await _transport.ReceiveResponseAsync(cts.Token);
+                string status = response.Trim();
 
-                if (completedTask == responseTask)
+                // 2. 如果成功，必須清理掉隨之而來的 0xB0 資料包
+                if (status == "ACK")
                 {
-                    string response = await responseTask;
-                    _logger.Debug($"裝置狀態回應：{response}");
-                    return response.Trim();
+                    try
+                    {
+                        using var dataCts = new CancellationTokenSource(200);
+                        await _transport.ReceiveDataAsync(dataCts.Token);
+                    }
+                    catch { /* 忽略清理時的超時 */ }
                 }
-                else
-                {
-                    _logger.Warning("檢查裝置狀態超時");
-                    return null;
-                }
+
+                return status;
             }
             catch (Exception ex)
             {
-                _logger.Error($"檢查裝置狀態時發生錯誤：{ex.Message}");
-                return null;
+                _logger.Error($"探測 I2C 裝置時發生錯誤：{ex.Message}");
+                return "NACK";
             }
             finally
             {
@@ -713,6 +708,72 @@ namespace GmtTestTool.Services
             }
 
             return bytes;
+        }
+
+        /// <summary>
+        /// 二進位寫入操作 (Write Register - Binary)
+        /// </summary>
+        public async Task<bool> WriteBinaryAsync(uint addr, byte[] data, int timeoutMs = 10)
+        {
+            try
+            {
+                await WriteBatchDirectly(addr, data.Select(b => (uint)b).ToArray(), data.Length, (int)(AddressSize / 4), 2, 1);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 二進位讀取操作 (Read Register)
+        /// </summary>
+        public async Task<byte[]> ReadBinaryAsync(uint addr, int count, int timeoutMs = 10)
+        {
+            var results = await ReadMultipleRegistersAsync(addr, count);
+            return results.Select(v => (byte)v).ToArray();
+        }
+
+        /// <summary>
+        /// 十六進位字串寫入操作 (Write Register - Hex String)
+        /// </summary>
+        public async Task<bool> WriteHexStringAsync(uint addr, string hexData, int timeoutMs = 10)
+        {
+            // 目前暫時透過二進位方式實作
+            byte[] data = new byte[hexData.Length / 2];
+            for (int i = 0; i < data.Length; i++)
+            {
+                data[i] = Convert.ToByte(hexData.Substring(i * 2, 2), 16);
+            }
+            return await WriteBinaryAsync(addr, data, timeoutMs);
+        }
+
+        /// <summary>
+        /// 掃描 I2C 匯流排上的所有 7-bit 設備位址 (0x00-0x7F)
+        /// </summary>
+        public async Task<List<byte>> ScanBusAsync(IProgress<int>? progress = null, CancellationToken ct = default)
+        {
+            var detected = new List<byte>();
+            for (int i = 0; i < 128; i++)
+            {
+                if (ct.IsCancellationRequested) break;
+
+                byte addr = (byte)i;
+                // 設定目前位址以供探測
+                byte oldAddr = DeviceAddress;
+                DeviceAddress = (byte)(addr << 1); // 轉為 8-bit 位址格式
+
+                var status = await IsDeviceReadyAsync(true);
+                if (status == "ACK")
+                {
+                    detected.Add(addr);
+                }
+
+                DeviceAddress = oldAddr;
+                progress?.Report((i + 1) * 100 / 128);
+            }
+            return detected;
         }
 
         public void Dispose()

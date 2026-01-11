@@ -33,6 +33,9 @@ public static class ServiceCollectionExtensions
         // 註冊傳輸層（Transient - 依賴 UsbDeviceManager）
         services.AddTransient<ITransportLayer, UsbHidTransport>();
 
+        // 註冊 I2C 協議服務 (Transient)
+        services.AddTransient<II2cProtocolService, I2cProtocolService>();
+
         // 註冊統一硬體控制服務 (Scoped)
         services.AddScoped<IHardwareControlService, HardwareControlService>();
         
