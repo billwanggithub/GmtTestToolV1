@@ -324,7 +324,7 @@ public class JsonParser
     /// 套用 Python 腳本結果到欄位選項
     /// 自動偵測回傳類型為 Map (ComboBoxList) 還是 List (ItemList)
     /// </summary>
-    private void ApplyPythonOptions(FieldModel field, List<object>? scriptResult)
+    private void ApplyPythonOptions(FieldModel field, List<object?>? scriptResult)
     {
         if (scriptResult == null || scriptResult.Count == 0) return;
 
@@ -341,6 +341,7 @@ public class JsonParser
 
             foreach (var key in dict.Keys)
             {
+                if (key == null) continue;
                 var keyStr = key.ToString();
                 if (string.Equals(keyStr, "index", StringComparison.OrdinalIgnoreCase)) hasIndex = true;
                 if (string.Equals(keyStr, "value", StringComparison.OrdinalIgnoreCase)) hasValue = true;
@@ -365,6 +366,7 @@ public class JsonParser
 
                     foreach (System.Collections.DictionaryEntry entry in d)
                     {
+                        if (entry.Key == null) continue;
                         var keyStr = entry.Key.ToString();
                         if (string.Equals(keyStr, "index", StringComparison.OrdinalIgnoreCase)) indexObj = entry.Value;
                         if (string.Equals(keyStr, "value", StringComparison.OrdinalIgnoreCase)) valueObj = entry.Value;
@@ -375,7 +377,7 @@ public class JsonParser
                         uint index = 0;
                         try 
                         {
-                            index = Convert.ToUInt32(indexObj);
+                            index = Convert. ToUInt32(indexObj);
                             comboList.Add(new ComboBoxDataModel(index, valueObj));
                         }
                         catch 

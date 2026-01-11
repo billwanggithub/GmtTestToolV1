@@ -68,6 +68,9 @@ namespace GmtTestTool.Models
         // ScottPlot 5 specific references
         public DataLogger? Logger { get; set; }
         public Scatter? Scatter { get; set; }
+
+        /// <summary>用於數據存取同步的鎖定物件</summary>
+        public object SyncLock { get; } = new object();
         
         /// <summary>
         /// 儲存所有原始數據點 (背景緩衝)

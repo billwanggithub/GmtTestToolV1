@@ -19,6 +19,9 @@ namespace GmtTestTool.Views
 
             // 禁用 ScottPlot 內建選單，改用 XAML 定義的 ContextMenu
             WpfPlot1.Menu = null;
+
+            // 徹底禁用 ScottPlot 內建的互動處理器，因為我們手動接管了 MouseDown/MouseMove/MouseUp
+            WpfPlot1.UserInputProcessor.Disable();
         }
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

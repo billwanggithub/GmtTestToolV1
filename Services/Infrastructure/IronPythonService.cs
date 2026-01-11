@@ -40,7 +40,7 @@ public class IronPythonService : IPythonService
         }
     }
 
-    public async Task<List<object>?> RunScriptAsync(string scriptName)
+    public async Task<List<object?>?> RunScriptAsync(string scriptName)
     {
         _logger.Debug($"[Python] 正在執行腳本: {scriptName} (路徑: {_scriptsDirectory})");
         return await Task.Run(() =>
@@ -64,7 +64,7 @@ public class IronPythonService : IPythonService
                 {
                     if (result is System.Collections.IList list)
                     {
-                        var output = new List<object>();
+                        var output = new List<object?>();
                         foreach (var item in list)
                         {
                             output.Add(item);

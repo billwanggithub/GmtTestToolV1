@@ -18,5 +18,5 @@ public interface IPythonService
     /// 若為 Map 模式，列表元素為 Dictionary (包含 index/value)
     /// 若為 List 模式，列表元素為數值或字串
     /// </returns>
-    Task<List<object>?> RunScriptAsync(string scriptName);
+    Task<List<object?>?> RunScriptAsync(string scriptName);
 }

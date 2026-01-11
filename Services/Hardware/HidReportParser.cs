@@ -141,12 +141,14 @@ namespace GmtTestTool.Services
                         FlashQueue.TryDequeue(out _);
                     }
                     foreach (byte b in rawData) FlashQueue.Enqueue(b);
-                    _flashDataAvailable.Release();
+                    
+                    if (!_disposed)
+                    {
+                        _flashDataAvailable.Release();
+                        _commandDataAvailable.Release();
+                    }
 
                     DebugBufferReceived?.Invoke(this, $"[CommandQueue] (Simple mode) Enqueued: '{commandData}', Count: {CommandQueue.Count}");
-
-                    // 釋放信號量，通知有新的命令數據到達（事件驅動）
-                    _commandDataAvailable.Release();
 
                     // 觸發事件
                     CommandDataReceived?.Invoke(this, commandData);
@@ -252,7 +254,7 @@ namespace GmtTestTool.Services
             DebugBufferReceived?.Invoke(this, $"[CommandQueue] Enqueued: '{commandData}', Count: {CommandQueue.Count}");
 
             // 釋放信號量，通知有新的命令數據到達（事件驅動）
-            _commandDataAvailable.Release();
+            if (!_disposed) _commandDataAvailable.Release();
 
             // 觸發事件
             CommandDataReceived?.Invoke(this, commandData);
@@ -270,7 +272,7 @@ namespace GmtTestTool.Services
                 DebugBufferReceived?.Invoke(this, $"[FlashQueue] Enqueued byte: 0x{buffer[i + dataOffset]:X2}, Count: {FlashQueue.Count}");
             }
             
-            _flashDataAvailable.Release();
+            if (!_disposed) _flashDataAvailable.Release();
         }
 
         /// <summary>
@@ -348,7 +350,7 @@ namespace GmtTestTool.Services
             DebugBufferReceived?.Invoke(this, $"[UartDataQueue] Enqueued {clonedBuffer.Length} bytes: {uartDataHex}, Count: {UartDataQueue.Count}");
 
             // 釋放信號量，通知有新的 UART 數據到達（事件驅動）
-            _uartDataAvailable.Release();
+            if (!_disposed) _uartDataAvailable.Release();
 
             // 觸發事件
             UartDataReceived?.Invoke(this, clonedBuffer);
@@ -383,7 +385,7 @@ namespace GmtTestTool.Services
             DebugBufferReceived?.Invoke(this, $"[I2cDataQueue] Enqueued {clonedBuffer.Length} bytes: {i2cDataHex}, Count: {I2cDataQueue.Count}");
 
             // 釋放信號量，通知有新的 I2C 數據到達（事件驅動）
-            _i2cDataAvailable.Release();
+            if (!_disposed) _i2cDataAvailable.Release();
 
             // 觸發事件
             I2cDataReceived?.Invoke(this, clonedBuffer);
