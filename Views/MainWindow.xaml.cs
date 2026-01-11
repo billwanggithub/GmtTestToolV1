@@ -36,6 +36,15 @@ public partial class MainWindow : Window
             {
                 viewModel.OpenConsoleCommand.Execute(null);
                 
+                // DEBUG: 臨時自動開啟工具箱視窗
+                viewModel.OpenI2cTestCommand.Execute(null);
+                viewModel.OpenUartTestCommand.Execute(null);
+                viewModel.OpenGpioTestCommand.Execute(null);
+                viewModel.OpenPwmTestCommand.Execute(null);
+                viewModel.OpenHidTestCommand.Execute(null);
+                viewModel.OpenUsbConnectionCommand.Execute(null);
+                viewModel.OpenPlotTestCommand.Execute(null);
+                
                 // 執行逐步啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 載入 Chip JSON
                 await viewModel.PerformStartupFlowAsync();
                 
