@@ -36,8 +36,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i < 128 ? i : i - 256)}°C\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8200_temperature_options.py"
                       }
                     }
                   ]
@@ -57,13 +57,13 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i * 0.032 + 7):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8200_vpos_options.py"
                       }
                     }
                   ],
-                  "optionsFormula": {
-                    "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i * 0.032 + 7):F3}V\").ToList()"
+                  "optionsPython": {
+                    "scriptName": "g8200_vpos_options.py"
                   }
                 },
                 {
@@ -81,13 +81,13 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i * -0.032 - 7):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8200_vneg_options.py"
                       }
                     }
                   ],
-                  "optionsFormula": {
-                    "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i * -0.032 - 7):F3}V\").ToList()"
+                  "optionsPython": {
+                    "scriptName": "g8200_vneg_options.py"
                   }
                 },
                 {
@@ -105,14 +105,14 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(0 - i * 0.020):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8200_vcom_options.py"
                       }
                     }
                   ],
-                  "optionsFormula": {
-                    "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(0 - i * 0.020):F3}V\").ToList()"
-                  }
+                      "optionsPython": {
+                        "scriptName": "g8200_vcom_options.py"
+                      }
                 },
                 {
                   "addressOffset": 4,
@@ -394,8 +394,8 @@
                       "description": "Value * 300mV + 2.0V",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{(i * 0.3 + 2):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8200_vpdd_options.py"
                       }
                     }
                   ]
@@ -649,12 +649,8 @@
                       "description": "",
                       "bitOffset": 4,
                       "bitWidth": 1,
-                      "optionsFormula": {
-                        "start": 0,
-                        "count": 256,
-                        "step": 0.032,
-                        "offset": 7.0,
-                        "format": "F3"
+                      "optionsPython": {
+                        "scriptName": "g8200_vpos_options.py"
                       }
                     },
                     {
@@ -663,12 +659,8 @@
                       "description": "",
                       "bitOffset": 3,
                       "bitWidth": 1,
-                      "optionsFormula": {
-                        "start": 0,
-                        "count": 256,
-                        "step": -0.032,
-                        "offset": -7.0,
-                        "format": "F3"
+                      "optionsPython": {
+                        "scriptName": "g8200_vneg_options.py"
                       }
                     },
                     {
@@ -691,12 +683,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 1,
-                      "optionsFormula": {
-                        "start": 0,
-                        "count": 256,
-                        "step": -0.02,
-                        "offset": 0.0,
-                        "format": "F3"
+                      "optionsPython": {
+                        "scriptName": "g8200_vcom_options.py"
                       }
                     }
                   ]
@@ -1144,12 +1132,8 @@
                       "description": "",
                       "bitOffset": 5,
                       "bitWidth": 1,
-                      "optionsFormula": {
-                        "start": 0,
-                        "count": 256,
-                        "step": -0.02,
-                        "offset": 0.0,
-                        "format": "F3"
+                      "optionsPython": {
+                        "scriptName": "g8200_vcom_options.py"
                       }
                     },
                     {
@@ -1165,28 +1149,13 @@
                       "description": "",
                       "bitOffset": 3,
                       "bitWidth": 1,
-                      "optionsFormula": {
-                        "start": 0,
-                        "count": 256,
-                        "step": 0.032,
-                        "offset": 7.0,
-                        "format": "F3"
+                      "optionsPython": {
+                        "scriptName": "g8200_vpos_options.py"
                       }
                     },
-                    {
-                      "name": "VNEG",
-                      "tag": "VNEG",
-                      "description": "",
-                      "bitOffset": 2,
-                      "bitWidth": 1,
-                      "optionsFormula": {
-                        "start": 0,
-                        "count": 256,
-                        "step": -0.032,
-                        "offset": -7.0,
-                        "format": "F3"
-                      }
-                    },
+                      "optionsPython": {
+                        "scriptName": "g8200_vneg_options.py"
+                      },
                     {
                       "name": "VGL",
                       "tag": "VGL",
@@ -1549,8 +1518,8 @@
                       "description": "GCKITOUT x 50us",
                       "bitOffset": 0,
                       "bitWidth": 7,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 128).Select(i => (object?)$\"{i * 50} us\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_gckitout_options.py"
                       }
                     }
                   ]
@@ -1702,8 +1671,8 @@
                       "description": "",
                       "bitOffset": 4,
                       "bitWidth": 4,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)$\"{(i + 1) * 50} ns\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_spvipred_options.py"
                       }
                     },
                     {
@@ -2459,8 +2428,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{(i * 0.5):F1} us\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_switch_time_options.py"
                       }
                     }
                   ]
@@ -2493,8 +2462,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{(i * 0.5):F1} us\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_switch_time_options.py"
                       }
                     }
                   ]
@@ -2527,8 +2496,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{(i * 0.5):F1} us\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_switch_time_options.py"
                       }
                     }
                   ]
@@ -2561,8 +2530,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{(i * 0.5):F1} us\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_switch_time_options.py"
                       }
                     }
                   ]
@@ -2590,15 +2559,14 @@
                       ]
                     },
                     {
-                      "name": "t5",
-                      "tag": "t5",
-                      "description": "",
-                      "bitOffset": 0,
-                      "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{(i * 0.5):F1} us\").ToList()"
-                      }
-                    }
+                                          "name": "t5",
+                                          "tag": "t5",
+                                          "description": "",
+                                          "bitOffset": 0,
+                                          "bitWidth": 5,
+                                          "optionsPython": {
+                                              "scriptName": "gxxxx_switch_time_options.py"
+                                            }                    }
                   ]
                 },
                 {
@@ -2623,16 +2591,9 @@
                         "8 us"
                       ]
                     },
-                    {
-                      "name": "t6",
-                      "tag": "t6",
-                      "description": "",
-                      "bitOffset": 0,
-                      "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{(i * 0.5):F1} us\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_switch_time_options.py"
                       }
-                    }
                   ]
                 },
                 {
@@ -4014,8 +3975,8 @@
                       "description": "Temperature read-out",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i < 128 ? i : i - 256)}°C\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_temperature_options.py"
                       }
                     }
                   ]
@@ -4035,8 +3996,8 @@
                       "description": "VGH1 Temperature compensation T1 setting",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i < 128 ? i : i - 256)}°C\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_temperature_options.py"
                       }
                     }
                   ]
@@ -4056,8 +4017,8 @@
                       "description": "VGH1 Temperature compensation T2 setting",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{(i < 128 ? i : i - 256)}°C\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "gxxxx_temperature_options.py"
                       }
                     }
                   ]
@@ -4466,8 +4427,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(0 - i * 0.0196, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vcom_options.py"
                       }
                     }
                   ]
@@ -4487,8 +4448,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(i * 0.15 + 2, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vpdd_options.py"
                       }
                     }
                   ]
@@ -4508,8 +4469,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(i * 0.15 + 2, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vpdd_options.py"
                       }
                     }
                   ]
@@ -4529,8 +4490,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(i * 0.15 + 2, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vpdd_options.py"
                       }
                     }
                   ]
@@ -4550,8 +4511,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(i * 0.055 + 2, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vgh2_options.py"
                       }
                     }
                   ]
@@ -4596,8 +4557,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(i * -0.12 - 10, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vgl_options.py"
                       }
                     }
                   ]
@@ -4617,8 +4578,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(i * -0.12 - 10, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vgl_options.py"
                       }
                     }
                   ]
@@ -4638,8 +4599,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{Math.Round(i * -0.1 - 5, 3):F3}V\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vgl_dis_th_options.py"
                       }
                     }
                   ]
@@ -5206,8 +5167,8 @@
                       "description": "VDDH_EXT delay setting for post drive discharge function(0~1s)",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{i * 50} ms\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_vddh_ext_options.py"
                       }
                     }
                   ]
@@ -5503,8 +5464,8 @@
                       "description": "Value",
                       "bitOffset": 1,
                       "bitWidth": 7,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 128).Select(i => (object?)$\"{Math.Round(i * 0.005, 3):F3}s\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_xon_delay_options.py"
                       }
                     },
                     {
@@ -5531,8 +5492,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 100} ms\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "g8202p_xon_len_options.py"
                       }
                     }
                   ]
