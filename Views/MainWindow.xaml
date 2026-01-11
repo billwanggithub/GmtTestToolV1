@@ -7,11 +7,21 @@
     xmlns:root="clr-namespace:GmtTestTool"
     xmlns:models="clr-namespace:GmtTestTool.Models"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
     Title="{Binding WindowTitle}"
     Width="1200"
     Height="800"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
+
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Loaded">
+            <i:InvokeCommandAction Command="{Binding InitializeCommand}" />
+        </i:EventTrigger>
+        <i:EventTrigger EventName="Closing">
+            <i:InvokeCommandAction Command="{Binding CleanupCommand}" />
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
 
     <Window.InputBindings>
         <KeyBinding Key="F11"

@@ -30,7 +30,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IHardwareInitializationService _hardwareInitializationService;
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
-    
+
     [ObservableProperty]
     private PlotViewModel _plotVM;
 
@@ -39,13 +39,13 @@ public partial class MainViewModel : ObservableObject
     private UsbConnectionWindow? _usbConnectionWindow;
     private I2cTestWindow? _i2cTestWindow;
     private HidTestWindow? _hidTestWindow;
-        private UartTestWindow? _uartTestWindow;
-        private PwmTestWindow? _pwmTestWindow;
-        private GpioTestWindow? _gpioTestWindow;
-        private FirmwareUpdateWindow? _firmwareUpdateWindow;
-        private RegisterViewWindow? _registerViewWindow;
-        private PlotTestWindow? _plotTestWindow;
-        private M8322caTestWindow? _m8322caTestWindow;
+    private UartTestWindow? _uartTestWindow;
+    private PwmTestWindow? _pwmTestWindow;
+    private GpioTestWindow? _gpioTestWindow;
+    private FirmwareUpdateWindow? _firmwareUpdateWindow;
+    private RegisterViewWindow? _registerViewWindow;
+    private PlotTestWindow? _plotTestWindow;
+    private M8322caTestWindow? _m8322caTestWindow;
 
     private bool _isCheckingFirmware = false;
 
@@ -80,9 +80,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
-    public MainViewModel(ILogger logger, 
-                        IServiceProvider serviceProvider, 
-                        RegisterViewViewModel registerViewViewModel, 
+    public MainViewModel(ILogger logger,
+                        IServiceProvider serviceProvider,
+                        RegisterViewViewModel registerViewViewModel,
                         UsbConnectionViewModel usbConnectionViewModel,
                         IOperationModeService operationModeService,
                         GmtTestTool.Services.Interfaces.IPlotService plotService,
@@ -110,7 +110,7 @@ public partial class MainViewModel : ObservableObject
         // 訂閱操作模式變更，更新狀態列
         _operationModeService.PropertyChanged += (s, e) =>
         {
-            if (e.PropertyName == nameof(IOperationModeService.CurrentMode) || 
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode) ||
                 e.PropertyName == nameof(IOperationModeService.ModeStatusText))
             {
                 OnPropertyChanged(nameof(OperationModeStatusText));
@@ -127,7 +127,7 @@ public partial class MainViewModel : ObservableObject
         // 訂閱 USB 連接狀態變更，以更新狀態列和視窗標題
         _usbConnectionViewModel.PropertyChanged += (s, e) =>
         {
-            if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected) || 
+            if (e.PropertyName == nameof(UsbConnectionViewModel.IsConnected) ||
                 e.PropertyName == nameof(UsbConnectionViewModel.ConnectedDeviceName))
             {
                 OnPropertyChanged(nameof(UsbIsConnected));
@@ -155,12 +155,12 @@ public partial class MainViewModel : ObservableObject
         // 步驟 1: USB 自動偵測 (等待 UsbConnectionViewModel 的初始偵測完成)
         _logger.Information("步驟 1: 正在執行 USB 自動偵測...");
         await _usbConnectionViewModel.InitialDetectionTask;
-        
+
         // 步驟 2: 檢查韌體版本 (如果已連接)
         if (UsbIsConnected)
         {
             _logger.Information("步驟 2: 正在檢查韌體版本...");
-            
+
             // 等待韌體版本號 (最多等待 2 秒)
             int waitCount = 0;
             while (string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion) && waitCount < 20)
@@ -223,7 +223,7 @@ public partial class MainViewModel : ObservableObject
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
         string appVersionStr = $"v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}";
         string baseTitle = $"GMT Test Tool {appVersionStr}";
-        
+
         if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
         {
             WindowTitle = $"{baseTitle} - FW: {_usbConnectionViewModel.FirmwareVersion}";
@@ -317,7 +317,7 @@ public partial class MainViewModel : ObservableObject
             {
                 using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
                 key?.SetValue(GlobalConstants.Security.RegValue_EnableLogEncryption, value ? 1 : 0);
-                
+
                 // 同步更新 LoggerService 快取
                 _logger.IsEncryptionEnabled = value;
                 OnPropertyChanged();
@@ -426,6 +426,51 @@ public partial class MainViewModel : ObservableObject
         _registerViewViewModel.LoadFileCommand.Execute(null);
     }
 
+    #region 生命週期命令
+
+    /// <summary>
+    /// 主視窗載入完成後的初始化命令
+    /// </summary>
+    [RelayCommand]
+    private async Task InitializeAsync()
+    {
+        _logger.Notice("主視窗已載入，開始執行初始化...");
+
+        // 延遲一點點時間以確保主視窗完全載入且 UI 執行緒穩定
+        await Task.Delay(100);
+
+        // 1. 自動開啟除錯與測試工具視窗 (DEBUG/工程需求)
+        OpenConsole();
+        OpenI2cTest();
+        // OpenUartTest();
+        // OpenGpioTest();
+        // OpenPwmTest();
+        // OpenHidTest();
+        // OpenUsbConnection();
+        OpenPlotTest();
+
+        // 2. 執行核心啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 硬體初始化 -> 載入 Chip JSON
+        await PerformStartupFlowAsync();
+    }
+
+    /// <summary>
+    /// 主視窗關閉時的清理命令
+    /// </summary>
+    [RelayCommand]
+    private void Cleanup()
+    {
+        _logger.Notice("主視窗正在關閉，執行清理流程...");
+
+        // 1. 關閉所有子視窗
+        CloseAllChildWindows();
+
+        // 2. 恢復系統休眠設定 (如果之前被停用的話)
+        var powerService = _serviceProvider.GetService<ISystemPowerService>();
+        powerService?.RestoreSleep();
+    }
+
+    #endregion
+
     #region 命令
 
     /// <summary>
@@ -523,21 +568,21 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// 打開 M8322CA 專用測試視窗
     /// </summary>
-                [RelayCommand]
-                private void OpenM8322caTest()
-                {
-                    if (_m8322caTestWindow == null || !_m8322caTestWindow.IsLoaded)
-                    {
-                        var viewModel = _serviceProvider.GetRequiredService<M8322caViewModel>();
-            
-                        // 強制執行一次初始綁定
-                        viewModel.UpdateBinding();
-            
-                        _m8322caTestWindow = new M8322caTestWindow(viewModel);            _m8322caTestWindow.Closed += (s, e) =>
-            {
-                _logger.Information("M8322CA 測試窗口已關閉");
-                _m8322caTestWindow = null;
-            };
+    [RelayCommand]
+    private void OpenM8322caTest()
+    {
+        if (_m8322caTestWindow == null || !_m8322caTestWindow.IsLoaded)
+        {
+            var viewModel = _serviceProvider.GetRequiredService<M8322caViewModel>();
+
+            // 強制執行一次初始綁定
+            viewModel.UpdateBinding();
+
+            _m8322caTestWindow = new M8322caTestWindow(viewModel); _m8322caTestWindow.Closed += (s, e) =>
+{
+    _logger.Information("M8322CA 測試窗口已關閉");
+    _m8322caTestWindow = null;
+};
             _m8322caTestWindow.Show();
             _logger.Information("M8322CA 測試窗口已開啟");
         }
@@ -546,7 +591,7 @@ public partial class MainViewModel : ObservableObject
             _m8322caTestWindow.Activate();
         }
     }
-            /// <summary>
+    /// <summary>
     /// 打開晶片編輯器窗口
     /// </summary>
     [RelayCommand]
@@ -650,114 +695,114 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-        /// <summary>
+    /// <summary>
 
-        /// 打開 UART 測試窗口
+    /// 打開 UART 測試窗口
 
-        /// </summary>
+    /// </summary>
 
-        [RelayCommand]
+    [RelayCommand]
 
-        private void OpenUartTest()
+    private void OpenUartTest()
+
+    {
+
+        if (_uartTestWindow == null || !_uartTestWindow.IsLoaded)
 
         {
 
-            if (_uartTestWindow == null || !_uartTestWindow.IsLoaded)
+            // 從 DI 容器獲取 UartTestWindow
+
+            _uartTestWindow = _serviceProvider.GetRequiredService<UartTestWindow>();
+
+
+
+            _uartTestWindow.Closed += (s, e) =>
 
             {
 
-                // 從 DI 容器獲取 UartTestWindow
+                _logger.Information("UART 測試窗口已關閉");
 
-                _uartTestWindow = _serviceProvider.GetRequiredService<UartTestWindow>();
+                _uartTestWindow = null;
 
-    
+            };
 
-                _uartTestWindow.Closed += (s, e) =>
+            _uartTestWindow.Show();
 
-                {
 
-                    _logger.Information("UART 測試窗口已關閉");
 
-                    _uartTestWindow = null;
-
-                };
-
-                _uartTestWindow.Show();
-
-    
-
-                _logger.Information("UART 測試窗口已開啟");
-
-            }
-
-            else
-
-            {
-
-                _uartTestWindow.Activate();
-
-            }
+            _logger.Information("UART 測試窗口已開啟");
 
         }
 
-            /// <summary>
-            /// 打開 PWM 測試窗口
-            /// </summary>
-            [RelayCommand]
-            private void OpenPwmTest()
+        else
+
+        {
+
+            _uartTestWindow.Activate();
+
+        }
+
+    }
+
+    /// <summary>
+    /// 打開 PWM 測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenPwmTest()
+    {
+        if (_pwmTestWindow == null || !_pwmTestWindow.IsLoaded)
+        {
+            // 從 DI 容器獲取 PwmTestWindow
+            _pwmTestWindow = _serviceProvider.GetRequiredService<PwmTestWindow>();
+
+            _pwmTestWindow.Closed += (s, e) =>
             {
-                if (_pwmTestWindow == null || !_pwmTestWindow.IsLoaded)
-                {
-                    // 從 DI 容器獲取 PwmTestWindow
-                    _pwmTestWindow = _serviceProvider.GetRequiredService<PwmTestWindow>();
-    
-                    _pwmTestWindow.Closed += (s, e) =>
-                    {
-                        _logger.Information("PWM 測試窗口已關閉");
-                        _pwmTestWindow = null;
-                    };
-                    _pwmTestWindow.Show();
-    
-                    _logger.Information("PWM 測試窗口已開啟");
-                }
-                else
-                {
-                    _pwmTestWindow.Activate();
-                }
-            }
-    
-            /// <summary>
-            /// 打開 GPIO 測試窗口
-            /// </summary>
-            [RelayCommand]
-            private void OpenGpioTest()
+                _logger.Information("PWM 測試窗口已關閉");
+                _pwmTestWindow = null;
+            };
+            _pwmTestWindow.Show();
+
+            _logger.Information("PWM 測試窗口已開啟");
+        }
+        else
+        {
+            _pwmTestWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開 GPIO 測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenGpioTest()
+    {
+        if (_gpioTestWindow == null || !_gpioTestWindow.IsLoaded)
+        {
+            // 從 DI 容器獲取 GpioTestWindow
+            _gpioTestWindow = _serviceProvider.GetRequiredService<GpioTestWindow>();
+
+            _gpioTestWindow.Closed += (s, e) =>
             {
-                if (_gpioTestWindow == null || !_gpioTestWindow.IsLoaded)
-                {
-                    // 從 DI 容器獲取 GpioTestWindow
-                    _gpioTestWindow = _serviceProvider.GetRequiredService<GpioTestWindow>();
-    
-                    _gpioTestWindow.Closed += (s, e) =>
-                    {
-                        _logger.Information("GPIO 測試窗口已關閉");
-                        _gpioTestWindow = null;
-                    };
-                    _gpioTestWindow.Show();
-    
-                    _logger.Information("GPIO 測試窗口已開啟");
-                }
-                else
-                {
-                    _gpioTestWindow.Activate();
-                }
-            }
-    
+                _logger.Information("GPIO 測試窗口已關閉");
+                _gpioTestWindow = null;
+            };
+            _gpioTestWindow.Show();
 
-        /// <summary>
+            _logger.Information("GPIO 測試窗口已開啟");
+        }
+        else
+        {
+            _gpioTestWindow.Activate();
+        }
+    }
 
-        /// 打開韌體更新視窗
 
-        /// </summary>
+    /// <summary>
+
+    /// 打開韌體更新視窗
+
+    /// </summary>
     [RelayCommand]
     private void OpenFirmwareUpdate()
     {
@@ -842,7 +887,7 @@ public partial class MainViewModel : ObservableObject
         try
         {
             string xaml = _layoutSerializationService.SerializeToXaml(targetContainer);
-            
+
             // 3. 顯示預覽視窗
             var previewVm = _serviceProvider.GetRequiredService<LayoutPreviewViewModel>();
             previewVm.XamlContent = xaml;
@@ -935,7 +980,7 @@ public partial class MainViewModel : ObservableObject
 
                     // 搜尋包含版本號的 .bin 檔案 (排除 _org.bin)
                     string[] files = Directory.GetFiles(firmwareFolder, $"GMT_FW_{targetFw}.bin");
-                    
+
                     if (files.Length == 0)
                     {
                         // 嘗試模糊搜尋
