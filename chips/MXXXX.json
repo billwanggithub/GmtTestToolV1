@@ -286,7 +286,7 @@
                       "bitOffset": 2,
                       "bitWidth": 5,
                       "optionsPython": {
-                        "scriptName": "xp1_options.py"
+                        "scriptName": "m8322ca_xp1_options.py"
                       }
                     },
                     {
@@ -398,7 +398,7 @@
                       "bitOffset": 0,
                       "bitWidth": 6,
                       "optionsPython": {
-                        "scriptName": "yp1_options.py"
+                        "scriptName": "m8322ca_yp1_options.py"
                       }
                     }
                   ]
@@ -1473,7 +1473,7 @@
                       "bitOffset": 2,
                       "bitWidth": 5,
                       "optionsPython": {
-                        "scriptName": "xp1_options.py"
+                        "scriptName": "m8322c_xp1_options.py"
                       }
                     },
                     {
@@ -1587,7 +1587,7 @@
                       "bitOffset": 0,
                       "bitWidth": 6,
                       "optionsPython": {
-                        "scriptName": "yp1_options.py"
+                        "scriptName": "m8322ca_yp1_options.py"
                       }
                     }
                   ]
