@@ -17,13 +17,6 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Resources/Colors.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Resources/Converters.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Resources/ControlStyles.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Resources/RegisterTemplates.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-
             <!-- 1. Base TextBox Style -->
             <Style x:Key="DisplayValueStyle"
                     TargetType="TextBox">
@@ -127,7 +120,7 @@
                     <Button Command="{Binding RefreshAllCommand}"
                             Width="120"
                             Height="30"
-                            IsEnabled="{Binding IsRefreshing, Converter={StaticResource InverseBoolConverter}}">
+                            IsEnabled="{Binding IsRefreshing, Converter={StaticResource InverseBooleanConverter}}">
                         <Button.Style>
                             <Style TargetType="Button"
                                     BasedOn="{StaticResource NodeModernButtonStyle}">

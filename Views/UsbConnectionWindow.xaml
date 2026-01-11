@@ -109,7 +109,7 @@
                 Grid.Column="1"
                 Command="{Binding ScanDevicesCommand}"
                 Content="掃描裝置"
-                IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBoolConverter}}" />
+                IsEnabled="{Binding IsScanning, Converter={StaticResource InverseBooleanConverter}}" />
         </Grid>
 
         <!--  裝置列表  -->
@@ -261,7 +261,7 @@
                 Width="100"
                 Command="{Binding ConnectCommand}"
                 Content="連接"
-                IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBoolConverter}}" />
+                IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBooleanConverter}}" />
             <Button
                 Width="100"
                 Command="{Binding DisconnectCommand}"

@@ -682,8 +682,8 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         {
             // Parse base values
             double xp1 = 0, xp1Mode = 0, xp2 = 0;
-            if (double.TryParse(M8322Xp1Setting?.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx1)) xp1 = dx1;
-            if (double.TryParse(M8322Xp2Setting?.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
+            if (!string.IsNullOrEmpty(M8322Xp1Setting) && double.TryParse(M8322Xp1Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx1)) xp1 = dx1;
+            if (!string.IsNullOrEmpty(M8322Xp2Setting) && double.TryParse(M8322Xp2Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
 
             // Dynamic XP1 Mode Calculation
             if (Field0806?.Field?.ItemList != null && 

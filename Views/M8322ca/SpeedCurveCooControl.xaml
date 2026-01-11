@@ -13,13 +13,6 @@
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/Resources/Colors.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Resources/Converters.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Resources/ControlStyles.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/Resources/RegisterTemplates.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-
             <!-- Field Template Wrapper -->
             <DataTemplate x:Key="CanvasFieldTemplate">
                 <ContentControl Content="{Binding}" 

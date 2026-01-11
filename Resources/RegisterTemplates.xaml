@@ -5,6 +5,14 @@
     xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels">
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Colors.xaml" />
+        <ResourceDictionary Source="Converters.xaml" />
+        <ResourceDictionary Source="ControlStyles.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <vm:RegisterItemViewModel x:Key="DesignInstance" />
+
     <!--  Button Styles  -->
     <Style
         x:Key="NodeModernButtonStyle"
