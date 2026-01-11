@@ -17,8 +17,8 @@ namespace GmtTestTool.Services.Infrastructure
             sb.AppendLine("<!-- GmtTestTool Layout Export -->");
 
             // Find parents to check for hierarchy
-            Viewbox rootViewbox = FindParent<Viewbox>(container);
-            Grid parentGrid = FindParent<Grid>(container);
+            Viewbox? rootViewbox = FindParent<Viewbox>(container);
+            Grid? parentGrid = FindParent<Grid>(container);
 
             if (rootViewbox != null)
             {
@@ -73,7 +73,7 @@ namespace GmtTestTool.Services.Infrastructure
             return sb.ToString();
         }
 
-        private T FindParent<T>(DependencyObject child) where T : DependencyObject
+        private T? FindParent<T>(DependencyObject child) where T : DependencyObject
         {
             DependencyObject parentObject = VisualTreeHelper.GetParent(child);
             if (parentObject == null) return null;
@@ -98,7 +98,7 @@ namespace GmtTestTool.Services.Infrastructure
             string comment = "";
 
             // Try to find a meaningful description for the comment
-            RegisterItemViewModel rivm = element.DataContext as RegisterItemViewModel;
+            RegisterItemViewModel? rivm = element.DataContext as RegisterItemViewModel;
             if (rivm == null && element is ContentControl cc)
             {
                 rivm = cc.Content as RegisterItemViewModel;
@@ -137,7 +137,7 @@ namespace GmtTestTool.Services.Infrastructure
             sb.AppendLine();
         }
 
-        private FrameworkElement FindNamedChild(DependencyObject parent)
+        private FrameworkElement? FindNamedChild(DependencyObject parent)
         {
             if (parent == null) return null;
 
