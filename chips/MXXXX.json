@@ -363,8 +363,8 @@
                       "description": "3.128% / step",
                       "bitOffset": 0,
                       "bitWidth": 4,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)$\"{i * 3.128 + 53.08:F3}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_xp2_options.py"
                       }
                     }
                   ]
@@ -431,8 +431,8 @@
                       "description": "0.782% / step",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)$\"{i * 0.782 + 50.734:F3}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_yp2_options.py"
                       }
                     }
                   ]
@@ -900,8 +900,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 0.125}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_watchdog_options.py"
                       }
                     }
                   ]
@@ -1552,8 +1552,8 @@
                       "description": "3.128% / step",
                       "bitOffset": 0,
                       "bitWidth": 4,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)$\"{i * 3.128 + 53.08:F3}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_xp2_options.py"
                       }
                     }
                   ]
@@ -1620,8 +1620,8 @@
                       "description": "0.782% / step",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)$\"{i * 0.782 + 50.734:F3}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_yp2_options.py"
                       }
                     }
                   ]
@@ -1993,8 +1993,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 0.125}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_watchdog_options.py"
                       }
                     }
                   ]
@@ -2620,8 +2620,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)i).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_leading_angle_options.py"
                       }
                     }
                   ]
@@ -2894,8 +2894,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)i).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_clock_trim_options.py"
                       }
                     }
                   ]
@@ -3160,8 +3160,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)(i * 0.125)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_watchdog_options.py"
                       }
                     }
                   ]
@@ -3217,8 +3217,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)Math.Round(i * 100m / 255m, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_duty_percentage_options.py"
                       }
                     }
                   ]
@@ -3784,8 +3784,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)i).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_leading_angle_options.py"
                       }
                     }
                   ]
@@ -3964,8 +3964,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)i).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_clock_trim_options.py"
                       }
                     }
                   ]
@@ -4193,8 +4193,8 @@
                       "description": "time out時間韌體可以調整,第一次預設值為1s,resolution是0.125s",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)(i * 0.125)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_watchdog_options.py"
                       }
                     }
                   ]
@@ -4250,8 +4250,8 @@
                       "description": "duty input under program mode",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)Math.Round(i * 100m / 255m, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_duty_percentage_options.py"
                       }
                     }
                   ]
@@ -4744,8 +4744,8 @@
                       "description": "XP1(0~31) => = value*1.564%",
                       "bitOffset": 3,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)Math.Round(i * 1.564, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322c_xp1_options.py"
                       }
                     }
                   ]
@@ -4778,8 +4778,8 @@
                       "description": "XP2(0~15) => = value*3.128+53.08%",
                       "bitOffset": 2,
                       "bitWidth": 4,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)Math.Round(53.08 + i * 3.128, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_xp2_options.py"
                       }
                     },
                     {
@@ -4821,8 +4821,8 @@
                       "description": "YP1(0~31) => = value*1.564%",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)Math.Round(i * 1.564, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322c_xp1_options.py"
                       }
                     },
                     {
@@ -4871,8 +4871,8 @@
                       "description": "YP2(0~31) => = value*1.564+51.516%",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)Math.Round(51.516 + i * 1.564, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_yp2_variant_options.py"
                       }
                     },
                     {
@@ -4909,8 +4909,8 @@
                       "description": "RP1(0~63) => = value*0.782%",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)Math.Round(i * 0.782, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322ca_yp1_options.py"
                       }
                     },
                     {
@@ -4952,8 +4952,8 @@
                       "description": "RP2(0~62) => = value*0.782+50.734%",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 63).Select(i => (object?)Math.Round(50.734 + i * 0.782, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_rp2_options.py"
                       }
                     },
                     {
@@ -5043,8 +5043,8 @@
                       "description": "decrease, 0% ~ 1.5%, 0.1% per step, (0 ~ 15)/1023",
                       "bitOffset": 3,
                       "bitWidth": 4,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 16).Select(i => (object?)Math.Round(i * 0.1, 1)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_low_duty_comp_options.py"
                       }
                     },
                     {
@@ -5255,8 +5255,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)Math.Round(i * 0.125, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_watchdog_options.py"
                       }
                     }
                   ]
@@ -5312,8 +5312,8 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)Math.Round(i * 100m / 255m, 3)).ToList()"
+                      "optionsPython": {
+                        "scriptName": "m8322_duty_percentage_options.py"
                       }
                     }
                   ]
