@@ -790,6 +790,13 @@ public partial class MainViewModel : ObservableObject
             _plotTestWindow.Closed += (s, e) =>
             {
                 _logger.Information("Plot 測試窗口已關閉");
+
+                // 停止模擬並釋放資源
+                if (_plotTestWindow.DataContext is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+
                 _plotTestWindow = null;
             };
             _plotTestWindow.Show();

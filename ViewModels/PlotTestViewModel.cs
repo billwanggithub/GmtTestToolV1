@@ -141,8 +141,11 @@ namespace GmtTestTool.ViewModels
         public void Dispose()
         {
             _isRunning = false;
-            // 可選：結束時清除數據
-            // _ = _plotService.ClearAllDataAsync();
+            BatchDemo.StopBatchSimulation(); // 明確停止批次模擬
+            BatchDemo.Dispose();
+            
+            // 結束時徹底清除所有訊號與數據
+            _plotService.ClearAllDataAsync();
         }
     }
 }

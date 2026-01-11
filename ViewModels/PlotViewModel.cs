@@ -500,7 +500,7 @@ namespace GmtTestTool.ViewModels
                             UpdateSignalData(updateData.SignalName, updateData.Data);
                         break;
                     case PlotCommandType.ClearAllData:
-                        ClearAllData();
+                        DeleteAllSignals();
                         break;
                     case PlotCommandType.ClearSignalData:
                         if (message.Payload is string name)
@@ -1568,9 +1568,29 @@ namespace GmtTestTool.ViewModels
             });
         }
 
+        [RelayCommand]
+        public void DeleteAllSignals()
+        {
+            if (_plot == null) return;
+
+            foreach (var signal in Signals.ToList())
+            {
+                signal.PropertyChanged -= OnSignalChanged;
+                if (signal.Scatter != null) _plot.Remove(signal.Scatter);
+                Signals.Remove(signal);
+            }
+
+            SelectedSignal = null;
+            UpdateTotalPointCount();
+            _needsAutoScale = true;
+            _needsRefresh = true;
+            _logger.Information("PlotViewModel: 已移除所有訊號");
+        }
+
         public void Dispose()
         {
             _renderTimer?.Stop();
+            DeleteAllSignals();
             WeakReferenceMessenger.Default.UnregisterAll(this);
         }
     }
