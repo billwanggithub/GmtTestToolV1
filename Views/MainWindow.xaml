@@ -94,6 +94,11 @@
                         IsCheckable="True"
                         IsChecked="{Binding IsLogEncryptionEnabled}"
                         Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <Separator/>
+                    <MenuItem
+                        Header="防止系統進入睡眠模式"
+                        IsCheckable="True"
+                        IsChecked="{Binding PreventSleepMode}"/>
                 </MenuItem>
                 <MenuItem Header="工具箱">
                     <!-- 檢視與編輯 -->

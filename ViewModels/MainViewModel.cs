@@ -60,6 +60,23 @@ public partial class MainViewModel : ObservableObject
         _messenger.Send(new EditModeChangedMessage(value));
     }
 
+    [ObservableProperty]
+    private bool _preventSleepMode;
+
+    partial void OnPreventSleepModeChanged(bool value)
+    {
+        var powerService = _serviceProvider.GetRequiredService<ISystemPowerService>();
+        if (value)
+            powerService.PreventSleep();
+        else
+            powerService.RestoreSleep();
+
+        // 持久化到檔案
+        var settings = SystemSettings.Load();
+        settings.PreventSleepMode = value;
+        SystemSettings.Save(settings);
+    }
+
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
     /// </summary>
@@ -86,6 +103,9 @@ public partial class MainViewModel : ObservableObject
         _snapshotService = snapshotService;
         _plotVM = plotVM;
         _messenger = messenger;
+
+        // 從設定載入初始值
+        _preventSleepMode = SystemSettings.Load().PreventSleepMode;
 
         // 訂閱操作模式變更，更新狀態列
         _operationModeService.PropertyChanged += (s, e) =>

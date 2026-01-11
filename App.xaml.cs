@@ -71,9 +71,13 @@ namespace GmtTestTool
             // 使用同步初始化，避免啟動時的非同步死鎖 (Sync-over-Async)
             cacheService.Initialize();
 
-            // 防止系統休眠
-            var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
-            powerService.PreventSleep();
+            // 防止系統休眠 (根據設定決定)
+            var systemSettings = SystemSettings.Load();
+            if (systemSettings.PreventSleepMode)
+            {
+                var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
+                powerService.PreventSleep();
+            }
 
             // 從 DI 容器解析並顯示主窗口
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
