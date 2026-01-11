@@ -87,7 +87,8 @@ public class I2cConfigService
             WriteTimeout = _config.WriteTimeout,
             BytesPerPage = _config.BytesPerPage,
             RegisterAddress = _config.RegisterAddress,
-            DataLength = _config.DataLength
+            DataLength = _config.DataLength,
+            Is8BitAddress = _config.Is8BitAddress
         };
     }
 
@@ -103,6 +104,26 @@ public class I2cConfigService
             {
                 _config.Clock = clock;
                 await SaveAndNotifyAsync(nameof(I2cConfig.Clock), sender);
+            }
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+
+    /// <summary>
+    /// 更新 Is8BitAddress（是否為 8 位元位址）
+    /// </summary>
+    public async Task UpdateIs8BitAddressAsync(bool is8BitAddress, object? sender = null)
+    {
+        await _semaphore.WaitAsync();
+        try
+        {
+            if (_config.Is8BitAddress != is8BitAddress)
+            {
+                _config.Is8BitAddress = is8BitAddress;
+                await SaveAndNotifyAsync(nameof(I2cConfig.Is8BitAddress), sender);
             }
         }
         finally

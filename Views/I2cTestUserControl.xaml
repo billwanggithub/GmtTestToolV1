@@ -41,7 +41,14 @@
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Dev Addr (Hex)" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding DeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                            <TextBox Text="{Binding DisplayDeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Addr Mode" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="7-bit" IsChecked="{Binding Is8BitAddress, Converter={StaticResource InverseBooleanConverter}}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <RadioButton Content="8-bit" IsChecked="{Binding Is8BitAddress}" VerticalAlignment="Center"/>
+                            </StackPanel>
                         </UniformGrid>
 
                         <!-- Register Settings -->
@@ -258,7 +265,7 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </Button.Style>
-                                            <TextBlock FontSize="10" Text="{Binding Address, StringFormat=0x{0:X2}}" />
+                                            <TextBlock FontSize="10" Text="{Binding DisplayAddress, StringFormat=0x{0:X2}}" />
                                         </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

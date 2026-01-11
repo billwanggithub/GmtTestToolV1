@@ -21,7 +21,13 @@ namespace GmtTestTool.ViewModels
     public partial class I2cScannerNode : ObservableObject
     {
         [ObservableProperty]
-        private byte _address;
+        private byte _address; // 始終儲存 7-bit 位址
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(DisplayAddress))]
+        private bool _is8BitMode;
+
+        public byte DisplayAddress => Is8BitMode ? (byte)(Address << 1) : Address;
 
         [ObservableProperty]
         private bool _isDetected;
@@ -63,7 +69,12 @@ namespace GmtTestTool.ViewModels
             // 初始化掃描節點 (0x00 - 0x7F)
             for (int i = 0; i < 128; i++)
             {
-                ScannerNodes.Add(new I2cScannerNode { Address = (byte)i, IsDetected = false });
+                ScannerNodes.Add(new I2cScannerNode 
+                { 
+                    Address = (byte)i, 
+                    IsDetected = false,
+                    Is8BitMode = Is8BitAddress
+                });
             }
 
             // 訂閱 I2C 配置變更事件（實現與 Register View 的雙向同步）
@@ -115,7 +126,7 @@ namespace GmtTestTool.ViewModels
         }
 
         [ObservableProperty]
-        private byte _deviceAddress = 0x50;
+        private byte _deviceAddress = 0xA0;
 
         partial void OnDeviceAddressChanged(byte value)
         {
@@ -123,10 +134,53 @@ namespace GmtTestTool.ViewModels
             if (_i2cService != null)
                 _i2cService.DeviceAddress = value;
 
+            // 更新 UI 顯示屬性
+            OnPropertyChanged(nameof(DisplayDeviceAddress));
+
             // 更新共享配置服務（避免循環通知）
             if (!_isUpdatingFromService)
             {
                 _ = _i2cConfigService.UpdateDeviceAddressAsync(value, this);
+            }
+        }
+
+        [ObservableProperty]
+        private bool _is8BitAddress = true;
+
+        partial void OnIs8BitAddressChanged(bool value)
+        {
+            OnPropertyChanged(nameof(DisplayDeviceAddress));
+
+            // 更新所有掃描節點的顯示模式
+            if (ScannerNodes != null)
+            {
+                foreach (var node in ScannerNodes)
+                {
+                    node.Is8BitMode = value;
+                }
+            }
+
+            if (!_isUpdatingFromService)
+            {
+                _ = _i2cConfigService.UpdateIs8BitAddressAsync(value, this);
+            }
+        }
+
+        /// <summary>
+        /// 顯示用的設備位址（根據 Is8BitAddress 切換 7-bit 或 8-bit）
+        /// </summary>
+        public byte DisplayDeviceAddress
+        {
+            get => Is8BitAddress ? DeviceAddress : (byte)(DeviceAddress >> 1);
+            set
+            {
+                byte internalAddr = Is8BitAddress ? value : (byte)(value << 1);
+                if (DeviceAddress != internalAddr)
+                {
+                    DeviceAddress = internalAddr;
+                }
+                // 即使值沒變，也觸發一次通知以確保 UI 與 internal 狀態一致 (例如輸入了無效位元)
+                OnPropertyChanged(nameof(DisplayDeviceAddress));
             }
         }
 
@@ -284,6 +338,7 @@ namespace GmtTestTool.ViewModels
 
             Clock = e.Config.Clock;
             DeviceAddress = e.Config.DeviceAddress;
+            Is8BitAddress = e.Config.Is8BitAddress;
             AddressSize = e.Config.AddressSize;
             ValueSize = e.Config.ValueSize;
             WriteDelay = e.Config.WriteDelay;
@@ -651,6 +706,7 @@ namespace GmtTestTool.ViewModels
 
                 Clock = config.Clock;
                 DeviceAddress = config.DeviceAddress;
+                Is8BitAddress = config.Is8BitAddress;
                 AddressSize = config.AddressSize;
                 ValueSize = config.ValueSize;
                 WriteDelay = config.WriteDelay;
@@ -685,6 +741,7 @@ namespace GmtTestTool.ViewModels
                 {
                     Clock = Clock,
                     DeviceAddress = DeviceAddress,
+                    Is8BitAddress = Is8BitAddress,
                     AddressSize = AddressSize,
                     ValueSize = ValueSize,
                     WriteDelay = WriteDelay,
@@ -765,6 +822,7 @@ namespace GmtTestTool.ViewModels
         [RelayCommand]
         private void SelectDevice(byte address)
         {
+            // address 是 7-bit 位址，內部統儲存為 8-bit
             DeviceAddress = (byte)(address << 1);
 
             // 更新選取狀態
@@ -773,7 +831,8 @@ namespace GmtTestTool.ViewModels
                 node.IsSelected = node.Address == address;
             }
 
-            UpdateStatus($"已選擇設備位址: 0x{address:X2} (8-bit: 0x{DeviceAddress:X2})", Brushes.Green);
+            string modeStr = Is8BitAddress ? "8-bit" : "7-bit";
+            UpdateStatus($"已選擇設備位址: 0x{DisplayDeviceAddress:X2} ({modeStr})", Brushes.Green);
         }
 
         #endregion
