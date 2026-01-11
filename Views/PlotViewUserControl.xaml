@@ -398,11 +398,37 @@
                         <Separator />
                         <MenuItem Header="導覽說明 (Navigation Help)" IsEnabled="False" FontWeight="Bold"/>
                         <Separator />
-                        <MenuItem Header="左鍵拖曳 (Left Drag): 平移 (Pan)" IsEnabled="False"/>
-                        <MenuItem Header="右鍵拖曳 (Right Drag): 縮放 (Zoom)" IsEnabled="False"/>
-                        <MenuItem Header="中鍵拖曳 (Middle Drag): 框選縮放 (Zoom Box)" IsEnabled="False"/>
+                        
+                        <!-- 動態導覽說明：根據游標狀態切換 -->
+                        <MenuItem IsEnabled="False">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Header" Value="左鍵拖曳 (Left Drag): 平移 (Pan)"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsShowCursor}" Value="True">
+                                            <Setter Property="Header" Value="左鍵點擊 (Left Click): 磁吸拖曳游標"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
+
+                        <MenuItem IsEnabled="False">
+                            <MenuItem.Style>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Header" Value="右鍵拖曳 (Right Drag): 框選縮放 (Zoom)"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsShowCursor}" Value="True">
+                                            <Setter Property="Header" Value="右鍵拖曳 (Right Drag): 平移 (Pan)"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </MenuItem.Style>
+                        </MenuItem>
+
                         <MenuItem Header="滾輪 (Scroll): 水平縮放" IsEnabled="False"/>
                         <MenuItem Header="Ctrl + 滾輪: 垂直縮放" IsEnabled="False"/>
+                        <MenuItem Header="雙擊左鍵 (Double Click): 全景恢復" IsEnabled="False"/>
                         <Separator />
                         <MenuItem Header="全景恢復 (Fit All)" Command="{Binding ResetZoomCommand}"/>
                     </ContextMenu>

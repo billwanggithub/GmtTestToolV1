@@ -53,6 +53,7 @@ namespace GmtTestTool.ViewModels
         private System.Windows.Input.MouseButton? lastClickButton = null;
         
         // Panning variables
+        private Pixel _mouseDownPixel;
         private Pixel panStartPixel;
         private Coordinates panStartCoords;
         private double origXmin, origXmax, origYmin, origYmax;
@@ -60,6 +61,7 @@ namespace GmtTestTool.ViewModels
         // Zoom Rect variables
         private Pixel zoomStartPixel;
         private Coordinates zoomStartCoords;
+        private ScottPlot.Plottables.Rectangle? _zoomRect;
 
         [ObservableProperty]
         private string _cursorStatusText = "";
@@ -625,6 +627,12 @@ namespace GmtTestTool.ViewModels
         {
             if (_plot == null) return;
 
+            // Initialize zoom rectangle for visual feedback
+            _zoomRect = _plot.Add.Rectangle(0, 0, 0, 0);
+            _zoomRect.FillColor = Colors.Blue.WithAlpha(0.2);
+            _zoomRect.LineColor = Colors.Blue.WithAlpha(0.5);
+            _zoomRect.IsVisible = false;
+
             UpdateCrosshairStyle();
             UpdateCursorVisibility();
             UpdateLegend(); // Ensure initial legend state
@@ -1067,6 +1075,7 @@ namespace GmtTestTool.ViewModels
             var pos = e.GetPosition(plotControl);
             float x = (float)pos.X;
             float y = (float)pos.Y;
+            _mouseDownPixel = new Pixel(x, y);
             var now = DateTime.Now;
 
             // 1. Double Click Detection (Auto Scale)
@@ -1194,7 +1203,21 @@ namespace GmtTestTool.ViewModels
                     break;
 
                 case PlotInteractionMode.ZoomingRect:
-                    // Zoom rect logic
+                    if (_zoomRect != null)
+                    {
+                        Coordinates endCoords = _plot.GetCoordinates(mousePixel);
+                        double xmin = Math.Min(zoomStartCoords.X, endCoords.X);
+                        double xmax = Math.Max(zoomStartCoords.X, endCoords.X);
+                        double ymin = Math.Min(zoomStartCoords.Y, endCoords.Y);
+                        double ymax = Math.Max(zoomStartCoords.Y, endCoords.Y);
+                        
+                        _zoomRect.X1 = xmin;
+                        _zoomRect.X2 = xmax;
+                        _zoomRect.Y1 = ymin;
+                        _zoomRect.Y2 = ymax;
+                        _zoomRect.IsVisible = true;
+                        RequestRefresh();
+                    }
                     break;
             }
         }
@@ -1229,22 +1252,43 @@ namespace GmtTestTool.ViewModels
         {
              if (_plot == null) return;
 
+             var pos = e.GetPosition(plotControl);
+             Pixel mouseUpPixel = new Pixel(pos.X, pos.Y);
+             double dx_px = Math.Abs(mouseUpPixel.X - _mouseDownPixel.X);
+             double dy_px = Math.Abs(mouseUpPixel.Y - _mouseDownPixel.Y);
+             bool isClick = (dx_px < 5 && dy_px < 5);
+
              if (_interactionMode == PlotInteractionMode.ZoomingRect)
              {
-                 var pos = e.GetPosition(plotControl);
-                 Coordinates endCoords = _plot.GetCoordinates(new Pixel(pos.X, pos.Y));
+                 if (_zoomRect != null) _zoomRect.IsVisible = false;
+
+                 Coordinates endCoords = _plot.GetCoordinates(mouseUpPixel);
                  double xmin = Math.Min(zoomStartCoords.X, endCoords.X);
                  double xmax = Math.Max(zoomStartCoords.X, endCoords.X);
                  double ymin = Math.Min(zoomStartCoords.Y, endCoords.Y);
                  double ymax = Math.Max(zoomStartCoords.Y, endCoords.Y);
 
                  if (Math.Abs(xmax - xmin) > 1e-6 && Math.Abs(ymax - ymin) > 1e-6)
+                 {
                      _plot.Axes.SetLimits(xmin, xmax, ymin, ymax);
+                     if (IsAutoYAxisEnabled)
+                     {
+                         IsAutoYAxisEnabled = false;
+                         _logger.Information("框選縮放：已自動關閉 Y 軸自動對齊模式");
+                     }
+                 }
              }
 
              if (_interactionMode == PlotInteractionMode.Panning || _interactionMode == PlotInteractionMode.DraggingCursor)
              {
                  plotControl.ReleaseMouseCapture();
+             }
+
+             // 如果是右鍵單擊 (且非拖曳中)，我們不設定 Handled = true，讓 ContextMenu 彈出
+             bool shouldHandle = true;
+             if (e.ChangedButton == System.Windows.Input.MouseButton.Right && isClick)
+             {
+                 shouldHandle = false;
              }
 
              // Reset everything
@@ -1254,30 +1298,57 @@ namespace GmtTestTool.ViewModels
              crosslineIndex = -1;
 
              RequestRefresh();
-             e.Handled = true;
+             if (shouldHandle) e.Handled = true;
         }
 
         public void OnChartMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e, FrameworkElement plotControl)
         {
-            if (_plot == null || !IsShowCursor) return;
+            if (_plot == null) return;
 
             double zoomFactor = e.Delta > 0 ? PlotConstants.CursorZoomFactorIn : PlotConstants.CursorZoomFactorOut;
             var pos = e.GetPosition(plotControl);
             Pixel mousePixel = new Pixel(pos.X, pos.Y);
-            Coordinates mouseCoords = _plot.GetCoordinates(mousePixel);
+            
+            bool isCtrlPressed = System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control);
 
-            var limits = _plot.Axes.GetLimits();
-            double xMin = limits.Left;
-            double xMax = limits.Right;
-            double yMin = limits.Bottom;
-            double yMax = limits.Top;
+            if (!isCtrlPressed)
+            {
+                // 水平縮放 (X Axis)
+                var xAxis = _plot.Axes.Bottom;
+                double mouseX = _plot.GetCoordinates(mousePixel, xAxis, _plot.Axes.Left).X;
+                double xMin = xAxis.Min;
+                double xMax = xAxis.Max;
+                
+                double newXMin = mouseX - (mouseX - xMin) * zoomFactor;
+                double newXMax = mouseX + (xMax - mouseX) * zoomFactor;
+                
+                _plot.Axes.SetLimitsX(newXMin, newXMax, xAxis);
+            }
+            else
+            {
+                // 垂直縮放 (Y Axes)
+                // 我們對所有 Y 軸 (左軸與右軸) 分別進行縮放，以保持各自的比例
+                var yAxes = new ScottPlot.IYAxis[] { _plot.Axes.Left, _plot.Axes.Right };
+                foreach (var yAxis in yAxes)
+                {
+                    double mouseY = _plot.GetCoordinates(mousePixel, _plot.Axes.Bottom, yAxis).Y;
+                    double yMin = yAxis.Min;
+                    double yMax = yAxis.Max;
+                    
+                    double newYMin = mouseY - (mouseY - yMin) * zoomFactor;
+                    double newYMax = mouseY + (yMax - mouseY) * zoomFactor;
+                    
+                    _plot.Axes.SetLimitsY(newYMin, newYMax, yAxis);
+                }
+                
+                // 如果開啟了自動縮放，垂直手動縮放後應關閉自動縮放，否則下一幀會被自動對齊邏輯覆蓋
+                if (IsAutoYAxisEnabled)
+                {
+                    IsAutoYAxisEnabled = false;
+                    _logger.Information("垂直手動縮放：已自動關閉 Y 軸自動對齊模式");
+                }
+            }
 
-            double newXMin = mouseCoords.X - (mouseCoords.X - xMin) * zoomFactor;
-            double newXMax = mouseCoords.X + (xMax - mouseCoords.X) * zoomFactor;
-            double newYMin = mouseCoords.Y - (mouseCoords.Y - yMin) * zoomFactor;
-            double newYMax = mouseCoords.Y + (yMax - mouseCoords.Y) * zoomFactor;
-
-            _plot.Axes.SetLimits(newXMin, newXMax, newYMin, newYMax);
             RequestRefresh();
         }
 
