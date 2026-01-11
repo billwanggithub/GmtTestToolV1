@@ -12,7 +12,8 @@ public enum OptionsType
     None,
     Options,
     OptionsMap,
-    OptionsFormula
+    OptionsFormula,
+    OptionsPython
 }
 
 /// <summary>
@@ -105,6 +106,12 @@ public partial class FieldEditDialogViewModel : ObservableObject
     private string _formulaFormat = "F3";
 
     /// <summary>
+    /// Python Script Name
+    /// </summary>
+    [ObservableProperty]
+    private string _pythonScriptName = string.Empty;
+
+    /// <summary>
     /// 是否為編輯模式（false 表示新增模式）
     /// </summary>
     public bool IsEditMode { get; private set; }
@@ -167,6 +174,11 @@ public partial class FieldEditDialogViewModel : ObservableObject
             FormulaOffsetText = field.OptionsFormula.Offset.ToString();
             FormulaFormat = field.OptionsFormula.Format ?? "F3";
         }
+        else if (field.OptionsPython != null)
+        {
+            SelectedOptionsType = OptionsType.OptionsPython;
+            PythonScriptName = field.OptionsPython.ScriptName;
+        }
         else if (field.Options != null && field.Options.Length > 0)
         {
             SelectedOptionsType = OptionsType.Options;
@@ -194,6 +206,7 @@ public partial class FieldEditDialogViewModel : ObservableObject
         field.Options = null;
         field.OptionsMap = null;
         field.OptionsFormula = null;
+        field.OptionsPython = null;
 
         // 根據選擇的類型設定選項
         switch (SelectedOptionsType)
@@ -235,6 +248,13 @@ public partial class FieldEditDialogViewModel : ObservableObject
                     Step = ParseDecimal(FormulaStepText),
                     Offset = ParseDecimal(FormulaOffsetText),
                     Format = FormulaFormat
+                };
+                break;
+
+            case OptionsType.OptionsPython:
+                field.OptionsPython = new OptionsPythonData
+                {
+                    ScriptName = PythonScriptName
                 };
                 break;
         }

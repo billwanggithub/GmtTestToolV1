@@ -43,6 +43,9 @@ public partial class FieldEditDialog : Window
         FormulaStepTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaStepText)));
         FormulaOffsetTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaOffsetText)));
         FormulaFormatTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.FormulaFormat)));
+        
+        // 綁定 Python 屬性
+        PythonScriptNameTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.PythonScriptName)));
 
         // 初始化選項類型選擇
         InitializeOptionsTypeSelection();
@@ -60,6 +63,7 @@ public partial class FieldEditDialog : Window
             OptionsType.Options => 1,
             OptionsType.OptionsMap => 2,
             OptionsType.OptionsFormula => 3,
+            OptionsType.OptionsPython => 4,
             _ => 0
         };
 
@@ -80,6 +84,7 @@ public partial class FieldEditDialog : Window
                 "Options" => OptionsType.Options,
                 "OptionsMap" => OptionsType.OptionsMap,
                 "OptionsFormula" => OptionsType.OptionsFormula,
+                "OptionsPython" => OptionsType.OptionsPython,
                 _ => OptionsType.None
             };
 
@@ -96,6 +101,7 @@ public partial class FieldEditDialog : Window
         OptionsPanel.Visibility = optionsType == OptionsType.Options ? Visibility.Visible : Visibility.Collapsed;
         OptionsMapPanel.Visibility = optionsType == OptionsType.OptionsMap ? Visibility.Visible : Visibility.Collapsed;
         OptionsFormulaPanel.Visibility = optionsType == OptionsType.OptionsFormula ? Visibility.Visible : Visibility.Collapsed;
+        OptionsPythonPanel.Visibility = optionsType == OptionsType.OptionsPython ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>

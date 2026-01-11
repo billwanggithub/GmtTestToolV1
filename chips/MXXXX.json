@@ -284,7 +284,10 @@
                       "tag": "XP1(%)",
                       "description": "1.564% /step",
                       "bitOffset": 2,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsPython": {
+                        "scriptName": "xp1_options.py"
+                      }
                     },
                     {
                       "name": "Speed Curve",
@@ -394,8 +397,8 @@
                       "description": "0.782% / step",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)$\"{i * 0.782:F3}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "yp1_options.py"
                       }
                     }
                   ]
@@ -1468,7 +1471,10 @@
                       "tag": "XP1(%)",
                       "description": "1.564% /step",
                       "bitOffset": 2,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsPython": {
+                        "scriptName": "xp1_options.py"
+                      }
                     },
                     {
                       "name": "Speed Curve",
@@ -1580,8 +1586,8 @@
                       "description": "0.782% / step",
                       "bitOffset": 0,
                       "bitWidth": 6,
-                      "optionsFormula": {
-                        "expression": "Enumerable.Range(0, 64).Select(i => (object?)$\"{i * 0.782:F3}\").ToList()"
+                      "optionsPython": {
+                        "scriptName": "yp1_options.py"
                       }
                     }
                   ]

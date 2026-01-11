@@ -94,6 +94,11 @@ public partial class FieldModel : ObservableObject
     /// </summary>
     public OptionsFormulaData? OptionsFormula { get; set; }
 
+    /// <summary>
+    /// Python 腳本生成選項（用於 JSON 編輯）
+    /// </summary>
+    public OptionsPythonData? OptionsPython { get; set; }
+
     private uint _numericValue;
     /// <summary>欄位數值（用於多位元欄位）</summary>
     public uint NumericValue

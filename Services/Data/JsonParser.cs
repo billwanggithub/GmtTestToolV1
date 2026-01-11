@@ -17,6 +17,7 @@ namespace GmtTestTool.Services;
 public class JsonParser
 {
     private readonly ILogger _logger;
+    private readonly IPythonService? _pythonService;
 
     /// <summary>
     /// JSON 序列化/反序列化設定（使用 camelCase）
@@ -29,9 +30,10 @@ public class JsonParser
     /// <summary>
     /// 建構函式，注入 ILogger
     /// </summary>
-    public JsonParser(ILogger logger)
+    public JsonParser(ILogger logger, IPythonService? pythonService = null)
     {
         _logger = logger;
+        _pythonService = pythonService;
     }
 
     /// <summary>
@@ -319,10 +321,82 @@ public class JsonParser
     }
 
     /// <summary>
-    /// 根據公式生成選項列表
+    /// 套用 Python 腳本結果到欄位選項
+    /// 自動偵測回傳類型為 Map (ComboBoxList) 還是 List (ItemList)
     /// </summary>
-    /// <param name="formula">公式資料</param>
-    /// <returns>生成的選項列表</returns>
+    private void ApplyPythonOptions(FieldModel field, List<object>? scriptResult)
+    {
+        if (scriptResult == null || scriptResult.Count == 0) return;
+
+        // 檢查第一個元素是否為 Map (包含 index/value)
+        var firstItem = scriptResult[0];
+        bool isMap = false;
+        
+        // 嘗試將 IronPython Dictionary 視為 IDictionary<object, object>
+        if (firstItem is System.Collections.IDictionary dict)
+        {
+            // 檢查是否包含 "index" 和 "value" 鍵
+            bool hasIndex = false;
+            bool hasValue = false;
+
+            foreach (var key in dict.Keys)
+            {
+                var keyStr = key.ToString();
+                if (string.Equals(keyStr, "index", StringComparison.OrdinalIgnoreCase)) hasIndex = true;
+                if (string.Equals(keyStr, "value", StringComparison.OrdinalIgnoreCase)) hasValue = true;
+            }
+
+            if (hasIndex && hasValue)
+            {
+                isMap = true;
+            }
+        }
+
+        if (isMap)
+        {
+            // 轉換為 ComboBoxList
+            var comboList = new List<ComboBoxDataModel>();
+            foreach (var item in scriptResult)
+            {
+                if (item is System.Collections.IDictionary d)
+                {
+                    object? indexObj = null;
+                    object? valueObj = null;
+
+                    foreach (System.Collections.DictionaryEntry entry in d)
+                    {
+                        var keyStr = entry.Key.ToString();
+                        if (string.Equals(keyStr, "index", StringComparison.OrdinalIgnoreCase)) indexObj = entry.Value;
+                        if (string.Equals(keyStr, "value", StringComparison.OrdinalIgnoreCase)) valueObj = entry.Value;
+                    }
+
+                    if (indexObj != null)
+                    {
+                        uint index = 0;
+                        try 
+                        {
+                            index = Convert.ToUInt32(indexObj);
+                            comboList.Add(new ComboBoxDataModel(index, valueObj));
+                        }
+                        catch 
+                        {
+                            // 忽略轉換失敗的項目
+                        }
+                    }
+                }
+            }
+            field.ComboBoxList = comboList;
+        }
+        else
+        {
+            // 直接作為 ItemList
+            field.ItemList = scriptResult;
+        }
+    }
+
+    /// <summary>
+    /// 使用公式生成選項列表
+    /// </summary>
     private List<object?> GenerateOptionsFromFormula(OptionsFormulaData formula)
     {
         // 優先使用 C# 表達式
@@ -708,7 +782,7 @@ public class JsonParser
                                 BitWidth = fData.BitWidth
                             };
 
-                            // 處理選項列表（優先級：OptionsMap > OptionsFormula > Options）
+                            // 處理選項列表（優先級：OptionsMap > OptionsFormula > OptionsPython > Options）
                             if (fData.OptionsMap != null && fData.OptionsMap.Length > 0)
                             {
                                 // 使用非順序映射
@@ -720,6 +794,12 @@ public class JsonParser
                             {
                                 // 使用公式生成選項
                                 field.ItemList = GenerateOptionsFromFormula(fData.OptionsFormula);
+                            }
+                            else if (fData.OptionsPython != null && _pythonService != null)
+                            {
+                                // 使用 Python 腳本生成選項
+                                var pythonResult = await _pythonService.RunScriptAsync(fData.OptionsPython.ScriptName);
+                                ApplyPythonOptions(field, pythonResult);
                             }
                             else if (fData.Options != null && fData.Options.Length > 0)
                             {

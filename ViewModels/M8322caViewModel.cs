@@ -752,16 +752,17 @@ public partial class M8322caViewModel : ObservableObject, IDisposable
         _isUpdatingSpeedCurveLists = true;
         try
         {
-            // Initialize fixed lists for XP1, XP2, YP1
-            if (Field0502?.Field != null) {
+            // Initialize fixed lists for XP1, XP2, YP1 ONLY IF THEY ARE NULL
+            // (Avoid overwriting Python-generated or JSON-defined lists)
+            if (Field0502?.Field != null && (Field0502.Field.ItemList == null || !Field0502.Field.ItemList.Any())) {
                 Field0502.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}")).ToList();
                 Field0502.Field.Refresh();
             }
-            if (Field0600?.Field != null) {
+            if (Field0600?.Field != null && (Field0600.Field.ItemList == null || !Field0600.Field.ItemList.Any())) {
                 Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
                 Field0600.Field.Refresh();
             }
-            if (Field0700?.Field != null) {
+            if (Field0700?.Field != null && (Field0700.Field.ItemList == null || !Field0700.Field.ItemList.Any())) {
                 Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F3}")).ToList();
                 Field0700.Field.Refresh();
             }

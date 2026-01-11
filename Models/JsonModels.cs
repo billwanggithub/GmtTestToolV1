@@ -125,6 +125,11 @@ public class FieldData
     /// 動態計算公式（對應 Enumerable.Range）
     /// </summary>
     public OptionsFormulaData? OptionsFormula { get; set; }
+
+    /// <summary>
+    /// Python 腳本生成選項（支援 List 或 Map）
+    /// </summary>
+    public OptionsPythonData? OptionsPython { get; set; }
 }
 
 /// <summary>
@@ -141,6 +146,17 @@ public class OptionMapItem
     /// UI 顯示值（可為 string、int、decimal）
     /// </summary>
     public object? Value { get; set; }
+}
+
+/// <summary>
+/// Python 選項資料
+/// </summary>
+public class OptionsPythonData
+{
+    /// <summary>
+    /// 腳本檔案名稱 (位於 scripts/formulas/)
+    /// </summary>
+    public string ScriptName { get; set; } = string.Empty;
 }
 
 /// <summary>

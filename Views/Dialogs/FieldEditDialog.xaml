@@ -82,6 +82,7 @@
                                 <ComboBoxItem Content="Options (順序列表)" Tag="Options"/>
                                 <ComboBoxItem Content="OptionsMap (索引映射)" Tag="OptionsMap"/>
                                 <ComboBoxItem Content="OptionsFormula (公式計算)" Tag="OptionsFormula"/>
+                                <ComboBoxItem Content="OptionsPython (腳本生成)" Tag="OptionsPython"/>
                             </ComboBox>
                         </StackPanel>
 
@@ -106,6 +107,23 @@
                                      Height="100" 
                                      VerticalScrollBarVisibility="Auto"
                                      FontFamily="Consolas"/>
+                        </StackPanel>
+
+                        <!-- OptionsPython 編輯區 -->
+                        <StackPanel x:Name="OptionsPythonPanel" Visibility="Collapsed" Margin="5">
+                            <TextBlock Text="Python 腳本設定：" Margin="0,5,0,5" FontWeight="SemiBold"/>
+                            <TextBlock Text="腳本應位於 'scripts/formulas/' 目錄，並定義 'items' 變數 (List 或 List&lt;Dict&gt;)" 
+                                       Foreground="Gray" FontSize="11" Margin="0,0,0,5" TextWrapping="Wrap"/>
+                            
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                
+                                <TextBlock Grid.Column="0" Text="腳本名稱：" VerticalAlignment="Center" Margin="0,5"/>
+                                <TextBox Grid.Column="1" x:Name="PythonScriptNameTextBox" KeyDown="TextBox_KeyDown" Margin="0,5"/>
+                            </Grid>
                         </StackPanel>
 
                         <!-- OptionsFormula 編輯區 -->
