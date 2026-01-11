@@ -363,3 +363,5 @@ MigrationBackup/
 FodyWeavers.xsd
 
 assets_temp/
+.gemini/
+gha-creds-*.json
