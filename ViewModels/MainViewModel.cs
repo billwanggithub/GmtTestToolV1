@@ -610,6 +610,17 @@ public partial class MainViewModel : ObservableObject
             _uartHidApiTestWindow.Closed += (s, e) =>
             {
                 _logger.Information("UART HID API 測試窗口已關閉");
+
+                // 釋放資源 (取消事件訂閱)
+                if (_uartHidApiTestWindow.DataContext is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+                else if (_uartHidApiTestWindow.Content is FrameworkElement fe && fe.DataContext is IDisposable feDisposable)
+                {
+                    feDisposable.Dispose();
+                }
+
                 _uartHidApiTestWindow = null;
             };
             _uartHidApiTestWindow.Show();
