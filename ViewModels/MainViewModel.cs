@@ -31,9 +31,31 @@ public partial class MainViewModel : ObservableObject
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private readonly Services.Data.ChipDefinitionLoader _chipDefinitionLoader;
+    private bool _isSyncing = false;
 
     [ObservableProperty]
     private System.Collections.ObjectModel.ObservableCollection<DeviceInfo> _availableDevices = new();
+
+    /// <summary>
+    /// 所有可用的晶片清單 (展平後的列表)
+    /// </summary>
+    [ObservableProperty]
+    private System.Collections.ObjectModel.ObservableCollection<ChipData> _allChips = new();
+
+    /// <summary>
+    /// 在單一 ComboBox 中選中的晶片
+    /// </summary>
+    [ObservableProperty]
+    private ChipData? _selectedAllChip;
+
+    partial void OnSelectedAllChipChanged(ChipData? value)
+    {
+        if (value != null)
+        {
+            // 總是執行 UI 切換
+            SelectChip(value);
+        }
+    }
 
     [ObservableProperty]
     private DeviceInfo? _selectedDevice;
@@ -110,9 +132,6 @@ public partial class MainViewModel : ObservableObject
         if (parameter is not ChipData chip) return;
 
         // Find the parent device name (Family)
-        // Since ChipData doesn't strictly have a parent reference in our simplified model,
-        // we can iterate AvailableDevices or assume mapping.
-        // For efficiency in this demo, let's look it up.
         var device = AvailableDevices.FirstOrDefault(d => d.Chips.Contains(chip));
         if (device == null) return;
         
@@ -140,8 +159,23 @@ public partial class MainViewModel : ObservableObject
             }
         }
 
-        // 2. Select the specific chip within the family
+        // 2. Select the specific chip within the family (Update the Content View)
         CurrentFamilyViewModel?.SelectChip(chip.Name);
+
+        // 3. 同步更新 RegisterViewViewModel 的選中狀態
+        // 僅當變更源自 Main Window 時才通知對方，避免循環
+        if (!_isSyncing)
+        {
+            _isSyncing = true;
+            try
+            {
+                _ = _registerViewViewModel.SelectChipByNameAsync(chip.Name, familyName);
+            }
+            finally
+            {
+                _isSyncing = false;
+            }
+        }
     }
 
     /// <summary>
@@ -241,8 +275,43 @@ public partial class MainViewModel : ObservableObject
         var devices = _chipDefinitionLoader.LoadDefinitions();
         AvailableDevices = new System.Collections.ObjectModel.ObservableCollection<DeviceInfo>(devices);
 
+        // Flatten all chips into a single collection for the UI
+        foreach (var device in devices)
+        {
+            foreach (var chip in device.Chips)
+            {
+                AllChips.Add(chip);
+            }
+        }
+
         // 從設定載入初始值
         _preventSleepMode = SystemSettings.Load().PreventSleepMode;
+
+        // 訂閱 RegisterViewViewModel 選中晶片變更 (反向同步)
+        _registerViewViewModel.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(RegisterViewViewModel.SelectedChip) && !_isSyncing)
+            {
+                var chipInfo = _registerViewViewModel.SelectedChip;
+                if (chipInfo != null)
+                {
+                    _isSyncing = true;
+                    try
+                    {
+                        // 根據名稱從 AllChips 中尋找對應的 ChipData
+                        var target = AllChips.FirstOrDefault(c => c.Name.Equals(chipInfo.Name, StringComparison.OrdinalIgnoreCase));
+                        if (target != null && SelectedAllChip != target)
+                        {
+                            SelectedAllChip = target;
+                        }
+                    }
+                    finally
+                    {
+                        _isSyncing = false;
+                    }
+                }
+            }
+        };
 
         // 訂閱操作模式變更，更新狀態列
         _operationModeService.PropertyChanged += (s, e) =>
@@ -592,11 +661,11 @@ public partial class MainViewModel : ObservableObject
         // OpenUsbConnection();
         // OpenPlotTest();
 
-        // 預設載入 M8322 系列 (如果存在)
-        var m8322 = AvailableDevices.FirstOrDefault(d => d.Name.Equals("M8322", StringComparison.OrdinalIgnoreCase));
-        if (m8322 != null)
+        // 預設載入 M8322CA (如果存在)
+        var defaultChip = AllChips.FirstOrDefault(c => c.Name.Equals("M8322CA", StringComparison.OrdinalIgnoreCase));
+        if (defaultChip != null)
         {
-            SelectedDevice = m8322;
+            SelectedAllChip = defaultChip;
         }
     }
 
