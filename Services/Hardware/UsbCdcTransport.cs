@@ -109,6 +109,11 @@ namespace GmtTestTool.Services
             return Encoding.UTF8.GetString(data);
         }
 
+        public async Task<byte[]> ReceiveCommandReportAsync(CancellationToken cancellationToken = default)
+        {
+            return await ReceiveDataAsync(cancellationToken);
+        }
+
         public void SetDtr(bool state)
         {
             if (_serialPort != null && _serialPort.IsOpen)
