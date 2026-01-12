@@ -79,6 +79,11 @@ namespace GmtTestTool.Services
         Task<byte[]> ReadManualAsync();
 
         /// <summary>
+        /// 清除內部接收緩衝區
+        /// </summary>
+        void ClearBuffer();
+
+        /// <summary>
         /// 讀取字串直到遇見終止符 (儀器 API，如 SCPI 指令)
         /// </summary>
         Task<string> ReceiveStringAsync(string terminator, TimeSpan timeout);

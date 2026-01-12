@@ -823,6 +823,11 @@ namespace GmtTestTool.Services
             }
         }
 
+        public void ClearBuffer()
+        {
+            // HID 模式下通常不需要手動清除，傳輸層會處理佇列
+        }
+
         /// <summary>
         /// 讀取字串直到遇見終止符
         /// </summary>

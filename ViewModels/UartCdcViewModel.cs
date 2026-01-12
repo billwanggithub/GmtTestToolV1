@@ -235,6 +235,7 @@ namespace GmtTestTool.ViewModels
             if (_uartService != null)
             {
                 _uartService.IsAutoReadEnabled = value;
+                _uartService.ClearBuffer(); // 切換模式時清空緩衝區，確保邏輯乾淨
             }
         }
 

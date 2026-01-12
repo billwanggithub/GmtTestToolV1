@@ -27,15 +27,7 @@ namespace GmtTestTool.Services
         public bool IsAutoReadEnabled
         {
             get => _isAutoReadEnabled;
-            set
-            {
-                if (_isAutoReadEnabled != value)
-                {
-                    _isAutoReadEnabled = value;
-                    if (_isAutoReadEnabled) StartReadLoop();
-                    else StopReadLoop();
-                }
-            }
+            set => _isAutoReadEnabled = value;
         }
 
         public uint AddressSize { get; set; } = 8;
@@ -53,7 +45,12 @@ namespace GmtTestTool.Services
 
         public async Task<bool> ConnectAsync(string portName, int baudRate)
         {
-            return await _transport.OpenAsync(portName, baudRate);
+            bool success = await _transport.OpenAsync(portName, baudRate);
+            if (success)
+            {
+                StartReadLoop();
+            }
+            return success;
         }
 
         public async Task DisconnectAsync(CancellationToken cancellationToken = default)
@@ -98,6 +95,11 @@ namespace GmtTestTool.Services
             var list = new System.Collections.Generic.List<byte>();
             while (_receivedBuffer.TryDequeue(out byte b)) list.Add(b);
             return list.ToArray();
+        }
+
+        public void ClearBuffer()
+        {
+            while (_receivedBuffer.TryDequeue(out _)) { }
         }
 
         public async Task<string> ReceiveStringAsync(string terminator, TimeSpan timeout)
@@ -146,13 +148,17 @@ namespace GmtTestTool.Services
                     byte[] data = await _transport.ReceiveDataAsync(ct);
                     if (data.Length > 0)
                     {
+                        // 1. 數據先存入內部手動緩衝區 (不論模式)
+                        foreach (var b in data) _receivedBuffer.Enqueue(b);
+
                         if (IsAutoReadEnabled)
                         {
+                            // 2. 顯示 (觸發自動接收事件)
                             DataReceived?.Invoke(this, data);
+
+                            // 3. ClearBuffer (自動模式下即刻清空，不留存至手動讀取)
+                            ClearBuffer();
                         }
-                        
-                        // 同時存入緩衝區供手動讀取
-                        foreach (var b in data) _receivedBuffer.Enqueue(b);
                     }
                 }
                 catch (OperationCanceledException) { }
