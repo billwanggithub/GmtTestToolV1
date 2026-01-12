@@ -109,4 +109,41 @@ public static class TextBoxBehavior
     }
 
     #endregion
+
+    #region AutoScrollToEnd Property
+
+    public static readonly DependencyProperty AutoScrollToEndProperty =
+        DependencyProperty.RegisterAttached(
+            "AutoScrollToEnd",
+            typeof(bool),
+            typeof(TextBoxBehavior),
+            new PropertyMetadata(false, OnAutoScrollToEndChanged));
+
+    public static bool GetAutoScrollToEnd(DependencyObject obj) => (bool)obj.GetValue(AutoScrollToEndProperty);
+    public static void SetAutoScrollToEnd(DependencyObject obj, bool value) => obj.SetValue(AutoScrollToEndProperty, value);
+
+    private static void OnAutoScrollToEndChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TextBox textBox)
+        {
+            if ((bool)e.NewValue)
+            {
+                textBox.TextChanged += TextBox_TextChanged;
+            }
+            else
+            {
+                textBox.TextChanged -= TextBox_TextChanged;
+            }
+        }
+    }
+
+    private static void TextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (sender is TextBox textBox)
+        {
+            textBox.ScrollToEnd();
+        }
+    }
+
+    #endregion
 }

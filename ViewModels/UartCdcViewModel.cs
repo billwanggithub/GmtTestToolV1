@@ -3,8 +3,10 @@ using System.Collections.ObjectModel;
 using System.IO.Ports;
 using System.Linq;
 using System.Text;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Media;
+using Microsoft.Win32;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Services;
@@ -16,11 +18,10 @@ namespace GmtTestTool.ViewModels
         private readonly UartOverCdcService _uartService;
         private readonly ILogger _logger;
 
-        [ObservableProperty]
-        private ObservableCollection<string> _availablePorts = new ObservableCollection<string>();
+        public ObservableCollection<string> AvailablePorts { get; } = new ObservableCollection<string>();
 
         [ObservableProperty]
-        private string _selectedPort;
+        private string? _selectedPort;
 
         [ObservableProperty]
         private int _baudRate = 9600;
@@ -64,10 +65,54 @@ namespace GmtTestTool.ViewModels
         [RelayCommand]
         private void RefreshPorts()
         {
-            var ports = SerialPort.GetPortNames();
-            AvailablePorts.Clear();
-            foreach (var p in ports) AvailablePorts.Add(p);
-            if (AvailablePorts.Any()) SelectedPort = AvailablePorts.First();
+            try
+            {
+                // 1. 獲取端口清單
+                var portSet = new HashSet<string>(SerialPort.GetPortNames());
+
+                // 2. 備援方案：從 Windows Registry 獲取 (有時 GetPortNames 會漏掉)
+                try
+                {
+                    using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DEVICEMAP\SERIALCOMM");
+                    if (key != null)
+                    {
+                        foreach (string name in key.GetValueNames())
+                        {
+                            string? port = key.GetValue(name)?.ToString();
+                            if (!string.IsNullOrEmpty(port)) portSet.Add(port);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Debug($"Registry 掃描串口失敗: {ex.Message}");
+                }
+
+                // 3. 更新集合 (保持現有選中項)
+                string? currentSelected = SelectedPort;
+                AvailablePorts.Clear();
+                
+                var sortedPorts = portSet.OrderBy(p => p.Length).ThenBy(p => p).ToList();
+                foreach (var p in sortedPorts) AvailablePorts.Add(p);
+
+                // 4. 恢復選中項或預設選中第一個
+                if (!string.IsNullOrEmpty(currentSelected) && AvailablePorts.Contains(currentSelected))
+                {
+                    SelectedPort = currentSelected;
+                }
+                else if (AvailablePorts.Any())
+                {
+                    SelectedPort = AvailablePorts.First();
+                }
+
+                _logger.Information($"已刷新串口列表，共發現 {AvailablePorts.Count} 個端口");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"刷新串口列表時發生錯誤: {ex.Message}");
+                StatusMessage = "掃描端口失敗";
+                StatusColor = Brushes.Red;
+            }
         }
 
         [RelayCommand]
