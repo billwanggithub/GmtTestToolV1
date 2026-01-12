@@ -13,7 +13,7 @@ namespace GmtTestTool.Services
     /// </summary>
     public class UsbCdcTransport : ITransportLayer
     {
-        private SerialPort _serialPort;
+        private SerialPort? _serialPort;
         private readonly ILogger _logger;
         private bool _disposed;
 
@@ -79,7 +79,7 @@ namespace GmtTestTool.Services
         public async Task SendDataAsync(byte[] data, CancellationToken cancellationToken = default)
         {
             if (!IsConnected) throw new InvalidOperationException("串口未連線");
-            await _serialPort.BaseStream.WriteAsync(data, 0, data.Length, cancellationToken);
+            await _serialPort!.BaseStream.WriteAsync(data, 0, data.Length, cancellationToken);
         }
 
         public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)
@@ -94,7 +94,7 @@ namespace GmtTestTool.Services
             if (!IsConnected) throw new InvalidOperationException("串口未連線");
             
             byte[] buffer = new byte[1024];
-            int readCount = await _serialPort.BaseStream.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
+            int readCount = await _serialPort!.BaseStream.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
             
             if (readCount == 0) return Array.Empty<byte>();
             

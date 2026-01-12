@@ -255,7 +255,7 @@ namespace GmtTestTool.ViewModels
             }
         }
 
-        private void OnDataReceived(object sender, byte[] data)
+        private void OnDataReceived(object? sender, byte[] data)
         {
             if (!IsAutoMode) return;
             App.Current.Dispatcher.Invoke(() => AppendContent(data));

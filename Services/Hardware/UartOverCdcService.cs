@@ -17,11 +17,11 @@ namespace GmtTestTool.Services
         private readonly ILogger _logger;
         private readonly SemaphoreSlim _operationLock = new SemaphoreSlim(1, 1);
         private readonly ConcurrentQueue<byte> _receivedBuffer = new ConcurrentQueue<byte>();
-        private CancellationTokenSource _readCts;
+        private CancellationTokenSource? _readCts;
         private bool _isAutoReadEnabled;
         private bool _disposed;
 
-        public event EventHandler<byte[]> DataReceived;
+        public event EventHandler<byte[]>? DataReceived;
 
         public bool IsConnected => _transport.IsConnected;
 
@@ -187,7 +187,7 @@ namespace GmtTestTool.Services
         // UART 專用功能
         public Task InitializeAsync(uint baud, int parity, int stops) => Task.CompletedTask;
         public Task ConfigureAsync(uint baud, int parity, int stops) => Task.CompletedTask;
-        public Task DeinitializeAsync() => DeinitAsync();
+        public Task DeinitializeAsync() => Task.CompletedTask;
         public Task SelectPortAsync(int port) => Task.CompletedTask;
         public Task SetPolarityAsync(int mode) => Task.CompletedTask;
         public Task SetIspPowerAsync(bool state) => Task.CompletedTask;

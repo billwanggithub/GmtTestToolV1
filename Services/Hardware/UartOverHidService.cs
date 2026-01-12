@@ -80,7 +80,9 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 數據接收事件
         /// </summary>
-        public event EventHandler<byte[]> DataReceived;
+#pragma warning disable 0067
+        public event EventHandler<byte[]>? DataReceived;
+#pragma warning restore 0067
 
         /// <summary>
         /// 是否啟用自動讀取 (HID 模式下目前由 Transport 層監聽事件)
