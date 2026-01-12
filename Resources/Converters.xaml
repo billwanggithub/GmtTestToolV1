@@ -15,6 +15,7 @@
     <conv:InverseBooleanConverter x:Key="InverseBooleanConverter" />
     <conv:InverseBooleanConverter x:Key="InverseBoolConverter" />
     <conv:BoolToConnectTextConverter x:Key="BoolToConnectTextConverter" />
+    <conv:BoolToBusyTextConverter x:Key="LogicConverters" />
     <conv:EqualityToBooleanConverter x:Key="EqualityToBoolConverter" />
     <conv:ReadOnlyMultiConverter x:Key="ReadOnlyMultiConverter" />
 

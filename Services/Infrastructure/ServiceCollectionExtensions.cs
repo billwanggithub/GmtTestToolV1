@@ -118,7 +118,10 @@ public static class ServiceCollectionExtensions
         services.AddTransient<FirmwareUpdateWindow>(); // 韌體更新視窗
         services.AddTransient<PlotTestWindow>(); // Plot Module Test 視窗
         services.AddTransient<M8322caViewModel>(); // M8322CA 專用 ViewModel
+        services.AddTransient<UartHidApiTestViewModel>(); // UART HID API 測試 ViewModel
         services.AddTransient<M8322caTestWindow>(); // M8322CA 專用測試視窗
+        services.AddTransient<UartHidApiTestWindow>(); // UART HID API 測試視窗
+        services.AddTransient<UartHidApiTestUserControl>(); // UART HID API 測試 UserControl
         services.AddTransient<LayoutPreviewViewModel>(); // 佈局預覽 ViewModel
 
         return services;

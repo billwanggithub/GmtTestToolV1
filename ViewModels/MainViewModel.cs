@@ -47,6 +47,7 @@ public partial class MainViewModel : ObservableObject
     private RegisterViewWindow? _registerViewWindow;
     private PlotTestWindow? _plotTestWindow;
     private M8322caTestWindow? _m8322caTestWindow;
+    private UartHidApiTestWindow? _uartHidApiTestWindow;
 
     private bool _isCheckingFirmware = false;
 
@@ -548,6 +549,7 @@ public partial class MainViewModel : ObservableObject
         _firmwareUpdateWindow?.Close();
         _plotTestWindow?.Close();
         _m8322caTestWindow?.Close();
+        _uartHidApiTestWindow?.Close();
         _registerViewWindow?.Close();
 
         // 2. 掃描並關閉所有殘留視窗 (Zombie Windows)
@@ -596,6 +598,29 @@ public partial class MainViewModel : ObservableObject
             _m8322caTestWindow.Activate();
         }
     }
+    /// <summary>
+    /// 打開 UART over HID API 測試視窗
+    /// </summary>
+    [RelayCommand]
+    private void OpenUartHidApiTest()
+    {
+        if (_uartHidApiTestWindow == null || !_uartHidApiTestWindow.IsLoaded)
+        {
+            _uartHidApiTestWindow = _serviceProvider.GetRequiredService<UartHidApiTestWindow>();
+            _uartHidApiTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("UART HID API 測試窗口已關閉");
+                _uartHidApiTestWindow = null;
+            };
+            _uartHidApiTestWindow.Show();
+            _logger.Information("UART HID API 測試窗口已開啟");
+        }
+        else
+        {
+            _uartHidApiTestWindow.Activate();
+        }
+    }
+
     /// <summary>
     /// 打開晶片編輯器窗口
     /// </summary>

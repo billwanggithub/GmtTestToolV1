@@ -91,3 +91,20 @@ public class BoolToConnectTextConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+/// <summary>
+/// 布林值轉忙碌文字轉換器 (True -> Busy, False -> Ready)
+/// </summary>
+public class BoolToBusyTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is bool boolValue) return boolValue ? "Busy..." : "Ready";
+        return "Ready";
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
