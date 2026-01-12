@@ -14,7 +14,7 @@
                 <ResourceDictionary Source="Resources/Converters.xaml" />
                 <ResourceDictionary Source="Resources/RegisterTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            
+
             <DataTemplate DataType="{x:Type viewModels:Chips.GenericSpecificChipViewModel}">
                 <views:GenericSpecificChipView />
             </DataTemplate>
