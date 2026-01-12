@@ -27,15 +27,10 @@ namespace GmtTestTool.ViewModels.Families
             _serviceProvider = serviceProvider;
             
             // Initialize with the default chip (M8322CA)
-            SelectChip("M8322CA");
+            _ = SelectChipAsync("M8322CA");
         }
 
-        private void LoadDefaultChip()
-        {
-            SelectChip("M8322CA");
-        }
-
-        public void SelectChip(string chipName)
+        public async System.Threading.Tasks.Task SelectChipAsync(string chipName)
         {
             // Dispose previous chip if needed to prevent resource leaks and deadlocks
             if (CurrentChip is IDisposable disposableChip)
@@ -47,6 +42,9 @@ namespace GmtTestTool.ViewModels.Families
             {
                 // Resolve the specific chip ViewModel from DI
                 CurrentChip = _serviceProvider.GetRequiredService<M8322caViewModel>();
+                
+                // 這裡可以加入 M8322caViewModel 的額外初始化等待
+                await System.Threading.Tasks.Task.Delay(10);
             }
             else
             {
@@ -54,6 +52,9 @@ namespace GmtTestTool.ViewModels.Families
                 CurrentChip = new Chips.GenericSpecificChipViewModel(chipName);
             }
         }
+
+        // 保持同步版本以相容舊代碼 (如果有的話)，但內部導向非同步
+        public void SelectChip(string chipName) => _ = SelectChipAsync(chipName);
 
         public void Dispose()
         {

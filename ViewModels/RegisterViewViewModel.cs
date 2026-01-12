@@ -1038,8 +1038,15 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             if (SelectedChip != targetChip)
             {
+                // 更新 SelectedChip (這會觸發 OnSelectedChipChanged，啟動一個背景任務並建立 _loadTcs)
                 SelectedChip = targetChip;
-                _logger.Information($"[Sync] 已同步選中晶片: {chipName}");
+                
+                // 等待由 OnSelectedChipChanged 啟動的載入任務完成
+                if (_loadTcs != null)
+                {
+                    _logger.Information($"[Sync] 已同步選中晶片: {chipName}，正在等待定義載入完成...");
+                    await _loadTcs.Task;
+                }
             }
         }
         else
@@ -1047,6 +1054,8 @@ public partial class RegisterViewViewModel : ObservableObject
             _logger.Warning($"[Sync] 在 {targetJsonFile} 中找不到晶片: {chipName}");
         }
     }
+
+    private System.Threading.Tasks.TaskCompletionSource<bool>? _loadTcs;
 
     /// <summary>
     /// 當 SelectedChip 改變時觸發
@@ -1058,6 +1067,10 @@ public partial class RegisterViewViewModel : ObservableObject
         _loadingCts?.Dispose();
         _loadingCts = new System.Threading.CancellationTokenSource();
         var token = _loadingCts.Token;
+
+        // 重置等待源
+        _loadTcs?.TrySetResult(false);
+        _loadTcs = new System.Threading.Tasks.TaskCompletionSource<bool>();
 
         // 立即設定為載入狀態並清空樹狀結構，防止其他元件讀取到過時或不完整的資料
         IsLoading = true;
@@ -1076,12 +1089,32 @@ public partial class RegisterViewViewModel : ObservableObject
 
             // 切換協議
             SwitchProtocol(value);
-            // 載入晶片（使用 async，故意不等待以避免阻塞 UI）
-            _ = LoadSelectedChip(token);
+            
+            // 載入晶片 (在 UI 執行緒啟動，內部非同步執行)
+            _ = StartLoadingSequenceAsync(token);
         }
         else
         {
             IsLoading = false;
+            _loadTcs?.TrySetResult(true);
+        }
+    }
+
+    private async Task StartLoadingSequenceAsync(System.Threading.CancellationToken token)
+    {
+        try 
+        {
+            await LoadSelectedChip(token);
+            _loadTcs?.TrySetResult(true);
+        }
+        catch (OperationCanceledException)
+        {
+            _loadTcs?.TrySetResult(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"載入晶片序列發生錯誤: {ex.Message}");
+            _loadTcs?.TrySetException(ex);
         }
     }
 

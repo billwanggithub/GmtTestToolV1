@@ -24,6 +24,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     private readonly IOperationModeService _operationModeService;
     private readonly IMessenger _messenger;
     private bool _isDisposed = false;
+    private System.Threading.CancellationTokenSource? _bindingCts;
 
     public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
 
@@ -321,7 +322,12 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
 
         _logger.Information("[M8322CA] 正在釋放 ViewModel 資源...");
 
-        // 1. 取消 Messenger 註冊
+        // 1. 取消背景任務
+        _bindingCts?.Cancel();
+        _bindingCts?.Dispose();
+        _bindingCts = null;
+
+        // 2. 取消 Messenger 註冊
         _messenger.UnregisterAll(this);
 
         // 2. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
@@ -340,7 +346,13 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
 
     public async void UpdateBinding(string? chipName = null)
     {
-        // 0. 清除舊的監聽器
+        // 0. 取消先前的任務並建立新的
+        _bindingCts?.Cancel();
+        _bindingCts?.Dispose();
+        _bindingCts = new System.Threading.CancellationTokenSource();
+        var token = _bindingCts.Token;
+
+        // 1. 清除舊的監聽器
         DetachAllLoggers();
 
         string selectedChip = chipName ?? _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
@@ -349,50 +361,62 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         int retryCount = 0;
         int found = 0;
         
-        while (retryCount < 3)
+        try 
         {
-            var tree = _registerViewViewModel.RegisterTree;
-
-            // 1. 晶片型號檢查 (放寬匹配邏輯)
-            bool isM8322ca = !string.IsNullOrEmpty(selectedChip) && 
-                             (selectedChip.Contains("m8322", StringComparison.OrdinalIgnoreCase));
-
-            _logger.Information($"[M8322CA] 嘗試綁定 (第 {retryCount + 1} 次): Chip={selectedChip}, 節點數={tree?.Count ?? 0}");
-
-            if (!isM8322ca || tree == null || !tree.Any())
+            while (retryCount < 3)
             {
-                if (retryCount < 2) 
+                if (token.IsCancellationRequested || _isDisposed) return;
+
+                var tree = _registerViewViewModel.RegisterTree;
+
+                // 2. 晶片型號檢查 (放寬匹配邏輯)
+                bool isM8322ca = !string.IsNullOrEmpty(selectedChip) && 
+                                 (selectedChip.Contains("m8322", StringComparison.OrdinalIgnoreCase));
+
+                _logger.Information($"[M8322CA] 嘗試綁定 (第 {retryCount + 1} 次): Chip={selectedChip}, 節點數={tree?.Count ?? 0}");
+
+                if (!isM8322ca || tree == null || !tree.Any())
                 {
-                    retryCount++;
-                    await Task.Delay(200);
-                    continue;
+                    if (retryCount < 2) 
+                    {
+                        retryCount++;
+                        await Task.Delay(200, token);
+                        continue;
+                    }
+                    _logger.Warning($"[M8322CA] 綁定終止: Match={isM8322ca}, TreeEmpty={tree?.Count == 0}");
+                    ClearAllFields();
+                    HasFields = false;
+                    return;
                 }
-                _logger.Warning($"[M8322CA] 綁定終止: Match={isM8322ca}, TreeEmpty={tree?.Count == 0}");
-                ClearAllFields();
-                HasFields = false;
-                return;
+
+                // 3. 執行綁定
+                try {
+                    DoBinding(tree);
+                    found = CountActiveFields();
+                    if (found > 0) break; // 成功找到欄位，跳出循環
+                } catch (Exception ex) {
+                    _logger.Error($"[M8322CA] 綁定異常: {ex.Message}");
+                }
+
+                retryCount++;
+                if (retryCount < 3) await Task.Delay(200, token);
             }
 
-            // 2. 執行綁定
-            try {
-                DoBinding(tree);
-                found = CountActiveFields();
-                if (found > 0) break; // 成功找到欄位，跳出循環
-            } catch (Exception ex) {
-                _logger.Error($"[M8322CA] 綁定異常: {ex.Message}");
-            }
+            if (token.IsCancellationRequested || _isDisposed) return;
 
-            retryCount++;
-            if (retryCount < 3) await Task.Delay(200);
+            HasFields = found > 0;
+            _logger.Information($"[M8322CA] 最終綁定結果: 找到 {found} 個欄位");
+
+            if (found > 0)
+            {
+                AttachAllLoggers();
+                InitializeDynamicBindings();
+            }
         }
-
-        HasFields = found > 0;
-        _logger.Information($"[M8322CA] 最終綁定結果: 找到 {found} 個欄位");
-
-        if (found > 0)
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
-            AttachAllLoggers();
-            InitializeDynamicBindings();
+            _logger.Error($"[M8322CA] UpdateBinding 錯誤: {ex.Message}");
         }
     }
 

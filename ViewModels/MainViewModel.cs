@@ -52,8 +52,8 @@ public partial class MainViewModel : ObservableObject
     {
         if (value != null)
         {
-            // 總是執行 UI 切換
-            SelectChip(value);
+            // 使用非同步方式選擇晶片
+            _ = SelectChipAsync(value);
         }
     }
 
@@ -85,7 +85,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (value != null)
         {
-            SelectChipCommand.Execute(value);
+            _ = SelectChipAsync(value);
 
             // 同步更新 RegisterViewViewModel 的選中狀態
             if (SelectedDevice != null)
@@ -124,57 +124,83 @@ public partial class MainViewModel : ObservableObject
     private bool _isBusy;
 
     /// <summary>
-    /// 選擇特定晶片型號
+    /// 選擇特定晶片型號 (非同步)
     /// </summary>
     [RelayCommand]
-    private void SelectChip(object? parameter)
+    private async Task SelectChipAsync(object? parameter)
     {
         if (parameter is not ChipData chip) return;
+        if (IsBusy) return;
 
-        // Find the parent device name (Family)
-        var device = AvailableDevices.FirstOrDefault(d => d.Chips.Contains(chip));
-        if (device == null) return;
-        
-        string familyName = device.Name;
-        
-        // 1. Check if we need to switch Family ViewModel
-        if (CurrentFamilyViewModel == null || CurrentFamilyViewModel.FamilyName != familyName)
+        try
         {
-            // Dispose previous family VM to prevent resource leaks
+            IsBusy = true;
+            _logger.Debug($"正在切換晶片至: {chip.Name}");
+
+            // 給予 UI 一點反應時間，並確保 IsBusy 狀態已傳播
+            await Task.Delay(10);
+
+            // Find the parent device name (Family)
+            var device = AvailableDevices.FirstOrDefault(d => d.Chips.Contains(chip));
+            if (device == null) return;
+            
+            string familyName = device.Name;
+            
+            // 1. Check if we need to switch Family ViewModel
+            if (CurrentFamilyViewModel == null || CurrentFamilyViewModel.FamilyName != familyName)
+            {
+                // Dispose previous family VM to prevent resource leaks
+                if (CurrentFamilyViewModel != null)
+                {
+                    CurrentFamilyViewModel.Dispose();
+                }
+
+                if (familyName.Equals("M8322", StringComparison.OrdinalIgnoreCase))
+                {
+                    CurrentFamilyViewModel = _serviceProvider.GetRequiredService<ViewModels.Families.M8322ViewModel>();
+                }
+                else
+                {
+                    // Use Generic Family VM
+                    var genericFamily = _serviceProvider.GetRequiredService<ViewModels.Families.GenericChipFamilyViewModel>();
+                    genericFamily.FamilyName = familyName;
+                    CurrentFamilyViewModel = genericFamily;
+                }
+            }
+
+            // 2. Select the specific chip within the family (Update the Content View)
             if (CurrentFamilyViewModel != null)
             {
-                CurrentFamilyViewModel.Dispose();
+                // 等待家族 ViewModel 完成晶片切換與相關 UI 初始化
+                await CurrentFamilyViewModel.SelectChipAsync(chip.Name);
+                
+                // 模擬載入開銷，確保 UI 有鎖定感
+                await Task.Delay(50);
             }
 
-            if (familyName.Equals("M8322", StringComparison.OrdinalIgnoreCase))
+            // 3. 同步更新 RegisterViewViewModel 的選中狀態
+            // 僅當變更源自 Main Window 時才通知對方，避免循環
+            if (!_isSyncing)
             {
-                CurrentFamilyViewModel = _serviceProvider.GetRequiredService<ViewModels.Families.M8322ViewModel>();
-            }
-            else
-            {
-                // Use Generic Family VM
-                var genericFamily = _serviceProvider.GetRequiredService<ViewModels.Families.GenericChipFamilyViewModel>();
-                genericFamily.FamilyName = familyName;
-                CurrentFamilyViewModel = genericFamily;
+                _isSyncing = true;
+                try
+                {
+                    await _registerViewViewModel.SelectChipByNameAsync(chip.Name, familyName);
+                }
+                finally
+                {
+                    _isSyncing = false;
+                }
             }
         }
-
-        // 2. Select the specific chip within the family (Update the Content View)
-        CurrentFamilyViewModel?.SelectChip(chip.Name);
-
-        // 3. 同步更新 RegisterViewViewModel 的選中狀態
-        // 僅當變更源自 Main Window 時才通知對方，避免循環
-        if (!_isSyncing)
+        catch (Exception ex)
         {
-            _isSyncing = true;
-            try
-            {
-                _ = _registerViewViewModel.SelectChipByNameAsync(chip.Name, familyName);
-            }
-            finally
-            {
-                _isSyncing = false;
-            }
+            _logger.Error($"切換晶片失敗: {ex.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
+            _logger.Debug($"晶片切換完成: {chip.Name}");
         }
     }
 

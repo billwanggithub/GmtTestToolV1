@@ -12,9 +12,9 @@ namespace GmtTestTool.Interfaces
         string FamilyName { get; }
 
         /// <summary>
-        /// Selects a specific chip within the family.
+        /// Selects a specific chip within the family asynchronously.
         /// </summary>
         /// <param name="chipName">The name of the chip to select (e.g., "M8322CA").</param>
-        void SelectChip(string chipName);
+        System.Threading.Tasks.Task SelectChipAsync(string chipName);
     }
 }

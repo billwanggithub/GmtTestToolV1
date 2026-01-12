@@ -15,7 +15,7 @@ namespace GmtTestTool.ViewModels.Families
 
         public ObservableCollection<string> NavigationItems { get; } = new ObservableCollection<string>();
 
-        public void SelectChip(string chipName)
+        public async System.Threading.Tasks.Task SelectChipAsync(string chipName)
         {
             // Dispose previous chip
             if (CurrentChip is System.IDisposable disposableChip)
@@ -25,7 +25,11 @@ namespace GmtTestTool.ViewModels.Families
 
             // For generic/testing purposes, we simply create a new generic chip VM
             CurrentChip = new GenericSpecificChipViewModel(chipName);
+            
+            await System.Threading.Tasks.Task.Yield();
         }
+
+        public void SelectChip(string chipName) => _ = SelectChipAsync(chipName);
 
         public void Dispose()
         {

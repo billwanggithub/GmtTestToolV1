@@ -11,6 +11,7 @@
     xmlns:viewFamilies="clr-namespace:GmtTestTool.Views.Families"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
     xmlns:vmFamilies="clr-namespace:GmtTestTool.ViewModels.Families"
+    xmlns:converters="clr-namespace:GmtTestTool.Converters"
     Title="{Binding WindowTitle}"
     Width="1200"
     Height="800"
@@ -24,6 +25,7 @@
         <DataTemplate DataType="{x:Type vmFamilies:GenericChipFamilyViewModel}">
             <viewFamilies:GenericChipFamilyView />
         </DataTemplate>
+        <converters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
         <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     </Window.Resources>
 
@@ -226,7 +228,7 @@
         </StatusBar>
 
         <!--  Main Content Area: Dynamic View based on CurrentFamilyViewModel  -->
-        <DockPanel>
+        <DockPanel IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}}">
             <!--  Navigation Column  -->
             <Border
                 Padding="10"
