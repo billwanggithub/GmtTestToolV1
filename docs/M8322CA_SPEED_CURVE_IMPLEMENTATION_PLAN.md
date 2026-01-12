@@ -6,7 +6,7 @@ This document outlines the complete implementation strategy for the M8322CA Spee
 ## 2. UI Layout Architecture
 
 ### 2.1 Parent Container
-*   **File**: `Views/M8322caTestUserControl.xaml`
+*   **File**: `Views/M8322caUserControl.xaml`
 *   **Role**: Orchestrator.
 *   **Top Bar**: Hosts global settings that persist across profiles:
     *   **Speed Curve Mode** (`Field0500`: COO, CCO, OOO, COP).
@@ -108,7 +108,7 @@ The View will generate `(X, Y)` coordinates based on current ViewModel values.
 
 | File | Status | Description |
 | :--- | :--- | :--- |
-| `Views/M8322caTestUserControl.xaml` | **Modify** | Add profile switcher. |
+| `Views/M8322caUserControl.xaml` | **Modify** | Add profile switcher. |
 | `Views/M8322ca/SpeedCurveCooControl.xaml` | **Create** | COO Layout. |
 | `Views/M8322ca/SpeedCurveCcoControl.xaml` | **Create** | CCO Layout. |
 | `Views/M8322ca/SpeedCurveCopControl.xaml` | **Create** | COP Layout. |

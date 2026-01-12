@@ -4,6 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:GmtTestTool.Views"
+    xmlns:viewFamilies="clr-namespace:GmtTestTool.Views.Families"
+    xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
     xmlns:root="clr-namespace:GmtTestTool"
     xmlns:models="clr-namespace:GmtTestTool.Models"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -13,6 +15,16 @@
     Height="800"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
+
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:Families.M8322ViewModel}">
+            <viewFamilies:M8322View />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:Families.GenericChipFamilyViewModel}">
+            <viewFamilies:GenericChipFamilyView />
+        </DataTemplate>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+    </Window.Resources>
 
     <i:Interaction.Triggers>
         <i:EventTrigger EventName="Loaded">
@@ -146,6 +158,12 @@
                         <MenuItem Command="{Binding OpenConsoleCommand}" Header="打開控制台(_C)" />
                     </MenuItem>
                 </MenuItem>
+                
+                <!-- Chip Family Selection (Example) -->
+                <MenuItem Header="晶片系列">
+                    <MenuItem Header="M8322" Command="{Binding LoadChipFamilyCommand}" CommandParameter="M8322"/>
+                    <!-- Future: Add other families -->
+                </MenuItem>
             </Menu>
         </DockPanel>
         <!--  狀態列 - 停靠在底部  -->
@@ -208,9 +226,40 @@
                            Foreground="Blue"
                            FontWeight="Bold"/>
             </StatusBarItem>
+
+            <Separator/>
+            
+            <!-- Busy Indicator -->
+            <StatusBarItem Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="Loading..." Foreground="Orange"/>
+            </StatusBarItem>
+            
         </StatusBar>
 
-        <!-- Main Content Area -->
-        <root:RegisterViewUserControl DataContext="{Binding RegisterView}"/>
+        <!-- Main Content Area: Dynamic View based on CurrentFamilyViewModel -->
+        <DockPanel>
+            <!-- Navigation Column -->
+            <Border DockPanel.Dock="Left" Width="220" Background="#F0F0F0" BorderBrush="#DDD" BorderThickness="0,0,1,0" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="Device Selection" FontWeight="Bold" Margin="0,0,0,15" Foreground="#333" FontSize="14"/>
+                    
+                    <TextBlock Text="Chip Family:" Margin="0,5,0,2" Foreground="#666"/>
+                    <ComboBox ItemsSource="{Binding AvailableDevices}"
+                              SelectedItem="{Binding SelectedDevice}"
+                              DisplayMemberPath="Name"
+                              Margin="0,0,0,15"
+                              Padding="5"/>
+
+                    <TextBlock Text="Specific Chip:" Margin="0,5,0,2" Foreground="#666"/>
+                    <ComboBox ItemsSource="{Binding AvailableChips}"
+                              SelectedItem="{Binding SelectedChip}"
+                              DisplayMemberPath="Name"
+                              Padding="5"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Family View Content -->
+            <ContentControl Content="{Binding CurrentFamilyViewModel}" />
+        </DockPanel>
     </DockPanel>
 </Window>

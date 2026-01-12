@@ -6,7 +6,7 @@ Implement distinct, precise UI layouts for the 4 Speed Curve profiles (COO, CCO,
 ## 2. Architecture
 
 ### 2.1 Main Container
-*   **File**: `Views/M8322caTestUserControl.xaml`
+*   **File**: `Views/M8322caUserControl.xaml`
 *   **Responsibility**: 
     *   Host the common Header (Profile Selector, SO Type).
     *   Host the dynamic content area using a `ContentControl`.
@@ -59,7 +59,7 @@ Implement distinct, precise UI layouts for the 4 Speed Curve profiles (COO, CCO,
 
 1.  **Preparation**:
     *   Create directory `Views/M8322ca`.
-    *   Define shared `DataTemplates` in `M8322caTestUserControl.xaml` resources or a local dictionary.
+    *   Define shared `DataTemplates` in `M8322caUserControl.xaml` resources or a local dictionary.
 
 2.  **Implementation (Iterative)**:
     *   **Step 1: COO Control**: Create `SpeedCurveCooControl.xaml`. Implement drag logic. Layout YP2, RP1, XP1, XP2, Plot.
@@ -68,7 +68,7 @@ Implement distinct, precise UI layouts for the 4 Speed Curve profiles (COO, CCO,
     *   **Step 4: OOO Control**: Create `SpeedCurveOooControl`. Layout YP3, YP2, YP1, XP1, XP2, XP3.
 
 3.  **Integration**:
-    *   Update `M8322caTestUserControl.xaml` to bind `Field0500` to the View Switcher.
+    *   Update `M8322caUserControl.xaml` to bind `Field0500` to the View Switcher.
     *   Verify switching works.
 
 4.  **Refinement**:

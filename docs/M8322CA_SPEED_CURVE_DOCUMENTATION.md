@@ -41,7 +41,7 @@ This document serves as the definitive reference for the **M8322CA Speed Curve**
 To achieve pixel-perfect layouts that can be adjusted at runtime, we utilize a **Draggable Canvas** architecture.
 
 ### 2.1 Parent Container
-*   **File**: `Views/M8322caTestUserControl.xaml`
+*   **File**: `Views/M8322caUserControl.xaml`
 *   **Role**: Orchestrator. Switches content based on `Field0500` (Speed Curve Mode).
 *   **Header**: Contains global settings that persist across views:
     *   **Speed Curve Mode** (`Field0500`)

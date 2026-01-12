@@ -11,10 +11,14 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 
+using GmtTestTool.Interfaces;
+
 namespace GmtTestTool.ViewModels;
 
-public partial class M8322caViewModel : ObservableObject, IDisposable
+public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecificChipViewModel
 {
+    public string ChipName => "M8322CA";
+
     private readonly ILogger _logger;
     private readonly RegisterViewViewModel _registerViewViewModel;
     private readonly IOperationModeService _operationModeService;

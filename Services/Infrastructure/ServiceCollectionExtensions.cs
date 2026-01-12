@@ -48,6 +48,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMcuService>(sp => sp.GetRequiredService<IHardwareControlService>());
         services.AddScoped<IPwmService>(sp => sp.GetRequiredService<IHardwareControlService>());
 
+        // 註冊晶片定義載入器
+        services.AddSingleton<GmtTestTool.Services.Data.ChipDefinitionLoader>();
+
         // 註冊韌體更新服務 (Singleton - 全應用唯一)
         services.AddSingleton<IFirmwareUpdateService, FirmwareUpdateService>();
 
@@ -128,6 +131,11 @@ public static class ServiceCollectionExtensions
         services.AddTransient<MxxxxApiTestUserControl>(); // M8XXX API 測試 UserControl
         services.AddTransient<MxxxxApiTestWindow>(); // M8XXX API 測試視窗
         services.AddTransient<IMxxxxProtocolService, MxxxxProtocolService>(); // M8XXX 專屬協議服務
+
+        // 註冊系列 ViewModel
+        services.AddTransient<ViewModels.Families.M8322ViewModel>();
+        services.AddTransient<ViewModels.Families.GenericChipFamilyViewModel>();
+        services.AddTransient<ViewModels.Chips.GenericSpecificChipViewModel>();
 
         return services;
     }

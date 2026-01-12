@@ -88,9 +88,20 @@
 - **ConsoleWindow**: 日誌輸出視窗支援文字編輯與 Serilog 整合。
 - **日誌加密**: 所有寫入磁碟的日誌檔案必須進行加密處理。
 
+### 6. 主視窗導航架構 (Hierarchical Navigation)
+- **多層級 ViewModel**: 
+    - `MainViewModel`: 頂層容器，管理 `CurrentFamilyViewModel`。
+    - `IChipFamilyViewModel` (e.g., `M8322ViewModel`): 系列層級，負責管理該系列下的具體型號導航。
+    - `ISpecificChipViewModel` (e.g., `M8322caViewModel`): 具體型號層級，對應實際的功能操作視圖。
+- **動態視圖解析**: 使用 WPF `DataTemplate` 與 `ContentControl` 實現 ViewModel-First 的導航模式。
+- **M8322 整合**: M8322 系列已採用新架構，並包含 `M8322View` 與 `M8322caUserControl` (原 `M8322caTestUserControl`)。
+
 ---
 
-## 📋 最近更新 (Latest Updates: 2026-01-09)
+## 📋 最近更新 (Latest Updates: 2026-01-12)
+- **UI 架構重構**: 主視窗導入「系列 -> 型號」的動態導航架構，支援多晶片系列的擴充。
+- **M8322 系列整合**: 實作了 `M8322ViewModel` 與 `M8322View`，並將原有的 M8322CA 測試介面整合為標準視圖元件。
+- **元件重命名**: 將 `M8322caTestUserControl` 更名為 `M8322caUserControl` 以符合新的命名規範。
 - **全域熱鍵**: 在 `App.xaml.cs` 透過 `EventManager.RegisterClassHandler` 實作了全域熱鍵支援，確保在任何子視窗皆可使用 `Ctrl+Shift+Alt+F11/F1` 切換操作模式。
 - **執行緒安全**: 全面導入 `SemaphoreSlim` 保護硬體存取資源，預防多緒併發導致的死鎖。
 - **生命週期優化**: 實作 APP 退出時的自動資源回收與子視窗強制關閉邏輯。

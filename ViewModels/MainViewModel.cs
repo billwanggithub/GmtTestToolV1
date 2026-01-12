@@ -30,6 +30,42 @@ public partial class MainViewModel : ObservableObject
     private readonly IHardwareInitializationService _hardwareInitializationService;
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
+    private readonly Services.Data.ChipDefinitionLoader _chipDefinitionLoader;
+
+    [ObservableProperty]
+    private System.Collections.ObjectModel.ObservableCollection<DeviceInfo> _availableDevices = new();
+
+    [ObservableProperty]
+    private DeviceInfo? _selectedDevice;
+
+    partial void OnSelectedDeviceChanged(DeviceInfo? value)
+    {
+        if (value != null)
+        {
+            AvailableChips = new System.Collections.ObjectModel.ObservableCollection<ChipData>(value.Chips);
+            // Auto-select first chip if available, this will trigger OnSelectedChipChanged
+            SelectedChip = AvailableChips.FirstOrDefault();
+        }
+        else
+        {
+            AvailableChips.Clear();
+            SelectedChip = null;
+        }
+    }
+
+    [ObservableProperty]
+    private System.Collections.ObjectModel.ObservableCollection<ChipData> _availableChips = new();
+
+    [ObservableProperty]
+    private ChipData? _selectedChip;
+
+    partial void OnSelectedChipChanged(ChipData? value)
+    {
+        if (value != null)
+        {
+            SelectChipCommand.Execute(value);
+        }
+    }
 
     [ObservableProperty]
     private PlotViewModel _plotVM;
@@ -51,6 +87,91 @@ public partial class MainViewModel : ObservableObject
     private MxxxxApiTestWindow? _mxxxxApiTestWindow;
 
     private bool _isCheckingFirmware = false;
+
+    [ObservableProperty]
+    private Interfaces.IChipFamilyViewModel? _currentFamilyViewModel;
+
+    [ObservableProperty]
+    private bool _isBusy;
+
+    /// <summary>
+    /// 選擇特定晶片型號
+    /// </summary>
+    [RelayCommand]
+    private void SelectChip(object? parameter)
+    {
+        if (parameter is not ChipData chip) return;
+
+        // Find the parent device name (Family)
+        // Since ChipData doesn't strictly have a parent reference in our simplified model,
+        // we can iterate AvailableDevices or assume mapping.
+        // For efficiency in this demo, let's look it up.
+        var device = AvailableDevices.FirstOrDefault(d => d.Chips.Contains(chip));
+        if (device == null) return;
+        
+        string familyName = device.Name;
+        
+        // 1. Check if we need to switch Family ViewModel
+        if (CurrentFamilyViewModel == null || CurrentFamilyViewModel.FamilyName != familyName)
+        {
+            // Dispose previous family VM to prevent resource leaks
+            if (CurrentFamilyViewModel != null)
+            {
+                CurrentFamilyViewModel.Dispose();
+            }
+
+            if (familyName.Equals("M8322", StringComparison.OrdinalIgnoreCase))
+            {
+                CurrentFamilyViewModel = _serviceProvider.GetRequiredService<ViewModels.Families.M8322ViewModel>();
+            }
+            else
+            {
+                // Use Generic Family VM
+                var genericFamily = _serviceProvider.GetRequiredService<ViewModels.Families.GenericChipFamilyViewModel>();
+                genericFamily.FamilyName = familyName;
+                CurrentFamilyViewModel = genericFamily;
+            }
+        }
+
+        // 2. Select the specific chip within the family
+        CurrentFamilyViewModel?.SelectChip(chip.Name);
+    }
+
+    /// <summary>
+    /// 載入指定的晶片系列
+    /// </summary>
+    /// <param name="familyName">系列名稱 (如 M8322)</param>
+    [RelayCommand]
+    private async Task LoadChipFamilyAsync(string familyName)
+    {
+        try
+        {
+            _logger.Information($"正在載入晶片系列: {familyName}");
+            IsBusy = true;
+
+            // 模擬異步載入
+            await Task.Delay(50);
+
+            // 使用 DI 解析系列 ViewModel
+            if (familyName.Equals("M8322", StringComparison.OrdinalIgnoreCase))
+            {
+                CurrentFamilyViewModel = _serviceProvider.GetRequiredService<ViewModels.Families.M8322ViewModel>();
+            }
+            else
+            {
+                _logger.Warning($"未知的晶片系列: {familyName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"載入晶片系列失敗: {ex.Message}");
+            CustomMessageBox.Show($"載入晶片系列失敗: {ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     [ObservableProperty]
     private string _windowTitle = "GMT Test Tool";
@@ -93,7 +214,8 @@ public partial class MainViewModel : ObservableObject
                         IHardwareInitializationService hardwareInitializationService,
                         GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
                         PlotViewModel plotVM,
-                        CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
+                        CommunityToolkit.Mvvm.Messaging.IMessenger messenger,
+                        Services.Data.ChipDefinitionLoader chipDefinitionLoader)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
@@ -106,6 +228,11 @@ public partial class MainViewModel : ObservableObject
         _snapshotService = snapshotService;
         _plotVM = plotVM;
         _messenger = messenger;
+        _chipDefinitionLoader = chipDefinitionLoader;
+
+        // Load Chip Definitions
+        var devices = _chipDefinitionLoader.LoadDefinitions();
+        AvailableDevices = new System.Collections.ObjectModel.ObservableCollection<DeviceInfo>(devices);
 
         // 從設定載入初始值
         _preventSleepMode = SystemSettings.Load().PreventSleepMode;
@@ -450,13 +577,20 @@ public partial class MainViewModel : ObservableObject
         await PerformStartupFlowAsync();
 
         // 3. 在硬體初始化完成後，自動開啟除錯與測試工具視窗 (DEBUG/工程需求)
-        OpenI2cTest();
+        // OpenI2cTest();
         // OpenUartTest();
         // OpenGpioTest();
         // OpenPwmTest();
         // OpenHidTest();
         // OpenUsbConnection();
-        OpenPlotTest();
+        // OpenPlotTest();
+
+        // 預設載入 M8322 系列 (如果存在)
+        var m8322 = AvailableDevices.FirstOrDefault(d => d.Name.Equals("M8322", StringComparison.OrdinalIgnoreCase));
+        if (m8322 != null)
+        {
+            SelectedDevice = m8322;
+        }
     }
 
     /// <summary>

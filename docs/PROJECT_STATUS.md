@@ -1,12 +1,12 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-09 18:30
-> **Current Phase:** M8322CA Speed Curve Tuning Implementation
+> **Last Updated:** 2026-01-12 21:30
+> **Current Phase:** UI Architecture Refactoring & M8322 Integration
 
 ## 🛠 Technical Context (Environment)
 * **OS:** Windows 11
 * **Framework:** .NET 9.0 (WPF)
-* **Architecture:** MVVM (CommunityToolkit.Mvvm)
+* **Architecture:** MVVM (CommunityToolkit.Mvvm) - Hierarchical Navigation
 * **Communication:** USB HID (HidSharp)
 * **Build Tools:** dotnet CLI
 * **Deployment:** Single-file publish supported
@@ -22,6 +22,14 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **UI 架構重構 (UI Architecture Refactoring)** (2026-01-12):
+    - 導入 `IChipFamilyViewModel` 與 `ISpecificChipViewModel` 介面。
+    - 實作「系列 -> 型號」的動態導航架構 (Hierarchy Navigation)。
+    - 重構 `MainWindow` 為 `DockPanel` + `ContentControl` 模式，移除硬編碼視圖。
+- [x] **M8322 系列整合** (2026-01-12):
+    - 建立 `M8322ViewModel` (系列容器) 與 `M8322View` (系列視圖)。
+    - 整合 `M8322caViewModel` 至新架構中。
+    - 將 `M8322caTestUserControl` 更名為 `M8322caUserControl` 並修正相關引用。
 - [x] **全域熱鍵支援 (Global Hotkeys)** (2026-01-09):
     - 於 `App.xaml.cs` 透過 `EventManager.RegisterClassHandler` 實作全域熱鍵。
     - 支援 `Ctrl+Shift+Alt+F11/F1` 在任何視窗切換 BackDoor/Engineering 模式。
@@ -66,7 +74,7 @@
 
 ## 📝 Handoff Notes (交接筆記)
 * **Speed Curve 模組完成**:
-    - `M8322caTestUserControl` 現在是一個功能完整的速度曲線調校工具，具備即時繪圖、拖曳佈局調整與複雜的參數連動邏輯。
+    - `M8322caUserControl` (原 `M8322caTestUserControl`) 現在是一個功能完整的速度曲線調校工具，具備即時繪圖、拖曳佈局調整與複雜的參數連動邏輯。
     - 所有核心邏輯（OOO 模式重映射、啟動行為、RPM 計算）皆已驗證並與 Legacy V0 專案對齊。
     - 文件已更新至 `docs/M8322CA_SPEED_CURVE_DOCUMENTATION.md`。
 

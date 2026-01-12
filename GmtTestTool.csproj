@@ -7,8 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9507.312</AssemblyVersion>
-    <FileVersion>1.0.9507.312</FileVersion>
+    <AssemblyVersion>1.0.9508.314</AssemblyVersion>
+    <FileVersion>1.0.9508.314</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
   </PropertyGroup>
 

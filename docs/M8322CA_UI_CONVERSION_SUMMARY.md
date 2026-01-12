@@ -9,7 +9,7 @@ To implement distinct, high-fidelity UI layouts for the four M8322CA Speed Curve
 ## 2. Architectural Changes
 
 ### 2.1 Parent Container Refactoring
-*   **File:** `Views/M8322caTestUserControl.xaml`
+*   **File:** `Views/M8322caUserControl.xaml`
 *   **Change:** Replaced the static "Speed Curve" tab content with a dynamic `ContentControl`.
 *   **Logic:** The view now switches its content template automatically based on the `Field0500` (Speed Curve Mode) register value:
     *   0 -> `SpeedCurveCooControl`
