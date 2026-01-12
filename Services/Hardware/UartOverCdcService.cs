@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.IO.Ports;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -43,14 +44,19 @@ namespace GmtTestTool.Services
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
-        public async Task<bool> ConnectAsync(string portName, int baudRate)
+        public async Task<bool> ConnectAsync(string portName, int baudRate, Parity parity, StopBits stopBits)
         {
-            bool success = await _transport.OpenAsync(portName, baudRate);
+            bool success = await _transport.OpenAsync(portName, baudRate, parity, 8, stopBits);
             if (success)
             {
                 StartReadLoop();
             }
             return success;
+        }
+
+        public async Task<bool> ConnectAsync(string portName, int baudRate)
+        {
+            return await ConnectAsync(portName, baudRate, Parity.None, StopBits.One);
         }
 
         public async Task DisconnectAsync(CancellationToken cancellationToken = default)

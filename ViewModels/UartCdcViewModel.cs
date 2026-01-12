@@ -62,10 +62,18 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private string _selectedNewLine = "\\n";
 
+        [ObservableProperty]
+        private string _selectedParity = "None";
+
+        [ObservableProperty]
+        private string _selectedStopBits = "1";
+
         private DateTime _lastReceiveTime = DateTime.MinValue;
         private bool _needsTimestamp = true;
 
         public ObservableCollection<string> NewLineOptions { get; } = new ObservableCollection<string> { "None", "\\n", "\\r\\n" };
+        public ObservableCollection<string> ParityOptions { get; } = new ObservableCollection<string> { "None", "Odd", "Even", "Mark", "Space" };
+        public ObservableCollection<string> StopBitsOptions { get; } = new ObservableCollection<string> { "None", "1", "2", "1.5" };
         public ObservableCollection<string> DisplayFormats { get; } = new ObservableCollection<string> { "String", "HEX" };
         public ObservableCollection<int> BaudRates { get; } = new ObservableCollection<int> { 9600, 19200, 38400, 57600, 115200 };
 
@@ -154,7 +162,16 @@ namespace GmtTestTool.ViewModels
                 StatusMessage = $"正在連線至 {SelectedPort}...";
                 StatusColor = Brushes.Orange;
 
-                bool success = await _uartService.ConnectAsync(SelectedPort, BaudRate);
+                // 解析 Parity
+                if (!Enum.TryParse(SelectedParity, out Parity parity)) parity = Parity.None;
+
+                // 解析 StopBits
+                StopBits stopBits = StopBits.One;
+                if (SelectedStopBits == "None") stopBits = StopBits.None;
+                else if (SelectedStopBits == "2") stopBits = StopBits.Two;
+                else if (SelectedStopBits == "1.5") stopBits = StopBits.OnePointFive;
+
+                bool success = await _uartService.ConnectAsync(SelectedPort, BaudRate, parity, stopBits);
                 if (success)
                 {
                     IsConnected = true;

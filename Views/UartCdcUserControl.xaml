@@ -45,6 +45,24 @@
                             <ComboBox ItemsSource="{Binding BaudRates}" SelectedItem="{Binding BaudRate}"/>
                         </UniformGrid>
 
+                        <!-- Parity -->
+                        <UniformGrid Columns="2" Margin="0,5">
+                            <TextBlock Text="Parity" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding ParityOptions}" SelectedItem="{Binding SelectedParity}"/>
+                        </UniformGrid>
+
+                        <!-- Stop Bits -->
+                        <UniformGrid Columns="2" Margin="0,5">
+                            <TextBlock Text="Stop Bits" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding StopBitsOptions}" SelectedItem="{Binding SelectedStopBits}"/>
+                        </UniformGrid>
+
+                        <!-- Timestamp Timeout -->
+                        <UniformGrid Columns="2" Margin="0,5">
+                            <TextBlock Text="TS TO (ms)" VerticalAlignment="Center" ToolTip="Timestamp Timeout (ms)"/>
+                            <TextBox Text="{Binding TimestampTimeout, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InputTextBoxStyle}" HorizontalAlignment="Stretch" Width="Auto" Margin="0"/>
+                        </UniformGrid>
+
                         <!-- Hardware Control -->
                         <TextBlock Text="Hardware Control" FontWeight="Bold" Margin="0,15,0,5"/>
                         <CheckBox Content="DTR Enable" IsChecked="{Binding IsDtrEnabled}" Margin="0,5"/>
@@ -125,8 +143,6 @@
                             <ComboBox ItemsSource="{Binding DisplayFormats}" SelectedItem="{Binding DisplayFormat}" Width="90"/>
                             <CheckBox IsChecked="{Binding IsAutoScroll}" Content="Refresh" VerticalAlignment="Center" Margin="10,0"/>
                             <CheckBox IsChecked="{Binding IsAddTimeStamp}" Content="Time" VerticalAlignment="Center" Margin="10,0"/>
-                            <TextBlock Text="TO:" VerticalAlignment="Center" Margin="5,0,2,0" ToolTip="Timestamp Timeout (ms)"/>
-                            <TextBox Text="{Binding TimestampTimeout, UpdateSourceTrigger=LostFocus}" Width="40" VerticalAlignment="Center" Style="{StaticResource InputTextBoxStyle}"/>
                         </StackPanel>
                     </Border>
 
