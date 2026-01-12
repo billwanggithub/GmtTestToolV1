@@ -85,5 +85,12 @@ namespace GmtTestTool.Services
         /// <param name="ct">取消令牌</param>
         /// <returns>在線設備的位址清單</returns>
         Task<List<byte>> ScanBusAsync(IProgress<int>? progress = null, CancellationToken ct = default);
+
+        /// <summary>
+        /// 使用 Zero-byte Write 偵測特定 I2C 設備是否在線
+        /// </summary>
+        /// <param name="address8Bit">8-bit 設備位址</param>
+        /// <returns>true 代表設備響應 ACK，false 代表 NACK 或超時</returns>
+        Task<bool> PingDeviceAsync(byte address8Bit);
     }
 }

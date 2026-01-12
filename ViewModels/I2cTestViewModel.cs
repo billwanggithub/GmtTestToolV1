@@ -405,6 +405,12 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private bool _isAddTimeStamp = true;
 
+        [ObservableProperty]
+        private bool? _pingResult = null;
+
+        [ObservableProperty]
+        private bool _isPingBusy = false;
+
         #endregion
 
         #region 命令
@@ -762,6 +768,47 @@ namespace GmtTestTool.ViewModels
             {
                 _logger.Error($"儲存配置失敗：{ex.Message}");
                 UpdateStatus($"儲存配置失敗：{ex.Message}", Brushes.Red);
+            }
+        }
+
+        /// <summary>
+        /// 偵測特定 I2C 設備是否在線命令 (Ping)
+        /// </summary>
+        [RelayCommand]
+        private async Task PingDeviceAsync()
+        {
+            if (!_i2cService.IsConnected)
+            {
+                UpdateStatus("請先連接設備", Brushes.Red);
+                return;
+            }
+
+            try
+            {
+                IsPingBusy = true;
+                PingResult = null;
+                UpdateStatus($"正在偵測設備 0x{DisplayDeviceAddress:X2}...", Brushes.Orange);
+
+                // 執行 Ping (Zero-byte Write)
+                PingResult = await _i2cService.PingDeviceAsync(DeviceAddress);
+
+                if (PingResult == true)
+                {
+                    UpdateStatus($"偵測成功：設備 0x{DisplayDeviceAddress:X2} 已響應", Brushes.Green);
+                }
+                else
+                {
+                    UpdateStatus($"偵測失敗：設備 0x{DisplayDeviceAddress:X2} 未響應", Brushes.Red);
+                }
+            }
+            catch (Exception ex)
+            {
+                UpdateStatus($"偵測出錯：{ex.Message}", Brushes.Red);
+                _logger.Error($"Ping I2C 裝置失敗：{ex.Message}");
+            }
+            finally
+            {
+                IsPingBusy = false;
             }
         }
 

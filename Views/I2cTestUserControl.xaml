@@ -41,7 +41,25 @@
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Dev Addr (Hex)" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding DisplayDeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Command="{Binding PingDeviceCommand}" IsEnabled="{Binding IsPingBusy, Converter={StaticResource InverseBooleanConverter}}" Content="Ping" Style="{StaticResource ActionButtonStyle}" Background="#3498DB" Height="22" Width="40" Margin="5,0,0,0" Padding="2,0"/>
+                                <Ellipse DockPanel.Dock="Right" Width="10" Height="10" Margin="5,0,0,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#CCCCCC" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PingResult}" Value="True">
+                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding PingResult}" Value="False">
+                                                    <Setter Property="Fill" Value="#E74C3C" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBox Text="{Binding DisplayDeviceAddress, Mode=TwoWay, Converter={StaticResource HexConverter}, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                            </DockPanel>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Addr Mode" VerticalAlignment="Center"/>

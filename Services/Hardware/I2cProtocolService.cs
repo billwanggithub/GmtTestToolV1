@@ -776,6 +776,62 @@ namespace GmtTestTool.Services
             return detected;
         }
 
+        /// <summary>
+        /// 偵測特定 I2C 設備是否在線 (Ping)
+        /// 使用與掃描器一致的技術：嘗試讀取位址 0x00 的 1 位元組
+        /// 協議格式：I2C:get?:dd:00:1\n
+        /// </summary>
+        /// <param name="address8Bit">8-bit 設備位址</param>
+        /// <returns>true 代表設備響應 ACK，false 代表 NACK 或超時</returns>
+        public async Task<bool> PingDeviceAsync(byte address8Bit)
+        {
+            if (!IsConnected) return false;
+
+            if (!await _operationLock.WaitAsync(2000)) return false;
+
+            try
+            {
+                // 使用 8-bit Hex 位址
+                string deviceAddrHex = address8Bit.ToString("X2");
+                // 使用 get? 讀取位址 0x00 的 1 byte 作為探測 (與 IsDeviceReadyAsync 一致)
+                string command = $"I2C:get?:{deviceAddrHex}:00:1\n";
+
+                _logger.Debug($"發送 I2C Ping (Read Probe) 指令：{command.TrimEnd()}");
+
+                await _transport.SendCommandAsync(command);
+
+                // 1. 等待狀態回應 (0xA1)
+                using var cts = new CancellationTokenSource(1000);
+                string response = await _transport.ReceiveResponseAsync(cts.Token);
+                string status = response.Trim();
+
+                bool isAck = status == "ACK";
+
+                // 2. 如果成功，MCU 會發送 0xB0 資料包，必須將其從接收隊列中清理掉
+                if (isAck)
+                {
+                    try
+                    {
+                        using var dataCts = new CancellationTokenSource(200);
+                        await _transport.ReceiveDataAsync(dataCts.Token);
+                    }
+                    catch { /* 忽略清理時的超時 */ }
+                }
+
+                _logger.Debug($"I2C Ping 設備 0x{deviceAddrHex} 結果：{status}");
+                return isAck;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"Ping I2C 裝置時發生錯誤：{ex.Message}");
+                return false;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
         public void Dispose()
         {
             if (_disposed)
