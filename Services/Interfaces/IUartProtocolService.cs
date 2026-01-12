@@ -9,6 +9,16 @@ namespace GmtTestTool.Services
     public interface IUartProtocolService : IHardwareInterface
     {
         /// <summary>
+        /// 數據接收事件 (自動模式下觸發)
+        /// </summary>
+        event EventHandler<byte[]> DataReceived;
+
+        /// <summary>
+        /// 是否啟用自動讀取模式
+        /// </summary>
+        bool IsAutoReadEnabled { get; set; }
+
+        /// <summary>
         /// 預設讀取延遲時間（毫秒）
         /// </summary>
         int DefaultReadDelay { get; set; }
@@ -57,6 +67,26 @@ namespace GmtTestTool.Services
         /// 發送原始文字資料
         /// </summary>
         Task SendRawDataAsync(string data);
+
+        /// <summary>
+        /// 發送位元組陣列 (通用儀器 API)
+        /// </summary>
+        Task SendBytesAsync(byte[] data);
+
+        /// <summary>
+        /// 讀取目前快取的位元組 (手動讀取 API)
+        /// </summary>
+        Task<byte[]> ReadManualAsync();
+
+        /// <summary>
+        /// 讀取字串直到遇見終止符 (儀器 API，如 SCPI 指令)
+        /// </summary>
+        Task<string> ReceiveStringAsync(string terminator, TimeSpan timeout);
+
+        /// <summary>
+        /// 設定 DTR (Data Terminal Ready) 狀態
+        /// </summary>
+        Task SetDtrAsync(bool state);
 
         /// <summary>
         /// 設定 IO 極性 (0: Normal, 1: Inverted)

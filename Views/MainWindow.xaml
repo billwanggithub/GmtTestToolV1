@@ -122,7 +122,8 @@
                     <MenuItem Header="通訊介面">
                         <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB 連接" />
                         <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
-                        <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試" />
+                        <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試 (HID)" />
+                        <MenuItem Command="{Binding OpenUartCdcCommand}" Header="UART 測試 (CDC)" />
                         <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
                     </MenuItem>
                     <Separator />

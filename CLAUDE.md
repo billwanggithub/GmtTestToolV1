@@ -236,15 +236,15 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
 - **Application Layer**:
   - `IHardwareInterface`: Common interface for all hardware services (ReadRegister/WriteRegister)
   - `MockHardwareService`: In-memory simulation with random values for testing
-  - `UsbHidService`: Backward compatibility wrapper using UartProtocolService + UsbHidTransport
-  - `SerialPortService`: Legacy UART service (may be refactored to use UartProtocolService + UsbCdcTransport)
+  - `UsbHidService`: Backward compatibility wrapper using UartOverHidService + UsbHidTransport
+  - `SerialPortService`: Legacy UART service (may be refactored to use UartOverHidService + UsbCdcTransport)
 
 - **Protocol Layer** (implements IHardwareInterface):
-  - `UartProtocolService`: UART protocol implementation (R:ADDR\n, W:ADDR:VALUE\n)
+  - `UartOverHidService`: UART protocol implementation (R:ADDR\n, W:ADDR:VALUE\n)
     - Read response formats: ADDR:VALUE (USB/HID) or V:VALUE (USB/CDC)
     - Write: No response expected
     - Uses ITransportLayer for actual communication
-  - `I2cProtocolService`: I2C protocol implementation (I2C_READ/I2C_WRITE commands)
+  - `I2cOverHidService`: I2C protocol implementation (I2C_READ/I2C_WRITE commands)
     - Read: I2C_READ:DEVICE_ADDR:REG_ADDR\n → VALUE
     - Write: I2C_WRITE:DEVICE_ADDR:REG_ADDR:VALUE\n → OK
     - Includes DeviceAddress property for I2C device addressing
@@ -286,9 +286,9 @@ _logger.Error("Error occurred: {ErrorMessage}", ex.Message);
   - `uartconfig.json`: UART protocol settings (read/write delays)
 
 - **Supported Protocol/Transport Combinations**:
-  - UART over USB/HID: `UartProtocolService` + `UsbHidTransport`
-  - I2C over USB/HID: `I2cProtocolService` + `UsbHidTransport`
-  - UART over USB/CDC: `UartProtocolService` + `UsbCdcTransport` (virtual COM port)
+  - UART over USB/HID: `UartOverHidService` + `UsbHidTransport`
+  - I2C over USB/HID: `I2cOverHidService` + `UsbHidTransport`
+  - UART over USB/CDC: `UartOverHidService` + `UsbCdcTransport` (virtual COM port)
 
 - **Logging**:
   - `ILogger`: Logging interface with methods (Information, Warning, Error, etc.)

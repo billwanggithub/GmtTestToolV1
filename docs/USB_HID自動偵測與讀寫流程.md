@@ -27,7 +27,7 @@
 ├─────────────────────────────────────────────────────────┤
 │ 應用層：UsbHidService (向後兼容包裝)                     │  ← IHardwareInterface 實作
 │         ↓                                               │
-│ 協定層：UartProtocolService / I2cProtocolService       │  ← 協定實作（UART/I2C）
+│ 協定層：UartOverHidService / I2cOverHidService       │  ← 協定實作（UART/I2C）
 │         ↓                                               │
 │ 傳輸層：UsbHidTransport / UsbCdcTransport              │  ← ITransportLayer 實作
 │         ↓                                               │
@@ -42,8 +42,8 @@
 | **UI 層** | `UsbConnectionViewModel` | 管理 UI 狀態、裝置列表、使用者互動 |
 | **服務層** | `UsbDeviceManager` | 管理全域連接、監控插拔、事件分發 |
 | **應用層** | `UsbHidService` | 向後兼容包裝層，委託給協定層 |
-| **協定層** | `UartProtocolService` | UART 協定實作（R:/W: 命令格式） |
-| | `I2cProtocolService` | I2C 協定實作（I2C_READ/WRITE 命令） |
+| **協定層** | `UartOverHidService` | UART 協定實作（R:/W: 命令格式） |
+| | `I2cOverHidService` | I2C 協定實作（I2C_READ/WRITE 命令） |
 | **傳輸層** | `UsbHidTransport` | USB/HID 傳輸實作（封裝 HidDeviceInstance） |
 | | `UsbCdcTransport` | USB/CDC 傳輸實作（封裝 SerialPort） |
 | **底層操作** | `HidDeviceInstance` | HID 報告收發、認證、背景讀取（使用 HidSharp） |
@@ -745,7 +745,7 @@ public void StopMonitoring()
 sequenceDiagram
     participant App as Application
     participant Svc as UsbHidService
-    participant Proto as UartProtocolService
+    participant Proto as UartOverHidService
     participant Trans as UsbHidTransport
     participant Dev as HidDeviceInstance
     participant HW as HID Device
@@ -789,9 +789,9 @@ public uint ReadRegister(uint address)
 
 **位置**：`Services/UsbHidService.cs:66-69`
 
-**說明**：UsbHidService 現在是一個薄包裝層，所有實際操作都委託給 `UartProtocolService`。
+**說明**：UsbHidService 現在是一個薄包裝層，所有實際操作都委託給 `UartOverHidService`。
 
-#### UartProtocolService.ReadRegister()（協定層實作）
+#### UartOverHidService.ReadRegister()（協定層實作）
 
 ```csharp
 public uint ReadRegister(uint address)
@@ -839,7 +839,7 @@ public uint ReadRegister(uint address)
 }
 ```
 
-**位置**：`Services/UartProtocolService.cs:44-86`
+**位置**：`Services/UartOverHidService.cs:44-86`
 
 **說明**：協定層負責：
 1. 建立 UART 協定格式的命令（R:ADDR\n）
@@ -905,7 +905,7 @@ public void WriteRegister(uint address, uint value)
 
 **位置**：`Services/UsbHidService.cs:74-77`
 
-#### UartProtocolService.WriteRegister()（協定層實作）
+#### UartOverHidService.WriteRegister()（協定層實作）
 
 ```csharp
 public void WriteRegister(uint address, uint value)
@@ -948,7 +948,7 @@ public void WriteRegister(uint address, uint value)
 }
 ```
 
-**位置**：`Services/UartProtocolService.cs:93-130`
+**位置**：`Services/UartOverHidService.cs:93-130`
 
 ### 4. 底層 HID 報告發送
 
@@ -1330,8 +1330,8 @@ catch (OperationCanceledException)
 **v3.0 (2025-12-27) - 分層架構重構**
 - 🏗️ 重構為分層架構：應用層 → 協定層 → 傳輸層 → 底層操作
 - ✨ 新增 `ITransportLayer` 介面：統一傳輸層抽象
-- ✨ 新增 `UartProtocolService`：UART 協定實作（R:/W: 命令）
-- ✨ 新增 `I2cProtocolService`：I2C 協定實作（I2C_READ/WRITE 命令）
+- ✨ 新增 `UartOverHidService`：UART 協定實作（R:/W: 命令）
+- ✨ 新增 `I2cOverHidService`：I2C 協定實作（I2C_READ/WRITE 命令）
 - ✨ 新增 `UsbHidTransport`：USB/HID 傳輸層實作
 - ✨ 新增 `UsbCdcTransport`：USB/CDC（虛擬串列埠）傳輸層實作
 - ♻️ 重構 `UsbHidService`：改為向後兼容包裝層，委託給協定層
@@ -1351,8 +1351,8 @@ catch (OperationCanceledException)
 - `ViewModels/UsbConnectionViewModel.cs` - UI 層邏輯
 
 **協定層**
-- `Services/UartProtocolService.cs` - UART 協定實作
-- `Services/I2cProtocolService.cs` - I2C 協定實作
+- `Services/UartOverHidService.cs` - UART 協定實作
+- `Services/I2cOverHidService.cs` - I2C 協定實作
 
 **傳輸層**
 - `Services/ITransportLayer.cs` - 傳輸層介面

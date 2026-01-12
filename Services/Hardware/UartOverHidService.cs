@@ -77,6 +77,16 @@ namespace GmtTestTool.Services
         /// </summary>
         public bool IsConnected => _transport.IsConnected;
 
+        /// <summary>
+        /// 數據接收事件
+        /// </summary>
+        public event EventHandler<byte[]> DataReceived;
+
+        /// <summary>
+        /// 是否啟用自動讀取 (HID 模式下目前由 Transport 層監聽事件)
+        /// </summary>
+        public bool IsAutoReadEnabled { get; set; }
+
         public UartOverHidService(ITransportLayer transport, ILogger logger)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
@@ -354,6 +364,11 @@ namespace GmtTestTool.Services
             {
                 _operationLock.Release();
             }
+        }
+
+        public Task SetDtrAsync(bool state)
+        {
+            return Task.CompletedTask;
         }
 
         /// <summary>
@@ -774,6 +789,57 @@ namespace GmtTestTool.Services
             }
 
             return bytes;
+        }
+
+        /// <summary>
+        /// 發送位元組陣列
+        /// </summary>
+        public async Task SendBytesAsync(byte[] data)
+        {
+            if (!IsConnected) return;
+            if (!await _operationLock.WaitAsync(5000)) return;
+            try
+            {
+                await _transport.SendDataAsync(data);
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 讀取目前快取的位元組 (HID 模式下通常直接從佇列讀取)
+        /// </summary>
+        public async Task<byte[]> ReadManualAsync()
+        {
+            try
+            {
+                return await _transport.ReceiveDataAsync();
+            }
+            catch
+            {
+                return Array.Empty<byte>();
+            }
+        }
+
+        /// <summary>
+        /// 讀取字串直到遇見終止符
+        /// </summary>
+        public async Task<string> ReceiveStringAsync(string terminator, TimeSpan timeout)
+        {
+            using var cts = new CancellationTokenSource(timeout);
+            StringBuilder sb = new StringBuilder();
+            while (!cts.IsCancellationRequested)
+            {
+                byte[] data = await _transport.ReceiveDataAsync(cts.Token);
+                if (data != null && data.Length > 0)
+                {
+                    sb.Append(Encoding.UTF8.GetString(data));
+                    if (sb.ToString().Contains(terminator)) return sb.ToString();
+                }
+            }
+            throw new TimeoutException("等待回應超時");
         }
 
         public void Dispose()

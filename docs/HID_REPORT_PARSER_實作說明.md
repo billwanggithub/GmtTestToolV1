@@ -8,7 +8,7 @@
 
 ### 舊架構
 ```
-ProtocolService → Transport.ReceiveDataAsync()
+OverHidService → Transport.ReceiveDataAsync()
                 → HidDevice.ReadReportAsync()
                 → 返回原始 HID report
                 → 協議層手動解析
@@ -117,7 +117,7 @@ OnDeviceConnected = async () =>
 
 ### I2C 讀取流程
 ```
-1. I2cProtocolService.ReadRegisterAsync(address)
+1. I2cOverHidService.ReadRegisterAsync(address)
    ↓
 2. 發送命令: "I2C:get?:A0:00:1:100"
    ↓
@@ -131,7 +131,7 @@ OnDeviceConnected = async () =>
    - I2C 資料 → I2cDataQueue
    - ACK 狀態 → CommandQueue
    ↓
-6. I2cProtocolService.ReadI2cDataAsync()
+6. I2cOverHidService.ReadI2cDataAsync()
    - 從 I2cDataQueue 讀取資料
    - 從 CommandQueue 讀取狀態
    ↓
@@ -140,7 +140,7 @@ OnDeviceConnected = async () =>
 
 ### UART 讀取流程
 ```
-1. UartProtocolService.ReadRegisterAsync(address)
+1. UartOverHidService.ReadRegisterAsync(address)
    ↓
 2. 發送命令: "R:0x1000"
    ↓
@@ -151,7 +151,7 @@ OnDeviceConnected = async () =>
    ↓
 5. 資料進入 CommandQueue
    ↓
-6. UartProtocolService.ReceiveResponseAsync()
+6. UartOverHidService.ReceiveResponseAsync()
    從 CommandQueue 讀取
    ↓
 7. 解析字串並返回數值
@@ -179,7 +179,7 @@ OnDeviceConnected = async () =>
 - 測量資料 (0xAA)
 
 ### 5. 解決批次讀取問題
-配合 I2cProtocolService 的批次讀取限制（MaxBytesPerRead = 32），避免超過 USB HID 64 bytes 限制：
+配合 I2cOverHidService 的批次讀取限制（MaxBytesPerRead = 32），避免超過 USB HID 64 bytes 限制：
 - 大量讀取自動分批
 - 每批結果通過 I2cDataQueue 傳遞
 - 協議層自動組合所有批次資料

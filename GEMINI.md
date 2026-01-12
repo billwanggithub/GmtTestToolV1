@@ -26,8 +26,8 @@
 ### 2. 硬體通訊架構 (Hardware Stack)
 - **傳輸層 (ITransportLayer)**:
     - **UsbHidTransport**: 基於 `HidSharp`，採用**事件驅動**非同步讀取，絕無 CPU 輪詢 (No Polling)。
-    - **UsbCdcTransport**: 虛擬序列埠通訊。
-- **協議層**: `I2cProtocolService`, `UartProtocolService`。
+    - **UsbCdcTransport**: 虛擬序列埠通訊 (Serial Port)，支援儀器通訊。
+- **協議層**: `I2cOverHidService`, `UartOverHidService`, `UartOverCdcService`。
 - **自動初始化**: `HardwareInitializationService` 負責 USB 連接後的自動初始化序列 (GPIO -> I2C -> PWM)。
 
 ### 3. 繪圖模組 (Plot Module - ScottPlot 5)

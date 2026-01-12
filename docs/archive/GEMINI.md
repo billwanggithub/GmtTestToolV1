@@ -53,8 +53,8 @@ The system uses a layered architecture to support multiple protocols and transpo
 1.  **Application Layer**: `RegisterItemViewModel` calls `ReadRegister/WriteRegister`.
 2.  **Interface Layer**: `IHardwareInterface` defines the contract.
 3.  **Protocol Layer**:
-    -   `UartProtocolService`: Formats commands (e.g., `ADDR:VALUE`).
-    -   `I2cProtocolService`: Handles I2C-specific commands (`I2C_READ:...`).
+    -   `UartOverHidService`: Formats commands (e.g., `ADDR:VALUE`).
+    -   `I2cOverHidService`: Handles I2C-specific commands (`I2C_READ:...`).
 4.  **Transport Layer** (`ITransportLayer`):
     -   `UsbHidTransport`: Uses `HidSharp`. **Event-driven (Async/Await)** with `SemaphoreSlim` and `HidReportParser`. **NO POLLING**.
     -   `UsbCdcTransport`: Uses `SerialPort` (Virtual COM).

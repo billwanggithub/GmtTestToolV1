@@ -40,6 +40,7 @@ public partial class MainViewModel : ObservableObject
     private I2cTestWindow? _i2cTestWindow;
     private HidTestWindow? _hidTestWindow;
     private UartTestWindow? _uartTestWindow;
+    private UartCdcWindow? _uartCdcWindow;
     private PwmTestWindow? _pwmTestWindow;
     private GpioTestWindow? _gpioTestWindow;
     private FirmwareUpdateWindow? _firmwareUpdateWindow;
@@ -541,6 +542,7 @@ public partial class MainViewModel : ObservableObject
         _i2cTestWindow?.Close();
         _hidTestWindow?.Close();
         _uartTestWindow?.Close();
+        _uartCdcWindow?.Close();
         _pwmTestWindow?.Close();
         _gpioTestWindow?.Close();
         _firmwareUpdateWindow?.Close();
@@ -746,6 +748,29 @@ public partial class MainViewModel : ObservableObject
 
         }
 
+    }
+
+    /// <summary>
+    /// 打開 UART over CDC 測試窗口
+    /// </summary>
+    [RelayCommand]
+    private void OpenUartCdc()
+    {
+        if (_uartCdcWindow == null || !_uartCdcWindow.IsLoaded)
+        {
+            _uartCdcWindow = _serviceProvider.GetRequiredService<UartCdcWindow>();
+            _uartCdcWindow.Closed += (s, e) =>
+            {
+                _logger.Information("UART CDC 測試窗口已關閉");
+                _uartCdcWindow = null;
+            };
+            _uartCdcWindow.Show();
+            _logger.Information("UART CDC 測試窗口已開啟");
+        }
+        else
+        {
+            _uartCdcWindow.Activate();
+        }
     }
 
     /// <summary>
