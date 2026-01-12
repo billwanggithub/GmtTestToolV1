@@ -124,6 +124,11 @@ public static class ServiceCollectionExtensions
         services.AddTransient<UartHidApiTestUserControl>(); // UART HID API 測試 UserControl
         services.AddTransient<LayoutPreviewViewModel>(); // 佈局預覽 ViewModel
 
+        services.AddTransient<MxxxxApiTestViewModel>(); // M8XXX API 測試 ViewModel
+        services.AddTransient<MxxxxApiTestUserControl>(); // M8XXX API 測試 UserControl
+        services.AddTransient<MxxxxApiTestWindow>(); // M8XXX API 測試視窗
+        services.AddTransient<IMxxxxProtocolService, MxxxxProtocolService>(); // M8XXX 專屬協議服務
+
         return services;
     }
 }

@@ -1,0 +1,281 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace GmtTestTool.Services
+{
+    /// <summary>
+    /// Mxxxx 專屬協議服務實作
+    /// </summary>
+    public class MxxxxProtocolService : IMxxxxProtocolService
+    {
+        private readonly ITransportLayer _transport;
+        private readonly ILogger _logger;
+        private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
+        private bool _disposed;
+
+        public uint AddressSize { get; set; } = 8;
+        public uint ValueSize { get; set; } = 8;
+        public bool IsConnected => _transport.IsConnected;
+
+        public MxxxxProtocolService(ITransportLayer transport, ILogger logger)
+        {
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        }
+
+        public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)
+        {
+            return await _transport.ConnectAsync(cancellationToken);
+        }
+
+        public async Task DisconnectAsync(CancellationToken cancellationToken = default)
+        {
+            await _transport.DisconnectAsync(cancellationToken);
+        }
+
+        private async Task SendMxxxxCommandAsync(string subCommand, CancellationToken cancellationToken = default)
+        {
+            string command = $"M8XXX:{subCommand}\n";
+            await _transport.SendCommandAsync(command, cancellationToken);
+        }
+
+        private async Task<string> SendMxxxxCommandAndReceiveResponseAsync(string subCommand, CancellationToken cancellationToken = default)
+        {
+            await SendMxxxxCommandAsync(subCommand, cancellationToken);
+            return await _transport.ReceiveResponseAsync(cancellationToken);
+        }
+
+        public async Task<bool> EnterProgrammingModeAsync(
+            int mode, uint baud, int high, int low, int retry, 
+            int to, uint freq, int duty, int dur, int exit,
+            CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string modeStr = mode switch
+                {
+                    0 => "legacy",
+                    1 => "new",
+                    2 => "bb",
+                    _ => "new"
+                };
+
+                string cmd = $"pgm:{modeStr}:{baud}:{high}:{low}:{retry}:{to}:{freq}:{duty}:{dur}:{exit}";
+                string response = await SendMxxxxCommandAndReceiveResponseAsync(cmd, cancellationToken);
+                
+                bool success = response.Trim().Equals("ACK", StringComparison.OrdinalIgnoreCase);
+                _logger.Information($"進入 PGM 模式: {cmd}, 回應: {response} ({(success ? "成功" : "失敗")})");
+                return success;
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task<string> ExitProgrammingModeAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                await SendMxxxxCommandAsync("pgmexit", cancellationToken);
+                _logger.Information("退出 PGM 模式");
+                return "Command Sent";
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task WriteByteAsync(byte address, byte data, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string cmd = $"write:{address:X2}:{data:X2}";
+                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                _logger.Debug($"M8XXX 寫入暫存器: 0x{address:X2} = 0x{data:X2}");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task<byte> ReadByteAsync(byte address, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string cmd = $"read:{address:X2}";
+                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                
+                // M8XXX:read 無直接 HID ACK，資料通常透過 UART 回傳
+                // 這裡可能需要根據實作決定是否等待 UART 回傳
+                _logger.Debug($"M8XXX 讀取暫存器指令已發送: 0x{address:X2}");
+                return 0; // 暫時返回 0，因為資料在 UART 佇列中
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task BlindWriteAsync(byte data, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string cmd = $"bwrite:{data:X2}";
+                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                _logger.Debug($"M8XXX 盲寫: 0x{data:X2}");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task<byte[]> GetConfigAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                await SendMxxxxCommandAsync("get?:config", cancellationToken);
+                
+                // 根據文件，此指令會回傳 HID Report 0xA1 (二進位結構)
+                // 使用專門接收原始位元組的方法
+                return await _transport.ReceiveCommandReportAsync(cancellationToken);
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task<bool> SaveConfigAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string response = await SendMxxxxCommandAndReceiveResponseAsync("set:config", cancellationToken);
+                bool success = response.Trim().Equals("ACK", StringComparison.OrdinalIgnoreCase);
+                _logger.Information($"儲存配置至 Flash: {(success ? "成功" : "失敗")}");
+                return success;
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task SetWatchdogTimerAsync(int timeout, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string cmd = $"wdt:set:{timeout:X2}";
+                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                _logger.Information($"設定 WDT: {timeout}");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task CreateTaskAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                await SendMxxxxCommandAsync("task:create", cancellationToken);
+                _logger.Information("建立 M8XXX 任務");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task DeleteTaskAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                await SendMxxxxCommandAsync("task:delete", cancellationToken);
+                _logger.Information("刪除 M8XXX 任務");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task InitializeTaskAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                await SendMxxxxCommandAsync("init:task", cancellationToken);
+                _logger.Information("初始化任務組件");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task InitializeGpioAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                await SendMxxxxCommandAsync("init:gpio", cancellationToken);
+                _logger.Information("初始化 GPIOs");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        // IHardwareInterface 實作
+        public Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult((uint)0); // M8XXX 指令集主要透過 UART 回傳
+        }
+
+        public async Task WriteRegisterAsync(uint address, uint value, CancellationToken cancellationToken = default)
+        {
+            await WriteByteAsync((byte)address, (byte)value, cancellationToken);
+        }
+
+        public Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new uint[count]);
+        }
+
+        public Task WriteMultipleRegistersAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task<Dictionary<uint, uint>> ReadRegisterRangeAsync(uint startAddress, uint endAddress, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new Dictionary<uint, uint>());
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _lock.Dispose();
+            _disposed = true;
+        }
+    }
+}

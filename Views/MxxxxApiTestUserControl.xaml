@@ -1,0 +1,169 @@
+<UserControl x:Class="GmtTestTool.Views.MxxxxApiTestUserControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:GmtTestTool.Views"
+             xmlns:viewmodels="clr-namespace:GmtTestTool.ViewModels"
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="900"
+             d:DataContext="{d:DesignInstance Type=viewmodels:MxxxxApiTestViewModel}">
+    
+    <UserControl.Resources>
+        <Style TargetType="GroupBox">
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="MinWidth" Value="100"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="LabelStyle">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="5,0"/>
+            <Setter Property="MinWidth" Value="100"/>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel LastChildFill="True">
+        <!-- Bottom: Status Bar -->
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusMessage}"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <ProgressBar IsIndeterminate="True" Width="100" Height="15" 
+                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"/>
+            </StatusBarItem>
+        </StatusBar>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- PGM Mode -->
+                <GroupBox Header="Programming Mode (pgm)">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Mode:" Style="{StaticResource LabelStyle}"/>
+                        <ComboBox Grid.Row="0" Grid.Column="1" SelectedIndex="{Binding PgmMode}" Margin="2">
+                            <ComboBoxItem Content="Legacy (0)"/>
+                            <ComboBoxItem Content="New (1)"/>
+                            <ComboBoxItem Content="Burn Box (2)"/>
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Baud Rate:" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding PgmBaud}" Margin="2"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="High Time (ms):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PgmHigh}" Margin="2"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Low Time (ms):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding PgmLow}" Margin="2"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Retry Count:" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PgmRetry}" Margin="2"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="RX Timeout:" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding PgmTimeout}" Margin="2"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="PWM Freq (Hz):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PgmFreq}" Margin="2"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="PWM Duty (%):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding PgmDuty}" Margin="2"/>
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="PWM Dur (ms):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding PgmDur}" Margin="2"/>
+
+                        <TextBlock Grid.Row="4" Grid.Column="2" Text="Exit On Error:" Style="{StaticResource LabelStyle}"/>
+                        <ComboBox Grid.Row="4" Grid.Column="3" SelectedIndex="{Binding PgmExitOnError}" Margin="2">
+                            <ComboBoxItem Content="No (0)"/>
+                            <ComboBoxItem Content="Yes (1)"/>
+                        </ComboBox>
+
+                        <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Content="Enter PGM" Command="{Binding EnterPgmCommand}"/>
+                            <Button Content="Exit PGM" Command="{Binding ExitPgmCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
+
+                <!-- Register Ops -->
+                <GroupBox Header="Register Operations">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Address (Hex):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RegAddr}" Margin="2"/>
+
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Data (Hex):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding RegData}" Margin="2"/>
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Content="Read (UART)" Command="{Binding ReadRegCommand}"/>
+                            <Button Content="Write" Command="{Binding WriteRegCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
+
+                <!-- Configuration -->
+                <GroupBox Header="Configuration &amp; Flash">
+                    <UniformGrid Columns="2">
+                        <Button Content="Get Config (0xA1)" Command="{Binding GetConfigCommand}"/>
+                        <Button Content="Save Config (set)" Command="{Binding SaveConfigCommand}"/>
+                    </UniformGrid>
+                </GroupBox>
+
+                <!-- Others -->
+                <GroupBox Header="System &amp; Tasks">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <TextBlock Text="WDT Timeout (Hex):" Style="{StaticResource LabelStyle}" DockPanel.Dock="Left"/>
+                            <Button Content="Set WDT" Command="{Binding SetWdtCommand}" DockPanel.Dock="Right"/>
+                            <TextBox Text="{Binding WdtTimeout}" Margin="5,0"/>
+                        </DockPanel>
+                        
+                        <UniformGrid Columns="2">
+                            <Button Content="Create Task" Command="{Binding CreateTaskCommand}"/>
+                            <Button Content="Delete Task" Command="{Binding DeleteTaskCommand}"/>
+                            <Button Content="Init Task" Command="{Binding InitTaskCommand}"/>
+                            <Button Content="Init GPIO" Command="{Binding InitGpioCommand}"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- Blind Write -->
+                <GroupBox Header="Blind Write">
+                    <DockPanel>
+                        <TextBlock Text="Byte (Hex):" Style="{StaticResource LabelStyle}" DockPanel.Dock="Left"/>
+                        <Button Content="Blind Write" Command="{Binding BlindWriteCommand}" DockPanel.Dock="Right"/>
+                        <TextBox Text="{Binding BlindByte}" Margin="5,0"/>
+                    </DockPanel>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

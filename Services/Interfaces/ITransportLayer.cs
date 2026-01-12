@@ -73,5 +73,12 @@ namespace GmtTestTool.Services
         /// <param name="cancellationToken">取消令牌</param>
         /// <returns>回應字串</returns>
         Task<string> ReceiveResponseAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 接收命令回應原始位元組（用於 get? config 等二進位回應）
+        /// </summary>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>回應位元組陣列</returns>
+        Task<byte[]> ReceiveCommandReportAsync(CancellationToken cancellationToken = default);
     }
 }

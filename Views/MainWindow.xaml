@@ -124,6 +124,7 @@
                         <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C 測試" />
                         <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART 測試 (HID)" />
                         <MenuItem Command="{Binding OpenUartHidApiTestCommand}" Header="UART HID API 測試" />
+                        <MenuItem Command="{Binding OpenMxxxxApiTestCommand}" Header="M8XXX API 測試" />
                         <MenuItem Command="{Binding OpenUartCdcCommand}" Header="UART 測試 (CDC)" />
                         <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID 測試" />
                     </MenuItem>

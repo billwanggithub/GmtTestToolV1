@@ -48,6 +48,7 @@ public partial class MainViewModel : ObservableObject
     private PlotTestWindow? _plotTestWindow;
     private M8322caTestWindow? _m8322caTestWindow;
     private UartHidApiTestWindow? _uartHidApiTestWindow;
+    private MxxxxApiTestWindow? _mxxxxApiTestWindow;
 
     private bool _isCheckingFirmware = false;
 
@@ -550,6 +551,7 @@ public partial class MainViewModel : ObservableObject
         _plotTestWindow?.Close();
         _m8322caTestWindow?.Close();
         _uartHidApiTestWindow?.Close();
+        _mxxxxApiTestWindow?.Close();
         _registerViewWindow?.Close();
 
         // 2. 掃描並關閉所有殘留視窗 (Zombie Windows)
@@ -629,6 +631,29 @@ public partial class MainViewModel : ObservableObject
         else
         {
             _uartHidApiTestWindow.Activate();
+        }
+    }
+
+    /// <summary>
+    /// 打開 M8XXX API 測試視窗
+    /// </summary>
+    [RelayCommand]
+    private void OpenMxxxxApiTest()
+    {
+        if (_mxxxxApiTestWindow == null || !_mxxxxApiTestWindow.IsLoaded)
+        {
+            _mxxxxApiTestWindow = _serviceProvider.GetRequiredService<MxxxxApiTestWindow>();
+            _mxxxxApiTestWindow.Closed += (s, e) =>
+            {
+                _logger.Information("M8XXX API 測試窗口已關閉");
+                _mxxxxApiTestWindow = null;
+            };
+            _mxxxxApiTestWindow.Show();
+            _logger.Information("M8XXX API 測試窗口已開啟");
+        }
+        else
+        {
+            _mxxxxApiTestWindow.Activate();
         }
     }
 

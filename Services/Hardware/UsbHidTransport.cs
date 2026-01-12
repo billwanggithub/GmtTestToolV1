@@ -233,6 +233,32 @@ namespace GmtTestTool.Services
             }
         }
 
+        /// <summary>
+        /// 接收命令回應原始位元組
+        /// </summary>
+        public async Task<byte[]> ReceiveCommandReportAsync(CancellationToken cancellationToken = default)
+        {
+            ThrowIfNotConnected();
+
+            var device = _deviceManager.CurrentDevice;
+            if (device == null)
+                throw new InvalidOperationException("USB 裝置實例為 null");
+
+            using var timeoutCts = new CancellationTokenSource(5000);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+
+            try
+            {
+                byte[] data = await device.ReportParser.WaitForCommandReportAsync(linkedCts.Token);
+                _logger.Debug($"從 CommandDataQueue 讀取回應: {data.Length} bytes");
+                return data;
+            }
+            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+            {
+                throw new TimeoutException("接收命令原始報告逾時（5000ms）");
+            }
+        }
+
         private void ThrowIfNotConnected()
         {
             if (!IsConnected)
