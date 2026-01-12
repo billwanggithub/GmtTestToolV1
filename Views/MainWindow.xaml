@@ -82,17 +82,6 @@
                         Header="載入暫存器定義(_O)..."
                         Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                    <MenuItem Header="配置快照">
-                        <MenuItem Command="{Binding RegisterView.SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
-                        <MenuItem Command="{Binding RegisterView.LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
-                        <Separator Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}" />
-                        <MenuItem
-                            Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
-                            IsCheckable="True"
-                            IsChecked="{Binding RegisterView.IsSnapshotEncryptionEnabled}"
-                            Visibility="{Binding RegisterView.EncryptionCheckBoxVisibility}" />
-                    </MenuItem>
-                    <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <MenuItem Header="安全與加密工具" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                         <MenuItem Command="{Binding EncryptFileCommand}" Header="加密檔案(_E)..." />
                         <MenuItem Command="{Binding DecryptFileCommand}" Header="解密檔案(_D)..." />
@@ -259,6 +248,30 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <ToolBarTray Background="Transparent" DockPanel.Dock="Right">
+                        <ToolBar Background="Transparent" ToolBarTray.IsLocked="True">
+                            <Button Command="{Binding RegisterView.SaveSnapshotCommand}" ToolTip="儲存暫存器配置 (Save Snapshot)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock
+                                Margin="0,0,5,0"
+                                VerticalAlignment="Center"
+                                FontFamily="Segoe MDL2 Assets"
+                                Text="&#xE74E;" />
+                                    <TextBlock VerticalAlignment="Center" Text="Save" />
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding RegisterView.LoadSnapshotCommand}" ToolTip="載入暫存器配置 (Load Snapshot)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock
+                                Margin="0,0,5,0"
+                                VerticalAlignment="Center"
+                                FontFamily="Segoe MDL2 Assets"
+                                Text="&#xE8B5;" />
+                                    <TextBlock VerticalAlignment="Center" Text="Load" />
+                                </StackPanel>
+                            </Button>
+                        </ToolBar>
+                    </ToolBarTray>
 
                     <Button
                         HorizontalAlignment="Stretch"
