@@ -39,6 +39,12 @@ namespace GmtTestTool.ViewModels
         private bool _isDtrEnabled = false;
 
         [ObservableProperty]
+        private bool _isAutoScroll = true;
+
+        [ObservableProperty]
+        private bool _isAddTimeStamp = true;
+
+        [ObservableProperty]
         private string _displayFormat = "String"; // "String" or "HEX"
 
         [ObservableProperty]
@@ -209,6 +215,13 @@ namespace GmtTestTool.ViewModels
 
         private void AppendContent(byte[] data)
         {
+            StringBuilder sb = new StringBuilder();
+
+            if (IsAddTimeStamp)
+            {
+                sb.Append($"[{DateTime.Now:HH:mm:ss.fff}] ");
+            }
+
             string formatted;
             if (DisplayFormat == "HEX")
             {
@@ -219,7 +232,10 @@ namespace GmtTestTool.ViewModels
                 formatted = Encoding.UTF8.GetString(data);
             }
 
-            ReceivedContent += formatted;
+            sb.Append(formatted);
+            if (DisplayFormat == "HEX" || IsAddTimeStamp) sb.AppendLine();
+
+            ReceivedContent += sb.ToString();
 
             // 限制長度
             if (ReceivedContent.Length > 20000)
