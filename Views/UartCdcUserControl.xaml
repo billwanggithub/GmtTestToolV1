@@ -125,6 +125,8 @@
                             <ComboBox ItemsSource="{Binding DisplayFormats}" SelectedItem="{Binding DisplayFormat}" Width="90"/>
                             <CheckBox IsChecked="{Binding IsAutoScroll}" Content="Refresh" VerticalAlignment="Center" Margin="10,0"/>
                             <CheckBox IsChecked="{Binding IsAddTimeStamp}" Content="Time" VerticalAlignment="Center" Margin="10,0"/>
+                            <TextBlock Text="TO:" VerticalAlignment="Center" Margin="5,0,2,0" ToolTip="Timestamp Timeout (ms)"/>
+                            <TextBox Text="{Binding TimestampTimeout, UpdateSourceTrigger=LostFocus}" Width="40" VerticalAlignment="Center" Style="{StaticResource InputTextBoxStyle}"/>
                         </StackPanel>
                     </Border>
 

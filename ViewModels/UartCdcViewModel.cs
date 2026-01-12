@@ -45,6 +45,9 @@ namespace GmtTestTool.ViewModels
         private bool _isAddTimeStamp = true;
 
         [ObservableProperty]
+        private int _timestampTimeout = 200;
+
+        [ObservableProperty]
         private string _displayFormat = "String"; // "String" or "HEX"
 
         [ObservableProperty]
@@ -58,6 +61,9 @@ namespace GmtTestTool.ViewModels
 
         [ObservableProperty]
         private string _selectedNewLine = "\\n";
+
+        private DateTime _lastReceiveTime = DateTime.MinValue;
+        private bool _needsTimestamp = true;
 
         public ObservableCollection<string> NewLineOptions { get; } = new ObservableCollection<string> { "None", "\\n", "\\r\\n" };
         public ObservableCollection<string> DisplayFormats { get; } = new ObservableCollection<string> { "String", "HEX" };
@@ -173,9 +179,13 @@ namespace GmtTestTool.ViewModels
 
             try
             {
-                string textToSend = SendContent;
-                if (SelectedNewLine == "\n") textToSend += "\n";
-                else if (SelectedNewLine == "\r\n") textToSend += "\r\n";
+                // 先標準化內部換行符為單純的 \n (避免 Windows 預設的 \r\n 造成重複)
+                string textToSend = SendContent.Replace("\r\n", "\n");
+
+                // 根據選取的模式追加終止符
+                if (SelectedNewLine == "\\n") textToSend += "\n";
+                else if (SelectedNewLine == "\\r\\n") textToSend += "\r\n";
+                // 如果是 "None"，則保持原樣 (但已標準化內部換行)
 
                 await _uartService.SendRawDataAsync(textToSend);
                 _logger.Debug($"CDC 發送: {textToSend.Replace("\r", "\\r").Replace("\n", "\\n")}");
@@ -193,8 +203,9 @@ namespace GmtTestTool.ViewModels
             if (!IsConnected || IsAutoMode) return;
 
             var data = await _uartService.ReadManualAsync();
-            if (data.Any())
+            if (data != null && data.Any())
             {
+                _needsTimestamp = true; // 手動讀取通常視為獨立區塊
                 AppendContent(data);
             }
         }
@@ -235,25 +246,46 @@ namespace GmtTestTool.ViewModels
 
         private void AppendContent(byte[] data)
         {
-            StringBuilder sb = new StringBuilder();
+            if (data == null || data.Length == 0) return;
 
+            StringBuilder sb = new StringBuilder();
+            DateTime now = DateTime.Now;
+
+            // 智慧型時間戳記判定：
+            // 1. 如果距離上次接收超過 TimestampTimeout ms
+            // 2. 或者目前標記為需要新時間戳記 (例如剛開啟或手動讀取後)
             if (IsAddTimeStamp)
             {
-                sb.Append($"[{DateTime.Now:HH:mm:ss.fff}] ");
+                if ((now - _lastReceiveTime).TotalMilliseconds > TimestampTimeout || _needsTimestamp)
+                {
+                    if (!string.IsNullOrEmpty(ReceivedContent) && !ReceivedContent.EndsWith("\n"))
+                    {
+                        sb.AppendLine();
+                    }
+                    sb.Append($"[{now:HH:mm:ss.fff}] ");
+                    _needsTimestamp = false;
+                }
             }
 
-            string formatted;
+            _lastReceiveTime = now;
+
             if (DisplayFormat == "HEX")
             {
-                formatted = BitConverter.ToString(data).Replace("-", " ") + " ";
+                string hex = BitConverter.ToString(data).Replace("-", " ") + " ";
+                sb.Append(hex);
+                // HEX 模式通常希望按包換行，但我們這裡選擇保留流式，除非之後有特別需求
             }
             else
             {
-                formatted = Encoding.UTF8.GetString(data);
+                string text = Encoding.UTF8.GetString(data);
+                sb.Append(text);
+                
+                // 如果字串末尾是換行符，下一次接收應補上時間戳記
+                if (text.EndsWith("\n") || text.EndsWith("\r"))
+                {
+                    _needsTimestamp = true;
+                }
             }
-
-            sb.Append(formatted);
-            if (DisplayFormat == "HEX" || IsAddTimeStamp) sb.AppendLine();
 
             ReceivedContent += sb.ToString();
 
