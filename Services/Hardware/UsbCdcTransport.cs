@@ -42,12 +42,16 @@ namespace GmtTestTool.Services
 
                 _serialPort = new SerialPort(portName, baudRate, parity, dataBits, stopBits)
                 {
-                    ReadTimeout = 500,
-                    WriteTimeout = 500
+                    ReadTimeout = 1000,
+                    WriteTimeout = 1000,
+                    DtrEnable = true, // 許多 CDC 裝置需要 DTR
+                    RtsEnable = true  // 許多 CDC 裝置需要 RTS
                 };
 
-                _serialPort.Open();
-                _logger.Information($"已開啟串口: {portName} ({baudRate} bps)");
+                // 在背景執行緒開啟，避免 UI 凍結
+                await Task.Run(() => _serialPort.Open());
+                
+                _logger.Notice($"成功開啟串口: {portName} ({baudRate} bps)");
                 return true;
             }
             catch (Exception ex)

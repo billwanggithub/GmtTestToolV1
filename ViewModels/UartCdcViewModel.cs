@@ -56,6 +56,10 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private string _sendContent = "";
 
+        [ObservableProperty]
+        private string _selectedNewLine = "\\n";
+
+        public ObservableCollection<string> NewLineOptions { get; } = new ObservableCollection<string> { "None", "\\n", "\\r\\n" };
         public ObservableCollection<string> DisplayFormats { get; } = new ObservableCollection<string> { "String", "HEX" };
         public ObservableCollection<int> BaudRates { get; } = new ObservableCollection<int> { 9600, 19200, 38400, 57600, 115200 };
 
@@ -126,6 +130,7 @@ namespace GmtTestTool.ViewModels
         {
             if (IsConnected)
             {
+                _logger.Information($"正在中斷與 {SelectedPort} 的連線...");
                 await _uartService.DisconnectAsync();
                 IsConnected = false;
                 StatusMessage = "已中斷連線";
@@ -133,7 +138,16 @@ namespace GmtTestTool.ViewModels
             }
             else
             {
-                if (string.IsNullOrEmpty(SelectedPort)) return;
+                if (string.IsNullOrEmpty(SelectedPort))
+                {
+                    StatusMessage = "請先選擇通訊端口";
+                    StatusColor = Brushes.Orange;
+                    return;
+                }
+
+                StatusMessage = $"正在連線至 {SelectedPort}...";
+                StatusColor = Brushes.Orange;
+
                 bool success = await _uartService.ConnectAsync(SelectedPort, BaudRate);
                 if (success)
                 {
@@ -141,24 +155,30 @@ namespace GmtTestTool.ViewModels
                     _uartService.IsAutoReadEnabled = IsAutoMode;
                     StatusMessage = $"已連線至 {SelectedPort}";
                     StatusColor = Brushes.Green;
+                    _logger.Notice($"串口連線成功: {SelectedPort}");
                 }
                 else
                 {
-                    StatusMessage = "連線失敗";
+                    IsConnected = false;
+                    StatusMessage = "連線失敗，請檢查端口是否被佔用";
                     StatusColor = Brushes.Red;
                 }
             }
         }
 
         [RelayCommand]
-        private async Task SendAsync()
+        private async Task Send()
         {
             if (!IsConnected || string.IsNullOrEmpty(SendContent)) return;
 
             try
             {
-                await _uartService.SendRawDataAsync(SendContent);
-                _logger.Debug($"CDC 發送: {SendContent}");
+                string textToSend = SendContent;
+                if (SelectedNewLine == "\n") textToSend += "\n";
+                else if (SelectedNewLine == "\r\n") textToSend += "\r\n";
+
+                await _uartService.SendRawDataAsync(textToSend);
+                _logger.Debug($"CDC 發送: {textToSend.Replace("\r", "\\r").Replace("\n", "\\n")}");
             }
             catch (Exception ex)
             {

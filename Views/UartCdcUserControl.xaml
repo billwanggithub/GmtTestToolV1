@@ -23,7 +23,7 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
                     <TextBlock Text="Configuration" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
-                    <Button Command="{Binding ToggleConnectionAsyncCommand}" 
+                    <Button Command="{Binding ToggleConnectionCommand}" 
                             Content="{Binding IsConnected, Converter={StaticResource BoolToConnectTextConverter}}" 
                             Margin="10,0,0,0" Style="{StaticResource ActionButtonStyle}" Height="24" FontSize="11"/>
                 </StackPanel>
@@ -56,7 +56,7 @@
                         <RadioButton Content="Auto Read" IsChecked="{Binding IsAutoMode}" Margin="0,2"/>
                         <RadioButton Content="Manual Read" IsChecked="{Binding IsAutoMode, Converter={StaticResource InverseBoolConverter}}" Margin="0,2"/>
                         
-                        <Button Command="{Binding ManualReadAsyncCommand}" Content="Read Now" 
+                        <Button Command="{Binding ManualReadCommand}" Content="Read Now" 
                                 Visibility="{Binding IsAutoMode, Converter={StaticResource InverseBoolToVisibilityConverter}}"
                                 Margin="0,10,0,0" Style="{StaticResource ActionButtonStyle}"/>
 
@@ -82,7 +82,9 @@
                     <!-- Toolbar Top -->
                     <Border DockPanel.Dock="Top" BorderBrush="Blue" BorderThickness="1" Margin="2">
                         <StackPanel Orientation="Horizontal" Margin="2">
-                            <Button Command="{Binding SendAsyncCommand}" Content="Write" Style="{StaticResource ActionButtonStyle}"/>
+                            <Button Command="{Binding SendCommand}" Content="Write" Style="{StaticResource ActionButtonStyle}"/>
+                            <TextBlock Text="New Line:" VerticalAlignment="Center" Margin="15,0,5,0"/>
+                            <ComboBox ItemsSource="{Binding NewLineOptions}" SelectedItem="{Binding SelectedNewLine}" Width="70"/>
                         </StackPanel>
                     </Border>
                     
@@ -96,9 +98,6 @@
                         FontSize="14"
                         Margin="5"
                         BorderThickness="1">
-                        <TextBox.InputBindings>
-                            <KeyBinding Key="Enter" Command="{Binding SendAsyncCommand}"/>
-                        </TextBox.InputBindings>
                     </TextBox>
                 </DockPanel>
             </Border>
