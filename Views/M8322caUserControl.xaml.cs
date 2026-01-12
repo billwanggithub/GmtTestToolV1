@@ -5,11 +5,11 @@ using GmtTestTool.ViewModels;
 namespace GmtTestTool.Views
 {
     /// <summary>
-    /// Interaction logic for M8322caTestUserControl.xaml
+    /// Interaction logic for M8322caUserControl.xaml
     /// </summary>
-    public partial class M8322caTestUserControl : UserControl
+    public partial class M8322caUserControl : UserControl
     {
-        public M8322caTestUserControl()
+        public M8322caUserControl()
         {
             InitializeComponent();
         }

@@ -13,6 +13,6 @@
                                      IsDesignTimeCreatable=False}"
     mc:Ignorable="d">
     <Grid>
-        <local:M8322caTestUserControl />
+        <local:M8322caUserControl />
     </Grid>
 </Window>
