@@ -993,6 +993,62 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 根據名稱選擇晶片 (供 MainViewModel 同步使用)
+    /// </summary>
+    public async Task SelectChipByNameAsync(string chipName, string familyName)
+    {
+        // 1. 決定目標 JSON 檔案名稱
+        // 優先讀取 system.json 設定的 chipFamily (例如 MXXXX)，因為這對應到實際的檔名 (MXXXX.json)
+        // 如果傳入的 familyName (例如 M8322) 與檔名不一致，我們應該信任 system.json
+        var settings = SystemSettings.Load();
+        string jsonFileName = !string.IsNullOrEmpty(settings.ChipFamily) ? settings.ChipFamily : familyName;
+        string targetJsonFile = $"{jsonFileName}.json";
+        
+        string expectedFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", targetJsonFile);
+        
+        // 優化：如果當前已載入的檔案路徑與目標一致，且 AvailableChips 不為空，則不需要重新載入
+        // 這裡比較完整路徑，忽略大小寫
+        bool needReload = AvailableChips.Count == 0 || 
+                          !_currentFilePath.Equals(expectedFilePath, StringComparison.OrdinalIgnoreCase);
+
+        if (needReload)
+        {
+             _logger.Information($"[Sync] 載入晶片定義檔: {targetJsonFile}...");
+             try 
+             {
+                 await LoadFile(expectedFilePath);
+             }
+             catch (Exception ex)
+             {
+                 _logger.Error($"載入 {targetJsonFile} 失敗: {ex.Message}");
+                 // 若載入失敗，嘗試 fallback 到傳入的 familyName (如果是 M8322.json 這種情況)
+                 if (jsonFileName != familyName)
+                 {
+                     string fallbackFile = $"{familyName}.json";
+                     _logger.Information($"[Sync] 嘗試 Fallback 載入: {fallbackFile}...");
+                     string fallbackPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", fallbackFile);
+                     try { await LoadFile(fallbackPath); } catch { /* Ignore fallback error */ }
+                 }
+             }
+        }
+
+        // 2. 搜尋並選中目標晶片
+        var targetChip = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+        if (targetChip != null)
+        {
+            if (SelectedChip != targetChip)
+            {
+                SelectedChip = targetChip;
+                _logger.Information($"[Sync] 已同步選中晶片: {chipName}");
+            }
+        }
+        else
+        {
+            _logger.Warning($"[Sync] 在 {targetJsonFile} 中找不到晶片: {chipName}");
+        }
+    }
+
+    /// <summary>
     /// 當 SelectedChip 改變時觸發
     /// </summary>
     partial void OnSelectedChipChanged(ChipInfo? value)

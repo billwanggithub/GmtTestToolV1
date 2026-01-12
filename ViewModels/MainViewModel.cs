@@ -64,6 +64,13 @@ public partial class MainViewModel : ObservableObject
         if (value != null)
         {
             SelectChipCommand.Execute(value);
+
+            // 同步更新 RegisterViewViewModel 的選中狀態
+            if (SelectedDevice != null)
+            {
+                // 使用 Fire-and-forget 執行非同步同步，避免阻塞 UI
+                _ = _registerViewViewModel.SelectChipByNameAsync(value.Name, SelectedDevice.Name);
+            }
         }
     }
 

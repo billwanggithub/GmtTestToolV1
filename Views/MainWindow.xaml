@@ -254,7 +254,13 @@
                     <ComboBox ItemsSource="{Binding AvailableChips}"
                               SelectedItem="{Binding SelectedChip}"
                               DisplayMemberPath="Name"
-                              Padding="5"/>
+                              Padding="5"
+                              Margin="0,0,0,15"/>
+
+                    <Button Content="Open Register View"
+                            Command="{Binding OpenRegisterViewCommand}"
+                            Style="{StaticResource ActionButtonStyle}"
+                            HorizontalAlignment="Stretch"/>
                 </StackPanel>
             </Border>
 
