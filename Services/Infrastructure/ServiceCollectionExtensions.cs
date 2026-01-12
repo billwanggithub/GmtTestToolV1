@@ -36,6 +36,9 @@ public static class ServiceCollectionExtensions
         // 註冊 I2C 協議服務 (Transient)
         services.AddTransient<II2cService, I2cProtocolService>();
 
+        // 註冊 UART 協議服務 (Transient)
+        services.AddTransient<IUartProtocolService, UartProtocolService>();
+
         // 註冊統一硬體控制服務 (Scoped)
         services.AddScoped<IHardwareControlService, HardwareControlService>();
         

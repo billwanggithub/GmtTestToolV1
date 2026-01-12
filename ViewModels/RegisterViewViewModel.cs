@@ -678,7 +678,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// </summary>
     private async Task ApplyUartSettingsAsync()
     {
-        if (_hardwareService is UartProtocolService uartService && IsConnected)
+        if (_hardwareService is IUartProtocolService uartService && IsConnected)
         {
             try
             {
@@ -693,7 +693,7 @@ public partial class RegisterViewViewModel : ObservableObject
                 // 轉換 StopBits (JSON: 1/2 -> Protocol: 0/1)
                 int stopBits = (UartStopBits == 2) ? 1 : 0;
 
-                await uartService.ConfigAsync((uint)UartBaudRate, parity, stopBits);
+                await uartService.ConfigureAsync((uint)UartBaudRate, parity, stopBits);
                 _logger.Notice($"已應用 UART 設定: Baud={UartBaudRate}, Parity={UartParity}, Stop={UartStopBits}");
             }
             catch (Exception ex)

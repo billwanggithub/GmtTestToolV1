@@ -24,12 +24,11 @@ namespace GmtTestTool.Services.Hardware.Pwm
 
         public async Task InitializeAsync(decimal frequency, decimal duty, bool inverted = false)
         {
-            // 如果底層硬體是 UART 協議服務，則執行 UART 初始化序列
-            // UART:deinit -> UART:handle:0 -> UART:init
-            if (_hardware is UartProtocolService uartService)
+            // 如果底層硬體是 UART 協議服務，則執行 UART 初始化
+            if (_hardware is IUartProtocolService uartService)
             {
                 // 使用預設參數：Baud 9600, Parity None (0), StopBits 1 (0)
-                await uartService.InitAsync(9600, 0, 0);
+                await uartService.InitializeAsync(9600, 0, 0);
             }
 
             // 設定 PWM 數值

@@ -19,13 +19,14 @@ namespace GmtTestTool.ViewModels
     /// </summary>
     public partial class UartTestViewModel : ObservableObject, IDisposable
     {
-        private UartProtocolService? _uartService;
+        private readonly IUartProtocolService _uartService;
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
         private static readonly string ConfigFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "uartconfig.json");
 
-        public UartTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
+        public UartTestViewModel(IUartProtocolService uartService, UsbDeviceManager usbDeviceManager, ILogger logger)
         {
+            _uartService = uartService ?? throw new ArgumentNullException(nameof(uartService));
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
@@ -37,12 +38,16 @@ namespace GmtTestTool.ViewModels
             // 初始化格式選項
             WriteFormatList = new ObservableCollection<string> { "Hex", "String" };
             ReadFormatList = new ObservableCollection<string> { "Hex", "Decimal", "String" };
+
+            // 初始化端口列表
+            PortList = new ObservableCollection<string> { "UART1", "UART2" };
+            OutputFormatList = new ObservableCollection<string> { "NONE", "BINARY", "TEXT" };
             
             // 載入配置
             LoadConfig();
             
-            // 初始化服務
-            InitializeUartService();
+            // 套用初始參數
+            UpdateServiceSettings();
 
             // 訂閱連接事件
             _usbDeviceManager.DeviceConnected += OnDeviceConnected;
@@ -52,28 +57,6 @@ namespace GmtTestTool.ViewModels
             if (_usbDeviceManager.IsConnected)
             {
                 SetupMonitoring();
-            }
-        }
-
-        private void InitializeUartService()
-        {
-            try
-            {
-                // 建立 USB HID Transport
-                var transport = new UsbHidTransport(_usbDeviceManager, _logger);
-
-                // 建立 UART Protocol Service
-                _uartService = new UartProtocolService(transport, _logger);
-
-                // 套用初始參數
-                UpdateServiceSettings();
-
-                _logger.Debug("UART 服務已初始化");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"初始化 UART 服務失敗：{ex.Message}");
-                UpdateStatus($"初始化失敗: {ex.Message}", Brushes.Red);
             }
         }
 
@@ -175,11 +158,7 @@ namespace GmtTestTool.ViewModels
             _uartService.DefaultReadDelay = ReadDelay;
             _uartService.DefaultWriteTimeout = WriteTimeout;
             
-            // 注意：BaudRate, Parity, StopBits 需要透過 ConfigAsync 或 InitAsync 應用到硬體
-            // 這裡只是同步 ViewModel 屬性到 Service 屬性 (如果 Service 有公開這些屬性)
-            _uartService.BaudRate = BaudRate;
-            _uartService.Parity = ParityIndex; // 0=None, 1=Odd, 2=Even
-            _uartService.StopBits = StopBitsIndex; // 0=1 bit, 1=2 bits
+            // 注意：BaudRate, Parity, StopBits 需要透過 ConfigureAsync 或 InitializeAsync 應用到硬體
         }
 
         #region UART 配置屬性
@@ -198,6 +177,17 @@ namespace GmtTestTool.ViewModels
 
         [ObservableProperty]
         private int _stopBitsIndex = 0; // 0=1 bit
+
+        [ObservableProperty]
+        private ObservableCollection<string> _portList;
+
+        [ObservableProperty]
+        private int _portIndex = 0; // 0=UART1, 1=UART2
+
+        partial void OnPortIndexChanged(int value)
+        {
+            _ = SelectPortAsync();
+        }
 
         #endregion
 
@@ -257,6 +247,45 @@ namespace GmtTestTool.ViewModels
 
         #endregion
 
+        #region 硬體控制屬性
+
+        [ObservableProperty]
+        private bool _isIspPowerOn = false;
+
+        partial void OnIsIspPowerOnChanged(bool value)
+        {
+            _ = SetIspPowerAsync();
+        }
+
+        [ObservableProperty]
+        private bool _isPolarityInverted = false;
+
+        partial void OnIsPolarityInvertedChanged(bool value)
+        {
+            _ = SetPolarityAsync();
+        }
+
+        [ObservableProperty]
+        private bool _isConsoleEnabled = false;
+
+        partial void OnIsConsoleEnabledChanged(bool value)
+        {
+            _ = SetConsoleModeAsync();
+        }
+
+        [ObservableProperty]
+        private ObservableCollection<string> _outputFormatList;
+
+        [ObservableProperty]
+        private int _outputFormatIndex = 0; // 0:NONE, 1:BIN, 2:TEXT
+
+        partial void OnOutputFormatIndexChanged(int value)
+        {
+            _ = SetOutputFormatAsync();
+        }
+
+        #endregion
+
         #region 暫存器操作屬性
 
         [ObservableProperty]
@@ -313,9 +342,8 @@ namespace GmtTestTool.ViewModels
         {
             if (WriteFormat == "Hex" && !string.IsNullOrEmpty(value))
             {
-                string text = value.Replace(" ", "").Replace("\n", "").Replace("\r", "");
-                string filtered = Regex.Replace(text, @"[^a-fA-F0-9]", "").ToUpper();
-                // 這裡不做強制替換以免影響使用者輸入體驗，但在發送時會處理
+                // string text = value.Replace(" ", "").Replace("\n", "").Replace("\r", "");
+                // string filtered = Regex.Replace(text, @"[^a-fA-F0-9]", "").ToUpper();
             }
         }
 
@@ -363,9 +391,7 @@ namespace GmtTestTool.ViewModels
 
                 UpdateStatus("正在配置 UART...", Brushes.Orange);
                 
-                // Parity: 0=None, 1=Odd, 2=Even
-                // StopBits: 0=1 bit, 1=2 bits
-                await _uartService!.ConfigAsync(BaudRate, ParityIndex, StopBitsIndex);
+                await _uartService.ConfigureAsync(BaudRate, ParityIndex, StopBitsIndex);
                 
                 UpdateStatus($"配置成功: {BaudRate} bps, {ParityList[ParityIndex]}, {StopBitsList[StopBitsIndex]} stop bits", Brushes.Green);
             }
@@ -376,7 +402,7 @@ namespace GmtTestTool.ViewModels
         }
 
         /// <summary>
-        /// 初始化 UART 命令 (Init - Deinit -> Handle 0 -> Init)
+        /// 初始化 UART 命令 (Init)
         /// </summary>
         [RelayCommand]
         private async Task InitUartAsync()
@@ -387,7 +413,7 @@ namespace GmtTestTool.ViewModels
 
                 UpdateStatus("正在初始化 UART...", Brushes.Orange);
 
-                await _uartService!.InitAsync(BaudRate, ParityIndex, StopBitsIndex);
+                await _uartService.InitializeAsync(BaudRate, ParityIndex, StopBitsIndex);
 
                 UpdateStatus($"初始化成功: {BaudRate} bps", Brushes.Green);
             }
@@ -409,13 +435,104 @@ namespace GmtTestTool.ViewModels
 
                 UpdateStatus("正在反初始化...", Brushes.Orange);
 
-                await _uartService!.DeinitAsync();
+                await _uartService.DeinitializeAsync();
 
                 UpdateStatus("反初始化成功", Brushes.Green);
             }
             catch (Exception ex)
             {
                 HandleError("反初始化失敗", ex);
+            }
+        }
+
+        /// <summary>
+        /// 選擇端口命令
+        /// </summary>
+        [RelayCommand]
+        private async Task SelectPortAsync()
+        {
+            try
+            {
+                if (!CheckConnection()) return;
+                await _uartService.SelectPortAsync(PortIndex);
+                UpdateStatus($"已切換至 {PortList[PortIndex]}", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                HandleError("切換端口失敗", ex);
+            }
+        }
+
+        /// <summary>
+        /// 設定極性命令
+        /// </summary>
+        [RelayCommand]
+        private async Task SetPolarityAsync()
+        {
+            try
+            {
+                if (!CheckConnection()) return;
+                int mode = IsPolarityInverted ? 1 : 0;
+                await _uartService.SetPolarityAsync(mode);
+                UpdateStatus($"極性設定: {(IsPolarityInverted ? "反相" : "正常")}", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                HandleError("極性設定失敗", ex);
+            }
+        }
+
+        /// <summary>
+        /// 設定 ISP 電源命令
+        /// </summary>
+        [RelayCommand]
+        private async Task SetIspPowerAsync()
+        {
+            try
+            {
+                if (!CheckConnection()) return;
+                await _uartService.SetIspPowerAsync(IsIspPowerOn);
+                UpdateStatus($"ISP 電源: {(IsIspPowerOn ? "開啟" : "關閉")}", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                HandleError("電源設定失敗", ex);
+            }
+        }
+
+        /// <summary>
+        /// 設定 Console 模式命令
+        /// </summary>
+        [RelayCommand]
+        private async Task SetConsoleModeAsync()
+        {
+            try
+            {
+                if (!CheckConnection()) return;
+                await _uartService.SetConsoleModeAsync(PortIndex, IsConsoleEnabled);
+                UpdateStatus($"Console 模式: {(IsConsoleEnabled ? "啟動" : "關閉")}", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                HandleError("Console 設定失敗", ex);
+            }
+        }
+
+        /// <summary>
+        /// 設定輸出格式命令
+        /// </summary>
+        [RelayCommand]
+        private async Task SetOutputFormatAsync()
+        {
+            try
+            {
+                if (!CheckConnection()) return;
+                await _uartService.SetOutputFormatAsync(OutputFormatIndex);
+                UpdateStatus($"輸出格式: {OutputFormatList[OutputFormatIndex]}", Brushes.Green);
+            }
+            catch (Exception ex)
+            {
+                HandleError("格式設定失敗", ex);
             }
         }
 
@@ -436,61 +553,21 @@ namespace GmtTestTool.ViewModels
 
                 UpdateStatus("正在發送...", Brushes.Orange);
 
-                string hexString;
                 if (WriteFormat == "Hex")
                 {
-                    hexString = Regex.Replace(SendData, @"[^a-fA-F0-9]", "");
+                    string hexString = Regex.Replace(SendData, @"[^a-fA-F0-9]", "");
                     if (hexString.Length % 2 != 0)
                     {
                         UpdateStatus("Hex 字串長度必須為偶數", Brushes.Red);
                         return;
                     }
+                    await _uartService.SendBinaryDataAsync(hexString);
+                    UpdateStatus($"已發送 {hexString.Length / 2} bytes (Hex)", Brushes.Green);
                 }
                 else
                 {
-                    // 文字模式轉 Hex
-                    byte[] bytes = Encoding.UTF8.GetBytes(SendData);
-                    hexString = BitConverter.ToString(bytes).Replace("-", "");
-                }
-
-                // 透過 Reflection 或直接呼叫 (如果是 internal/private 可能需要調整 Service 權限或增加公開方法)
-                // UartProtocolService 有 WriteByteStringAsync 但它是 private
-                // 但是它有 WriteRegisterAsync 和 WriteMultipleRegistersAsync
-                // 為了發送任意資料，我們需要一個公開方法。
-                // 檢查 UartProtocolService 原始碼，WriteByteStringAsync 是 private。
-                // 但是我們可以利用 WriteMultipleRegistersAsync 嗎？ 不行，那是包在 A0 命令裡的。
-                // 如果要發送任意 Raw Data 透過 UART，UartProtocolService 似乎沒有公開方法？
-                // 讓我們再次檢查 UartProtocolService.cs。
-                // 確實，`WriteByteStringAsync` 是 private。
-                // 但 `SendRawCommand` 的需求通常是測試 UART 通訊本身。
-                // 如果 Protocol Service 不支援發送 Raw UART Bytes (bypass protocol)，那這個功能可能無法實現，或者需要修改 Service。
-                // 然而，`UartProtocolService` 的註解說：
-                // "協議格式： - 寫入 Binary: UART:setb:[byte_count]\n[hex_string]\n"
-                // 這是為了讓 HID -> UART Bridge 發送資料出去。
-                // 所以如果我們想透過 Bridge 發送 "Hello"，我們應該送 `UART:setb:5\n48656C6C6F\n`。
-                // 這正是 `WriteByteStringAsync` 做的事。
-                // 我們應該在 UartProtocolService 增加一個公開方法 `SendRawBytesAsync(byte[] data)` 或 `SendRawHexStringAsync(string hex)`。
-                
-                // 由於我不能修改 Service (除非必要)，我看看有沒有變通方法。
-                // 其實 Service 是 internal 還是 public? Class 是 public。
-                // 如果沒有公開方法，我可能需要修改 Service。
-                // 暫時假設我會修改 Service 增加 `SendRawBytesAsync`。
-                
-                // 為了不中斷 ViewModel 撰寫，我們先假設有一個 SendRawHexStringAsync 方法
-                // 或者，我利用 `_usbDeviceManager.CurrentDevice.SendCommandAsync` 直接發送 `UART:setb...` 命令。
-                // 這繞過了 Service，但可行，因為 `UartProtocolService` 也是這樣做的。
-                
-                int byteCount = hexString.Length / 2;
-                string command = $"UART:setb:{byteCount}\n{hexString}\n";
-                
-                if (_usbDeviceManager.CurrentDevice != null)
-                {
-                    await _usbDeviceManager.CurrentDevice.SendCommandAsync(command);
-                    UpdateStatus($"已發送 {byteCount} bytes", Brushes.Green);
-                }
-                else
-                {
-                    UpdateStatus("發送失敗：裝置連線遺失", Brushes.Red);
+                    await _uartService.SendRawDataAsync(SendData);
+                    UpdateStatus($"已發送 {SendData.Length} characters", Brushes.Green);
                 }
             }
             catch (Exception ex)

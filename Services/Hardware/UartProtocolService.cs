@@ -20,7 +20,7 @@ namespace GmtTestTool.Services
     /// - 讀取: R:ADDR\n
     /// - 寫入: W:ADDR:VALUE\n
     /// </summary>
-    public class UartProtocolService : IHardwareInterface
+    public class UartProtocolService : IUartProtocolService
     {
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
@@ -87,10 +87,7 @@ namespace GmtTestTool.Services
         /// 配置 UART 參數（不重新初始化）
         /// 協議格式：UART:config:[baud]:[parity]:[stop]\n
         /// </summary>
-        /// <param name="baudRate">鮑率（bps）</param>
-        /// <param name="parity">校驗位（0=None, 1=Odd, 2=Even）</param>
-        /// <param name="stopBits">停止位（0=1 bit, 1=2 bits）</param>
-        public async Task ConfigAsync(uint baudRate, int parity = 0, int stopBits = 0)
+        public async Task ConfigureAsync(uint baud, int parity, int stops)
         {
             if (!IsConnected)
             {
@@ -106,17 +103,17 @@ namespace GmtTestTool.Services
             try
             {
                 // 更新屬性
-                BaudRate = baudRate;
+                BaudRate = baud;
                 Parity = parity;
-                StopBits = stopBits;
+                StopBits = stops;
 
                 // 組合命令：UART:config:[baud]:[parity]:[stop]\n
-                string command = $"UART:config:{baudRate}:{parity}:{stopBits}\n";
+                string command = $"UART:config:{baud}:{parity}:{stops}\n";
                 _logger.Debug($"發送 UART 配置命令：{command.TrimEnd()}");
 
                 await _transport.SendCommandAsync(command);
 
-                _logger.Information($"UART 配置成功：鮑率={baudRate}, 校驗位={parity}, 停止位={stopBits}");
+                _logger.Information($"UART 配置成功：鮑率={baud}, 校驗位={parity}, 停止位={stops}");
             }
             catch (Exception ex)
             {
@@ -130,16 +127,10 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 完整初始化 UART（包含反初始化和清除 handle）
-        /// 協議格式：
-        /// UART:deinit\n
-        /// UART:handle:0\n
-        /// UART:init:[baud]:[parity]:[stop]\n
+        /// 初始化 UART
+        /// 協議格式：UART:init:[baud]:[parity]:[stop]\n
         /// </summary>
-        /// <param name="baudRate">鮑率（bps）</param>
-        /// <param name="parity">校驗位（0=None, 1=Odd, 2=Even）</param>
-        /// <param name="stopBits">停止位（0=1 bit, 1=2 bits）</param>
-        public async Task InitAsync(uint baudRate, int parity = 0, int stopBits = 0)
+        public async Task InitializeAsync(uint baud, int parity, int stops)
         {
             if (!IsConnected)
             {
@@ -155,29 +146,17 @@ namespace GmtTestTool.Services
             try
             {
                 // 更新屬性
-                BaudRate = baudRate;
+                BaudRate = baud;
                 Parity = parity;
-                StopBits = stopBits;
+                StopBits = stops;
 
-                // 組合初始化命令序列
-                string deinitCommand = "UART:deinit\n";
-                string handleCommand = "UART:handle:0\n";
-                string initCommand = $"UART:init:{baudRate}:{parity}:{stopBits}\n";
+                // 組合初始化命令
+                string initCommand = $"UART:init:{baud}:{parity}:{stops}\n";
+                _logger.Debug($"發送 UART 初始化命令：{initCommand.TrimEnd()}");
 
-                _logger.Debug("發送 UART 初始化序列：deinit -> handle:0 -> init");
-
-                // 發送反初始化
-                await _transport.SendCommandAsync(deinitCommand);
-                await Task.Delay(10);
-
-                // 清除 handle
-                await _transport.SendCommandAsync(handleCommand);
-                await Task.Delay(10);
-
-                // 發送初始化
                 await _transport.SendCommandAsync(initCommand);
 
-                _logger.Information($"UART 初始化成功：鮑率={baudRate}, 校驗位={parity}, 停止位={stopBits}");
+                _logger.Information($"UART 初始化成功：鮑率={baud}, 校驗位={parity}, 停止位={stops}");
             }
             catch (Exception ex)
             {
@@ -194,7 +173,7 @@ namespace GmtTestTool.Services
         /// 反初始化 UART
         /// 協議格式：UART:deinit\n
         /// </summary>
-        public async Task DeinitAsync()
+        public async Task DeinitializeAsync()
         {
             if (!IsConnected)
             {
@@ -225,6 +204,183 @@ namespace GmtTestTool.Services
             {
                 _operationLock.Release();
             }
+        }
+
+        /// <summary>
+        /// 選擇作用的 UART 端口 (0: UART1, 1: UART2)
+        /// 協議格式：UART:select:[port]\n
+        /// </summary>
+        public async Task SelectPortAsync(int port)
+        {
+            if (!IsConnected) return;
+
+            if (!await _operationLock.WaitAsync(5000)) return;
+
+            try
+            {
+                string command = $"UART:select:{port}\n";
+                await _transport.SendCommandAsync(command);
+                _logger.Debug($"切換 UART 端口為: {port}");
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 發送二進制資料 (Hex String)
+        /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
+        /// </summary>
+        public async Task SendBinaryDataAsync(string hexString)
+        {
+            if (!IsConnected) return;
+
+            if (!await _operationLock.WaitAsync(5000)) return;
+
+            try
+            {
+                await WriteByteStringAsync(hexString);
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 發送原始文字資料
+        /// 協議格式：UART:set:[byte_count]\n[data]\n
+        /// </summary>
+        public async Task SendRawDataAsync(string data)
+        {
+            if (!IsConnected) return;
+
+            if (!await _operationLock.WaitAsync(5000)) return;
+
+            try
+            {
+                int byteCount = Encoding.ASCII.GetByteCount(data);
+                string command = $"UART:set:{byteCount}\n{data}\n";
+                await _transport.SendCommandAsync(command);
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 設定 IO 極性 (0: Normal, 1: Inverted)
+        /// 協議格式：UART:polarity:[mode]\n
+        /// </summary>
+        public async Task SetPolarityAsync(int mode)
+        {
+            if (!IsConnected) return;
+
+            if (!await _operationLock.WaitAsync(5000)) return;
+
+            try
+            {
+                string command = $"UART:polarity:{mode}\n";
+                await _transport.SendCommandAsync(command);
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 控制 ISP 電源 (0: Off, 1: On)
+        /// 協議格式：UART:isppwr:[state]\n
+        /// </summary>
+        public async Task SetIspPowerAsync(bool state)
+        {
+            if (!IsConnected) return;
+
+            if (!await _operationLock.WaitAsync(5000)) return;
+
+            try
+            {
+                int val = state ? 1 : 0;
+                string command = $"UART:isppwr:{val}\n";
+                await _transport.SendCommandAsync(command);
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 啟動/關閉 Console 模式
+        /// 協議格式：UART:console:[port]:[enable]\n
+        /// </summary>
+        public async Task SetConsoleModeAsync(int port, bool enable)
+        {
+            if (!IsConnected) return;
+
+            if (!await _operationLock.WaitAsync(5000)) return;
+
+            try
+            {
+                int val = enable ? 1 : 0;
+                string command = $"UART:console:{port}:{val}\n";
+                await _transport.SendCommandAsync(command);
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 設定 CDC 輸出格式 (0: NONE, 1: BIN, 2: TEXT)
+        /// 協議格式：UART:format:[mode]\n
+        /// </summary>
+        public async Task SetOutputFormatAsync(int mode)
+        {
+            if (!IsConnected) return;
+
+            if (!await _operationLock.WaitAsync(5000)) return;
+
+            try
+            {
+                string command = $"UART:format:{mode}\n";
+                await _transport.SendCommandAsync(command);
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 配置 UART 參數（舊介面相容）
+        /// </summary>
+        [Obsolete("請改用 ConfigureAsync")]
+        public async Task ConfigAsync(uint baudRate, int parity = 0, int stopBits = 0)
+        {
+            await ConfigureAsync(baudRate, parity, stopBits);
+        }
+
+        /// <summary>
+        /// 初始化 UART（舊介面相容）
+        /// </summary>
+        [Obsolete("請改用 InitializeAsync")]
+        public async Task InitAsync(uint baudRate, int parity = 0, int stopBits = 0)
+        {
+            await InitializeAsync(baudRate, parity, stopBits);
+        }
+
+        /// <summary>
+        /// 反初始化 UART（舊介面相容）
+        /// </summary>
+        [Obsolete("請改用 DeinitializeAsync")]
+        public async Task DeinitAsync()
+        {
+            await DeinitializeAsync();
         }
 
         /// <summary>

@@ -65,6 +65,20 @@
                             <TextBlock Text="Val Size" VerticalAlignment="Center"/>
                             <TextBox Text="{Binding ValueSize, UpdateSourceTrigger=LostFocus}" KeyDown="TextBox_KeyDown" Style="{StaticResource InputTextBoxStyle}"/>
                         </UniformGrid>
+
+                        <!-- Hardware Control -->
+                        <TextBlock Text="Hardware Control" FontWeight="Bold" Margin="0,15,0,5"/>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Port" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding PortList}" SelectedIndex="{Binding PortIndex}"/>
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,2">
+                            <TextBlock Text="Output Fmt" VerticalAlignment="Center"/>
+                            <ComboBox ItemsSource="{Binding OutputFormatList}" SelectedIndex="{Binding OutputFormatIndex}"/>
+                        </UniformGrid>
+                        <CheckBox Content="ISP Power" IsChecked="{Binding IsIspPowerOn}" Margin="0,5"/>
+                        <CheckBox Content="Invert Polarity" IsChecked="{Binding IsPolarityInverted}" Margin="0,2"/>
+                        <CheckBox Content="Console Mode" IsChecked="{Binding IsConsoleEnabled}" Margin="0,2"/>
                         
                          <!-- Config Files -->
                          <UniformGrid Columns="2" Margin="0,15,0,0">
