@@ -271,6 +271,18 @@ namespace GmtTestTool.ViewModels
         }
 
         /// <summary>
+        /// Timer Channel 索引 (對應 TIM_CHANNEL_X)
+        /// 僅用於 PWM:init 指令
+        /// </summary>
+        private int _channel;
+
+        public int Channel
+        {
+            get => _channel;
+            set => SetProperty(ref _channel, value);
+        }
+
+        /// <summary>
         /// 頻率 (Hz)
         /// </summary>
         [ObservableProperty]
@@ -384,9 +396,12 @@ namespace GmtTestTool.ViewModels
                 var pwm = GetCurrentPwm();
                 if (pwm != null)
                 {
+                    // 更新 Channel 設定到 PWM 實例
+                    pwm.Channel = Channel;
+
                     // 調用 PWM InitializeAsync 方法 (發送 PWM:init)
                     await pwm.InitializeAsync((decimal)Frequency, (decimal)Duty, IsInverted);
-                    _logger.Information($"PWM 初始化成功 - 頻率: {Frequency:N1} Hz, 占空比: {Duty:N1}%");
+                    _logger.Information($"PWM 初始化成功 - 頻率: {Frequency:N1} Hz, 占空比: {Duty:N1}%, Channel: {Channel}");
                 }
                 else
                 {

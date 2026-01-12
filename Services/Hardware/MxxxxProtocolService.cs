@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +14,7 @@ namespace GmtTestTool.Services
     {
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
+        private readonly IPwmService _pwmService;
         private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
         private bool _disposed;
 
@@ -20,10 +22,21 @@ namespace GmtTestTool.Services
         public uint ValueSize { get; set; } = 8;
         public bool IsConnected => _transport.IsConnected;
 
-        public MxxxxProtocolService(ITransportLayer transport, ILogger logger)
+        public MxxxxProtocolService(ITransportLayer transport, ILogger logger, IPwmService pwmService)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _pwmService = pwmService ?? throw new ArgumentNullException(nameof(pwmService));
+        }
+
+        /// <summary>
+        /// 取得 MCU Timer 0 的當前頻率
+        /// </summary>
+        public decimal GetPwmTimer0Frequency()
+        {
+            // 搜尋名為 "MCU Timer 0" 的 PWM 實例，若找不到則回傳預設值
+            var pwm = _pwmService.Pwms.FirstOrDefault(p => p.Name == "MCU Timer 0");
+            return pwm?.Frequency ?? 1000;
         }
 
         public async Task<bool> ConnectAsync(CancellationToken cancellationToken = default)

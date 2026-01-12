@@ -38,13 +38,19 @@ namespace GmtTestTool.Services
         Task TriggerPulseAsync(int port, int pin, int durationMs, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// 初始化 PWM (發送 PWM:init 指令)
+        /// 初始化 PWM (發送 PWM:init 指令 - 完整版)
         /// </summary>
         /// <param name="index">PWM Index</param>
         /// <param name="channel">Channel Index</param>
         /// <param name="frequency">頻率 (Hz)</param>
         /// <param name="duty">佔空比 (0-100)</param>
         Task InitPwmAsync(int index, int channel, decimal frequency, decimal duty, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 初始化 PWM (發送 PWM:init 指令 - 簡易版，使用預設值)
+        /// </summary>
+        /// <param name="index">PWM Index</param>
+        Task InitPwmAsync(int index, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 設定 PWM 輸出 (通用 Timer)

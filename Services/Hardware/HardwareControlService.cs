@@ -198,6 +198,13 @@ namespace GmtTestTool.Services
             await _transport.SendCommandAsync(command, cancellationToken);
         }
 
+        public async Task InitPwmAsync(int index, CancellationToken cancellationToken = default)
+        {
+            // 格式: PWM:init:[index]\n (使用預設值)
+            string command = $"PWM:init:{index}\n";
+            await _transport.SendCommandAsync(command, cancellationToken);
+        }
+
         public async Task SetPwmAsync(int index, int channel, decimal frequency, decimal duty, CancellationToken cancellationToken = default)
         {
             string command = $"PWM:set:{index}:{duty}:{frequency}\n";

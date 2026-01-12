@@ -87,12 +87,31 @@
                                 <TextBlock
                                     Margin="0,0,0,5"
                                     Style="{StaticResource SectionHeaderStyle}"
-                                    Text="PWM Channel" />
+                                    Text="PWM Select" />
                                 <ComboBox
                                     Margin="0,0,0,10"
                                     Padding="5"
                                     ItemsSource="{Binding PwmList}"
                                     SelectedIndex="{Binding SelectedPwmIndex}" />
+
+                                <TextBlock
+                                    Margin="0,0,0,5"
+                                    Style="{StaticResource SectionHeaderStyle}"
+                                    Text="Channel (For Init)" />
+                                <DockPanel Margin="0,0,0,10">
+                                    <TextBlock
+                                        Margin="5,0,0,0"
+                                        VerticalAlignment="Center"
+                                        DockPanel.Dock="Right"
+                                        FontSize="12"
+                                        Foreground="Gray"
+                                        Text="(0-3)" />
+                                    <TextBox
+                                        KeyDown="TextBox_KeyDown"
+                                        Style="{StaticResource InputTextBoxStyle}"
+                                        Text="{Binding Channel, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                        ToolTip="Timer Channel Index for Initialization" />
+                                </DockPanel>
 
                                 <!--  Init Action  -->
                                 <Button

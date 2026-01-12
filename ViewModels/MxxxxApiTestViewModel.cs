@@ -10,6 +10,7 @@ namespace GmtTestTool.ViewModels
     public partial class MxxxxApiTestViewModel : ObservableObject
     {
         private readonly IMxxxxProtocolService _mxxxxService;
+        private readonly IMcuService _mcuService;
         private readonly ILogger _logger;
 
         [ObservableProperty]
@@ -17,6 +18,13 @@ namespace GmtTestTool.ViewModels
 
         [ObservableProperty]
         private string _statusMessage = "Ready";
+
+        // PWM Parameters
+        [ObservableProperty] private int _pwmIndex = 0;
+        [ObservableProperty] private int _pwmChannel = 0;
+        [ObservableProperty] private decimal _pwmFreq = 1000;
+        [ObservableProperty] private decimal _pwmDuty = 50;
+        [ObservableProperty] private bool _useFullInit = true;
 
         // PGM Parameters
         [ObservableProperty] private int _pgmMode = 1; // 1: New
@@ -38,9 +46,10 @@ namespace GmtTestTool.ViewModels
         // WDT
         [ObservableProperty] private string _wdtTimeout = "FF";
 
-        public MxxxxApiTestViewModel(IMxxxxProtocolService mxxxxService, ILogger logger)
+        public MxxxxApiTestViewModel(IMxxxxProtocolService mxxxxService, IMcuService mcuService, ILogger logger)
         {
             _mxxxxService = mxxxxService;
+            _mcuService = mcuService;
             _logger = logger;
         }
 
@@ -198,5 +207,42 @@ namespace GmtTestTool.ViewModels
 
         [RelayCommand]
         private async Task InitGpioAsync() => await _mxxxxService.InitializeGpioAsync();
+
+        [RelayCommand]
+        private async Task InitPwmAsync()
+        {
+            try
+            {
+                if (UseFullInit)
+                {
+                    await _mcuService.InitPwmAsync(PwmIndex, PwmChannel, PwmFreq, PwmDuty);
+                    StatusMessage = $"PWM:init:{PwmIndex}:{PwmChannel}:{PwmDuty}:{PwmFreq} sent";
+                }
+                else
+                {
+                    await _mcuService.InitPwmAsync(PwmIndex);
+                    StatusMessage = $"PWM:init:{PwmIndex} sent (Default)";
+                }
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"PWM Init Error: {ex.Message}";
+            }
+        }
+
+        [RelayCommand]
+        private async Task SetPwmAsync()
+        {
+            try
+            {
+                // SetPwm uses Channel=0 internally as the command format is PWM:set:index:duty:freq
+                await _mcuService.SetPwmAsync(PwmIndex, 0, PwmFreq, PwmDuty);
+                StatusMessage = $"PWM:set:{PwmIndex}:{PwmDuty}:{PwmFreq} sent";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"PWM Set Error: {ex.Message}";
+            }
+        }
     }
 }
