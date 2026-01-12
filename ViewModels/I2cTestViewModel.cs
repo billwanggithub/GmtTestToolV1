@@ -42,7 +42,7 @@ namespace GmtTestTool.ViewModels
     /// </summary>
     public partial class I2cTestViewModel : ObservableObject
     {
-        private readonly II2cProtocolService _i2cService;
+        private readonly II2cService _i2cService;
         private readonly ILogger _logger;
         private readonly I2cConfigService _i2cConfigService;
         private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
@@ -60,7 +60,7 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private int _scanProgress = 0;
 
-        public I2cTestViewModel(II2cProtocolService i2cService, ILogger logger, I2cConfigService i2cConfigService)
+        public I2cTestViewModel(II2cService i2cService, ILogger logger, I2cConfigService i2cConfigService)
         {
             _i2cService = i2cService ?? throw new ArgumentNullException(nameof(i2cService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -504,15 +504,12 @@ namespace GmtTestTool.ViewModels
                     }
                 }
 
-                // 轉換為 uint 陣列（假設每個暫存器為 1 byte）
-                uint[] values = dataBytes.Select(b => (uint)b).ToArray();
-
                 // 寫入資料
-                await _i2cService.WriteMultipleRegistersAsync(RegisterAddress, values);
+                await _i2cService.WriteBytesAsync(DeviceAddress, RegisterAddress, dataBytes);
 
                 string addrFormat = AddressSize == 16 ? "X4" : "X2";
-                UpdateStatus($"寫入成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes", Brushes.Green);
-                _logger.Information($"I2C 寫入完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes");
+                UpdateStatus($"寫入成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {dataBytes.Length} bytes", Brushes.Green);
+                _logger.Information($"I2C 寫入完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {dataBytes.Length} bytes");
             }
             catch (Exception ex)
             {
@@ -538,9 +535,9 @@ namespace GmtTestTool.ViewModels
                 UpdateStatus("正在讀取...", Brushes.Orange);
 
                 // 讀取資料
-                var values = await _i2cService.ReadMultipleRegistersAsync(RegisterAddress, (int)DataLength);
+                var data = await _i2cService.ReadBytesAsync(DeviceAddress, RegisterAddress, (int)DataLength);
 
-                if (values == null || values.Length == 0)
+                if (data == null || data.Length == 0)
                 {
                     UpdateStatus("讀取失敗：無資料", Brushes.Red);
                     return;
@@ -557,34 +554,31 @@ namespace GmtTestTool.ViewModels
                 if (ReadFormat == "Hex")
                 {
                     // 十六進位格式
-                    foreach (var value in values)
+                    foreach (var b in data)
                     {
-                        int hexDigits = (int)Math.Ceiling(ValueSize / 4.0);
-                        string format = "X" + hexDigits.ToString();
-                        sb.Append(value.ToString(format) + " ");
+                        sb.Append(b.ToString("X2") + " ");
                     }
                 }
                 else if (ReadFormat == "Decimal")
                 {
                     // 十進位格式
-                    foreach (var value in values)
+                    foreach (var b in data)
                     {
-                        sb.Append($"{value} ");
+                        sb.Append($"{b} ");
                     }
                 }
                 else if (ReadFormat == "String")
                 {
                     // 字串格式
-                    byte[] bytes = values.Select(v => (byte)v).ToArray();
-                    sb.Append(Encoding.ASCII.GetString(bytes));
+                    sb.Append(Encoding.ASCII.GetString(data));
                 }
 
                 sb.AppendLine();
                 ReadData += sb.ToString();
 
                 string addrFormat = AddressSize == 16 ? "X4" : "X2";
-                UpdateStatus($"讀取成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes", Brushes.Green);
-                _logger.Information($"I2C 讀取完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {values.Length} bytes");
+                UpdateStatus($"讀取成功：位址=0x{RegisterAddress.ToString(addrFormat)}, {data.Length} bytes", Brushes.Green);
+                _logger.Information($"I2C 讀取完成：位址=0x{RegisterAddress.ToString(addrFormat)}, {data.Length} bytes");
             }
             catch (Exception ex)
             {

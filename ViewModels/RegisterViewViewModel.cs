@@ -424,7 +424,7 @@ public partial class RegisterViewViewModel : ObservableObject
             return;
 
         // 根據協議類型設定對應的參數
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.DefaultReadDelay = I2cReadDelay;
             i2cService.DefaultWriteDelay = I2cWriteDelay;
@@ -451,7 +451,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cBytesPerPageChanged(int value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.BytesPerPage = value;
         }
@@ -467,7 +467,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cReadDelayChanged(int value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.DefaultReadDelay = value;
         }
@@ -483,7 +483,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cWriteDelayChanged(int value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.DefaultWriteDelay = value;
         }
@@ -499,7 +499,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cReadTimeoutChanged(int value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.DefaultReadTimeout = value;
         }
@@ -515,7 +515,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cWriteTimeoutChanged(int value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.DefaultWriteTimeout = value;
         }
@@ -531,7 +531,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cAddressSizeChanged(uint value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.AddressSize = value;
         }
@@ -547,7 +547,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cValueSizeChanged(uint value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.ValueSize = value;
         }
@@ -563,7 +563,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnI2cDeviceAddressChanged(byte value)
     {
         // 同步到硬體服務
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.DeviceAddress = value;
         }
@@ -968,7 +968,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private async Task InitializeI2cClockAsync()
     {
         // 檢查當前協定是否為 I2C 且服務可用
-        if (_currentProtocol == ProtocolType.I2C && _hardwareService is II2cProtocolService i2cService)
+        if (_currentProtocol == ProtocolType.I2C && _hardwareService is II2cService i2cService)
         {
             try
             {
@@ -2405,7 +2405,7 @@ public partial class RegisterViewViewModel : ObservableObject
         byte effectiveAddress = GetEffectiveI2cDeviceAddress(peripheral);
 
         // 更新 I2C 設備地址
-        if (_hardwareService is II2cProtocolService i2cService)
+        if (_hardwareService is II2cService i2cService)
         {
             i2cService.DeviceAddress = effectiveAddress;
             _logger.Debug($"已更新 I2C 設備地址: 0x{effectiveAddress:X2} (周邊: {peripheral?.Name ?? "Default"})");

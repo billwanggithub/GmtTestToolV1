@@ -7,9 +7,9 @@ namespace GmtTestTool.Services
 {
     /// <summary>
     /// I2C 協議服務介面
-    /// 擴充 IHardwareInterface 以支援符合 I2C_Parser_Command.md 的二進位操作與掃描功能
+    /// 強化為全域唯一的 I2C 操作入口，提供高階非同步方法
     /// </summary>
-    public interface II2cProtocolService : IHardwareInterface
+    public interface II2cService : IHardwareInterface
     {
         /// <summary>
         /// I2C 設備 7-bit 位址（十六進位，例如 0x50）
@@ -33,64 +33,58 @@ namespace GmtTestTool.Services
 
         /// <summary>
         /// 設定 I2C 匯流排時鐘頻率
-        /// 對應指令：I2C:init:clock
         /// </summary>
         /// <param name="clockHz">時鐘頻率（Hz）</param>
         Task<bool> SetClockAsync(uint clockHz);
 
         /// <summary>
         /// 檢查 I2C 裝置是否準備好
-        /// 對應指令：I2C:get?:dd:addr:count:timeout
         /// </summary>
         /// <param name="isRead">true 為讀取檢查，false 為寫入檢查</param>
         /// <returns>回傳狀態字串（ACK/NACK）</returns>
         Task<string?> IsDeviceReadyAsync(bool isRead = true);
 
         /// <summary>
-        /// 二進位寫入操作 (Write Register - Binary)
-        /// 對應指令：I2C:setb:dd:addr:count:timeout\n[Binary Data]
+        /// 高階非同步讀取位元組方法
         /// </summary>
-        /// <param name="addr">暫存器位址</param>
-        /// <param name="data">原始二進位資料</param>
-        /// <param name="timeoutMs">超時時間（ms）</param>
-        /// <returns>操作是否成功 (ACK)</returns>
+        /// <param name="addr">設備 8-bit 位址</param>
+        /// <param name="reg">暫存器位址</param>
+        /// <param name="length">讀取長度</param>
+        /// <returns>讀取到的位元組陣列</returns>
+        Task<byte[]> ReadBytesAsync(byte addr, uint reg, int length);
+
+        /// <summary>
+        /// 高階非同步寫入位元組方法
+        /// </summary>
+        /// <param name="addr">設備 8-bit 位址</param>
+        /// <param name="reg">暫存器位址</param>
+        /// <param name="data">要寫入的資料</param>
+        /// <returns>是否成功</returns>
+        Task<bool> WriteBytesAsync(byte addr, uint reg, byte[] data);
+
+        /// <summary>
+        /// 二進位寫入操作 (Legacy)
+        /// </summary>
         Task<bool> WriteBinaryAsync(uint addr, byte[] data, int timeoutMs = 10);
 
         /// <summary>
-        /// 二進位讀取操作 (Read Register)
-        /// 對應指令：I2C:get?:dd:addr:count:timeout
-        /// 資料由 HID Report 0xB0 回傳
+        /// 二進位讀取操作 (Legacy)
         /// </summary>
-        /// <param name="addr">暫存器位址</param>
-        /// <param name="count">讀取位元組數</param>
-        /// <param name="timeoutMs">超時時間（ms）</param>
-        /// <returns>讀取到的原始二進位資料</returns>
         Task<byte[]> ReadBinaryAsync(uint addr, int count, int timeoutMs = 10);
 
         /// <summary>
-        /// 十六進位字串寫入操作 (Write Register - Hex String)
-        /// 對應指令：I2C:sets:dd:addr:count:timeout\nHEXSTRING
+        /// 十六進位字串寫入操作
         /// </summary>
-        /// <param name="addr">暫存器位址</param>
-        /// <param name="hexData">十六進位字串（例如 "AABB"）</param>
-        /// <param name="timeoutMs">超時時間（ms）</param>
-        /// <returns>操作是否成功 (ACK)</returns>
         Task<bool> WriteHexStringAsync(uint addr, string hexData, int timeoutMs = 10);
 
         /// <summary>
-        /// 掃描 I2C 匯流排上的所有 7-bit 設備位址 (0x00-0x7F)
-        /// 透過 PC 端循環發送 I2C:get? 指令達成
+        /// 掃描 I2C 匯流排
         /// </summary>
-        /// <param name="progress">進度回報介面 (0-100)</param>
-        /// <param name="ct">取消令牌</param>
-        /// <returns>在線設備的位址清單</returns>
         Task<List<byte>> ScanBusAsync(IProgress<int>? progress = null, CancellationToken ct = default);
 
         /// <summary>
-        /// 使用 Zero-byte Write 偵測特定 I2C 設備是否在線
+        /// 偵測特定 I2C 設備是否在線 (Ping)
         /// </summary>
-        /// <param name="address8Bit">8-bit 設備位址</param>
-        /// <returns>true 代表設備響應 ACK，false 代表 NACK 或超時</returns>
         Task<bool> PingDeviceAsync(byte address8Bit);
     }
 }

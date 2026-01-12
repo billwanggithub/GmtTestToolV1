@@ -17,7 +17,7 @@ namespace GmtTestTool.Services
     /// - 讀取: I2C:get?:dd:addr:count:timeout\n
     /// - 狀態檢查: I2C:ready?:rw:dd\n
     /// </summary>
-    public class I2cProtocolService : II2cProtocolService
+    public class I2cProtocolService : II2cService
     {
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
@@ -708,6 +708,40 @@ namespace GmtTestTool.Services
             }
 
             return bytes;
+        }
+
+        /// <summary>
+        /// 高階非同步讀取位元組方法
+        /// </summary>
+        public async Task<byte[]> ReadBytesAsync(byte addr, uint reg, int length)
+        {
+            byte oldAddr = DeviceAddress;
+            try
+            {
+                DeviceAddress = addr;
+                return await ReadBinaryAsync(reg, length);
+            }
+            finally
+            {
+                DeviceAddress = oldAddr;
+            }
+        }
+
+        /// <summary>
+        /// 高階非同步寫入位元組方法
+        /// </summary>
+        public async Task<bool> WriteBytesAsync(byte addr, uint reg, byte[] data)
+        {
+            byte oldAddr = DeviceAddress;
+            try
+            {
+                DeviceAddress = addr;
+                return await WriteBinaryAsync(reg, data);
+            }
+            finally
+            {
+                DeviceAddress = oldAddr;
+            }
         }
 
         /// <summary>
