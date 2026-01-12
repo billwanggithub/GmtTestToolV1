@@ -233,9 +233,9 @@
                 Background="#F0F0F0"
                 BorderBrush="#DDD"
                 BorderThickness="0,0,1,0"
-                DockPanel.Dock="Left">
-                <StackPanel>
-                    <TextBlock
+                DockPanel.Dock="Top">
+                <StackPanel Orientation="Horizontal">
+                    <!--<TextBlock
                         Margin="0,0,0,15"
                         FontSize="14"
                         FontWeight="Bold"
@@ -245,7 +245,7 @@
                     <TextBlock
                         Margin="0,5,0,2"
                         Foreground="#666"
-                        Text="Select Chip:" />
+                        Text="Select Chip:" />-->
                     <ComboBox
                         Margin="0,0,0,15"
                         Padding="5"
@@ -260,6 +260,7 @@
 
                     <Button
                         HorizontalAlignment="Stretch"
+                        Margin="10,0,0,15"
                         Command="{Binding OpenRegisterViewCommand}"
                         Content="Open Register View"
                         Style="{StaticResource ActionButtonStyle}" />
