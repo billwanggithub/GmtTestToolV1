@@ -36,6 +36,12 @@ namespace GmtTestTool.Services
         Task<string> ExitProgrammingModeAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// 退出程式化模式並初始化 PWM (複合指令)
+        /// 格式: UART:setb:1\nA5\nPWM:init:0:0:0:{freq}\n
+        /// </summary>
+        Task ExitModeAndInitPwmAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 寫入單一位元組暫存器
         /// </summary>
         Task WriteByteAsync(byte address, byte data, CancellationToken cancellationToken = default);

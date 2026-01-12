@@ -105,6 +105,29 @@ namespace GmtTestTool.Services
             }
         }
 
+        public async Task ExitModeAndInitPwmAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                // 取得當前 Timer 0 頻率
+                decimal freq = GetPwmTimer0Frequency();
+                
+                // 組合複合指令
+                // 1. UART:setb:1 - 設定 UART 為 Byte 模式
+                // 2. A5 - 退出 PGM 命令 (0xA5)
+                // 3. PWM:init:0:0:0:{freq} - 初始化 PWM 0 為 0% duty
+                string command = $"UART:setb:1\nA5\nPWM:init:0:0:0:{freq}\n";
+                
+                await _transport.SendCommandAsync(command, cancellationToken);
+                _logger.Information($"發送退出 PGM 並初始化 PWM 指令: Freq={freq}Hz");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
         public async Task WriteByteAsync(byte address, byte data, CancellationToken cancellationToken = default)
         {
             await _lock.WaitAsync(cancellationToken);

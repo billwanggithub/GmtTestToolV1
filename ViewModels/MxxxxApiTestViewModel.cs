@@ -97,6 +97,25 @@ namespace GmtTestTool.ViewModels
         }
 
         [RelayCommand]
+        private async Task ExitModeAndInitPwmAsync()
+        {
+            IsBusy = true;
+            try
+            {
+                await _mxxxxService.ExitModeAndInitPwmAsync();
+                StatusMessage = "Exit Mode & Init PWM Command Sent";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Error: {ex.Message}";
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        [RelayCommand]
         private async Task WriteRegAsync()
         {
             try
