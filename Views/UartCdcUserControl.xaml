@@ -42,7 +42,7 @@
                         <!-- Baud Rate -->
                         <UniformGrid Columns="2" Margin="0,5">
                             <TextBlock Text="Baud" VerticalAlignment="Center"/>
-                            <ComboBox ItemsSource="{Binding BaudRates}" SelectedItem="{Binding BaudRate}"/>
+                            <TextBox Text="{Binding BaudRate, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InputTextBoxStyle}" Width="Auto" HorizontalAlignment="Stretch" Margin="0"/>
                         </UniformGrid>
 
                         <!-- Parity -->

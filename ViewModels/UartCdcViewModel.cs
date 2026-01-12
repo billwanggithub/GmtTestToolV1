@@ -75,7 +75,6 @@ namespace GmtTestTool.ViewModels
         public ObservableCollection<string> ParityOptions { get; } = new ObservableCollection<string> { "None", "Odd", "Even", "Mark", "Space" };
         public ObservableCollection<string> StopBitsOptions { get; } = new ObservableCollection<string> { "None", "1", "2", "1.5" };
         public ObservableCollection<string> DisplayFormats { get; } = new ObservableCollection<string> { "String", "HEX" };
-        public ObservableCollection<int> BaudRates { get; } = new ObservableCollection<int> { 9600, 19200, 38400, 57600, 115200 };
 
         public UartCdcViewModel(UartOverCdcService uartService, ILogger logger)
         {
