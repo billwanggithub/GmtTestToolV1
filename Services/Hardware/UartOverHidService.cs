@@ -20,7 +20,7 @@ namespace GmtTestTool.Services
     /// - 讀取: R:ADDR\n
     /// - 寫入: W:ADDR:VALUE\n
     /// </summary>
-    public class UartProtocolService : IUartProtocolService
+    public class UartOverHidService : IUartProtocolService
     {
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
@@ -77,7 +77,7 @@ namespace GmtTestTool.Services
         /// </summary>
         public bool IsConnected => _transport.IsConnected;
 
-        public UartProtocolService(ITransportLayer transport, ILogger logger)
+        public UartOverHidService(ITransportLayer transport, ILogger logger)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));

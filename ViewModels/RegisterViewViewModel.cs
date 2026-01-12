@@ -435,7 +435,7 @@ public partial class RegisterViewViewModel : ObservableObject
             i2cService.ValueSize = I2cValueSize;                  // 新增：數值寬度
             i2cService.DeviceAddress = I2cDeviceAddress;          // 新增：設備地址
         }
-        else if (_hardwareService is UartProtocolService uartService)
+        else if (_hardwareService is UartOverHidService uartService)
         {
             uartService.DefaultReadDelay = UartReadDelay;
             uartService.DefaultWriteDelay = UartWriteDelay;
@@ -609,7 +609,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>UART 讀取延遲變更時</summary>
     partial void OnUartReadDelayChanged(int value)
     {
-        if (_hardwareService is UartProtocolService uartService)
+        if (_hardwareService is UartOverHidService uartService)
         {
             uartService.DefaultReadDelay = value;
         }
@@ -619,7 +619,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>UART 寫入延遲變更時</summary>
     partial void OnUartWriteDelayChanged(int value)
     {
-        if (_hardwareService is UartProtocolService uartService)
+        if (_hardwareService is UartOverHidService uartService)
         {
             uartService.DefaultWriteDelay = value;
         }
@@ -629,7 +629,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>UART 讀取超時變更時</summary>
     partial void OnUartReadTimeoutChanged(int value)
     {
-        if (_hardwareService is UartProtocolService uartService)
+        if (_hardwareService is UartOverHidService uartService)
         {
             uartService.DefaultReadTimeout = value;
         }
@@ -639,7 +639,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>UART 寫入超時變更時</summary>
     partial void OnUartWriteTimeoutChanged(int value)
     {
-        if (_hardwareService is UartProtocolService uartService)
+        if (_hardwareService is UartOverHidService uartService)
         {
             uartService.DefaultWriteTimeout = value;
         }

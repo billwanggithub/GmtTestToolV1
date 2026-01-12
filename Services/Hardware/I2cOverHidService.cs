@@ -17,7 +17,7 @@ namespace GmtTestTool.Services
     /// - 讀取: I2C:get?:dd:addr:count:timeout\n
     /// - 狀態檢查: I2C:ready?:rw:dd\n
     /// </summary>
-    public class I2cProtocolService : II2cService
+    public class I2cOverHidService : II2cService
     {
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
@@ -81,7 +81,7 @@ namespace GmtTestTool.Services
         /// </summary>
         public bool IsConnected => _transport.IsConnected;
 
-        public I2cProtocolService(ITransportLayer transport, ILogger logger)
+        public I2cOverHidService(ITransportLayer transport, ILogger logger)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));

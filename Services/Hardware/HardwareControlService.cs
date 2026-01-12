@@ -96,19 +96,19 @@ namespace GmtTestTool.Services
 
         private IHardwareInterface CreateRealUartOverHidService()
         {
-            _logger.Debug("創建 UartProtocolService + UsbHidTransport");
+            _logger.Debug("創建 UartOverHidService + UsbHidTransport");
             // 創建新的 USB HID 傳輸層實例 (Transient)
             var transport = new UsbHidTransport(_usbDeviceManager, _logger);
             // 創建 UART 協議層
-            return new UartProtocolService(transport, _logger);
+            return new UartOverHidService(transport, _logger);
         }
 
         private IHardwareInterface CreateRealI2cOverHidService(string deviceAddress)
         {
-            _logger.Debug($"創建 I2cProtocolService + UsbHidTransport，設備地址: {deviceAddress}");
+            _logger.Debug($"創建 I2cOverHidService + UsbHidTransport，設備地址: {deviceAddress}");
             
             var transport = new UsbHidTransport(_usbDeviceManager, _logger);
-            var i2cService = new I2cProtocolService(transport, _logger);
+            var i2cService = new I2cOverHidService(transport, _logger);
 
             // 載入 I2C 配置 (移植自 Factory)
             try

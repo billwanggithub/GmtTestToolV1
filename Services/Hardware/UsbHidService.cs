@@ -6,12 +6,12 @@ namespace GmtTestTool.Services
 {
     /// <summary>
     /// USB HID 硬體服務（向後兼容包裝）
-    /// 內部使用 UartProtocolService + UsbHidTransport 實現分層架構（完全異步）
+    /// 內部使用 UartOverHidService + UsbHidTransport 實現分層架構（完全異步）
     ///
     /// 新架構：
     /// UsbHidService (向後兼容層)
     ///   ↓
-    /// UartProtocolService (UART 協議層)
+    /// UartOverHidService (UART 協議層)
     ///   ↓
     /// UsbHidTransport (USB/HID 傳輸層)
     ///   ↓
@@ -19,7 +19,7 @@ namespace GmtTestTool.Services
     /// </summary>
     public class UsbHidService : IHardwareInterface
     {
-        private readonly UartProtocolService _uartProtocol;
+        private readonly UartOverHidService _uartProtocol;
         private readonly ILogger _logger;
         private bool _disposed;
 
@@ -57,7 +57,7 @@ namespace GmtTestTool.Services
             var transport = new UsbHidTransport(deviceManager, logger);
 
             // 創建協議層（UART）
-            _uartProtocol = new UartProtocolService(transport, logger);
+            _uartProtocol = new UartOverHidService(transport, logger);
 
             _logger.Debug("UsbHidService 已初始化（使用分層架構：UART over USB/HID）");
         }
