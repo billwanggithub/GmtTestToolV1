@@ -439,8 +439,14 @@ public partial class MainViewModel : ObservableObject
         // 延遲一點點時間以確保主視窗完全載入且 UI 執行緒穩定
         await Task.Delay(100);
 
-        // 1. 自動開啟除錯與測試工具視窗 (DEBUG/工程需求)
+        // 1. 首先開啟控制台，以便監看初始化過程中的日誌
         OpenConsole();
+
+        // 2. 執行核心啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 硬體初始化 -> 載入 Chip JSON
+        // 所有涉及硬體設定的操作必須在此之前完成
+        await PerformStartupFlowAsync();
+
+        // 3. 在硬體初始化完成後，自動開啟除錯與測試工具視窗 (DEBUG/工程需求)
         OpenI2cTest();
         // OpenUartTest();
         // OpenGpioTest();
@@ -448,9 +454,6 @@ public partial class MainViewModel : ObservableObject
         // OpenHidTest();
         // OpenUsbConnection();
         OpenPlotTest();
-
-        // 2. 執行核心啟動流程：USB 自動偵測 -> 檢查韌體版本 -> 硬體初始化 -> 載入 Chip JSON
-        await PerformStartupFlowAsync();
     }
 
     /// <summary>
