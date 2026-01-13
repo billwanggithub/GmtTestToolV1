@@ -68,6 +68,7 @@ public static class ServiceCollectionExtensions
 
         // 註冊快照服務 (Singleton)
         services.AddSingleton<GmtTestTool.Services.Interfaces.ISnapshotService, GmtTestTool.Services.Data.SnapshotService>();
+        services.AddSingleton<GmtTestTool.Services.Interfaces.IChipSnapshotService, GmtTestTool.Services.Data.ChipSnapshotService>();
 
         // 註冊繪圖服務 (Singleton - 全局繪圖 API)
         services.AddSingleton<GmtTestTool.Services.Interfaces.IPlotService, GmtTestTool.Services.Data.PlotService>();

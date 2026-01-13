@@ -66,7 +66,7 @@ public static class CrcHelper
     }
 
     /// <summary>
-    /// 計算 CRC-16-CCITT（從 RegisterModel 列表）
+    /// 計算 CRC-16-CCITT（僅從 RegisterModel 列表的數值計算）
     /// </summary>
     /// <param name="list">RegisterModel 列表</param>
     /// <returns>計算出的 CRC-16 值</returns>
@@ -77,11 +77,20 @@ public static class CrcHelper
             return 0;
         }
 
-        uint[] data = list
-            .Where(x => x != null)
-            .Select(x => x.Value)
-            .ToArray();
+        // 僅提取數值 (Big Endian: Val_B3, Val_B2, Val_B1, Val_B0)
+        // 為了確保 CRC 唯一性，計算前仍依 AddressOffset 排序
+        var payload = new List<byte>();
+        foreach (var reg in list.Where(x => x != null).OrderBy(x => x.AddressOffset))
+        {
+            uint val = reg.Value;
 
-        return CalculateCrc16(data);
+            // Value (4 bytes, Big Endian)
+            payload.Add((byte)((val >> 24) & 0xFF));
+            payload.Add((byte)((val >> 16) & 0xFF));
+            payload.Add((byte)((val >> 8) & 0xFF));
+            payload.Add((byte)(val & 0xFF));
+        }
+
+        return CalculateCrc16(payload.ToArray());
     }
 }

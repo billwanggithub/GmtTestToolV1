@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using GmtTestTool.Helpers;
+using GmtTestTool.Models;
+using GmtTestTool.Services.Interfaces;
+using GmtTestTool.ViewModels;
+using Newtonsoft.Json;
+
+namespace GmtTestTool.Services.Data;
+
+/// <summary>
+/// 暫存器快照服務實作
+/// </summary>
+public class ChipSnapshotService : IChipSnapshotService
+{
+    private readonly ILogger _logger;
+    private readonly ISnapshotService _baseSnapshotService;
+
+    public ChipSnapshotService(ILogger logger, ISnapshotService baseSnapshotService)
+    {
+        _logger = logger;
+        _baseSnapshotService = baseSnapshotService;
+    }
+
+    public string GenerateSuggestedFileName(string chipName, OperationMode mode, IEnumerable<RegisterItemViewModel> registers)
+    {
+        // 1. 決定前綴
+        string prefix = (mode == OperationMode.UserMode) ? chipName : $"{chipName}CA";
+
+        // 2. 計算標準 CRC (排除 backdoor)
+        string crcHex = CalculateStandardCrc(registers);
+
+        // 3. 產生時間戳記
+        string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
+        // 4. 組合檔名
+        return $"{prefix}_{crcHex}_{timestamp}";
+    }
+
+    public string CalculateStandardCrc(IEnumerable<RegisterItemViewModel> registers)
+    {
+        // 獲取所有暫存器項目的扁平列表
+        var allRegisters = FlattenRegisters(registers);
+
+        // 篩選出周邊 Tag 不含 "backdoor" 的暫存器，並取出底層的 RegisterModel
+        var targetModels = allRegisters
+            .Where(r => !(r.Peripheral?.Tag?.Contains("backdoor", StringComparison.OrdinalIgnoreCase) ?? false))
+            .Select(r => r.Register!)
+            .ToList();
+
+        if (!targetModels.Any())
+            return "0000";
+
+        // 使用 CrcHelper 計算純數值的 CRC
+        ushort crc = CrcHelper.CalculateCrc16(targetModels);
+        return crc.ToString("X4");
+    }
+
+    public string CalculateStandardCrc(IEnumerable<RegisterValueEntry> entries)
+    {
+        if (entries == null || !entries.Any())
+            return "0000";
+
+        // 穩定排序：依位址排序後計算 CRC
+        var sortedValues = entries
+            .OrderBy(e => e.Address)
+            .Select(e => e.Value)
+            .ToArray();
+
+        ushort crc = CrcHelper.CalculateCrc16(sortedValues);
+        return crc.ToString("X4");
+    }
+
+    public async Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, bool isEncrypted = false)
+    {
+        try
+        {
+            var allRegs = FlattenRegisters(registers)
+                .Select(r => new RegisterValueEntry
+                {
+                    Name = r.DisplayName,
+                    Address = GetRegisterAddress(r),
+                    Value = r.Register!.Value
+                })
+                .ToList();
+
+            var snapshot = new ChipSnapshotModel
+            {
+                ChipTag = Path.GetFileNameWithoutExtension(filePath).Split('_')[0],
+                ChipName = Path.GetFileNameWithoutExtension(filePath).Split('_')[0],
+                Timestamp = DateTime.Now,
+                Registers = allRegs,
+                RegisterCrc = uint.Parse(crc, System.Globalization.NumberStyles.HexNumber)
+            };
+
+            if (isEncrypted)
+            {
+                await _baseSnapshotService.SaveToEncryptedAsync(filePath, snapshot);
+            }
+            else
+            {
+                await _baseSnapshotService.SaveToPlainJsonAsync(filePath, snapshot);
+            }
+            
+            _logger.Information($"Snapshot saved to {filePath} with CRC {crc} (Encrypted: {isEncrypted})");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Failed to save snapshot: {ex.Message}");
+            return false;
+        }
+    }
+
+    private List<RegisterItemViewModel> FlattenRegisters(IEnumerable<RegisterItemViewModel> items)
+    {
+        var result = new List<RegisterItemViewModel>();
+        foreach (var item in items)
+        {
+            if (item.Type == RegisterItemViewModel.ItemType.Register && item.Register != null)
+            {
+                result.Add(item);
+            }
+            
+            if (item.Children.Any())
+            {
+                result.AddRange(FlattenRegisters(item.Children));
+            }
+        }
+        return result;
+    }
+
+    private uint GetRegisterAddress(RegisterItemViewModel item)
+    {
+        if (item.Register == null) return 0;
+        
+        // 如果是 Register 類型，通常會有 Parent (Peripheral) 或者直接存有 Peripheral 引用
+        var peripheral = item.Peripheral;
+        if (peripheral == null && item.Parent != null)
+        {
+            peripheral = item.Parent.Peripheral;
+        }
+        
+        uint baseAddr = peripheral?.BaseAddress ?? 0;
+        return baseAddr + item.Register.AddressOffset;
+    }
+}

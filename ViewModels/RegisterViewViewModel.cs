@@ -33,6 +33,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly IRegistryCacheService _registryCache;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
+    private readonly GmtTestTool.Services.Interfaces.IChipSnapshotService _chipSnapshotService;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -252,6 +253,7 @@ public partial class RegisterViewViewModel : ObservableObject
         IHardwareControlService hardwareControlService,
         IRegistryCacheService registryCache,
         GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
+        GmtTestTool.Services.Interfaces.IChipSnapshotService chipSnapshotService,
         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
@@ -265,6 +267,7 @@ public partial class RegisterViewViewModel : ObservableObject
         _hardwareControlService = hardwareControlService;
         _registryCache = registryCache;
         _snapshotService = snapshotService;
+        _chipSnapshotService = chipSnapshotService;
         _messenger = messenger;
 
         // 初始化加密 UI 狀態
@@ -1314,12 +1317,10 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         try
         {
-            var allRegisters = GetNonBackdoorRegisters();
-
-            if (allRegisters.Count > 0)
+            if (RegisterTree.Count > 0)
             {
-                ushort crc = CrcHelper.CalculateCrc16(allRegisters);
-                ChipCrc = $"REG: 0x{crc:X4}";
+                string crc = _chipSnapshotService.CalculateStandardCrc(RegisterTree);
+                ChipCrc = $"REG: 0x{crc}";
             }
             else
             {
@@ -1341,12 +1342,10 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         try
         {
-            var allRegisters = GetNonBackdoorRegisters();
-
-            if (allRegisters.Count > 0)
+            if (RegisterTree.Count > 0)
             {
-                ushort crc = CrcHelper.CalculateCrc16(allRegisters);
-                FileCrc = $"FILE: 0x{crc:X4}";
+                string crc = _chipSnapshotService.CalculateStandardCrc(RegisterTree);
+                FileCrc = $"FILE: 0x{crc}";
             }
             else
             {
@@ -1719,35 +1718,40 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         try
         {
-            var snapshot = GetSnapshotData();
-            if (snapshot.Registers.Count == 0)
+            if (RegisterTree.Count == 0)
             {
                 CustomMessageBox.Show("目前沒有暫存器數據可供儲存。", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
                 return;
             }
 
-            // 計算 CRC
-            snapshot.RegisterCrc = _snapshotService.CalculateCrc(snapshot.Registers);
+            // 使用新服務產生建議檔名與計算 CRC
+            string chipName = SelectedChip?.Name ?? "Chip";
+            string suggestedName = _chipSnapshotService.GenerateSuggestedFileName(chipName, _operationModeService.CurrentMode, RegisterTree);
+            string crcHex = _chipSnapshotService.CalculateStandardCrc(RegisterTree);
 
             var saveFileDialog = new SaveFileDialog
             {
                 Filter = GlobalConstants.CONFIG_FILE_FILTER,
-                FileName = $"Config_{snapshot.ChipTag}_{DateTime.Now:yyyyMMdd_HHmmss}"
+                FileName = suggestedName
             };
 
             if (saveFileDialog.ShowDialog() == true)
             {
-                // 依據 IsSnapshotEncryptionEnabled 決定儲存方式
-                if (IsSnapshotEncryptionEnabled)
+                // 執行存檔
+                bool success = await _chipSnapshotService.SaveSnapshotAsync(
+                    saveFileDialog.FileName, 
+                    RegisterTree, 
+                    crcHex, 
+                    IsSnapshotEncryptionEnabled);
+                
+                if (success)
                 {
-                    await _snapshotService.SaveToEncryptedAsync(saveFileDialog.FileName, snapshot);
+                    _logger.Information($"暫存器配置已儲存至：{saveFileDialog.FileName}");
                 }
                 else
                 {
-                    await _snapshotService.SaveToPlainJsonAsync(saveFileDialog.FileName, snapshot);
+                    CustomMessageBox.Show("儲存快照失敗，請檢查日誌。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
                 }
-
-                _logger.Information($"暫存器配置已儲存至：{saveFileDialog.FileName}");
             }
         }
         catch (Exception ex)
@@ -1823,14 +1827,16 @@ public partial class RegisterViewViewModel : ObservableObject
                 UpdateChipCrc();
 
                 // CRC 驗證
-                uint currentCrc = _snapshotService.CalculateCrc(snapshot.Registers);
+                string currentCrcHex = _chipSnapshotService.CalculateStandardCrc(snapshot.Registers);
+                uint currentCrc = uint.Parse(currentCrcHex, System.Globalization.NumberStyles.HexNumber);
+                
                 if (currentCrc != snapshot.RegisterCrc)
                 {
                     CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_CRC_MISMATCH, "校驗警告", MsgBoxButton.OK, MsgBoxImage.Warning);
                 }
                 else
                 {
-                    _logger.Information("配置載入成功，CRC 校驗通過。");
+                    _logger.Information($"配置載入成功，CRC 校驗通過 (0x{currentCrcHex})。");
                 }
             }
         }
