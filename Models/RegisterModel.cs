@@ -474,6 +474,10 @@ public partial class PeripheralModel : ObservableObject
     /// <summary>衍生自（用於繼承）</summary>
     public string? DerivedFrom { get; set; }
 
+    /// <summary>是否暫時抑制 CRC 更新（用於大量資料更新時）</summary>
+    [JsonIgnore]
+    public bool IsSuppressingCrcUpdate { get; set; }
+
     /// <summary>CRC-16 值</summary>
     [ObservableProperty]
     private ushort _crc = 0;
@@ -486,6 +490,8 @@ public partial class PeripheralModel : ObservableObject
     /// </summary>
     public void UpdateCrc()
     {
+        if (IsSuppressingCrcUpdate) return;
+
         Crc = Helpers.CrcHelper.CalculateCrc16(Registers);
         OnPropertyChanged(nameof(CrcHex));
     }

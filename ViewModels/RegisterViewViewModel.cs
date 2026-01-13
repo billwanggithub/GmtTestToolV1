@@ -1269,31 +1269,54 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         if (snapshot?.Registers == null) return;
 
-        // 建立查找表 (位址 -> 數值)
-        var valueMap = new Dictionary<uint, uint>();
-        foreach (var entry in snapshot.Registers)
+        // 1. 暫時抑制所有 Peripheral 的 CRC 更新
+        foreach (var pNode in RegisterTree)
         {
-            if (!valueMap.ContainsKey(entry.Address))
-            {
-                valueMap.Add(entry.Address, entry.Value);
-            }
+            if (pNode.Peripheral != null) pNode.Peripheral.IsSuppressingCrcUpdate = true;
         }
 
-        foreach (var peripheralNode in RegisterTree)
+        try
         {
-            uint baseAddr = peripheralNode.Peripheral?.BaseAddress ?? 0;
-            foreach (var registerNode in peripheralNode.Children)
+            // 建立查找表 (位址 -> 數值)
+            var valueMap = new Dictionary<uint, uint>();
+            foreach (var entry in snapshot.Registers)
             {
-                if (registerNode.Type == RegisterItemViewModel.ItemType.Register && registerNode.Register != null)
+                if (!valueMap.ContainsKey(entry.Address))
                 {
-                    uint absAddr = registerNode.Register.AddressOffset + baseAddr;
-                    if (valueMap.TryGetValue(absAddr, out uint value))
+                    valueMap.Add(entry.Address, entry.Value);
+                }
+            }
+
+            foreach (var peripheralNode in RegisterTree)
+            {
+                uint baseAddr = peripheralNode.Peripheral?.BaseAddress ?? 0;
+                foreach (var registerNode in peripheralNode.Children)
+                {
+                    if (registerNode.Type == RegisterItemViewModel.ItemType.Register && registerNode.Register != null)
                     {
-                        // 直接更新數值，這會自動觸發欄位更新
-                        registerNode.Register.Value = value;
+                        uint absAddr = registerNode.Register.AddressOffset + baseAddr;
+                        if (valueMap.TryGetValue(absAddr, out uint value))
+                        {
+                            // 直接更新數值，這會自動觸發欄位更新
+                            registerNode.Register.Value = value;
+                        }
                     }
                 }
             }
+        }
+        finally
+        {
+            // 2. 恢復並執行一次性更新
+            foreach (var pNode in RegisterTree)
+            {
+                if (pNode.Peripheral != null)
+                {
+                    pNode.Peripheral.IsSuppressingCrcUpdate = false;
+                    pNode.Peripheral.UpdateCrc();
+                }
+            }
+            // 更新全域 CRC
+            UpdateChipCrc();
         }
 
         _logger.Information($"已套用快照數據：{snapshot.Registers.Count} 個暫存器");
@@ -1995,6 +2018,12 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = progressTitle;
             _logger.Information($"開始非同步讀取暫存器，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
 
+            // 暫時抑制所有 Peripheral 的 CRC 更新
+            foreach (var pNode in RegisterTree)
+            {
+                if (pNode.Peripheral != null) pNode.Peripheral.IsSuppressingCrcUpdate = true;
+            }
+
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
@@ -2071,6 +2100,17 @@ public partial class RegisterViewViewModel : ObservableObject
                     StatusMessage = $"正在讀取... {readCount}/{totalRegisters} ({(int)OpProgress}%)";
                 }
             }
+
+            // 恢復並執行一次性更新
+            foreach (var pNode in RegisterTree)
+            {
+                if (pNode.Peripheral != null)
+                {
+                    pNode.Peripheral.IsSuppressingCrcUpdate = false;
+                    pNode.Peripheral.UpdateCrc();
+                }
+            }
+            UpdateChipCrc();
 
             string resultMsg = $"已讀取 {readCount} 個暫存器 (發現 {mismatchCount} 個不匹配)";
             StatusMessage = resultMsg;
@@ -2267,6 +2307,12 @@ public partial class RegisterViewViewModel : ObservableObject
             StatusMessage = statusTitle;
             _logger.Information($"開始重置暫存器值為 0x{resetValue:X}，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}，硬體寫入: {writeToHardware}");
 
+            // 暫時抑制所有 Peripheral 的 CRC 更新
+            foreach (var pNode in RegisterTree)
+            {
+                if (pNode.Peripheral != null) pNode.Peripheral.IsSuppressingCrcUpdate = true;
+            }
+
             int totalCount = 0;
             int writeCount = 0;
 
@@ -2328,6 +2374,17 @@ public partial class RegisterViewViewModel : ObservableObject
                     writeCount += writableRegisters.Count;
                 }
             }
+
+            // 恢復並執行一次性更新
+            foreach (var pNode in RegisterTree)
+            {
+                if (pNode.Peripheral != null)
+                {
+                    pNode.Peripheral.IsSuppressingCrcUpdate = false;
+                    pNode.Peripheral.UpdateCrc();
+                }
+            }
+            UpdateChipCrc();
 
             string resultMsg = writeToHardware
                 ? $"已成功重置 {writeCount} 個暫存器至硬體"

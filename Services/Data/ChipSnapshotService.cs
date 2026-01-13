@@ -45,17 +45,60 @@ public class ChipSnapshotService : IChipSnapshotService
         // 獲取所有暫存器項目的扁平列表
         var allRegisters = FlattenRegisters(registers);
 
-        // 篩選出周邊 Tag 不含 "backdoor" 的暫存器，並取出底層的 RegisterModel
-        var targetModels = allRegisters
-            .Where(r => !(r.Peripheral?.Tag?.Contains("backdoor", StringComparison.OrdinalIgnoreCase) ?? false))
-            .Select(r => r.Register!)
+        // 篩選出周邊 Tag 不含 "backdoor" 的暫存器
+        var targetViewModels = allRegisters
+            .Where(r => {
+                var peripheral = r.Peripheral ?? r.Parent?.Peripheral;
+                return !(peripheral?.Tag?.Contains("backdoor", StringComparison.OrdinalIgnoreCase) ?? false);
+            })
             .ToList();
 
-        if (!targetModels.Any())
+        if (!targetViewModels.Any())
             return "0000";
 
-        // 使用 CrcHelper 計算純數值的 CRC
-        ushort crc = CrcHelper.CalculateCrc16(targetModels);
+        // 關鍵修正：必須根據「絕對位址」進行全域排序，才能確保 CRC 穩定
+        // 建立 (絕對位址, 數值, 大小) 的組合列表
+        var dataToHash = new List<byte>();
+        
+        var sortedRegs = targetViewModels
+            .Select(v => new { 
+                Addr = GetRegisterAddress(v), 
+                Reg = v.Register! 
+            })
+            .OrderBy(x => x.Addr)
+            .ToList();
+
+        foreach (var item in sortedRegs)
+        {
+            uint val = item.Reg.Value;
+            uint size = item.Reg.Size;
+
+            if (size <= 8)
+            {
+                dataToHash.Add((byte)(val & 0xFF));
+            }
+            else if (size <= 16)
+            {
+                dataToHash.Add((byte)((val >> 8) & 0xFF));
+                dataToHash.Add((byte)(val & 0xFF));
+            }
+            else if (size <= 24)
+            {
+                dataToHash.Add((byte)((val >> 16) & 0xFF));
+                dataToHash.Add((byte)((val >> 8) & 0xFF));
+                dataToHash.Add((byte)(val & 0xFF));
+            }
+            else
+            {
+                dataToHash.Add((byte)((val >> 24) & 0xFF));
+                dataToHash.Add((byte)((val >> 16) & 0xFF));
+                dataToHash.Add((byte)((val >> 8) & 0xFF));
+                dataToHash.Add((byte)(val & 0xFF));
+            }
+        }
+
+        // 使用 CrcHelper 計算
+        ushort crc = CrcHelper.CalculateCrc16(dataToHash.ToArray());
         return crc.ToString("X4");
     }
 
