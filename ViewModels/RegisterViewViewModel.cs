@@ -163,9 +163,13 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private bool _useMockService = false;
 
-    /// <summary>當前晶片的全域 CRC 值</summary>
+    /// <summary>原始檔案或載入配置的基準 CRC 值</summary>
     [ObservableProperty]
-    private string _chipCrc = "CRC: 0x0000";
+    private string _fileCrc = "FILE: 0x0000";
+
+    /// <summary>當前晶片的即時 CRC 值 (LIVE)</summary>
+    [ObservableProperty]
+    private string _chipCrc = "LIVE: 0x0000";
 
     // ===== 硬體通訊參數 =====
 
@@ -1304,43 +1308,76 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 更新當前晶片的全域 CRC 值
+    /// 更新當前晶片的即時 CRC 值 (LIVE)
     /// </summary>
     public void UpdateChipCrc()
     {
         try
         {
-            var allRegisters = new List<RegisterModel>();
-            foreach (var peripheralNode in RegisterTree)
-            {
-                if (peripheralNode.Peripheral != null)
-                {
-                    // 排除標記為 "backdoor" 的周邊暫存器
-                    if (peripheralNode.Peripheral.Tag != null && 
-                        peripheralNode.Peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    allRegisters.AddRange(peripheralNode.Peripheral.Registers);
-                }
-            }
+            var allRegisters = GetNonBackdoorRegisters();
 
             if (allRegisters.Count > 0)
             {
                 ushort crc = CrcHelper.CalculateCrc16(allRegisters);
-                ChipCrc = $"CRC: 0x{crc:X4}";
+                ChipCrc = $"LIVE: 0x{crc:X4}";
             }
             else
             {
-                ChipCrc = "CRC: 0x0000";
+                ChipCrc = "LIVE: 0x0000";
             }
         }
         catch (Exception ex)
         {
-            _logger.Error($"更新晶片 CRC 失敗: {ex.Message}");
-            ChipCrc = "CRC: ERROR";
+            _logger.Error($"更新晶片即時 CRC 失敗: {ex.Message}");
+            ChipCrc = "LIVE: ERROR";
         }
+    }
+
+    /// <summary>
+    /// 更新當前晶片的基準 CRC 值 (FILE)
+    /// 代表載入 JSON 或配置檔時的原始狀態
+    /// </summary>
+    public void UpdateFileCrc()
+    {
+        try
+        {
+            var allRegisters = GetNonBackdoorRegisters();
+
+            if (allRegisters.Count > 0)
+            {
+                ushort crc = CrcHelper.CalculateCrc16(allRegisters);
+                FileCrc = $"FILE: 0x{crc:X4}";
+            }
+            else
+            {
+                FileCrc = "FILE: 0x0000";
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"更新晶片基準 CRC 失敗: {ex.Message}");
+            FileCrc = "FILE: ERROR";
+        }
+    }
+
+    private List<RegisterModel> GetNonBackdoorRegisters()
+    {
+        var allRegisters = new List<RegisterModel>();
+        foreach (var peripheralNode in RegisterTree)
+        {
+            if (peripheralNode.Peripheral != null)
+            {
+                // 排除標記為 "backdoor" 的周邊暫存器
+                if (peripheralNode.Peripheral.Tag != null &&
+                    peripheralNode.Peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                allRegisters.AddRange(peripheralNode.Peripheral.Registers);
+            }
+        }
+        return allRegisters;
     }
 
     /// <summary>
@@ -1630,7 +1667,8 @@ public partial class RegisterViewViewModel : ObservableObject
             IsLoading = false;
         }
 
-        // 更新全域 CRC
+        // 更新全域 CRC (基準與即時)
+        UpdateFileCrc();
         UpdateChipCrc();
 
         // 發送載入完成訊息 (在 IsLoading = false 之後發送)
@@ -1674,10 +1712,10 @@ public partial class RegisterViewViewModel : ObservableObject
         }
     }
 
-    #region Snapshot Commands
+    #region Register Config Commands (formerly Snapshot)
 
     [RelayCommand]
-    public async Task SaveSnapshotAsync()
+    public async Task SaveRegisterConfigAsync()
     {
         try
         {
@@ -1693,8 +1731,8 @@ public partial class RegisterViewViewModel : ObservableObject
 
             var saveFileDialog = new SaveFileDialog
             {
-                Filter = GlobalConstants.SNAPSHOT_FILE_FILTER,
-                FileName = $"Snapshot_{snapshot.ChipTag}_{DateTime.Now:yyyyMMdd_HHmmss}"
+                Filter = GlobalConstants.CONFIG_FILE_FILTER,
+                FileName = $"Config_{snapshot.ChipTag}_{DateTime.Now:yyyyMMdd_HHmmss}"
             };
 
             if (saveFileDialog.ShowDialog() == true)
@@ -1709,24 +1747,24 @@ public partial class RegisterViewViewModel : ObservableObject
                     await _snapshotService.SaveToPlainJsonAsync(saveFileDialog.FileName, snapshot);
                 }
 
-                _logger.Information($"暫存器快照已儲存至：{saveFileDialog.FileName}");
+                _logger.Information($"暫存器配置已儲存至：{saveFileDialog.FileName}");
             }
         }
         catch (Exception ex)
         {
-            _logger.Error($"儲存快照失敗：{ex.Message}");
+            _logger.Error($"儲存配置失敗：{ex.Message}");
             CustomMessageBox.Show($"儲存失敗：{ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
         }
     }
 
     [RelayCommand]
-    public async Task LoadSnapshotAsync()
+    public async Task LoadRegisterConfigAsync()
     {
         try
         {
             var openFileDialog = new OpenFileDialog
             {
-                Filter = GlobalConstants.SNAPSHOT_FILE_FILTER
+                Filter = GlobalConstants.CONFIG_FILE_FILTER
             };
 
             if (openFileDialog.ShowDialog() == true)
@@ -1734,7 +1772,7 @@ public partial class RegisterViewViewModel : ObservableObject
                 var snapshot = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
                 if (snapshot == null)
                 {
-                    CustomMessageBox.Show("無法載入快照檔案，格式不正確或解密失敗。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                    CustomMessageBox.Show("無法載入配置檔案，格式不正確或解密失敗。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
                     return;
                 }
 
@@ -1744,7 +1782,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
                 if (isUserMode && !isEncrypted)
                 {
-                    CustomMessageBox.Show(GlobalConstants.ERR_SNAPSHOT_USER_MODE_ENCRYPTED_REQUIRED, "安全警告", MsgBoxButton.OK, MsgBoxImage.Warning);
+                    CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_USER_MODE_ENCRYPTED_REQUIRED, "安全警告", MsgBoxButton.OK, MsgBoxImage.Warning);
                     return;
                 }
 
@@ -1753,13 +1791,13 @@ public partial class RegisterViewViewModel : ObservableObject
                 {
                     if (isUserMode)
                     {
-                        CustomMessageBox.Show(GlobalConstants.ERR_SNAPSHOT_MODE_MISMATCH, "警告", MsgBoxButton.OK, MsgBoxImage.Warning);
+                        CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_MODE_MISMATCH, "警告", MsgBoxButton.OK, MsgBoxImage.Warning);
                         return;
                     }
                     else
                     {
                         // Engineering/Backdoor Mode: 自動切換
-                        _logger.Information(string.Format(GlobalConstants.MSG_SNAPSHOT_AUTO_SWITCHING, snapshot.ChipName));
+                        _logger.Information(string.Format(GlobalConstants.MSG_CONFIG_AUTO_SWITCHING, snapshot.ChipName));
 
                         // 尋找晶片
                         var targetChip = AvailableChips.FirstOrDefault(c => c.Name == snapshot.ChipTag);
@@ -1780,21 +1818,25 @@ public partial class RegisterViewViewModel : ObservableObject
                 // 套用數值
                 ApplySnapshotData(snapshot);
 
+                // 更新 CRC：載入配置後，基準 CRC (FILE) 也應同步更新為載入的數值
+                UpdateFileCrc();
+                UpdateChipCrc();
+
                 // CRC 驗證
                 uint currentCrc = _snapshotService.CalculateCrc(snapshot.Registers);
                 if (currentCrc != snapshot.RegisterCrc)
                 {
-                    CustomMessageBox.Show(GlobalConstants.ERR_SNAPSHOT_CRC_MISMATCH, "校驗警告", MsgBoxButton.OK, MsgBoxImage.Warning);
+                    CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_CRC_MISMATCH, "校驗警告", MsgBoxButton.OK, MsgBoxImage.Warning);
                 }
                 else
                 {
-                    _logger.Information("快照載入成功，CRC 校驗通過。");
+                    _logger.Information("配置載入成功，CRC 校驗通過。");
                 }
             }
         }
         catch (Exception ex)
         {
-            _logger.Error($"載入快照失敗：{ex.Message}");
+            _logger.Error($"載入配置失敗：{ex.Message}");
             CustomMessageBox.Show($"載入失敗：{ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
         }
     }

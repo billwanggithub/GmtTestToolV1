@@ -50,12 +50,12 @@ namespace GmtTestTool.Models
         public const string ERR_PLOT_LOG_PATH_INVALID = "日誌儲存路徑無效。";
         public const string MSG_PLOT_EXPORT_SUCCESS = "繪圖資料已成功匯出至 {0}";
 
-        // Snapshot Messages
-        public const string ERR_SNAPSHOT_MODE_MISMATCH = "不允許載入不同的晶片配置。";
-        public const string ERR_SNAPSHOT_USER_MODE_ENCRYPTED_REQUIRED = "配置檔格式錯誤";
-        public const string ERR_SNAPSHOT_CRC_MISMATCH = "載入完成，但暫存器 CRC 校驗不符。";
-        public const string MSG_SNAPSHOT_AUTO_SWITCHING = "偵測到晶片標籤不符，正在自動切換至：{0}";
-        public const string SNAPSHOT_FILE_FILTER = "Register Snapshot (*.json;*.enc)|*.json;*.enc";
+        // Register Config (formerly Snapshot) Messages
+        public const string ERR_CONFIG_MODE_MISMATCH = "不允許載入不同的晶片配置。";
+        public const string ERR_CONFIG_USER_MODE_ENCRYPTED_REQUIRED = "配置檔格式錯誤";
+        public const string ERR_CONFIG_CRC_MISMATCH = "載入完成，但暫存器 CRC 校驗不符。";
+        public const string MSG_CONFIG_AUTO_SWITCHING = "偵測到晶片標籤不符，正在自動切換至：{0}";
+        public const string CONFIG_FILE_FILTER = "Register Config (*.json;*.enc)|*.json;*.enc";
 
         // System Constants
         public static class System

@@ -62,7 +62,10 @@
     - **EngineeringMode**: `[CTRL+SHIFT+ALT]+F1`。顯示所有隱藏暫存器。
 - **過濾與 CRC 邏輯**: 
     - `RegisterViewViewModel.cs` 使用 `item.Peripheral.Tag.Contains("backdoor")` 進行判斷，而非 DisplayName。
-    - **全域 CRC 計算**: 在 `RegisterViewViewModel.UpdateChipCrc()` 中，會自動排除標記為 "backdoor" 的周邊暫存器，確保 CRC 與使用者可見範圍一致。
+    - **全域 CRC 計算**: 在 `RegisterViewViewModel` 中提供雙 CRC 顯示：
+        - **FILE CRC**: 基準校驗值，代表 JSON 檔案定義或最近載入的「暫存器配置 (Register Config)」內容。
+        - **LIVE CRC**: 即時校驗值，隨使用者修改或硬體讀取而動態更新。
+    - **排除邏輯**: 計算 CRC 時會自動排除標記為 "backdoor" 的周邊暫存器，確保校驗範圍與使用者可見範圍一致。
 
 ### 3. I2C 設備位址邏輯
 - 暫存器讀寫時，優先使用 Peripheral 定義的 `Address` 作為 8-bit I2C 位址。

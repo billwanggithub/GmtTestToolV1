@@ -156,10 +156,10 @@ namespace GmtTestTool.ViewModels.Families
         }
 
         [RelayCommand]
-        private async Task SaveSnapshotAsync() => await _registerViewViewModel.SaveSnapshotCommand.ExecuteAsync(null);
+        private async Task SaveSnapshotAsync() => await _registerViewViewModel.SaveRegisterConfigCommand.ExecuteAsync(null);
 
         [RelayCommand]
-        private async Task LoadSnapshotAsync() => await _registerViewViewModel.LoadSnapshotCommand.ExecuteAsync(null);
+        private async Task LoadSnapshotAsync() => await _registerViewViewModel.LoadRegisterConfigCommand.ExecuteAsync(null);
 
         [RelayCommand]
         private void OpenRegisterView()

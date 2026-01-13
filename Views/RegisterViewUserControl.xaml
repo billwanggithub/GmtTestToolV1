@@ -192,9 +192,9 @@
                 <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)" />
                 <MenuItem Command="{Binding SaveToJsonCommand}" Header="儲存暫存器定義(_S)" />
                 <Separator />
-                <MenuItem Header="配置快照">
-                    <MenuItem Command="{Binding SaveSnapshotCommand}" Header="儲存暫存器配置(_S)..." />
-                    <MenuItem Command="{Binding LoadSnapshotCommand}" Header="載入暫存器配置(_L)..." />
+                <MenuItem Header="配置檔管理">
+                    <MenuItem Command="{Binding SaveRegisterConfigCommand}" Header="儲存暫存器配置(_S)..." />
+                    <MenuItem Command="{Binding LoadRegisterConfigCommand}" Header="載入暫存器配置(_L)..." />
                     <Separator Visibility="{Binding EncryptionCheckBoxVisibility}" />
                     <MenuItem
                         Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
@@ -332,8 +332,23 @@
                     Content="重新載入"
                     Style="{StaticResource ModernButtonStyle}" />
 
+                <!-- File Base CRC -->
                 <Border
                     Margin="10,0,5,0"
+                    Padding="8,2"
+                    VerticalAlignment="Center"
+                    Background="#888"
+                    CornerRadius="4">
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="White"
+                        Text="{Binding FileCrc}" />
+                </Border>
+
+                <!-- Live Chip CRC -->
+                <Border
+                    Margin="0,0,5,0"
                     Padding="8,2"
                     VerticalAlignment="Center"
                     Background="{StaticResource PrimaryBrush}"

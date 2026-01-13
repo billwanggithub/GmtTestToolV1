@@ -239,18 +239,18 @@ namespace GmtTestTool.ViewModels.Families
         [RelayCommand]
         private async Task SaveSnapshotAsync()
         {
-            if (_registerViewViewModel.SaveSnapshotCommand.CanExecute(null))
+            if (_registerViewViewModel.SaveRegisterConfigCommand.CanExecute(null))
             {
-                await _registerViewViewModel.SaveSnapshotCommand.ExecuteAsync(null);
+                await _registerViewViewModel.SaveRegisterConfigCommand.ExecuteAsync(null);
             }
         }
 
         [RelayCommand]
         private async Task LoadSnapshotAsync()
         {
-            if (_registerViewViewModel.LoadSnapshotCommand.CanExecute(null))
+            if (_registerViewViewModel.LoadRegisterConfigCommand.CanExecute(null))
             {
-                await _registerViewViewModel.LoadSnapshotCommand.ExecuteAsync(null);
+                await _registerViewViewModel.LoadRegisterConfigCommand.ExecuteAsync(null);
             }
         }
 
