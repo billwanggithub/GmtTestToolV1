@@ -66,6 +66,10 @@ public partial class RegisterViewViewModel : ObservableObject
 
     /// <summary>是否已連線硬體</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     private bool _isConnected;
 
     /// <summary>可用的 Chip 清單</summary>
@@ -73,6 +77,10 @@ public partial class RegisterViewViewModel : ObservableObject
 
     /// <summary>選中的 Chip</summary>
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     private ChipInfo? _selectedChip;
 
     /// <summary>暫存器樹狀結構的根項目</summary>
@@ -108,6 +116,8 @@ public partial class RegisterViewViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelOperationCommand))]
     private bool _isReadingAll;
 
@@ -115,6 +125,8 @@ public partial class RegisterViewViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelOperationCommand))]
     private bool _isWritingAll;
 
@@ -294,6 +306,12 @@ public partial class RegisterViewViewModel : ObservableObject
 
             // 執行自動載入邏輯
             await AutoLoadChipFromSettings(settings);
+
+            // 確保 UI 命令狀態更新
+            ReadAllCommand.NotifyCanExecuteChanged();
+            WriteAllCommand.NotifyCanExecuteChanged();
+            ResetVisibleRegistersCommand.NotifyCanExecuteChanged();
+            RefreshCommand.NotifyCanExecuteChanged();
         }
         catch (Exception ex)
         {
@@ -894,12 +912,7 @@ public partial class RegisterViewViewModel : ObservableObject
     partial void OnIsConnectedChanged(bool value)
     {
         OnPropertyChanged(nameof(ConnectionStatus));
-
-        // 通知所有依賴 IsConnected 的命令重新評估 CanExecute 狀態
-        ReadAllCommand.NotifyCanExecuteChanged();
-        WriteAllCommand.NotifyCanExecuteChanged();
-
-        _logger.Debug($"IsConnected 已變更為 {value}，已通知命令更新 CanExecute 狀態");
+        _logger.Debug($"IsConnected 已變更為 {value}");
     }
 
     /// <summary>
@@ -2121,11 +2134,13 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 重置所有可見暫存器為指定值
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
+    [RelayCommand(CanExecute = nameof(CanResetRegisters))]
     private async Task ResetVisibleRegisters()
     {
-        if (_hardwareService == null)
+        if (SelectedChip == null)
             return;
+
+        bool writeToHardware = IsConnected && _hardwareService != null;
 
         try
         {
@@ -2159,23 +2174,15 @@ public partial class RegisterViewViewModel : ObservableObject
             }
 
             StatusMessage = statusTitle;
-            _logger.Information($"開始重置暫存器值為 0x{resetValue:X}，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
-
-            // 取得顯示格式
-            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
-            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
+            _logger.Information($"開始重置暫存器值為 0x{resetValue:X}，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}，硬體寫入: {writeToHardware}");
 
             int totalCount = 0;
-            int batchCount = 0;
-            int singleCount = 0;
+            int writeCount = 0;
 
             foreach (var peripheralItem in peripheralsToProcess)
             {
                 if (peripheralItem.Peripheral == null)
                     continue;
-
-                // 更新 I2C 設備地址（如果是 I2C 協議）
-                UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
 
                 // 收集可寫入的暫存器（按位址排序）
                 var writableRegisters = peripheralItem.Children
@@ -2186,69 +2193,57 @@ public partial class RegisterViewViewModel : ObservableObject
                 if (writableRegisters.Count == 0)
                     continue;
 
-                // 找出連續區段並批次寫入
-                int i = 0;
-                while (i < writableRegisters.Count)
+                totalCount += writableRegisters.Count;
+
+                if (writeToHardware)
                 {
-                    // 開始一個新的連續區段
-                    var batchRegisters = new List<RegisterItemViewModel> { writableRegisters[i] };
+                    // 更新 I2C 設備地址
+                    UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
 
-                    // 查找連續的暫存器
-                    while (i + 1 < writableRegisters.Count &&
-                           writableRegisters[i + 1].Register!.AddressOffset ==
-                           writableRegisters[i].Register!.AddressOffset + 1)
+                    // 找出連續區段並批次寫入
+                    int i = 0;
+                    while (i < writableRegisters.Count)
                     {
-                        i++;
-                        batchRegisters.Add(writableRegisters[i]);
-                    }
-
-                    // 執行寫入（單一或批次）
-                    uint startAddress = peripheralItem.Peripheral.BaseAddress +
-                                      batchRegisters[0].Register!.AddressOffset;
-
-                    if (batchRegisters.Count == 1)
-                    {
-                        // 單一寫入
-                        await _hardwareService.WriteRegisterAsync(startAddress, resetValue);
-
-                        // 更新 UI
-                        batchRegisters[0].Register!.SetValueFromHardware(resetValue);
-                        batchRegisters[0].SaveCurrentValueAsReference(); // 重置顏色
-
-                        _logger.Debug($"重置 0x{startAddress.ToString(addressFormat)} = " +
-                                    $"0x{resetValue.ToString(valueFormat)}");
-                        singleCount++;
-                    }
-                    else
-                    {
-                        // 批次寫入
-                        // 建立全為 resetValue 的陣列
-                        uint[] values = Enumerable.Repeat(resetValue, batchRegisters.Count).ToArray();
-                        await _hardwareService.WriteMultipleRegistersAsync(startAddress, values);
-
-                        _logger.Information($"批次重置 {batchRegisters.Count} 個暫存器：" +
-                                          $"起始位址=0x{startAddress.ToString(addressFormat)}");
-
-                        for (int j = 0; j < batchRegisters.Count; j++)
+                        var batchRegisters = new List<RegisterItemViewModel> { writableRegisters[i] };
+                        while (i + 1 < writableRegisters.Count &&
+                               writableRegisters[i + 1].Register!.AddressOffset == writableRegisters[i].Register!.AddressOffset + 1)
                         {
-                            // 更新 UI
-                            batchRegisters[j].Register!.SetValueFromHardware(resetValue);
-                            batchRegisters[j].SaveCurrentValueAsReference(); // 重置顏色
-
-                            uint addr = startAddress + (uint)j;
-                            _logger.Debug($"  [批次重置] 0x{addr.ToString(addressFormat)} = " +
-                                        $"0x{values[j].ToString(valueFormat)}");
+                            i++;
+                            batchRegisters.Add(writableRegisters[i]);
                         }
-                        batchCount++;
-                    }
 
-                    totalCount += batchRegisters.Count;
-                    i++;
+                        uint startAddress = peripheralItem.Peripheral.BaseAddress + batchRegisters[0].Register!.AddressOffset;
+                        uint[] values = Enumerable.Repeat(resetValue, batchRegisters.Count).ToArray();
+
+                        await _hardwareService!.WriteMultipleRegistersAsync(startAddress, values, _operationCts?.Token ?? default);
+
+                        foreach (var regItem in batchRegisters)
+                        {
+                            regItem.Register!.Value = resetValue;
+                            regItem.SaveCurrentValueAsReference(); // 同時重置顏色
+                        }
+                        writeCount += batchRegisters.Count;
+                        i++;
+                    }
+                }
+                else
+                {
+                    // 僅更新本地數值
+                    foreach (var regItem in writableRegisters)
+                    {
+                        regItem.Register!.Value = resetValue;
+                        regItem.SaveCurrentValueAsReference(); // 同時重置顏色
+                    }
+                    writeCount += writableRegisters.Count;
                 }
             }
 
-            StatusMessage = $"已重置 {totalCount} 個暫存器為 0x{resetValue:X}（{batchCount} 批次 + {singleCount} 單一）";
-            _logger.Notice($"成功重置 {totalCount} 個暫存器為 0x{resetValue:X}");
+            string resultMsg = writeToHardware
+                ? $"已成功重置 {writeCount} 個暫存器至硬體"
+                : $"已重置 {writeCount} 個本地暫存器數值 (未連線)";
+
+            StatusMessage = resultMsg;
+            _logger.Notice(resultMsg);
         }
         catch (Exception ex)
         {
@@ -2256,6 +2251,8 @@ public partial class RegisterViewViewModel : ObservableObject
             _logger.Exception("重置暫存器失敗", ex);
         }
     }
+
+    private bool CanResetRegisters() => SelectedChip != null && !IsBusy;
 
     /// <summary>
     /// 重置所有暫存器的顏色（設為黑色）
@@ -2307,7 +2304,7 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 判斷硬體命令是否可執行
     /// </summary>
-    private bool CanExecuteHardwareCommands() => IsConnected;
+    private bool CanExecuteHardwareCommands() => IsConnected && SelectedChip != null;
 
     /// <summary>
     /// 讀取單一暫存器並比較值（用於 [R] 按鈕）
