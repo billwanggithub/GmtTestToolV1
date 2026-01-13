@@ -17,7 +17,7 @@
     - 禁止在 ViewModel 中直接參照 View (使用介面或訊息傳遞)。
 - **UI 設計**: 
     - 優先使用 `<DockPanel>` 進行佈局，減少過度嵌套的 `<Grid>`。
-    - 所有 `TextBox` 綁定應設定 `UpdateSourceTrigger=LostFocus`，並實作 Enter 鍵觸發 LostFocus。
+    - 所有 `TextBox` 綁定應設定 `UpdateSourceTrigger=LostFocus`，並搭配 `helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"`。這確保使用者按下 Enter 或 Tab 時會強制觸發 `UpdateSource` (同步 Register/Field/CRC) 並將焦點保留在原處。
     - 使用 `CustomMessageBox` 取代 `System.Windows.MessageBox`。
 - **非同步與執行緒安全**: 
     - 所有 I/O 綁定操作 (硬體、檔案) 必須使用 `Async/Await`。
@@ -57,29 +57,36 @@
 
 ### 2. 操作模式 (Operation Mode)
 - **UserMode (預設)**: 隱藏 Tag 為 "backdoor" 的周邊節點。
-- **全域快捷鍵**: 支援在**所有視窗**中使用以下組合鍵切換模式：
+- **全域快捷鍵**: 支援在**所有視窗**中使用以下組合鍵切換模式 (由 `App.xaml.cs` 透過 `EventManager.RegisterClassHandler` 實作)：
     - **BackDoorMode**: `[CTRL+SHIFT+ALT]+F11`。顯示所有隱藏暫存器。
     - **EngineeringMode**: `[CTRL+SHIFT+ALT]+F1`。顯示所有隱藏暫存器。
 - **過濾與 CRC 邏輯**: 
     - `RegisterViewViewModel.cs` 使用 `item.Peripheral.Tag.Contains("backdoor")` 進行判斷，而非 DisplayName。
-    - **全域 CRC 計算**: 在 `RegisterViewViewModel` 中提供雙 CRC 顯示：
-        - **FILE CRC**: 基準校驗值，代表 JSON 檔案定義或最近載入的「暫存器配置 (Register Config)」內容。
-        - **LIVE CRC**: 即時校驗值，隨使用者修改或硬體讀取而動態更新。
-    - **排除邏輯**: 計算 CRC 時會自動排除標記為 "backdoor" 的周邊暫存器，確保校驗範圍與使用者可見範圍一致。
+    - **全域 CRC 計算**: 在 `RegisterViewViewModel` 中提供雙 CRC 顯示 (排除 backdoor 暫存器)。
 
 ### 3. I2C 設備位址邏輯
 - 暫存器讀寫時，優先使用 Peripheral 定義的 `Address` 作為 8-bit I2C 位址。
 - 若未定義，預設使用 `0x90` (寫入) / `0x91` (讀取)。
 
-### 4. 繪圖模組互動規範 (Plot Interaction UX)
-- **游標開啟模式 (`IsShowCursor = true`)**:
-    - **左鍵**: 實作「磁吸式」游標捕捉 (200px 像素半徑)。點擊圖表任何位置，最近的游標會立即跳至點擊處並開始拖曳。
-    - **右鍵**: 重新定義為**圖表平移 (Pan)**，方便測量時移動視角。
-    - **Context Menu 兼容**: 透過位移判定 (Displacement < 5px) 區分右鍵單擊與拖曳。單擊時不攔截事件以允許彈出 Context Menu，拖曳時則攔截事件執行平移。
-- **游標關閉模式 (`IsShowCursor = false`)**:
-    - **左鍵**: 執行圖表平移 (Pan)。
-    - **右鍵**: 執行框選縮放 (Zoom Rect)。
-- **技術實現**: 透過 `_interactionMode` 狀態機與像素級 Hit Test 確保行為互斥，避免圖表平移後座標偏移導致的捕捉失效。
+### 4. 繪圖模組互動規範 (Plot Module - ScottPlot 5)
+- **互動邏輯**:
+    - **游標開啟 (`IsShowCursor = true`)**: 左鍵磁吸式捕捉 (200px)，右鍵圖表平移 (Pan)。
+    - **游標關閉 (`IsShowCursor = false`)**: 左鍵圖表平移 (Pan)，右鍵框選縮放 (Zoom Rect)。
+- **縮放行為**: 
+    - 滾輪預設為水平縮放，`Ctrl+滾輪` 為垂直縮放。
+    - 手動縮放或框選縮放後，會自動關閉「Y 軸自動對齊 (Auto Scale Y-Axes)」以維持視角。
+- **性能優化**: 採用 30 FPS 節流渲染與 Min-Max 數據抽取，支援 10 萬點以上數據。
+
+### 5. 專案開發補丁與注意事項 (Important Fixes & Notes)
+- **單一檔案發佈 (Single-File Publish)**: 
+    - `GmtTestTool.csproj` 已開啟 `<PreserveCompilationContext>true</PreserveCompilationContext>`。
+    - `JsonParser.cs` 使用延遲載入 (Lazy Load) `ScriptOptions` 並實作了 Regex 備援機制，解決 Roslyn 在單一檔案環境下無法處理 `Enumerable.Range` 的問題。
+- **UI 元件管理**: 
+    - 位於 `TabControl` 內的視圖 (如 M8322CA 速度曲線) 必須在 `Loaded` 與 `Unloaded` 事件中管理事件訂閱 (如 `RequestPlotUpdate`)。
+    - 使用 `DockPanel` 佈局，避免過度使用 `Grid`。
+    - 速度曲線圖 (Speed Curve) 應採 **Piece-wise linear (折線)** 顯示，而非平滑曲線。
+- **Mermaid 圖表**: 在 labels 中包含括號或特殊字元時，必須使用雙引號包裹，例如：`NodeName["Label (With Parentheses)"]`。
+
 
 ### 5. 資源管理與退出流程 (Resource & Lifecycle)
 - **預防 Lock**: 硬體讀寫介面必須封裝於 `await _semaphore.WaitAsync()` 區塊中，確保指令序列化執行。
@@ -115,3 +122,4 @@
 - **UX 優化**: 繪圖訊號點選感應範圍提升至 200px，並修正了點選訊號與圖表平移的事件衝突。
 - **欄位監控**: `M8322caViewModel` 實作了欄位屬性變更日誌記錄與 `ComboBox` 清單變更時的強制刷新機制。
 - **啟動修復**: 解決 Mutex 導致的啟動卡死問題 (Zombie Process)。
+- **UX 與同步優化**: 實作了 `TextBoxBehavior.UpdateSourceOnEnterOrTab`，解決了暫存器編輯時按下 Enter/Tab 數值未即時同步至欄位與 CRC 的問題，同時實現了「原地更新」而不跳轉焦點的互動需求。
