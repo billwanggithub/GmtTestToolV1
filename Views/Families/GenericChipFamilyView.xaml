@@ -5,47 +5,50 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
              d:DesignHeight="800" d:DesignWidth="1200">
-    <DockPanel Background="#F0F0F0">
-        <!-- Top Toolbar: Chip Selection & Tools -->
-        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10,5">
-            <DockPanel LastChildFill="False">
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <TextBlock Text="Chip:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#666"/>
-                    <ComboBox ItemsSource="{Binding AvailableChips}" 
-                              SelectedItem="{Binding SelectedChip}"
-                              Width="150" Height="26" VerticalContentAlignment="Center">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Name}" FontWeight="Medium"/>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <Button Command="{Binding SaveSnapshotCommand}" ToolTip="Save Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,5,0"/>
-                            <TextBlock Text="Save"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Command="{Binding LoadSnapshotCommand}" ToolTip="Load Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" Margin="0,0,5,0"/>
-                            <TextBlock Text="Load"/>
-                        </StackPanel>
-                    </Button>
-                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,0"/>
-                    <Button Command="{Binding OpenRegisterViewCommand}" ToolTip="Open Register Window" Padding="8,4">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A7;" Margin="0,0,5,0"/>
-                            <TextBlock Text="Registers"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
+        <UserControl.Resources>
+            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        </UserControl.Resources>
+        
+        <DockPanel Background="#F0F0F0">
+            <!-- Top Toolbar: Chip Selection & Tools -->
+            <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10,5">        
+                <DockPanel LastChildFill="False">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                        <TextBlock Text="Chip:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#666"/>
+                        <ComboBox ItemsSource="{Binding AvailableChips}" 
+                                  SelectedItem="{Binding SelectedChip}"
+                                  Width="150" Height="26" VerticalContentAlignment="Center">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" FontWeight="Medium"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+    
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button Command="{Binding SaveSnapshotCommand}" ToolTip="Save Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,5,0"/>
+                                <TextBlock Text="Save"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding LoadSnapshotCommand}" ToolTip="Load Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" Margin="0,0,5,0"/>
+                                <TextBlock Text="Load"/>
+                            </StackPanel>
+                        </Button>
+                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,0"/>
+                        <Button Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" Command="{Binding OpenRegisterViewCommand}" ToolTip="Open Register Window" Padding="8,4">       
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A7;" Margin="0,0,5,0"/>
+                                <TextBlock Text="Registers"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
         <Grid>
             <!-- Actual Content -->
             <ContentControl Content="{Binding CurrentChip}" />

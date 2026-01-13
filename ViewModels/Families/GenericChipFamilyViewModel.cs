@@ -34,6 +34,8 @@ namespace GmtTestTool.ViewModels.Families
         [ObservableProperty]
         private ChipData? _selectedChip;
 
+        public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
+
         public ObservableCollection<string> NavigationItems { get; } = new ObservableCollection<string>();
 
         public GenericChipFamilyViewModel(
@@ -48,6 +50,16 @@ namespace GmtTestTool.ViewModels.Families
             _registerViewViewModel = registerViewViewModel;
             _operationModeService = operationModeService;
             _logger = logger;
+
+            _operationModeService.PropertyChanged += OnOperationModeChanged;
+        }
+
+        private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+            {
+                OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
+            }
         }
 
         /// <summary>
@@ -162,6 +174,7 @@ namespace GmtTestTool.ViewModels.Families
 
         public void Dispose()
         {
+            _operationModeService.PropertyChanged -= OnOperationModeChanged;
             if (CurrentChip is IDisposable d) d.Dispose();
         }
     }

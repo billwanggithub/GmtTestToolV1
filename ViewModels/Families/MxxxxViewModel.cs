@@ -47,6 +47,8 @@ namespace GmtTestTool.ViewModels.Families
         /// </summary>
         public ObservableCollection<string> NavigationItems { get; } = new();
 
+        public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
+
         public MxxxxViewModel(
             IServiceProvider serviceProvider,
             ChipDefinitionLoader chipDefinitionLoader,
@@ -60,7 +62,18 @@ namespace GmtTestTool.ViewModels.Families
             _operationModeService = operationModeService;
             _logger = logger;
 
+            // 訂閱操作模式變更事件，以動態顯示/隱藏 Registers 按鈕
+            _operationModeService.PropertyChanged += OnOperationModeChanged;
+
             InitializeFamily();
+        }
+
+        private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+            {
+                OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
+            }
         }
 
         [RelayCommand]
@@ -263,6 +276,7 @@ namespace GmtTestTool.ViewModels.Families
 
         public void Dispose()
         {
+            _operationModeService.PropertyChanged -= OnOperationModeChanged;
             if (CurrentChip is IDisposable d) d.Dispose();
         }
     }
