@@ -27,6 +27,11 @@ namespace GmtTestTool.ViewModels.Families
 
         public string FamilyName => "MXXXX";
 
+        /// <summary>
+        /// RegisterViewViewModel 引擎，用於存取 CRC 等全域狀態
+        /// </summary>
+        public RegisterViewViewModel RegisterView => _registerViewViewModel;
+
         [ObservableProperty]
         private ISpecificChipViewModel? _currentChip;
 

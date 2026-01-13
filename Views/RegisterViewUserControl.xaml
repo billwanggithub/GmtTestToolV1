@@ -332,6 +332,19 @@
                     Content="重新載入"
                     Style="{StaticResource ModernButtonStyle}" />
 
+                <Border
+                    Margin="10,0,5,0"
+                    Padding="8,2"
+                    VerticalAlignment="Center"
+                    Background="{StaticResource PrimaryBrush}"
+                    CornerRadius="4">
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="White"
+                        Text="{Binding ChipCrc}" />
+                </Border>
+
                 <Separator Margin="8,4" />
 
                 <!--  讀寫操作  -->

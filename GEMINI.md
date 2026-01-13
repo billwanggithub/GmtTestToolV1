@@ -60,7 +60,9 @@
 - **全域快捷鍵**: 支援在**所有視窗**中使用以下組合鍵切換模式：
     - **BackDoorMode**: `[CTRL+SHIFT+ALT]+F11`。顯示所有隱藏暫存器。
     - **EngineeringMode**: `[CTRL+SHIFT+ALT]+F1`。顯示所有隱藏暫存器。
-- **過濾邏輯**: `RegisterViewViewModel.cs` 使用 `item.Peripheral.Tag.Contains("backdoor")` 進行判斷，而非 DisplayName。
+- **過濾與 CRC 邏輯**: 
+    - `RegisterViewViewModel.cs` 使用 `item.Peripheral.Tag.Contains("backdoor")` 進行判斷，而非 DisplayName。
+    - **全域 CRC 計算**: 在 `RegisterViewViewModel.UpdateChipCrc()` 中，會自動排除標記為 "backdoor" 的周邊暫存器，確保 CRC 與使用者可見範圍一致。
 
 ### 3. I2C 設備位址邏輯
 - 暫存器讀寫時，優先使用 Peripheral 定義的 `Address` 作為 8-bit I2C 位址。

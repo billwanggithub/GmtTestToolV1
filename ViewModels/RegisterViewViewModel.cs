@@ -163,6 +163,10 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private bool _useMockService = false;
 
+    /// <summary>當前晶片的全域 CRC 值</summary>
+    [ObservableProperty]
+    private string _chipCrc = "CRC: 0x0000";
+
     // ===== 硬體通訊參數 =====
 
     /// <summary>I2C EEPROM 頁大小（bytes）</summary>
@@ -1300,6 +1304,46 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 更新當前晶片的全域 CRC 值
+    /// </summary>
+    public void UpdateChipCrc()
+    {
+        try
+        {
+            var allRegisters = new List<RegisterModel>();
+            foreach (var peripheralNode in RegisterTree)
+            {
+                if (peripheralNode.Peripheral != null)
+                {
+                    // 排除標記為 "backdoor" 的周邊暫存器
+                    if (peripheralNode.Peripheral.Tag != null && 
+                        peripheralNode.Peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    allRegisters.AddRange(peripheralNode.Peripheral.Registers);
+                }
+            }
+
+            if (allRegisters.Count > 0)
+            {
+                ushort crc = CrcHelper.CalculateCrc16(allRegisters);
+                ChipCrc = $"CRC: 0x{crc:X4}";
+            }
+            else
+            {
+                ChipCrc = "CRC: 0x0000";
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"更新晶片 CRC 失敗: {ex.Message}");
+            ChipCrc = "CRC: ERROR";
+        }
+    }
+
+    /// <summary>
     /// 載入 JSON 格式檔案
     /// </summary>
     [RelayCommand]
@@ -1585,6 +1629,9 @@ public partial class RegisterViewViewModel : ObservableObject
             progressWindow?.Close();
             IsLoading = false;
         }
+
+        // 更新全域 CRC
+        UpdateChipCrc();
 
         // 發送載入完成訊息 (在 IsLoading = false 之後發送)
         if (SelectedChip != null)
@@ -2779,6 +2826,15 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             if (peripheralItem.Peripheral == null)
                 continue;
+
+            // 訂閱 Peripheral 的 PropertyChanged 以更新全域 CRC
+            peripheralItem.Peripheral.PropertyChanged += (sender, e) =>
+            {
+                if (e.PropertyName == nameof(PeripheralModel.Crc))
+                {
+                    UpdateChipCrc();
+                }
+            };
 
             foreach (var registerItem in peripheralItem.Children)
             {
