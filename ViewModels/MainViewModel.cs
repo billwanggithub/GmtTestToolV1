@@ -592,11 +592,27 @@ public partial class MainViewModel : ObservableObject
         // ... (Keep existing implementation logic) ...
          _logger.Information("Snapshotting UI Layout...");
 
-        // 1. Find target container (Prioritize M8322CA window)
+        // 1. Find target container (Prioritize M8322CA window, then MainWindow, then any other open window)
         FrameworkElement? targetContainer = null;
         if (_m8322caTestWindow != null && _m8322caTestWindow.IsLoaded)
         {
             targetContainer = FindControlInWindow<ListBox>(_m8322caTestWindow, "CanvasListBox");
+        }
+
+        if (targetContainer == null && Application.Current.MainWindow != null)
+        {
+            targetContainer = FindControlInWindow<ListBox>(Application.Current.MainWindow, "CanvasListBox");
+        }
+
+        // Fallback: Search all open windows
+        if (targetContainer == null)
+        {
+            foreach (Window window in Application.Current.Windows)
+            {
+                if (window == _m8322caTestWindow || window == Application.Current.MainWindow) continue;
+                targetContainer = FindControlInWindow<ListBox>(window, "CanvasListBox");
+                if (targetContainer != null) break;
+            }
         }
 
         if (targetContainer == null)
