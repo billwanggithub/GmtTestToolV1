@@ -287,8 +287,7 @@ namespace GmtTestTool.Views.M8322ca
             sb.AppendLine("<Viewbox xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"");
             sb.AppendLine("         xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"");
             sb.AppendFormat("         Stretch=\"{0}\">\n", MainViewbox.Stretch);
-            sb.AppendFormat("    <Grid Width=\"{0}\" Height=\"{1}\" Background=\"#F8F8F8\">\n", MainGrid.Width, MainGrid.Height);
-            sb.AppendLine("        <ListBox x:Name=\"CanvasListBox\">");
+            sb.AppendFormat("    <ListBox x:Name=\"CanvasListBox\" Width=\"{0}\" Height=\"{1}\" Background=\"#F8F8F8\" BorderThickness=\"0\">\n", CanvasListBox.Width, CanvasListBox.Height);
 
             foreach (var item in CanvasListBox.Items)
             {
@@ -309,7 +308,6 @@ namespace GmtTestTool.Views.M8322ca
             }
 
             sb.AppendLine("        </ListBox>");
-            sb.AppendLine("    </Grid>");
             sb.AppendLine("</Viewbox>");
 
             return sb.ToString();
