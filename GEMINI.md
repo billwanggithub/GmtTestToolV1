@@ -124,6 +124,10 @@
 - **UX 與同步優化**: 實作了 `TextBoxBehavior.UpdateSourceOnEnterOrTab`，解決了暫存器編輯時按下 Enter/Tab 數值未即時同步至欄位與 CRC 的問題，同時實現了「原地更新」而不跳轉焦點的互動需求。
 
 ### 9. 暫存器數值載入與儲存規範 (Register Loading & Saving Rules)
+- **CRC 更新邏輯**：
+    - **檔案 CRC (FileCrc)**：僅在成功載入暫存器快照 (Snapshot) 檔案後更新，代表數值基準。
+    - **即時 CRC (ChipCrc)**：在載入定義、讀取硬體、數值變更、重置等任何影響當前數值的操作後皆會更新。
+    - **初始狀態**：載入晶片定義 (JSON) 時，僅更新即時 CRC，檔案 CRC 保持不變 (預設 0x0000)。
 - **中繼資料 (Metadata)**：儲存時必須包含 `ChipTag`、當前 `RegisterCrc` (0xXXXX)、`AppVersion`、`FirmwareVersion` 及 `Timestamp`。
 - **自動檔名命名規則**：
     - **格式**: `{Prefix}_{CRC}_{Timestamp}.json` (或 `.bin` 若加密)
