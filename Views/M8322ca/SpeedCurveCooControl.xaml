@@ -92,12 +92,13 @@
             <ListBox x:Name="CanvasListBox" 
                      Background="Transparent"
                      BorderThickness="0"
+                     Padding="0"
                      ItemContainerStyle="{StaticResource DraggableItemStyle}"
                      PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
                      PreviewMouseMove="ListBox_PreviewMouseMove"
                      PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
-                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.VerticalScrollBarVisibility="Disabled">
 
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
