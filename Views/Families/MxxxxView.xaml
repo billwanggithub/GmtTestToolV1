@@ -54,16 +54,16 @@
 
                 <!-- Tools -->
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                    <Button Command="{Binding SaveSnapshotCommand}" ToolTip="Save Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
+                    <Button Command="{Binding SaveSnapshotCommand}" ToolTip="Save Register Config" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,5,0"/>
-                            <TextBlock Text="Save"/>
+                            <TextBlock Text="儲存配置"/>
                         </StackPanel>
                     </Button>
-                    <Button Command="{Binding LoadSnapshotCommand}" ToolTip="Load Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
+                    <Button Command="{Binding LoadSnapshotCommand}" ToolTip="Load Register Config" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" Margin="0,0,5,0"/>
-                            <TextBlock Text="Load"/>
+                            <TextBlock Text="載入配置"/>
                         </StackPanel>
                     </Button>
                     <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,0"/>

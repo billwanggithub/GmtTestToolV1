@@ -167,9 +167,9 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private string _fileCrc = "FILE: 0x0000";
 
-    /// <summary>當前晶片的即時 CRC 值 (LIVE)</summary>
+    /// <summary>當前晶片的暫存器即時 CRC 值 (Register)</summary>
     [ObservableProperty]
-    private string _chipCrc = "LIVE: 0x0000";
+    private string _chipCrc = "REG: 0x0000";
 
     // ===== 硬體通訊參數 =====
 
@@ -1308,7 +1308,7 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 更新當前晶片的即時 CRC 值 (LIVE)
+    /// 更新當前晶片的暫存器即時 CRC 值 (REG)
     /// </summary>
     public void UpdateChipCrc()
     {
@@ -1319,17 +1319,17 @@ public partial class RegisterViewViewModel : ObservableObject
             if (allRegisters.Count > 0)
             {
                 ushort crc = CrcHelper.CalculateCrc16(allRegisters);
-                ChipCrc = $"LIVE: 0x{crc:X4}";
+                ChipCrc = $"REG: 0x{crc:X4}";
             }
             else
             {
-                ChipCrc = "LIVE: 0x0000";
+                ChipCrc = "REG: 0x0000";
             }
         }
         catch (Exception ex)
         {
             _logger.Error($"更新晶片即時 CRC 失敗: {ex.Message}");
-            ChipCrc = "LIVE: ERROR";
+            ChipCrc = "REG: ERROR";
         }
     }
 
