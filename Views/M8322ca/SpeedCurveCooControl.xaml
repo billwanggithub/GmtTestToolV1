@@ -15,9 +15,10 @@
         <ResourceDictionary>
             <!-- Field Template Wrapper -->
             <DataTemplate x:Key="CanvasFieldTemplate">
-                <ContentControl Content="{Binding}" 
-                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
-                                VerticalAlignment="Center"/>
+                <Viewbox Stretch="Fill">
+                    <ContentControl Content="{Binding}" 
+                                    ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
+                </Viewbox>
             </DataTemplate>
 
             <!-- Green Read-only Box Template -->
@@ -108,10 +109,10 @@
                 <!--              COO Layout Items                 -->
                 <!-- ============================================= -->
 
-                <!-- 1. PLOT (Center) -->
+                <!-- Plot -->
                 <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="300" Canvas.Top="50" Width="680" Height="450">
                     <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
-                        <scott:WpfPlot x:Name="SpeedCurvePlot" />
+                        <scott:WpfPlot x:Name="SpeedCurvePlot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                     </Border>
                 </ListBoxItem>
 

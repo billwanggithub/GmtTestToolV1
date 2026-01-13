@@ -217,6 +217,17 @@ namespace GmtTestTool.Views.M8322ca
             _isDragging = false;
         }
 
+        private (double ScaleX, double ScaleY) GetScaleFactors()
+        {
+            if (MainViewbox.Child is FrameworkElement content && content.ActualWidth > 0 && content.ActualHeight > 0)
+            {
+                double scaleX = MainViewbox.ActualWidth / content.ActualWidth;
+                double scaleY = MainViewbox.ActualHeight / content.ActualHeight;
+                return (scaleX, scaleY);
+            }
+            return (1.0, 1.0);
+        }
+
         private void ResizeThumb_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
         {
             if (_viewModel == null || !_viewModel.IsEditMode) return;
@@ -226,8 +237,20 @@ namespace GmtTestTool.Views.M8322ca
                 ListBoxItem? item = FindVisualParent<ListBoxItem>(thumb);
                 if (item != null)
                 {
-                    double newWidth = item.ActualWidth + e.HorizontalChange;
-                    double newHeight = item.ActualHeight + e.VerticalChange;
+                    var (scaleX, scaleY) = GetScaleFactors();
+                    if (scaleX <= 0) scaleX = 1;
+                    if (scaleY <= 0) scaleY = 1;
+
+                    // Apply scale to delta (Inverse operation: Screen -> Canvas)
+                    double deltaX = e.HorizontalChange / scaleX;
+                    double deltaY = e.VerticalChange / scaleY;
+
+                    // Use Width/Height if Actual is not reliable or during rapid resize
+                    double currentW = double.IsNaN(item.Width) ? item.ActualWidth : item.Width;
+                    double currentH = double.IsNaN(item.Height) ? item.ActualHeight : item.Height;
+
+                    double newWidth = currentW + deltaX;
+                    double newHeight = currentH + deltaY;
 
                     if (newWidth > 20) item.Width = newWidth;
                     if (newHeight > 20) item.Height = newHeight;
