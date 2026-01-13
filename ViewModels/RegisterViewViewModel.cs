@@ -98,6 +98,45 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private string _currentFileName = "未載入檔案";
 
+    /// <summary>
+    /// 取得目前應用程式版本
+    /// </summary>
+    public string AppVersion
+    {
+        get
+        {
+            var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            return $"v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}";
+        }
+    }
+
+    /// <summary>
+    /// 擷取不含版本後綴的主型號 (例如 M8322CA -> M8322)
+    /// </summary>
+    private string GetBaseChipName(string chipName)
+    {
+        if (string.IsNullOrEmpty(chipName)) return string.Empty;
+
+        // 規則：移除末尾的兩個大寫字母 (AA, BA, CA, etc.)
+        if (chipName.Length > 2)
+        {
+            string suffix = chipName.Substring(chipName.Length - 2);
+            bool isAllUpper = suffix.All(c => char.IsUpper(c));
+            bool isAllLetter = suffix.All(c => char.IsLetter(c));
+            
+            if (isAllUpper && isAllLetter)
+            {
+                return chipName.Substring(0, chipName.Length - 2);
+            }
+        }
+        
+        return chipName;
+    }
+
+    /// <summary>
+    /// 擷取不含版本後綴的主型號 (例如 M8322CA -> M8322)
+    /// </summary>
+
     /// <summary>全域數值顯示格式</summary>
     [ObservableProperty]
     private NumericFormat _globalFormat = NumericFormat.Hex;
@@ -1747,6 +1786,17 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
+            bool encrypt = IsSnapshotEncryptionEnabled;
+
+            // 新規則：Non User Mode, ask if encrypted
+            if (_operationModeService.CurrentMode != OperationMode.UserMode)
+            {
+                var result = CustomMessageBox.Show("是否要對快照檔案進行加密 (AES)？", "儲存選項", MsgBoxButton.YesNo, MsgBoxImage.Question);
+                encrypt = (result == MsgBoxResult.Yes);
+                // 同步 UI 狀態
+                IsSnapshotEncryptionEnabled = encrypt;
+            }
+
             // 使用新服務產生建議檔名與計算 CRC
             string chipName = SelectedChip?.Name ?? "Chip";
             string suggestedName = _chipSnapshotService.GenerateSuggestedFileName(chipName, _operationModeService.CurrentMode, RegisterTree);
@@ -1760,16 +1810,21 @@ public partial class RegisterViewViewModel : ObservableObject
 
             if (saveFileDialog.ShowDialog() == true)
             {
-                // 執行存檔
+                string fwVersion = MainViewModel?.ConnectedFirmwareVersion ?? "Unknown";
+
+                // 執行存檔 (包含 Metadata: chipTag, appVersion, fwVersion)
                 bool success = await _chipSnapshotService.SaveSnapshotAsync(
                     saveFileDialog.FileName, 
                     RegisterTree, 
                     crcHex, 
-                    IsSnapshotEncryptionEnabled);
+                    chipName,
+                    AppVersion,
+                    fwVersion,
+                    encrypt);
                 
                 if (success)
                 {
-                    _logger.Information($"暫存器配置已儲存至：{saveFileDialog.FileName}");
+                    _logger.Information($"暫存器配置已儲存至：{saveFileDialog.FileName} (加密: {encrypt})");
                 }
                 else
                 {
@@ -1796,7 +1851,7 @@ public partial class RegisterViewViewModel : ObservableObject
 
             if (openFileDialog.ShowDialog() == true)
             {
-                var snapshot = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
+                var (snapshot, isEncrypted) = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
                 if (snapshot == null)
                 {
                     CustomMessageBox.Show("無法載入配置檔案，格式不正確或解密失敗。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
@@ -1805,38 +1860,46 @@ public partial class RegisterViewViewModel : ObservableObject
 
                 // 安全檢查
                 bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
-                bool isEncrypted = !openFileDialog.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
-
-                if (isUserMode && !isEncrypted)
-                {
-                    CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_USER_MODE_ENCRYPTED_REQUIRED, "安全警告", MsgBoxButton.OK, MsgBoxImage.Warning);
-                    return;
-                }
 
                 // Chip Tag 比對
                 if (snapshot.ChipTag != SelectedChip?.Name)
                 {
                     if (isUserMode)
                     {
-                        CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_MODE_MISMATCH, "警告", MsgBoxButton.OK, MsgBoxImage.Warning);
+                        CustomMessageBox.Show("晶片版本不合", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
                         return;
                     }
                     else
                     {
-                        // Engineering/Backdoor Mode: 自動切換
-                        _logger.Information(string.Format(GlobalConstants.MSG_CONFIG_AUTO_SWITCHING, snapshot.ChipName));
+                        // Engineering/Backdoor Mode: 提示差異並詢問切換
+                        string msg = $"檔案中的晶片標記 ({snapshot.ChipTag}) 與目前選擇的晶片 ({SelectedChip?.Name}) 不符。\n\n是否要自動切換至 '{snapshot.ChipTag}' 並載入數據？";
+                        var result = CustomMessageBox.Show(msg, "晶片不匹配", MsgBoxButton.YesNo, MsgBoxImage.Question);
 
-                        // 尋找晶片
-                        var targetChip = AvailableChips.FirstOrDefault(c => c.Name == snapshot.ChipTag);
-                        if (targetChip != null)
+                        if (result == MsgBoxResult.Yes)
                         {
-                            SelectedChip = targetChip;
-                            // 等待一小段時間讓 UI 樹建立
-                            await WaitForLoadAsync();
+                            _logger.Information(string.Format(GlobalConstants.MSG_CONFIG_AUTO_SWITCHING, snapshot.ChipName));
+
+                            // 執行全域切換 (包含 UI 導航)
+                            bool switchSuccess = false;
+                            if (MainViewModel != null)
+                            {
+                                switchSuccess = await MainViewModel.GlobalSelectChipAsync(snapshot.ChipTag);
+                            }
+
+                            if (switchSuccess)
+                            {
+                                // 等待一小段時間讓 UI 樹建立
+                                await WaitForLoadAsync();
+                            }
+                            else
+                            {
+                                CustomMessageBox.Show($"無法自動切換至晶片：{snapshot.ChipTag}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                                return;
+                            }
                         }
                         else
                         {
-                            CustomMessageBox.Show($"找不到對應的晶片定義：{snapshot.ChipTag}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                            // 使用者選擇不切換，終止載入
                             return;
                         }
                     }
@@ -1849,12 +1912,13 @@ public partial class RegisterViewViewModel : ObservableObject
                 UpdateFileCrc();
                 UpdateChipCrc();
 
-                // CRC 驗證
-                string currentCrcHex = _chipSnapshotService.CalculateStandardCrc(snapshot.Registers);
+                // CRC 驗證：直接從更新後的 FileCrc 提取計算結果進行比對
+                string currentCrcHex = FileCrc.Replace("FILE: 0x", "");
                 uint currentCrc = uint.Parse(currentCrcHex, System.Globalization.NumberStyles.HexNumber);
                 
                 if (currentCrc != snapshot.RegisterCrc)
                 {
+                    _logger.Warning($"CRC 校驗不符：計算值 0x{currentCrcHex}, 檔案記錄值 0x{snapshot.RegisterCrc:X4}");
                     CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_CRC_MISMATCH, "校驗警告", MsgBoxButton.OK, MsgBoxImage.Warning);
                 }
                 else

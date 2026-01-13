@@ -39,7 +39,10 @@ public interface IChipSnapshotService
     /// <param name="filePath">檔案路徑</param>
     /// <param name="registers">要儲存的暫存器列表</param>
     /// <param name="crc">存檔時記錄的 CRC 值</param>
+    /// <param name="chipTag">晶片標記 (e.g. M8322CA)</param>
+    /// <param name="appVersion">APP 版本</param>
+    /// <param name="firmwareVersion">韌體版本</param>
     /// <param name="isEncrypted">是否加密</param>
     /// <returns>是否儲存成功</returns>
-    Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, bool isEncrypted = false);
+    Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false);
 }

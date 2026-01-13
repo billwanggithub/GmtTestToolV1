@@ -13,6 +13,7 @@ using GmtTestTool.Views;
 using GmtTestTool.Helpers;
 using GmtTestTool.ViewModels.Families;
 using System.Linq;
+using GmtTestTool.Services.Data;
 
 namespace GmtTestTool.ViewModels;
 
@@ -70,6 +71,81 @@ public partial class MainViewModel : ObservableObject
 
     // --- Encryption Settings (UI State) ---
     private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.XOR;
+
+    /// <summary>
+    /// 全域切換晶片：跨系列搜尋並切換導航與 UI
+    /// </summary>
+    public async Task<bool> GlobalSelectChipAsync(string chipTag)
+    {
+        try
+        {
+            _logger.Information($"[GlobalNav] 嘗試全域切換至晶片: {chipTag}");
+
+            // 1. 搜尋所有 JSON 檔案，找出該晶片所屬的 Family (檔名)
+            string chipsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
+            if (!Directory.Exists(chipsFolder)) return false;
+
+            string? targetFamily = null;
+            var files = Directory.GetFiles(chipsFolder, "*.json");
+            
+            foreach (var file in files)
+            {
+                string json = File.ReadAllText(file);
+                if (json.Contains($"\"name\": \"{chipTag}\"", StringComparison.OrdinalIgnoreCase))
+                {
+                    targetFamily = Path.GetFileNameWithoutExtension(file);
+                    break;
+                }
+            }
+
+            if (string.IsNullOrEmpty(targetFamily))
+            {
+                _logger.Warning($"[GlobalNav] 在所有晶片定義中找不到標記: {chipTag}");
+                return false;
+            }
+
+            // 2. 切換 Family (觸發導航)
+            if (CurrentFamilyViewModel?.FamilyName != targetFamily)
+            {
+                _logger.Information($"[GlobalNav] 偵測到系列差異，切換至系列: {targetFamily}");
+                // 這裡使用現有的導航邏輯 (通常由側邊欄按鈕觸發，這裡我們模擬切換)
+                if (targetFamily.Equals("MXXXX", StringComparison.OrdinalIgnoreCase))
+                {
+                    CurrentFamilyViewModel = _serviceProvider.GetRequiredService<Families.MxxxxViewModel>();
+                }
+                else
+                {
+                    // 修正：提供正確的建構子參數並設定 FamilyName
+                    var genericVM = new Families.GenericChipFamilyViewModel(
+                        _serviceProvider,
+                        _serviceProvider.GetRequiredService<ChipDefinitionLoader>(),
+                        _registerViewViewModel,
+                        _operationModeService,
+                        _logger);
+                    genericVM.FamilyName = targetFamily;
+                    CurrentFamilyViewModel = genericVM;
+                }
+            }
+
+            // 3. 在選中的系列中選中具體晶片
+            if (CurrentFamilyViewModel != null)
+            {
+                await CurrentFamilyViewModel.SelectChipAsync(chipTag);
+                _logger.Information($"[GlobalNav] 成功切換至 {targetFamily} -> {chipTag}");
+                return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[GlobalNav] 全域切換失敗: {ex.Message}");
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 目前連線裝置的韌體版本
+    /// </summary>
+    public string? ConnectedFirmwareVersion => _usbConnectionViewModel.FirmwareVersion;
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務

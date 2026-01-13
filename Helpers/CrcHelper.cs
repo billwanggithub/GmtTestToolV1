@@ -56,13 +56,23 @@ public static class CrcHelper
 
     /// <summary>
     /// 計算 CRC-16-CCITT（從 uint 陣列）
+    /// 預設將每個 uint 視為 4 位元組 (Big Endian) 進行計算
     /// </summary>
     /// <param name="uintData">uint 陣列</param>
     /// <returns>計算出的 CRC-16 值</returns>
     public static ushort CalculateCrc16(uint[] uintData)
     {
-        byte[] bytes = uintData.Select(i => (byte)(i & 0xFF)).ToArray();
-        return CalculateCrc16(bytes);
+        if (uintData == null) return 0;
+        
+        var bytes = new List<byte>();
+        foreach (var val in uintData)
+        {
+            bytes.Add((byte)((val >> 24) & 0xFF));
+            bytes.Add((byte)((val >> 16) & 0xFF));
+            bytes.Add((byte)((val >> 8) & 0xFF));
+            bytes.Add((byte)(val & 0xFF));
+        }
+        return CalculateCrc16(bytes.ToArray());
     }
 
     /// <summary>
@@ -81,32 +91,38 @@ public static class CrcHelper
         var payload = new List<byte>();
         foreach (var reg in list.Where(x => x != null).OrderBy(x => x.AddressOffset))
         {
-            uint val = reg.Value;
-
-            if (reg.Size <= 8)
-            {
-                payload.Add((byte)(val & 0xFF));
-            }
-            else if (reg.Size <= 16)
-            {
-                payload.Add((byte)((val >> 8) & 0xFF));
-                payload.Add((byte)(val & 0xFF));
-            }
-            else if (reg.Size <= 24)
-            {
-                payload.Add((byte)((val >> 16) & 0xFF));
-                payload.Add((byte)((val >> 8) & 0xFF));
-                payload.Add((byte)(val & 0xFF));
-            }
-            else
-            {
-                payload.Add((byte)((val >> 24) & 0xFF));
-                payload.Add((byte)((val >> 16) & 0xFF));
-                payload.Add((byte)((val >> 8) & 0xFF));
-                payload.Add((byte)(val & 0xFF));
-            }
+            AppendValueBytes(payload, reg.Value, reg.Size);
         }
 
         return CalculateCrc16(payload.ToArray());
+    }
+
+    /// <summary>
+    /// 根據位元數大小將數值轉換為位元組序列 (Big Endian) 並加入列表
+    /// </summary>
+    public static void AppendValueBytes(List<byte> payload, uint val, uint size)
+    {
+        if (size <= 8)
+        {
+            payload.Add((byte)(val & 0xFF));
+        }
+        else if (size <= 16)
+        {
+            payload.Add((byte)((val >> 8) & 0xFF));
+            payload.Add((byte)(val & 0xFF));
+        }
+        else if (size <= 24)
+        {
+            payload.Add((byte)((val >> 16) & 0xFF));
+            payload.Add((byte)((val >> 8) & 0xFF));
+            payload.Add((byte)(val & 0xFF));
+        }
+        else
+        {
+            payload.Add((byte)((val >> 24) & 0xFF));
+            payload.Add((byte)((val >> 16) & 0xFF));
+            payload.Add((byte)((val >> 8) & 0xFF));
+            payload.Add((byte)(val & 0xFF));
+        }
     }
 }

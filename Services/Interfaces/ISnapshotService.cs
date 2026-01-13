@@ -21,8 +21,9 @@ namespace GmtTestTool.Services.Interfaces
 
         /// <summary>
         /// Loads the snapshot from a file, automatically detecting if it's encrypted.
+        /// Returns both the model and a flag indicating if the file was encrypted.
         /// </summary>
-        Task<ChipSnapshotModel?> LoadSnapshotAsync(string filePath);
+        Task<(ChipSnapshotModel? Model, bool IsEncrypted)> LoadSnapshotAsync(string filePath);
 
         /// <summary>
         /// Calculates the CRC32 for a list of register entries.

@@ -23,6 +23,12 @@ namespace GmtTestTool.Models
         // CRC32 checksum for the register values (excluding backdoor registers)
         public uint RegisterCrc { get; set; }
 
+        // APP version at the time of saving
+        public string AppVersion { get; set; } = string.Empty;
+
+        // Firmware version at the time of saving
+        public string FirmwareVersion { get; set; } = string.Empty;
+
         // Chip-specific attributes (e.g., version, status)
         public Dictionary<string, string> Attributes { get; set; } = new();
 
@@ -38,5 +44,6 @@ namespace GmtTestTool.Models
         public string Name { get; set; } = string.Empty;
         public uint Address { get; set; }
         public uint Value { get; set; }
+        public uint Size { get; set; } = 8; // Default to 8 bits
     }
 }

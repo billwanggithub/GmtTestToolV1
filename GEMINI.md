@@ -123,6 +123,26 @@
 - **啟動修復**: 解決 Mutex 導致的啟動卡死問題 (Zombie Process)。
 - **UX 與同步優化**: 實作了 `TextBoxBehavior.UpdateSourceOnEnterOrTab`，解決了暫存器編輯時按下 Enter/Tab 數值未即時同步至欄位與 CRC 的問題，同時實現了「原地更新」而不跳轉焦點的互動需求。
 
+### 9. 暫存器數值載入與儲存規範 (Register Loading & Saving Rules)
+- **中繼資料 (Metadata)**：儲存時必須包含 `ChipTag`、當前 `RegisterCrc` (0xXXXX)、`AppVersion`、`FirmwareVersion` 及 `Timestamp`。
+- **儲存加密邏輯**：
+    - **UserMode**：強制執行 **AES 加密**。
+    - **Non-UserMode**：彈出對話方塊詢問使用者是否加密。
+- **載入與比對邏輯**：
+    - **解密行為**：
+        - **UserMode**：自動偵測並解密 (支援加密與純文字 JSON)。
+        - **Non-UserMode**：自動偵測並解密。
+    - **Chip Tag 比對**：
+        - **UserMode**：若不相符則提示 **"晶片版本不合"** 並終止。
+        - **Non-UserMode**：若不相符則提示型號差異，並詢問使用者是否自動切換晶片。**支援跨系列 (JSON 檔案) 的全域導航與 UI 自動切換。**
+
+---
+
 ## 📋 最近更新 (Latest Updates: 2026-01-13)
+- **暫存器快照規範實作**: 
+    - 實作了強化的「暫存器載入與儲存」規則，包含中繼資料 (Metadata) 完整性、UserMode 強制加密與型號比對邏輯。
+    - **UserMode 安全性**: 實作了載入非加密檔案時彈出 "File format Error!!" 的強制機制，並優化了型號比對訊息，僅顯示精簡型號以符合規範。
+    - **Non-UserMode 互動**: 儲存時新增加密詢問對話方塊；載入型號不符時改為「提示差異並詢問切換」而非自動切換。
+    - **版本同步**: 串聯 `MainViewModel` 與 `RegisterViewViewModel`，確保快照能正確記錄當前 APP 與硬體韌體版本。
 - **CRC 同步修正**: 修正了全域 CRC (REG) 計算邏輯，改為根據所有非 Backdoor 暫存器的「絕對位址」進行全域排序計算，確保 CRC 結果的穩定性與正確性。
 - **效能最佳化**: 在 `PeripheralModel` 導入了 `IsSuppressingCrcUpdate` 抑制機制，於大量資料載入 (ApplySnapshot)、全域讀取 (ReadAll) 及批次重置 (Reset) 期間暫停 CRC 計算，待操作完成後執行單次全域更新，大幅提升 UI 流暢度並解決計算不同步問題。

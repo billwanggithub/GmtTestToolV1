@@ -70,31 +70,7 @@ public class ChipSnapshotService : IChipSnapshotService
 
         foreach (var item in sortedRegs)
         {
-            uint val = item.Reg.Value;
-            uint size = item.Reg.Size;
-
-            if (size <= 8)
-            {
-                dataToHash.Add((byte)(val & 0xFF));
-            }
-            else if (size <= 16)
-            {
-                dataToHash.Add((byte)((val >> 8) & 0xFF));
-                dataToHash.Add((byte)(val & 0xFF));
-            }
-            else if (size <= 24)
-            {
-                dataToHash.Add((byte)((val >> 16) & 0xFF));
-                dataToHash.Add((byte)((val >> 8) & 0xFF));
-                dataToHash.Add((byte)(val & 0xFF));
-            }
-            else
-            {
-                dataToHash.Add((byte)((val >> 24) & 0xFF));
-                dataToHash.Add((byte)((val >> 16) & 0xFF));
-                dataToHash.Add((byte)((val >> 8) & 0xFF));
-                dataToHash.Add((byte)(val & 0xFF));
-            }
+            CrcHelper.AppendValueBytes(dataToHash, item.Reg.Value, item.Reg.Size);
         }
 
         // 使用 CrcHelper 計算
@@ -108,16 +84,19 @@ public class ChipSnapshotService : IChipSnapshotService
             return "0000";
 
         // 穩定排序：依位址排序後計算 CRC
-        var sortedValues = entries
-            .OrderBy(e => e.Address)
-            .Select(e => e.Value)
-            .ToArray();
+        var dataToHash = new List<byte>();
+        var sortedEntries = entries.OrderBy(e => e.Address);
 
-        ushort crc = CrcHelper.CalculateCrc16(sortedValues);
+        foreach (var entry in sortedEntries)
+        {
+            CrcHelper.AppendValueBytes(dataToHash, entry.Value, entry.Size);
+        }
+
+        ushort crc = CrcHelper.CalculateCrc16(dataToHash.ToArray());
         return crc.ToString("X4");
     }
 
-    public async Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, bool isEncrypted = false)
+    public async Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false)
     {
         try
         {
@@ -126,14 +105,17 @@ public class ChipSnapshotService : IChipSnapshotService
                 {
                     Name = r.DisplayName,
                     Address = GetRegisterAddress(r),
-                    Value = r.Register!.Value
+                    Value = r.Register!.Value,
+                    Size = r.Register!.Size
                 })
                 .ToList();
 
             var snapshot = new ChipSnapshotModel
             {
-                ChipTag = Path.GetFileNameWithoutExtension(filePath).Split('_')[0],
-                ChipName = Path.GetFileNameWithoutExtension(filePath).Split('_')[0],
+                ChipTag = chipTag,
+                ChipName = chipTag,
+                AppVersion = appVersion,
+                FirmwareVersion = firmwareVersion,
                 Timestamp = DateTime.Now,
                 Registers = allRegs,
                 RegisterCrc = uint.Parse(crc, System.Globalization.NumberStyles.HexNumber)

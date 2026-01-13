@@ -8,7 +8,8 @@
 
 1. [RegisterItemViewModel 架構與實作說明](#1-registeritemviewmodel-架構與實作說明)
 2. [暫存器與欄位物件整合指南](#2-暫存器與欄位物件整合指南)
-3. [流程範例：將欄位新增至測試視窗](#3-流程範例將欄位新增至測試視窗)
+- [流程範例：將欄位新增至測試視窗](#3-流程範例將欄位新增至測試視窗)
+- [4. 暫存器載入與儲存規範](#4-暫存器載入與儲存規範)
 
 ---
 
@@ -277,6 +278,43 @@ graph TD
         S --> T["渲染欄位控制項<br/>(CheckBox/TextBox/ComboBox)"]
     end
 ```
+
+---
+
+## 4. 暫存器載入與儲存規範
+
+為了確保配置檔案的安全性、版本追蹤與硬體相容性，所有暫存器快照 (Snapshot) 的載入與儲存必須遵循以下規範。
+
+### 4.1 儲存規範 (Save Rules)
+
+*   **中繼資料 (Metadata)**：儲存檔案必須包含以下關鍵資訊：
+    *   `ChipTag`: 晶片型號標記 (例如 "M8322CA")。
+    - `RegisterCrc`: 存檔時所有非 Backdoor 暫存器的 CRC16 校驗值。
+    - `AppVersion`: 儲存時的軟體版本。
+    - `FirmwareVersion`: 儲存時連線裝置的韌體版本。
+    - `Timestamp`: 儲存的時間戳記。
+*   **加密行為**:
+    - **User Mode (使用者模式)**: 強制對檔案進行 AES 加密。UI 上應隱藏加密選項並預設開啟。
+    - **Non-User Mode (非使用者模式)**: 在儲存前應彈出對話方塊詢問使用者是否需要加密。
+
+### 4.2 載入規範 (Load Rules)
+
+*   **解密行為**:
+    - **User Mode**: 支援自動偵測。若檔案已加密則自動解密，否則按一般 JSON 讀取。
+    - **Non-User Mode**: 支援自動偵測。若檔案已加密則自動解密，否則按一般 JSON 讀取。
+*   **晶片標記 (Chip Tag) 比對邏輯**:
+    - **User Mode**:
+        - 若型號不相符，提示 **"晶片版本不合"** 並終止載入。
+    - **Non-User Mode**:
+        - 若型號不相符，應主動提示檔案與目前晶片的差異。
+        - **互動規範**: 彈出詢問對話方塊，詢問使用者是否要「自動切換晶片」並繼續載入數值。**此功能透過 MainViewModel.GlobalSelectChipAsync 實作全域系列切換與導航聯動。**
+
+### 4.3 技術實作參考
+
+*   **加密服務**: `ISnapshotService` 與 `SnapshotService` 負責底層的 AES 加解密與 JSON 偵測。
+*   **快照包裝**: `IChipSnapshotService` 與 `ChipSnapshotService` 負責組合 Metadata、計算 CRC 以及產生建議檔名。
+*   **UI 邏輯**: `RegisterViewViewModel` 負責根據 `OperationMode` 執行上述載入與儲存的互動邏輯。
+
 
 ### 3.2 詳細步驟說明
 

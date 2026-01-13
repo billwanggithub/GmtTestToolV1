@@ -53,30 +53,33 @@ namespace GmtTestTool.Services.Data
             }
         }
 
-        public async Task<ChipSnapshotModel?> LoadSnapshotAsync(string filePath)
+        public async Task<(ChipSnapshotModel? Model, bool IsEncrypted)> LoadSnapshotAsync(string filePath)
         {
             try
             {
                 byte[] fileData = await File.ReadAllBytesAsync(filePath);
                 string json;
+                bool isEncrypted = false;
 
                 // Simple check for encryption: if it's not starting with '{' it might be encrypted
                 if (fileData.Length > 0 && fileData[0] == '{')
                 {
                     json = Encoding.UTF8.GetString(fileData);
+                    isEncrypted = false;
                 }
                 else
                 {
                     byte[] decryptedData = Decrypt(fileData);
                     json = Encoding.UTF8.GetString(decryptedData);
+                    isEncrypted = true;
                 }
 
-                return JsonConvert.DeserializeObject<ChipSnapshotModel>(json);
+                return (JsonConvert.DeserializeObject<ChipSnapshotModel>(json), isEncrypted);
             }
             catch (Exception ex)
             {
                 _logger.Error($"Failed to load snapshot from {filePath}: {ex.Message}");
-                return null;
+                return (null, false);
             }
         }
 
