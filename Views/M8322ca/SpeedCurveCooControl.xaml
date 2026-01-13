@@ -127,151 +127,69 @@
                 <!--  COO Layout Items  -->
                 <!--  =============================================  -->
 
-                <!--  Plot  -->
-                <ListBoxItem
-                    x:Name="SpeedCurvePlot_Container"
-                    Canvas.Left="300"
-                    Canvas.Top="50"
-                    Width="680"
-                    Height="450">
-                    <Border
-                        Background="White"
-                        BorderBrush="#CCC"
-                        BorderThickness="1">
-                        <scott:WpfPlot
-                            x:Name="SpeedCurvePlot"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Stretch" />
+                <!-- Plot -->
+                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="250" Canvas.Top="15" Width="680" Height="450">
+                    <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
+                        <scott:WpfPlot x:Name="SpeedCurvePlot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                     </Border>
                 </ListBoxItem>
 
-                <!--  2. LEFT COLUMN Controls  -->
+                <!-- 2. LEFT COLUMN Controls -->
+                <!-- YP2 (%) -->
+                <ListBoxItem x:Name="YP2_Container" Canvas.Left="10" Canvas.Top="25" Width="220" Height="40"
+                             Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!--  YP2 (%)  -->
-                <ListBoxItem
-                    x:Name="YP2_Container"
-                    Canvas.Left="10"
-                    Canvas.Top="50"
-                    Width="220"
-                    Height="40"
-                    Content="{Binding Field0800}"
-                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
-
-                <!--  Close Loop Speed  -->
-                <ListBoxItem
-                    x:Name="CloseLoopSpeed_Container"
-                    Canvas.Left="10"
-                    Canvas.Top="90"
-                    Width="220"
-                    Height="30">
+                <!-- Close Loop Speed -->
+                <ListBoxItem x:Name="CloseLoopSpeed_Container" Canvas.Left="10" Canvas.Top="259.4" Width="220" Height="30">
                     <DockPanel LastChildFill="True">
-                        <TextBlock
-                            Width="100"
-                            Padding="0,5"
-                            Background="DarkGreen"
-                            Foreground="White"
-                            Text="閉環轉速"
-                            TextAlignment="Center" />
-                        <ComboBox
-                            DisplayMemberPath="Value"
-                            ItemsSource="{Binding M8322RpmSettingCloseLoop}"
-                            SelectedValue="{Binding M8322RpmSettingCloseLoopSelectedIndex}"
-                            SelectedValuePath="Index" />
+                        <TextBlock Text="閉環轉速" Background="DarkGreen" Foreground="White" 
+                                   Width="100" TextAlignment="Center" Padding="0,5"/>
+                        <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}"
+                                  SelectedValue="{Binding M8322RpmSettingCloseLoopSelectedIndex}"
+                                  SelectedValuePath="Index" DisplayMemberPath="Value"/>
                     </DockPanel>
                 </ListBoxItem>
 
-                <!--  Min. Duty (%) (Field0700)  -->
-                <ListBoxItem
-                    x:Name="MinDuty_Container"
-                    Canvas.Left="10"
-                    Canvas.Top="130"
-                    Width="220"
-                    Height="40"
-                    Content="{Binding Field0700}"
-                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <!-- YP1 (%) / Min. Duty -->
+                <ListBoxItem x:Name="YP1_Container" Canvas.Left="10" Canvas.Top="340" Width="220" Height="40"
+                             Content="{Binding Field0700}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!--  RP1 (%)  -->
-                <ListBoxItem
-                    x:Name="RP1_Field_Container"
-                    Canvas.Left="10"
-                    Canvas.Top="170"
-                    Width="220"
-                    Height="40"
-                    Content="{Binding Field0900}"
-                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <ListBoxItem x:Name="RP1_Field_Container" Canvas.Left="10" Canvas.Top="380" Width="220" Height="40"
+                             Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!--  RP1 (Read-Only Green)  -->
-                <ListBoxItem
-                    x:Name="RP1_Rpm_Container"
-                    Canvas.Left="10"
-                    Canvas.Top="210"
-                    Width="220"
-                    Height="30">
+                <ListBoxItem x:Name="RP1_Rpm_Container" Canvas.Left="10" Canvas.Top="420" Width="220" Height="30">
                     <DockPanel LastChildFill="True">
-                        <TextBlock
-                            Width="100"
-                            Padding="0,5"
-                            Background="DarkGreen"
-                            Foreground="White"
-                            Text="RP1"
-                            TextAlignment="Center" />
-                        <TextBox
-                            VerticalContentAlignment="Center"
-                            Background="#FFF9C4"
-                            IsReadOnly="True"
-                            KeyDown="TextBox_KeyDown"
-                            Text="{Binding M8322Rpm1Setting, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock Text="RP1" Background="DarkGreen" Foreground="White" 
+                                   Width="100" TextAlignment="Center" Padding="0,5"/>
+                        <TextBox Text="{Binding M8322Rpm1Setting, UpdateSourceTrigger=LostFocus}" 
+                                 IsReadOnly="True" Background="#FFF9C4" VerticalContentAlignment="Center" KeyDown="TextBox_KeyDown"/>
                     </DockPanel>
                 </ListBoxItem>
 
-                <!--  XP1 Shutdown/Min Switch  -->
-                <ListBoxItem
-                    x:Name="XP1_Shutdown_Min_Container"
-                    Canvas.Left="10"
-                    Canvas.Top="250"
-                    Width="220"
-                    Height="40"
-                    Content="{Binding Field0604}"
-                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <!-- XP1 Shutdown/Min Switch -->
+                <ListBoxItem x:Name="XP1_Shutdown_Min_Container" Canvas.Left="10" Canvas.Top="482" Width="220" Height="40"
+                             Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!--  XP1 Shutdown Mode Value  -->
-                <ListBoxItem
-                    x:Name="XP1_Shutdown_mode_Container"
-                    Canvas.Left="10"
-                    Canvas.Top="290"
-                    Width="220"
-                    Height="40"
-                    Content="{Binding Field0806}"
-                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <!-- XP1 Shutdown Mode Value -->
+                <ListBoxItem x:Name="XP1_Shutdown_mode_Container" Canvas.Left="10" Canvas.Top="525" Width="220" Height="40"
+                             Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!--  3. BOTTOM ROW Controls (X-Axis)  -->
+                <!-- 3. BOTTOM ROW Controls (X-Axis) -->
 
-                <!--  XP1 (%)  -->
-                <ListBoxItem
-                    x:Name="XP1_Container"
-                    Canvas.Left="350"
-                    Canvas.Top="510"
-                    Width="220"
-                    Height="40"
-                    Content="{Binding Field0502}"
-                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <!-- XP1 (%) -->
+                <ListBoxItem x:Name="XP1_Container" Canvas.Left="250" Canvas.Top="482" Width="220" Height="40"
+                             Content="{Binding Field0502}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!--  XP2 (%)  -->
-                <ListBoxItem
-                    x:Name="XP2_Container"
-                    Canvas.Left="650"
-                    Canvas.Top="510"
-                    Width="220"
-                    Height="40"
-                    Content="{Binding Field0600}"
-                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <!-- XP2 (%) -->
+                <ListBoxItem x:Name="XP2_Container" Canvas.Left="485" Canvas.Top="482" Width="220" Height="40"
+                             Content="{Binding Field0600}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!--  4. STATUS BOX (Bottom Left)  -->
                 <ListBoxItem
                     x:Name="border_Container"
                     Canvas.Left="10"
                     Canvas.Top="550"
-                    Height="40">
+                    Height="80">
                     <StackPanel Orientation="Horizontal">
                         <StackPanel Width="100" Margin="2">
                             <TextBlock VerticalAlignment="Center" Text="起轉點(%)" />

@@ -1726,7 +1726,11 @@
                       "tag": "RPM Limit",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "Lock",
+                        "YP1 Duty"
+                      ]
                     }
                   ]
                 },

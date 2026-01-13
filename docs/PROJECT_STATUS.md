@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-13 16:30
+> **Last Updated:** 2026-01-13 17:00
 > **Current Phase:** UI Architecture Refactoring & System Reliability Optimization
 
 ## 🛠 Technical Context (Environment)
@@ -22,6 +22,17 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **M8322CA 速度曲線 UI 重構與問題修復** (2026-01-13):
+    - **UI 自動縮放與捲軸修復**: 移除了速度曲線控制項內部的捲軸，並將 padding 設為 0，確保 `GenericChipFamilyView` 中的外層 `Viewbox` 能正確接管縮放，解決了內容無法隨視窗大小調整的問題。
+    - **欄位物件大小異常修正**: 移除了 `CanvasFieldTemplate` 中的 `Viewbox`，讓 XP/YP 等欄位控制項恢復自然尺寸，解決了顯示過大的問題。
+    - **佈局結構優化**: 移除了所有速度曲線 XAML 中的冗餘 `Grid` 層級，將尺寸與背景屬性整合至 `ListBox`，並同步更新了後端 `ExportLayout` 邏輯。
+    - **佈局一致性統一**: 
+        - 統一了 COO, CCO, COP, OOO 四種模式的圖表位置 (`Left=250`, `Top=15`)。
+        - 統一了左側控制欄 (YP/RP) 的垂直排列規則：高位 (`25`), 中位 (`180`), 低位 (`380`)。
+        - 統一了底部控制欄 (XP) 的水平排列規則。
+        - 將 CCO 與 COP 模式的 `RP1` 與 `RP2` 位置互換，使 `RP2` (Limit) 位於頂部，`RP1` (Start) 位於底部，與 COO 模式一致。
+        - 在 CCO 與 COP 模式中新增 `Min. Duty (%)` (YP1) 並定位於 `Top=340` (RP1 上方)。
+    - **RPM Limit 下拉選單修復**: 解決了 COP 模式中 `RPM Limit` 與 `Latch` 顯示為 CheckBox 的問題。根本原因為 M8322CA 的 JSON 定義中 REG0B[0] 欄位缺少 `options` 屬性，導致 `JsonParser` 無法設置 `ItemList`。已直接在 `chips/MXXXX.json` 中補齊定義，並移除 ViewModel 中的臨時修補代碼，讓系統遵循正確的資料流程 (JSON → Parser → Model → UI)。
 - [x] **CRC 演算法一致性修復與命名規範更新** (2026-01-13):
     - **CrcHelper 修正**：修正了原本會將所有 `uint` 數值截斷為單一位元組的邏輯錯誤，改為根據暫存器 `Size` 動態分配位元組（Big-Endian），解決 16/32-bit 暫存器校驗失敗的問題。
     - **快照模型強化**：在 `RegisterValueEntry` 中新增 `Size` 屬性，確保快照檔案具備完整的校驗中繼資料。
@@ -92,6 +103,7 @@
     - **ViewModel 動態綁定** 機制成功處理了複雜的 Register-to-UI 映射與計算依賴。
 
 * **下一步建議**:
+    - **功能驗證**：重點測試 `RequestPlotUpdate` 邏輯與新佈局的整合，確認模式切換時 UI 與數值的連動正確無誤。
     - **參數持久化**：考慮將使用者拖曳後的 Canvas 座標儲存至設定檔，以便下次啟動時恢復自定義佈局。
     - **更多驗證**：在真實硬體上驗證 RPM 計算與實際轉速的吻合度。
 

@@ -427,6 +427,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     {
         Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
         Field0104 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 4);
+
         Field0107 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 7);
         Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
         Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 1);
