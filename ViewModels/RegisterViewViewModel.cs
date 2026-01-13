@@ -1701,8 +1701,7 @@ public partial class RegisterViewViewModel : ObservableObject
             IsLoading = false;
         }
 
-        // 更新全域 CRC (基準與即時)
-        UpdateFileCrc();
+        // 更新全域 CRC (僅即時)
         UpdateChipCrc();
 
         // 發送載入完成訊息 (在 IsLoading = false 之後發送)
