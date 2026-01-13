@@ -89,7 +89,7 @@
                 </ListBox.ItemsPanel>
 
                 <!-- Plot -->
-                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="300" Canvas.Top="50" Width="680" Height="450">
+                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="250" Canvas.Top="15" Width="680" Height="450">
                     <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
                         <scott:WpfPlot x:Name="SpeedCurvePlot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                     </Border>
@@ -97,11 +97,11 @@
 
                 <!-- Left Controls (Y-Axis) -->
                 <!-- YP3 (%) -->
-                <ListBoxItem x:Name="YP3_Container" Canvas.Left="10" Canvas.Top="80" Width="220" Height="40"
+                <ListBoxItem x:Name="YP3_Container" Canvas.Left="10" Canvas.Top="25" Width="220" Height="40"
                              Content="{Binding Field0A00}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- YP2 (%) -->
-                <ListBoxItem x:Name="YP2_Container" Canvas.Left="10" Canvas.Top="120" Width="220" Height="40"
+                <ListBoxItem x:Name="YP2_Container" Canvas.Left="10" Canvas.Top="180" Width="220" Height="40"
                              Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- YP1 (%) -->
@@ -109,28 +109,28 @@
                              Content="{Binding Field0700}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- XP1 Shutdown/Min Switch -->
-                <ListBoxItem x:Name="XP1_Shutdown_Min_Container" Canvas.Left="10" Canvas.Top="460" Width="220" Height="40"
+                <ListBoxItem x:Name="XP1_Shutdown_Min_Container" Canvas.Left="10" Canvas.Top="525" Width="220" Height="40"
                              Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- XP1 Shutdown Mode Value -->
-                <ListBoxItem x:Name="XP1_Shutdown_mode_Container" Canvas.Left="10" Canvas.Top="500" Width="220" Height="40"
+                <ListBoxItem x:Name="XP1_Shutdown_mode_Container" Canvas.Left="10" Canvas.Top="482" Width="220" Height="40"
                              Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- Bottom Controls (X-Axis) -->
                 <!-- XP1 (%) -->
-                <ListBoxItem x:Name="XP1_Container" Canvas.Left="350" Canvas.Top="510" Width="220" Height="40"
+                <ListBoxItem x:Name="XP1_Container" Canvas.Left="250" Canvas.Top="482" Width="220" Height="40"
                              Content="{Binding Field0502}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- XP2 (%) -->
-                <ListBoxItem x:Name="XP2_Container" Canvas.Left="580" Canvas.Top="510" Width="220" Height="40"
+                <ListBoxItem x:Name="XP2_Container" Canvas.Left="485" Canvas.Top="482" Width="220" Height="40"
                              Content="{Binding Field0600}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- XP3 (%) -->
-                <ListBoxItem x:Name="XP3_Container" Canvas.Left="800" Canvas.Top="510" Width="220" Height="40"
+                <ListBoxItem x:Name="XP3_Container" Canvas.Left="720" Canvas.Top="482" Width="220" Height="40"
                              Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- 4. STATUS BOX (Bottom Left) -->
-                <ListBoxItem x:Name="border_Container" Canvas.Left="10" Canvas.Top="550" Width="250" Height="140">
+                <ListBoxItem x:Name="border_Container" Canvas.Left="10" Canvas.Top="570" Width="250" Height="140">
                     <Border BorderBrush="#CCC" BorderThickness="1" Background="White" Padding="8" CornerRadius="4">
                         <StackPanel>
                             <DockPanel Margin="0,2">
