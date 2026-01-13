@@ -77,18 +77,34 @@ public static class CrcHelper
             return 0;
         }
 
-        // 僅提取數值 (Big Endian: Val_B3, Val_B2, Val_B1, Val_B0)
-        // 為了確保 CRC 唯一性，計算前仍依 AddressOffset 排序
+        // 提取數值並根據 RegisterModel.Size 決定位元組數 (Big Endian)
         var payload = new List<byte>();
         foreach (var reg in list.Where(x => x != null).OrderBy(x => x.AddressOffset))
         {
             uint val = reg.Value;
 
-            // Value (4 bytes, Big Endian)
-            payload.Add((byte)((val >> 24) & 0xFF));
-            payload.Add((byte)((val >> 16) & 0xFF));
-            payload.Add((byte)((val >> 8) & 0xFF));
-            payload.Add((byte)(val & 0xFF));
+            if (reg.Size <= 8)
+            {
+                payload.Add((byte)(val & 0xFF));
+            }
+            else if (reg.Size <= 16)
+            {
+                payload.Add((byte)((val >> 8) & 0xFF));
+                payload.Add((byte)(val & 0xFF));
+            }
+            else if (reg.Size <= 24)
+            {
+                payload.Add((byte)((val >> 16) & 0xFF));
+                payload.Add((byte)((val >> 8) & 0xFF));
+                payload.Add((byte)(val & 0xFF));
+            }
+            else
+            {
+                payload.Add((byte)((val >> 24) & 0xFF));
+                payload.Add((byte)((val >> 16) & 0xFF));
+                payload.Add((byte)((val >> 8) & 0xFF));
+                payload.Add((byte)(val & 0xFF));
+            }
         }
 
         return CalculateCrc16(payload.ToArray());
