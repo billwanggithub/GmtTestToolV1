@@ -726,10 +726,6 @@ public partial class RegisterViewViewModel : ObservableObject
     /// </summary>
     private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
     {
-        // 如果變更來自本 ViewModel，則不需要更新（避免循環）
-        if (sender == this)
-            return;
-
         // 從其他 ViewModel 收到配置變更通知，更新本地屬性
         _isUpdatingFromService = true;
 
