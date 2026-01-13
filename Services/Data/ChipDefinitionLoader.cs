@@ -9,24 +9,50 @@ namespace GmtTestTool.Services.Data
 {
     public class ChipDefinitionLoader
     {
-        private const string ChipDefinitionFile = "chips/MXXXX.json";
-
-        public List<DeviceInfo> LoadDefinitions()
+        public List<DeviceInfo> LoadDefinitions(string? fileName = null)
         {
-            var assembly = Assembly.GetExecutingAssembly();
-            // 嘗試從嵌入式資源讀取，如果失敗則讀取檔案
-            // 根據專案結構，JSON 檔設為嵌入式資源與複製到輸出目錄
-            
-            // 優先讀取檔案系統 (方便開發時熱更動)
-            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ChipDefinitionFile);
-            if (File.Exists(path))
+            var allDevices = new List<DeviceInfo>();
+            var chipsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
+
+            if (!Directory.Exists(chipsDir))
             {
-                string json = File.ReadAllText(path);
-                var deviceData = JsonConvert.DeserializeObject<DeviceData>(json);
-                return deviceData?.Devices ?? new List<DeviceInfo>();
+                return allDevices;
             }
 
-            return new List<DeviceInfo>();
+            // Determine which files to load
+            string[] files;
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                // Ensure extension is included
+                if (!fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                    fileName += ".json";
+                
+                string specificPath = Path.Combine(chipsDir, fileName);
+                files = File.Exists(specificPath) ? new[] { specificPath } : Array.Empty<string>();
+            }
+            else
+            {
+                files = Directory.GetFiles(chipsDir, "*.json");
+            }
+
+            foreach (var file in files)
+            {
+                try
+                {
+                    string json = File.ReadAllText(file);
+                    var deviceData = JsonConvert.DeserializeObject<DeviceData>(json);
+                    if (deviceData?.Devices != null)
+                    {
+                        allDevices.AddRange(deviceData.Devices);
+                    }
+                }
+                catch
+                {
+                    // Log or ignore malformed files
+                }
+            }
+
+            return allDevices;
         }
     }
 }

@@ -5,12 +5,69 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
              d:DesignHeight="800" d:DesignWidth="1200">
-    <DockPanel>
-        <!-- Generic Family Header/Sidebar could go here -->
-        <Border DockPanel.Dock="Top" Background="#EEE" Padding="10">
-            <TextBlock Text="{Binding FamilyName, StringFormat='Family: {0}'}" FontWeight="Bold"/>
+    <DockPanel Background="#F0F0F0">
+        <!-- Top Toolbar: Chip Selection & Tools -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10,5">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="Chip:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#666"/>
+                    <ComboBox ItemsSource="{Binding AvailableChips}" 
+                              SelectedItem="{Binding SelectedChip}"
+                              Width="150" Height="26" VerticalContentAlignment="Center">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" FontWeight="Medium"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button Command="{Binding SaveSnapshotCommand}" ToolTip="Save Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" Margin="0,0,5,0"/>
+                            <TextBlock Text="Save"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding LoadSnapshotCommand}" ToolTip="Load Snapshot" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" Margin="0,0,5,0"/>
+                            <TextBlock Text="Load"/>
+                        </StackPanel>
+                    </Button>
+                    <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" Margin="5,0"/>
+                    <Button Command="{Binding OpenRegisterViewCommand}" ToolTip="Open Register Window" Padding="8,4">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A7;" Margin="0,0,5,0"/>
+                            <TextBlock Text="Registers"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
         </Border>
-        
-        <ContentControl Content="{Binding CurrentChip}" />
+
+        <Grid>
+            <!-- Actual Content -->
+            <ContentControl Content="{Binding CurrentChip}" />
+
+            <!-- Placeholder when no chip is selected -->
+            <Border Background="#F9F9F9" Visibility="Collapsed">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedChip}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE9CE;" FontFamily="Segoe MDL2 Assets" FontSize="64" Foreground="#CCC" HorizontalAlignment="Center" Margin="0,0,0,20"/>
+                    <TextBlock Text="No Chip Selected" FontSize="24" FontWeight="Bold" Foreground="#666" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                    <TextBlock Text="Please select a model from the toolbar above or click the button below." Foreground="#999" HorizontalAlignment="Center" Margin="0,0,0,30"/>
+                    <Button Command="{Binding ShowSelectionDialogCommand}" Content="Select Chip Model" Padding="30,10" FontSize="16" Style="{StaticResource ActionButtonStyle}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
     </DockPanel>
 </UserControl>

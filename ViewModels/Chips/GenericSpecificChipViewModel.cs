@@ -8,12 +8,19 @@ namespace GmtTestTool.ViewModels.Chips
         [ObservableProperty]
         private string _chipName = string.Empty;
 
-        public GenericSpecificChipViewModel(string chipName)
+        [ObservableProperty]
+        private RegisterViewViewModel? _registerView;
+
+        public GenericSpecificChipViewModel(string chipName, RegisterViewViewModel registerView)
         {
             ChipName = chipName;
+            RegisterView = registerView;
         }
         
-        // Default constructor for DI/Design time if needed, though we prefer parameterized
-        public GenericSpecificChipViewModel() { }
+        // Default constructor for design time
+        public GenericSpecificChipViewModel() 
+        {
+            // Note: In real app, this should be resolved via DI
+        }
     }
 }

@@ -1,0 +1,269 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GmtTestTool.Interfaces;
+using GmtTestTool.Models;
+using GmtTestTool.Services;
+using GmtTestTool.Services.Data;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace GmtTestTool.ViewModels.Families
+{
+    /// <summary>
+    /// MXXXX Family ViewModel (MXXXX.json)
+    /// Manages chip switching, snapshots, and toolbar logic for the MXXXX family.
+    /// </summary>
+    public partial class MxxxxViewModel : ObservableObject, IChipFamilyViewModel
+    {
+        private readonly IServiceProvider _serviceProvider;
+        private readonly ChipDefinitionLoader _chipDefinitionLoader;
+        private readonly RegisterViewViewModel _registerViewViewModel;
+        private readonly IOperationModeService _operationModeService;
+        private readonly ILogger _logger;
+
+        public string FamilyName => "MXXXX";
+
+        [ObservableProperty]
+        private ISpecificChipViewModel? _currentChip;
+
+        /// <summary>
+        /// All available chips under MXXXX family (parsed from MXXXX.json)
+        /// </summary>
+        [ObservableProperty]
+        private ObservableCollection<ChipData> _availableChips = new();
+
+        /// <summary>
+        /// Currently selected chip
+        /// </summary>
+        [ObservableProperty]
+        private ChipData? _selectedChip;
+
+        /// <summary>
+        /// Navigation items for the sidebar (Placeholder for future expansion)
+        /// </summary>
+        public ObservableCollection<string> NavigationItems { get; } = new();
+
+        public MxxxxViewModel(
+            IServiceProvider serviceProvider,
+            ChipDefinitionLoader chipDefinitionLoader,
+            RegisterViewViewModel registerViewViewModel,
+            IOperationModeService operationModeService,
+            ILogger logger)
+        {
+            _serviceProvider = serviceProvider;
+            _chipDefinitionLoader = chipDefinitionLoader;
+            _registerViewViewModel = registerViewViewModel;
+            _operationModeService = operationModeService;
+            _logger = logger;
+
+            InitializeFamily();
+        }
+
+        [RelayCommand]
+        private void ShowSelectionDialog()
+        {
+            var dialog = new Views.Dialogs.ChipSelectionWindow(this)
+            {
+                Owner = App.Current.MainWindow
+            };
+            
+            if (dialog.ShowDialog() == true)
+            {
+                // SelectedChip property change will trigger view update
+                _logger.Information($"Chip selected via dialog: {SelectedChip?.Name}");
+            }
+        }
+
+        private void InitializeFamily()
+        {
+            try
+            {
+                // 1. Load ONLY MXXXX.json definitions
+                var devices = _chipDefinitionLoader.LoadDefinitions("MXXXX");
+                
+                if (devices.Any())
+                {
+                    // Aggregate all chips within this specific JSON file
+                    var allChips = devices.SelectMany(d => d.Chips).ToList();
+                    AvailableChips = new ObservableCollection<ChipData>(allChips);
+                }
+                else
+                {
+                    _logger.Warning("No chip definitions found in any JSON files.");
+                    return;
+                }
+
+                // 2. Determine Initial Chip Selection
+                string? targetChipName = null;
+
+                // A. Priority 1: system.json configuration
+                var settings = SystemSettings.Load();
+                if (!string.IsNullOrEmpty(settings.ChipName))
+                {
+                    targetChipName = settings.ChipName;
+                }
+
+                // B. Priority 2: Registry Memory (Fallback if Config is empty AND !UserMode)
+                if (string.IsNullOrEmpty(targetChipName) && _operationModeService.CurrentMode != OperationMode.UserMode)
+                {
+                    targetChipName = LoadLastSelectedChipFromRegistry();
+                }
+
+                // C. Set Selection (or leave null if not found/defined)
+                if (!string.IsNullOrEmpty(targetChipName))
+                {
+                    var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(targetChipName, StringComparison.OrdinalIgnoreCase));
+                    if (match != null)
+                    {
+                        // Setting this triggers OnSelectedChipChanged
+                        SelectedChip = match;
+                    }
+                    else
+                    {
+                        _logger.Warning($"Target chip not found in MXXXX family: {targetChipName}");
+                    }
+                }
+                else
+                {
+                    // Default behavior: Keep null (Let user select)
+                    SelectedChip = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"Failed to initialize MxxxxViewModel: {ex.Message}");
+            }
+        }
+
+        async partial void OnSelectedChipChanged(ChipData? value)
+        {
+            if (value == null)
+            {
+                // Clear current view
+                if (CurrentChip is IDisposable d) d.Dispose();
+                CurrentChip = null;
+                return;
+            }
+
+            try
+            {
+                _logger.Information($"Switching to chip: {value.Name}");
+
+                // 1. Switch Content View (SpecificChipViewModel)
+                if (CurrentChip is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+
+                // Resolve Specific ViewModel using DI or Generic Fallback
+                // For M8322CA, we have a specific VM. Others use Generic.
+                if (value.Name.Equals("M8322CA", StringComparison.OrdinalIgnoreCase))
+                {
+                    CurrentChip = _serviceProvider.GetRequiredService<M8322caViewModel>();
+                }
+                else
+                {
+                    CurrentChip = new Chips.GenericSpecificChipViewModel(value.Name, _registerViewViewModel);
+                }
+
+                // 2. Sync with RegisterViewViewModel (Backend Engine)
+                // Fire-and-forget to avoid UI blocking
+                await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
+
+                // 3. Save to Registry if !UserMode
+                if (_operationModeService.CurrentMode != OperationMode.UserMode)
+                {
+                    SaveLastSelectedChipToRegistry(value.Name);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"Failed to switch chip: {ex.Message}");
+            }
+        }
+
+        #region Registry Memory
+
+        private string? LoadLastSelectedChipFromRegistry()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
+                return key?.GetValue("LastSelectedChip") as string;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private void SaveLastSelectedChipToRegistry(string chipName)
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
+                key?.SetValue("LastSelectedChip", chipName);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"Failed to save chip selection to registry: {ex.Message}");
+            }
+        }
+
+        #endregion
+
+        #region Proxy Commands
+
+        [RelayCommand]
+        private async Task SaveSnapshotAsync()
+        {
+            if (_registerViewViewModel.SaveSnapshotCommand.CanExecute(null))
+            {
+                await _registerViewViewModel.SaveSnapshotCommand.ExecuteAsync(null);
+            }
+        }
+
+        [RelayCommand]
+        private async Task LoadSnapshotAsync()
+        {
+            if (_registerViewViewModel.LoadSnapshotCommand.CanExecute(null))
+            {
+                await _registerViewViewModel.LoadSnapshotCommand.ExecuteAsync(null);
+            }
+        }
+
+        [RelayCommand]
+        private void OpenRegisterView()
+        {
+            var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
+            if (mainVm.OpenRegisterViewCommand.CanExecute(null))
+            {
+                mainVm.OpenRegisterViewCommand.Execute(null);
+            }
+        }
+
+        #endregion
+
+        // Interface Implementation
+        public Task SelectChipAsync(string chipName)
+        {
+            var target = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+            if (target != null)
+            {
+                SelectedChip = target;
+            }
+            return Task.CompletedTask;
+        }
+
+        public void SelectChip(string chipName) => _ = SelectChipAsync(chipName);
+
+        public void Dispose()
+        {
+            if (CurrentChip is IDisposable d) d.Dispose();
+        }
+    }
+}

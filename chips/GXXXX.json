@@ -61,10 +61,7 @@
                         "scriptName": "g8200_vpos_options.py"
                       }
                     }
-                  ],
-                  "optionsPython": {
-                    "scriptName": "g8200_vpos_options.py"
-                  }
+                  ]
                 },
                 {
                   "addressOffset": 2,
@@ -85,10 +82,7 @@
                         "scriptName": "g8200_vneg_options.py"
                       }
                     }
-                  ],
-                  "optionsPython": {
-                    "scriptName": "g8200_vneg_options.py"
-                  }
+                  ]
                 },
                 {
                   "addressOffset": 3,
@@ -109,10 +103,7 @@
                         "scriptName": "g8200_vcom_options.py"
                       }
                     }
-                  ],
-                      "optionsPython": {
-                        "scriptName": "g8200_vcom_options.py"
-                      }
+                  ]
                 },
                 {
                   "addressOffset": 4,
@@ -1153,9 +1144,6 @@
                         "scriptName": "g8200_vpos_options.py"
                       }
                     },
-                      "optionsPython": {
-                        "scriptName": "g8200_vneg_options.py"
-                      },
                     {
                       "name": "VGL",
                       "tag": "VGL",
@@ -2590,10 +2578,7 @@
                         "6 us",
                         "8 us"
                       ]
-                    },
-                      "optionsPython": {
-                        "scriptName": "gxxxx_switch_time_options.py"
-                      }
+                    }
                   ]
                 },
                 {

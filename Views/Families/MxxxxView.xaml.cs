@@ -3,11 +3,11 @@ using System.Windows.Controls;
 namespace GmtTestTool.Views.Families
 {
     /// <summary>
-    /// Interaction logic for M8322View.xaml
+    /// Interaction logic for MxxxxView.xaml
     /// </summary>
-    public partial class M8322View : UserControl
+    public partial class MxxxxView : UserControl
     {
-        public M8322View()
+        public MxxxxView()
         {
             InitializeComponent();
         }

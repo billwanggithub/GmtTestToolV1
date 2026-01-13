@@ -133,7 +133,9 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IMxxxxProtocolService, MxxxxProtocolService>(); // M8XXX 專屬協議服務
 
         // 註冊系列 ViewModel
-        services.AddTransient<ViewModels.Families.M8322ViewModel>();
+        // MxxxxViewModel 取代舊的 M8322ViewModel
+        services.AddTransient<ViewModels.Families.MxxxxViewModel>();
+        
         services.AddTransient<ViewModels.Families.GenericChipFamilyViewModel>();
         services.AddTransient<ViewModels.Chips.GenericSpecificChipViewModel>();
 
