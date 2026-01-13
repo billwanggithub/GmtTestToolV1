@@ -158,12 +158,11 @@
             <TextBox
                 x:Name="RegisterTextBox"
                 Width="60"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 FontFamily="Consolas"
                 Foreground="{Binding Register.ValueColor}"
-                KeyDown="TextBox_KeyDown"
                 Style="{StaticResource RegisterTextBoxStyle}"
-                Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}">
+                Text="{Binding Register.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
                 <TextBox.IsReadOnly>
                     <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}">
                         <Binding Path="IsReadOnly" />
@@ -176,6 +175,7 @@
                 Width="120"
                 Margin="0,0,10,0"
                 VerticalAlignment="Center"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 FontWeight="SemiBold"
                 Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
         </StackPanel>
@@ -193,6 +193,7 @@
             <TextBox
                 MinWidth="200"
                 VerticalAlignment="Center"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
                 Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             <!--  TextBox (Value) - Always visible if bitwidth > 1  -->
@@ -200,9 +201,8 @@
                 Width="60"
                 Margin="2"
                 VerticalAlignment="Center"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 FontFamily="Consolas"
-                KeyDown="TextBox_KeyDown"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
                 <TextBox.IsReadOnly>
@@ -321,13 +321,12 @@
             <TextBox
                 x:Name="RegisterTextBox"
                 Width="60"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 DockPanel.Dock="Right"
                 FontFamily="Consolas"
                 Foreground="{Binding Register.ValueColor}"
-                KeyDown="TextBox_KeyDown"
                 Style="{StaticResource RegisterTextBoxStyle}"
-                Text="{Binding Register.FormattedValue, UpdateSourceTrigger=LostFocus}">
+                Text="{Binding Register.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
                 <TextBox.IsReadOnly>
                     <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}">
                         <Binding Path="IsReadOnly" />
@@ -339,6 +338,7 @@
             <TextBox
                 Margin="0,0,5,0"
                 VerticalAlignment="Center"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 FontWeight="SemiBold"
                 Text="{Binding Register.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
         </DockPanel>
@@ -408,10 +408,9 @@
                 Width="60"
                 Margin="5,0,0,0"
                 VerticalAlignment="Center"
-                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 DockPanel.Dock="Right"
                 FontFamily="Consolas"
-                KeyDown="TextBox_KeyDown"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
                 <TextBox.Visibility>
@@ -426,6 +425,7 @@
             <!--  Name (Fill)  -->
             <TextBox
                 VerticalAlignment="Center"
+                helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"
                 Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
         </DockPanel>

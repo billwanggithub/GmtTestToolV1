@@ -34,20 +34,72 @@ public static class TextBoxBehavior
         }
     }
 
+    /// <summary>
+    /// 當按下 Enter 或 Tab 時更新 Source 並保持焦點
+    /// </summary>
+    public static readonly DependencyProperty UpdateSourceOnEnterOrTabProperty =
+        DependencyProperty.RegisterAttached(
+            "UpdateSourceOnEnterOrTab",
+            typeof(bool),
+            typeof(TextBoxBehavior),
+            new PropertyMetadata(false, OnUpdateSourceOnEnterOrTabChanged));
+
+    public static bool GetUpdateSourceOnEnterOrTab(DependencyObject obj) => (bool)obj.GetValue(UpdateSourceOnEnterOrTabProperty);
+    public static void SetUpdateSourceOnEnterOrTab(DependencyObject obj, bool value) => obj.SetValue(UpdateSourceOnEnterOrTabProperty, value);
+
+    private static void OnUpdateSourceOnEnterOrTabChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TextBox textBox)
+        {
+            if ((bool)e.NewValue)
+            {
+                textBox.PreviewKeyDown += TextBox_PreviewKeyDown;
+            }
+            else
+            {
+                textBox.PreviewKeyDown -= TextBox_PreviewKeyDown;
+            }
+        }
+    }
+
+    private static void TextBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter || e.Key == Key.Tab)
+        {
+            if (sender is TextBox textBox)
+            {
+                if (textBox.AcceptsReturn && e.Key == Key.Enter) return;
+
+                // 強制更新資料來源
+                var binding = textBox.GetBindingExpression(TextBox.TextProperty);
+                binding?.UpdateSource();
+
+                if (GetUpdateSourceOnEnterOrTab(textBox))
+                {
+                    // 攔截事件，防止焦點移動
+                    e.Handled = true;
+                    
+                    // 全選文字方便下次輸入
+                    textBox.SelectAll();
+                }
+            }
+        }
+    }
+
     private static void TextBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
         {
             if (sender is TextBox textBox)
             {
-                // 如果是多行模式，按 Enter 應該是換行而非失去焦點
                 if (textBox.AcceptsReturn) return;
 
-                // 移動焦點到下一個元素以觸發 UpdateSourceTrigger=LostFocus
-                textBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-                
-                // 標記事件已處理，防止冒泡
-                e.Handled = true;
+                // 只有在未設定 UpdateSourceOnEnterOrTab 時才執行舊的 MoveFocus 邏輯
+                if (!GetUpdateSourceOnEnterOrTab(textBox))
+                {
+                    textBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+                    e.Handled = true;
+                }
             }
         }
     }
