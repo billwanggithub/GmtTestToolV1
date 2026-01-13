@@ -15,10 +15,9 @@
         <ResourceDictionary>
             <!-- Field Template Wrapper -->
             <DataTemplate x:Key="CanvasFieldTemplate">
-                <Viewbox Stretch="Fill">
-                    <ContentControl Content="{Binding}" 
-                                    ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
-                </Viewbox>
+                <ContentControl Content="{Binding}" 
+                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                VerticalAlignment="Center"/>
             </DataTemplate>
 
             <!-- Green Read-only Box Template -->

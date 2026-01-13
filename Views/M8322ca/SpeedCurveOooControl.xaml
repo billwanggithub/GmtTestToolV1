@@ -12,10 +12,9 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <DataTemplate x:Key="CanvasFieldTemplate">
-                <Viewbox Stretch="Fill">
-                    <ContentControl Content="{Binding}" 
-                                    ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
-                </Viewbox>
+                <ContentControl Content="{Binding}" 
+                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                VerticalAlignment="Center"/>
             </DataTemplate>
 
             <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
