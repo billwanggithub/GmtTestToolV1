@@ -20,7 +20,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     public string ChipName => "M8322CA";
 
     private readonly ILogger _logger;
-    private readonly RegisterViewViewModel _registerViewViewModel;
+    [ObservableProperty] private RegisterViewViewModel _registerView;
     private readonly IOperationModeService _operationModeService;
     private readonly IMessenger _messenger;
     private bool _isDisposed = false;
@@ -273,11 +273,14 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
                            IOperationModeService operationModeService)
     {
         _logger = logger;
-        _registerViewViewModel = registerViewViewModel;
+        RegisterView = registerViewViewModel;
         _messenger = messenger;
         _operationModeService = operationModeService;
 
         _operationModeService.PropertyChanged += OnOperationModeServicePropertyChanged;
+
+        // 初始化暫存器檢視引擎，載入 M8322CA 定義 (MXXXX 系列)
+        _ = RegisterView.SelectChipByNameAsync("M8322CA", "MXXXX");
 
         // 監聽載入完成訊息
         _messenger.Register<ChipLoadedMessage>(this, (r, m) =>
@@ -297,12 +300,12 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         });
 
         // Check if chip is already loaded
-        if (_registerViewViewModel.SelectedChip != null)
+        if (RegisterView.SelectedChip != null)
         {
             // 提高優先權，確保視窗開啟時欄位立即載入
             Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
             {
-                if (!_isDisposed) UpdateBinding(_registerViewViewModel.SelectedChip.Name);
+                if (!_isDisposed) UpdateBinding(RegisterView.SelectedChip.Name);
             }), System.Windows.Threading.DispatcherPriority.DataBind);
         }
     }
@@ -355,7 +358,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         // 1. 清除舊的監聽器
         DetachAllLoggers();
 
-        string selectedChip = chipName ?? _registerViewViewModel.SelectedChip?.Name ?? string.Empty;
+        string selectedChip = chipName ?? RegisterView.SelectedChip?.Name ?? string.Empty;
         
         // 重試機制：最多嘗試 3 次，每次間隔 200ms
         int retryCount = 0;
@@ -367,7 +370,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             {
                 if (token.IsCancellationRequested || _isDisposed) return;
 
-                var tree = _registerViewViewModel.RegisterTree;
+                var tree = RegisterView.RegisterTree;
 
                 // 2. 晶片型號檢查 (放寬匹配邏輯)
                 bool isM8322ca = !string.IsNullOrEmpty(selectedChip) && 
@@ -797,7 +800,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
 
             uint mode = Field0500.Field.NumericValue;
             // OOO Mode = 2, and check if it's M8322C
-            bool isM8322C = _registerViewViewModel.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
+            bool isM8322C = RegisterView.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
             bool isOOO = (mode == 2) && isM8322C;
             bool isCooCop = (mode == 0 || mode == 3);
 

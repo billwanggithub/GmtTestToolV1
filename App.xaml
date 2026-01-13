@@ -18,6 +18,10 @@
             <DataTemplate DataType="{x:Type viewModels:Chips.GenericSpecificChipViewModel}">
                 <views:GenericSpecificChipView />
             </DataTemplate>
+
+            <DataTemplate DataType="{x:Type viewModels:RegisterViewViewModel}">
+                <local:RegisterViewUserControl />
+            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

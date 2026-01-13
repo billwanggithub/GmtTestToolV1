@@ -464,6 +464,13 @@
                     Padding="15,5">
                 <localM8322ca:OutputDriverControl/>
             </TabItem>
+
+            <!-- Tab 4: Register View -->
+            <TabItem Header=" 暫存器 (Registers) "
+                    FontSize="14"
+                    Padding="15,5">
+                <ContentControl Content="{Binding RegisterView}" />
+            </TabItem>
         </TabControl>
     </DockPanel>
 </UserControl>
