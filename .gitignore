@@ -362,6 +362,5 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-assets_temp/
-.gemini/
-gha-creds-*.json
+.gemini-clipboard/
+
