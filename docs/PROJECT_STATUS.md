@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-13 14:00
+> **Last Updated:** 2026-01-13 16:30
 > **Current Phase:** UI Architecture Refactoring & System Reliability Optimization
 
 ## 🛠 Technical Context (Environment)
@@ -22,6 +22,11 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **CRC 演算法一致性修復與命名規範更新** (2026-01-13):
+    - **CrcHelper 修正**：修正了原本會將所有 `uint` 數值截斷為單一位元組的邏輯錯誤，改為根據暫存器 `Size` 動態分配位元組（Big-Endian），解決 16/32-bit 暫存器校驗失敗的問題。
+    - **快照模型強化**：在 `RegisterValueEntry` 中新增 `Size` 屬性，確保快照檔案具備完整的校驗中繼資料。
+    - **自動檔名命名規則**：實作智慧型前綴邏輯，`UserMode` 下自動移除型號字尾（如 `M8322CA` -> `M8322`），`EngineeringMode` 則保留完整標記，並整合 CRC 與時間戳記。
+    - **驗證邏輯優化**：在載入快照後優先使用具備完整中繼資料的 UI 樹模型重新計算基準 CRC，提高校驗準確度。
 - [x] **CRC 同步修正與效能最佳化** (2026-01-13):
     - **全域 CRC 演算法修正**：改採所有非 Backdoor 暫存器的「絕對位址」進行全域排序計算，確保 REG CRC 結果穩定且正確。
     - **大量更新效能最佳化**：於 `PeripheralModel` 導入 `IsSuppressingCrcUpdate` 抑制機制，在 `ReadAll`、`ApplySnapshot` 與 `ResetVisibleRegisters` 期間暫停重複計算，大幅提升 UI 流暢度。

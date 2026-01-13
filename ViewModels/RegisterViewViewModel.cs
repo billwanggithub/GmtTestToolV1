@@ -110,33 +110,6 @@ public partial class RegisterViewViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 擷取不含版本後綴的主型號 (例如 M8322CA -> M8322)
-    /// </summary>
-    private string GetBaseChipName(string chipName)
-    {
-        if (string.IsNullOrEmpty(chipName)) return string.Empty;
-
-        // 規則：移除末尾的兩個大寫字母 (AA, BA, CA, etc.)
-        if (chipName.Length > 2)
-        {
-            string suffix = chipName.Substring(chipName.Length - 2);
-            bool isAllUpper = suffix.All(c => char.IsUpper(c));
-            bool isAllLetter = suffix.All(c => char.IsLetter(c));
-            
-            if (isAllUpper && isAllLetter)
-            {
-                return chipName.Substring(0, chipName.Length - 2);
-            }
-        }
-        
-        return chipName;
-    }
-
-    /// <summary>
-    /// 擷取不含版本後綴的主型號 (例如 M8322CA -> M8322)
-    /// </summary>
-
     /// <summary>全域數值顯示格式</summary>
     [ObservableProperty]
     private NumericFormat _globalFormat = NumericFormat.Hex;

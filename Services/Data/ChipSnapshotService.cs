@@ -28,7 +28,9 @@ public class ChipSnapshotService : IChipSnapshotService
     public string GenerateSuggestedFileName(string chipName, OperationMode mode, IEnumerable<RegisterItemViewModel> registers)
     {
         // 1. 決定前綴
-        string prefix = (mode == OperationMode.UserMode) ? chipName : $"{chipName}CA";
+        // UserMode: 使用基礎型號 (如 M8322CA -> M8322)
+        // Engineering/Backdoor Mode: 使用完整晶片 Tag (如 M8322CA)
+        string prefix = (mode == OperationMode.UserMode) ? GetBaseChipName(chipName) : chipName;
 
         // 2. 計算標準 CRC (排除 backdoor)
         string crcHex = CalculateStandardCrc(registers);
@@ -38,6 +40,25 @@ public class ChipSnapshotService : IChipSnapshotService
 
         // 4. 組合檔名
         return $"{prefix}_{crcHex}_{timestamp}";
+    }
+
+    /// <summary>
+    /// 擷取不含版本後綴的主型號 (例如 M8322CA -> M8322)
+    /// </summary>
+    private string GetBaseChipName(string chipName)
+    {
+        if (string.IsNullOrEmpty(chipName)) return string.Empty;
+
+        // 規則：若末尾是兩個大寫字母 (AA, BA, CA, etc.) 則移除
+        if (chipName.Length > 2)
+        {
+            string suffix = chipName.Substring(chipName.Length - 2);
+            if (suffix.All(c => char.IsUpper(c) && char.IsLetter(c)))
+            {
+                return chipName.Substring(0, chipName.Length - 2);
+            }
+        }
+        return chipName;
     }
 
     public string CalculateStandardCrc(IEnumerable<RegisterItemViewModel> registers)

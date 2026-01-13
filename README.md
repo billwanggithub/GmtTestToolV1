@@ -37,57 +37,13 @@
 ### 5. 測試工具集
 *   **零警告編譯**：全面優化 Nullability 與類型匹配，確保專案具備高品質的代碼基準。
 *   **CRC 穩定性與同步**：
-    *   **絕對位址排序**：修正全域 CRC 演算法，改採絕對位址排序，確保跨周邊 CRC 計算結果與 Legacy 規範完全一致。
-    *   **大量更新優化**：在載入配置、批次讀取與重置期間實施 CRC 更新抑制，大幅提升操作流暢度並解決顯示不同步問題。
+    *   **演算法一致性修正**：修正了 `CrcHelper` 對非 8-bit 暫存器的截斷邏輯，改採 Big-Endian 序列計算，確保 16/32-bit 暫存器校驗正確。
+    *   **快照中繼資料強化**：於快照中引入 `Size` 屬性，確保載入檔案後能重現與儲存時完全相同的位元組序列進行校驗。
+    *   **絕對位址排序**：採用絕對位址進行全域排序計算，確保 CRC 結果與 Legacy 規範完全一致。
+    *   **大量更新優化**：在載入配置、批次讀取與重置期間實施 CRC 更新抑制，大幅提升 UI 流暢度。
+*   **智慧型檔名命名規則**：
+    *   **自動化命名**：根據操作模式自動建議檔名。`UserMode` 自動縮減型號（如 `M8322`），`EngineeringMode` 保留完整標記（如 `M8322CA`）。
 *   **韌體更新**：支援 Bootloader 模式下的數據編碼傳輸與 Flash 燒錄。
-*   **UART / I2C 測試**：統一佈局，支援 Hex/Decimal/String 多格式顯示。
-*   **PWM 測試**：支援頻率與佔空比的即時同步與高精度微調。
-*   **M8322CA 專屬面板**：支援速度曲線模式 (COO, CCO, COP, OOO) 的視覺化調試。
-
-## 🛠 開發規範 (Developer Guidelines)
-
-為維持專案品質，開發時請遵循以下慣例：
-
-*   **MVVM 架構**：使用 `CommunityToolkit.Mvvm`。
-    *   優先使用 `[ObservableProperty]` 與 `[RelayCommand]`。
-    *   ViewModel 不得直接參照 View。
-*   **UI 設計**：
-    *   優先使用 `<DockPanel>` 進行佈局。
-    *   所有 `TextBox` 綁定應設定 `UpdateSourceTrigger=LostFocus`。
-    *   實作 Enter 鍵觸發 LostFocus 的行為，確保「按下 Enter 即套用」。
-*   **硬體通訊**：
-    *   所有 I/O 操作必須為非同步 (`Async/Await`)。
-    *   存取硬體匯流排前必須使用 `await _semaphore.WaitAsync()` 進行鎖定。
-*   **設定管理**：
-    *   所有設定檔皆位於 `configuration/` 資料夾。
-
-## 📂 專案結構
-
-```
-GmtTestTool/
-├── Assets/                      # 圖片、Logo 與視覺資源
-├── Models/                      # Data Models 與全域常數
-├── ViewModels/                  # MVVM 邏輯層
-├── Views/                       # WPF 視窗與自定義控制項
-├── Services/                    # 核心服務 (Hardware, Plot, Data)
-├── Helpers/                     # 輔助工具 (CRC, Regex Parser, SpeedCurveHelper)
-├── chips/                       # 晶片定義 JSON 檔案
-├── configuration/               # 系統、USB、I2C、UART 配置檔
-└── README.md                    # 本文件
-```
-
-## 🚀 快速開始
-
-```bash
-# 還原相依套件
-dotnet restore
-
-# 編譯專案
-dotnet build
-
-# 執行應用程式
-dotnet run
-```
 
 ---
-*上次更新日期：2026-01-13 (Updated for CRC synchronization and performance optimization)*
+*上次更新日期：2026-01-13 (Updated for CRC algorithm consistency and snapshot naming rules)*

@@ -125,6 +125,13 @@
 
 ### 9. 暫存器數值載入與儲存規範 (Register Loading & Saving Rules)
 - **中繼資料 (Metadata)**：儲存時必須包含 `ChipTag`、當前 `RegisterCrc` (0xXXXX)、`AppVersion`、`FirmwareVersion` 及 `Timestamp`。
+- **自動檔名命名規則**：
+    - **格式**: `{Prefix}_{CRC}_{Timestamp}.json` (或 `.bin` 若加密)
+    - **Prefix (前綴)**: 
+        - `UserMode`: 使用晶片 Tag 並移除末尾兩個大寫字母（例如 `M8322CA` -> `M8322`）。
+        - `Engineering/Backdoor Mode`: 使用完整晶片 Tag（例如 `M8322CA`）。
+    - **CRC**: 4 位大寫十六進位，計算所有非 Backdoor 暫存器。載入時直接比對內容數值，不依賴解析檔名。
+    - **Timestamp**: 格式為 `yyyyMMdd_HHmmss`。
 - **儲存加密邏輯**：
     - **UserMode**：強制執行 **AES 加密**。
     - **Non-UserMode**：彈出對話方塊詢問使用者是否加密。
@@ -144,5 +151,10 @@
     - **UserMode 安全性**: 實作了載入非加密檔案時彈出 "File format Error!!" 的強制機制，並優化了型號比對訊息，僅顯示精簡型號以符合規範。
     - **Non-UserMode 互動**: 儲存時新增加密詢問對話方塊；載入型號不符時改為「提示差異並詢問切換」而非自動切換。
     - **版本同步**: 串聯 `MainViewModel` 與 `RegisterViewViewModel`，確保快照能正確記錄當前 APP 與硬體韌體版本。
-- **CRC 同步修正**: 修正了全域 CRC (REG) 計算邏輯，改為根據所有非 Backdoor 暫存器的「絕對位址」進行全域排序計算，確保 CRC 結果的穩定性與正確性。
+- **CRC 同步修正**: 
+    - 修正了全域 CRC (REG) 計算邏輯，改為根據所有非 Backdoor 暫存器的「絕對位址」進行全域排序計算。
+    - **重大修復**: 解決了非 8-bit 暫存器在快照載入時 CRC 校驗失敗的問題。
+    - **位元組對齊**: 修正了 `CrcHelper` 會截斷高位元組的 Bug，現在統一採 Big-Endian 序列計算。
+    - **模型強化**: 在 `RegisterValueEntry` 中新增 `Size` 屬性，確保從快照檔案計算 CRC 時與 UI 模型完全一致。
+    - **驗證邏輯優化**: 載入後優先使用 UI 模型重算 CRC 並與檔案標記值比對，提高校驗準確度。
 - **效能最佳化**: 在 `PeripheralModel` 導入了 `IsSuppressingCrcUpdate` 抑制機制，於大量資料載入 (ApplySnapshot)、全域讀取 (ReadAll) 及批次重置 (Reset) 期間暫停 CRC 計算，待操作完成後執行單次全域更新，大幅提升 UI 流暢度並解決計算不同步問題。
