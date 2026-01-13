@@ -36,6 +36,9 @@
 
 ### 5. 測試工具集
 *   **零警告編譯**：全面優化 Nullability 與類型匹配，確保專案具備高品質的代碼基準。
+*   **CRC 穩定性與同步**：
+    *   **絕對位址排序**：修正全域 CRC 演算法，改採絕對位址排序，確保跨周邊 CRC 計算結果與 Legacy 規範完全一致。
+    *   **大量更新優化**：在載入配置、批次讀取與重置期間實施 CRC 更新抑制，大幅提升操作流暢度並解決顯示不同步問題。
 *   **韌體更新**：支援 Bootloader 模式下的數據編碼傳輸與 Flash 燒錄。
 *   **UART / I2C 測試**：統一佈局，支援 Hex/Decimal/String 多格式顯示。
 *   **PWM 測試**：支援頻率與佔空比的即時同步與高精度微調。
@@ -87,4 +90,4 @@ dotnet run
 ```
 
 ---
-*上次更新日期：2026-01-11 (Updated for standard coding style and resource organization)*
+*上次更新日期：2026-01-13 (Updated for CRC synchronization and performance optimization)*

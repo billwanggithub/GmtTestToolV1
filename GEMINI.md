@@ -122,3 +122,7 @@
 - **欄位監控**: `M8322caViewModel` 實作了欄位屬性變更日誌記錄與 `ComboBox` 清單變更時的強制刷新機制。
 - **啟動修復**: 解決 Mutex 導致的啟動卡死問題 (Zombie Process)。
 - **UX 與同步優化**: 實作了 `TextBoxBehavior.UpdateSourceOnEnterOrTab`，解決了暫存器編輯時按下 Enter/Tab 數值未即時同步至欄位與 CRC 的問題，同時實現了「原地更新」而不跳轉焦點的互動需求。
+
+## 📋 最近更新 (Latest Updates: 2026-01-13)
+- **CRC 同步修正**: 修正了全域 CRC (REG) 計算邏輯，改為根據所有非 Backdoor 暫存器的「絕對位址」進行全域排序計算，確保 CRC 結果的穩定性與正確性。
+- **效能最佳化**: 在 `PeripheralModel` 導入了 `IsSuppressingCrcUpdate` 抑制機制，於大量資料載入 (ApplySnapshot)、全域讀取 (ReadAll) 及批次重置 (Reset) 期間暫停 CRC 計算，待操作完成後執行單次全域更新，大幅提升 UI 流暢度並解決計算不同步問題。

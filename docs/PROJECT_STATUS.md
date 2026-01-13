@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-12 21:30
-> **Current Phase:** UI Architecture Refactoring & M8322 Integration
+> **Last Updated:** 2026-01-13 14:00
+> **Current Phase:** UI Architecture Refactoring & System Reliability Optimization
 
 ## 🛠 Technical Context (Environment)
 * **OS:** Windows 11
@@ -22,6 +22,10 @@
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
 
 ### ✅ Recently Completed (最近完成)
+- [x] **CRC 同步修正與效能最佳化** (2026-01-13):
+    - **全域 CRC 演算法修正**：改採所有非 Backdoor 暫存器的「絕對位址」進行全域排序計算，確保 REG CRC 結果穩定且正確。
+    - **大量更新效能最佳化**：於 `PeripheralModel` 導入 `IsSuppressingCrcUpdate` 抑制機制，在 `ReadAll`、`ApplySnapshot` 與 `ResetVisibleRegisters` 期間暫停重複計算，大幅提升 UI 流暢度。
+    - **同步邏輯完善**：確保在批次操作結束後執行單次全域更新，解決 UI 顯示與底層數值不同步問題。
 - [x] **UI 架構重構 (UI Architecture Refactoring)** (2026-01-12):
     - 導入 `IChipFamilyViewModel` 與 `ISpecificChipViewModel` 介面。
     - 實作「系列 -> 型號」的動態導航架構 (Hierarchy Navigation)。
