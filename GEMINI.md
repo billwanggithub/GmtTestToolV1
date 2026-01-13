@@ -87,20 +87,19 @@
     - 速度曲線圖 (Speed Curve) 應採 **Piece-wise linear (折線)** 顯示，而非平滑曲線。
 - **Mermaid 圖表**: 在 labels 中包含括號或特殊字元時，必須使用雙引號包裹，例如：`NodeName["Label (With Parentheses)"]`。
 
-
-### 5. 資源管理與退出流程 (Resource & Lifecycle)
+### 6. 資源管理與退出流程 (Resource & Lifecycle)
 - **預防 Lock**: 硬體讀寫介面必須封裝於 `await _semaphore.WaitAsync()` 區塊中，確保指令序列化執行。
 - **APP 退出機制**: 
     - 在 `App.xaml.cs` 的 `OnExit` 或主視窗關閉事件中，必須明確呼叫資源釋放邏輯。
     - **自動釋放資源**: 斷開所有已連線的 USB/串列埠設備，並停止背景監控工作。
     - **關閉子視窗**: 程式結束前應主動走訪並關閉所有開啟中的子視窗 (如 Console, Plot 視窗)，確保無殘留處理程序。
 
-### 5. UI 元件規範
+### 7. UI 元件規範 (UI Standards)
 - **CustomMessageBox**: 專案內禁止使用 `System.Windows.MessageBox`，必須使用自定義的 `CustomMessageBox` (支援字型大小、顏色、置頂等設定)。
 - **ConsoleWindow**: 日誌輸出視窗支援文字編輯與 Serilog 整合。
 - **日誌加密**: 所有寫入磁碟的日誌檔案必須進行加密處理。
 
-### 6. 主視窗導航架構 (Hierarchical Navigation)
+### 8. 主視窗導航架構 (Hierarchical Navigation)
 - **多層級 ViewModel**: 
     - `MainViewModel`: 頂層容器，管理 `CurrentFamilyViewModel`。
     - `IChipFamilyViewModel` (e.g., `M8322ViewModel`): 系列層級，負責管理該系列下的具體型號導航。
