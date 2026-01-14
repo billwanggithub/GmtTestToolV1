@@ -20,7 +20,6 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     public override string ChipName => "M8322CA";
 
     private readonly ILogger _logger;
-    [ObservableProperty] private RegisterViewViewModel _registerView;
     private readonly IOperationModeService _operationModeService;
     private readonly IMessenger _messenger;
     private bool _isDisposed = false;
@@ -316,37 +315,42 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         });
 
         // 監聽連動開關變更
-        RegisterView.PropertyChanged += (s, e) =>
+        if (RegisterView != null)
         {
-            if (e.PropertyName == nameof(RegisterViewViewModel.IsLinkageEnabled))
+            RegisterView.PropertyChanged += (s, e) =>
             {
-                if (RegisterView.IsLinkageEnabled)
+                if (e.PropertyName == nameof(RegisterViewViewModel.IsLinkageEnabled))
                 {
-                    _logger.Information("[M8322CA] 欄位連動已重新開啟，執行同步刷新...");
-                    Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                    if (RegisterView?.IsLinkageEnabled == true)
                     {
-                        if (_isDisposed) return;
-                        
-                        InitializeDynamicBindings();
-                        
-                        // 關鍵：將連動後的最終 UI 數值設為新基準，消除非硬體錯誤導致的紅字
-                        RegisterView.SyncAllReferences();
-                    }));
+                        _logger.Information("[M8322CA] 欄位連動已重新開啟，執行同步刷新...");
+                        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                        {
+                            if (_isDisposed) return;
+                            
+                            InitializeDynamicBindings();
+                            
+                            // 關鍵：將連動後的最終 UI 數值設為新基準，消除非硬體錯誤導致的紅字
+                            RegisterView?.SyncAllReferences();
+                        }));
+                    }
+                    else
+                    {
+                        _logger.Information("[M8322CA] 欄位連動已暫時禁用");
+                    }
                 }
-                else
-                {
-                    _logger.Information("[M8322CA] 欄位連動已暫時禁用");
-                }
-            }
-        };
+            };
+        }
 
         // Check if chip is already loaded
-        if (RegisterView.SelectedChip != null)
+        var currentSelectedChip = RegisterView?.SelectedChip;
+        if (currentSelectedChip != null)
         {
             // 提高優先權，確保視窗開啟時欄位立即載入
             Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
             {
-                if (!_isDisposed) UpdateBinding(RegisterView.SelectedChip.Name);
+                if (!_isDisposed) 
+                    UpdateBinding(currentSelectedChip.Name);
             }), System.Windows.Threading.DispatcherPriority.DataBind);
         }
     }
@@ -390,6 +394,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
     public async void UpdateBinding(string? chipName = null)
     {
+        if (RegisterView == null) return;
+
         // 0. 取消先前的任務並建立新的
         _bindingCts?.Cancel();
         _bindingCts?.Dispose();
@@ -617,8 +623,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         {
             // Flow: AlignCycleVar.Value => cycle (Selected Item) => TargetRpmSpeedList => AlignSpeed.ItemList
             var alignCycleVar = Field0F05.Field;
-            uint cycle = (alignCycleVar.ItemList != null) 
-                ? Convert.ToUInt32(alignCycleVar.ItemList[(int)alignCycleVar.NumericValue]) 
+            var itemList = alignCycleVar.ItemList;
+            uint cycle = (itemList != null && (int)alignCycleVar.NumericValue < itemList.Count) 
+                ? Convert.ToUInt32(itemList[(int)alignCycleVar.NumericValue]) 
                 : 0;
 
             TargetRpmSpeedList = new List<object?> {
@@ -627,8 +634,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             };
 
             // Update AlignSpeed ItemList
-            Field0303.Field.ItemList = TargetRpmSpeedList;
-            Field0303.Field.Refresh();
+            if (Field0303.Field != null)
+            {
+                Field0303.Field.ItemList = TargetRpmSpeedList;
+                Field0303.Field.Refresh();
+            }
             
             _logger.Debug($"[M8322CA] AlignSpeed List updated: cycle={cycle}, first={TargetRpmSpeedList[0]}");
         }
@@ -842,7 +852,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
             uint mode = Field0500.Field.NumericValue;
             // OOO Mode = 2, and check if it's M8322C
-            bool isM8322C = RegisterView.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
+            bool isM8322C = RegisterView?.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
             bool isOOO = (mode == 2) && isM8322C;
             bool isCooCop = (mode == 0 || mode == 3);
 
@@ -1091,7 +1101,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         if (sender is not FieldModel field) return;
 
         // 0. 攔截機制：若全域連動開關關閉，則跳過所有複雜連動邏輯
-        if (!RegisterView.IsLinkageEnabled) return;
+        if (RegisterView?.IsLinkageEnabled != true) return;
 
         // 1. Logging
         if (e.PropertyName == nameof(FieldModel.Value) || e.PropertyName == nameof(FieldModel.NumericValue))

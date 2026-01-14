@@ -13,6 +13,9 @@ namespace GmtTestTool.ViewModels.Base
     {
         public abstract string ChipName { get; }
 
+        [ObservableProperty]
+        private RegisterViewViewModel? _registerView;
+
         public virtual IDictionary<string, object?> GetExtendedAttributes()
         {
             return new Dictionary<string, object?>();

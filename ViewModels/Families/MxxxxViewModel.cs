@@ -189,6 +189,12 @@ namespace GmtTestTool.ViewModels.Families
                     _ => new Chips.GenericSpecificChipViewModel(value.Name, _registerViewViewModel)
                 };
 
+                // 1.1 Inject RegisterView to the specific ViewModel if it inherits from the base
+                if (CurrentChip is Base.SpecificChipViewModelBase baseVm)
+                {
+                    baseVm.RegisterView = _registerViewViewModel;
+                }
+
                 // 2. Sync with RegisterViewViewModel (Backend Engine)
                 // Fire-and-forget to avoid UI blocking
                 await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
