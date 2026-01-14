@@ -25,6 +25,7 @@
 
     <!--  項目類型與可見性轉換器  -->
     <conv:ItemTypeToVisibilityConverter x:Key="ItemTypeToVisibilityConverter" />
+    <conv:NumericEqualityToVisibilityConverter x:Key="NumericEqualityToVisibilityConverter" />
 
     <!--  位元寬度相關轉換器  -->
     <conv:BitWidthToColorConverter x:Key="BitWidthToColorConverter" />

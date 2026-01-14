@@ -63,6 +63,17 @@
                         Value="11"/>
             </Style>
 
+            <Style x:Key="CurveLabelStyle" TargetType="TextBox">
+                <Setter Property="Background" Value="#A080D0"/>
+                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="IsReadOnly" Value="True"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="TextAlignment" Value="Center"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Padding" Value="5,2"/>
+            </Style>
+
             <!-- 3. Green Label Style -->
             <Style x:Key="CompactLabelGreenStyle"
                     TargetType="TextBlock"
@@ -397,7 +408,7 @@
 
                             <!-- Open Loop Setting -->
                             <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="Open Loop" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBox Text="Open Loop" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
                                 <ComboBox ItemsSource="{Binding M8322RpmSettingOpenLoop}"
                                           SelectedValue="{Binding M8322RpmSettingOpenLoopSelectedIndex}"
                                           SelectedValuePath="Index" 
@@ -414,47 +425,29 @@
                         </StackPanel>
                     </Border>
                     
-                    <!-- Dynamic Profile Content -->
-                    <ContentControl x:Name="ProfileContentControl">
-                        <ContentControl.Style>
-                            <Style TargetType="ContentControl">
-                                <Style.Triggers>
-                                    <!-- 0: COO -->
-                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="0">
-                                        <Setter Property="Content">
-                                            <Setter.Value>
-                                                <localM8322ca:SpeedCurveCooControl/>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                    <!-- 1: CCO -->
-                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="1">
-                                        <Setter Property="Content">
-                                            <Setter.Value>
-                                                <localM8322ca:SpeedCurveCcoControl/>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                    <!-- 2: OOO -->
-                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="2">
-                                        <Setter Property="Content">
-                                            <Setter.Value>
-                                                <localM8322ca:SpeedCurveOooControl/>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                    <!-- 3: COP -->
-                                    <DataTrigger Binding="{Binding Field0500.Field.NumericValue}" Value="3">
-                                        <Setter Property="Content">
-                                            <Setter.Value>
-                                                <localM8322ca:SpeedCurveCopControl/>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ContentControl.Style>
-                    </ContentControl>
+                    <!-- Pre-created Profile Controls (Visibility switching for better performance) -->
+                    <Grid>
+                        <!-- 0: COO -->
+                        <localM8322ca:SpeedCurveCooControl
+                            Visibility="{Binding Field0500.Field.NumericValue,
+                                        Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                        ConverterParameter=0}" />
+                        <!-- 1: CCO -->
+                        <localM8322ca:SpeedCurveCcoControl
+                            Visibility="{Binding Field0500.Field.NumericValue,
+                                        Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                        ConverterParameter=1}" />
+                        <!-- 2: OOO -->
+                        <localM8322ca:SpeedCurveOooControl
+                            Visibility="{Binding Field0500.Field.NumericValue,
+                                        Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                        ConverterParameter=2}" />
+                        <!-- 3: COP -->
+                        <localM8322ca:SpeedCurveCopControl
+                            Visibility="{Binding Field0500.Field.NumericValue,
+                                        Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                        ConverterParameter=3}" />
+                    </Grid>
                 </DockPanel>
             </TabItem>
 

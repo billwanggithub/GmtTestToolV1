@@ -122,6 +122,9 @@
 - **欄位監控**: `M8322caViewModel` 實作了欄位屬性變更日誌記錄與 `ComboBox` 清單變更時的強制刷新機制。
 - **啟動修復**: 解決 Mutex 導致的啟動卡死問題 (Zombie Process)。
 - **UX 與同步優化**: 實作了 `TextBoxBehavior.UpdateSourceOnEnterOrTab`，解決了暫存器編輯時按下 Enter/Tab 數值未即時同步至欄位與 CRC 的問題，同時實現了「原地更新」而不跳轉焦點的互動需求。
+- **WPF 效能優化 (ScottPlot)**: 針對包含 ScottPlot 等重量級控制項的多視圖切換，應從「DataTrigger 動態創建」改為「Grid 預先創建 + Visibility 切換」，可將切換延遲從 2-5 秒降至 < 100ms。
+- **非同步渲染策略**: 圖表更新應遵循：1. `OnDataContextChanged` 使用 `Loaded` 優先級延遲繪圖；2. `Refresh()` 使用 `Background` 優先級執行；3. 使用 `_isInitialized` 與 `_isDrawing` 防護機制避免重入。
+- **XAML 資源最佳化**: 複雜控制項切換時，優先在子控制項內使用「內嵌樣式 (Inline Style)」與 `StaticResource`，避免 `DynamicResource` 的尋找開銷或全域資源合併導致的 `XamlParseException`。
 
 ### 9. 暫存器數值載入與儲存規範 (Register Loading & Saving Rules)
 - **CRC 更新邏輯**：

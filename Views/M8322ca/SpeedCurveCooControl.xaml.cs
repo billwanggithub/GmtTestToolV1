@@ -17,6 +17,8 @@ namespace GmtTestTool.Views.M8322ca
         private M8322caViewModel? _viewModel;
         private SpeedCurvePlotHelper? _cursorHelper;
 
+        private bool _isInitialized;
+
         public SpeedCurveCooControl()
         {
             InitializeComponent();
@@ -24,7 +26,7 @@ namespace GmtTestTool.Views.M8322ca
             this.Unloaded += OnUnloaded;
             DataContextChanged += OnDataContextChanged;
             
-            // Setup Plot
+            // Setup Plot (Static settings don't need refresh)
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
@@ -38,7 +40,7 @@ namespace GmtTestTool.Views.M8322ca
             // Init Cursor Helper
             _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
             
-            SpeedCurvePlot.Refresh();
+            _isInitialized = true;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -49,7 +51,9 @@ namespace GmtTestTool.Views.M8322ca
                 vm.RequestPlotUpdate -= DrawSpeedCurve;
                 vm.RequestPlotUpdate += DrawSpeedCurve;
                 _cursorHelper?.SetViewModel(vm);
-                DrawSpeedCurve();
+                
+                // Use a slight delay for the first draw to ensure visual tree is ready
+                Dispatcher.BeginInvoke(new System.Action(() => DrawSpeedCurve()), System.Windows.Threading.DispatcherPriority.Loaded);
             }
         }
 
@@ -74,7 +78,13 @@ namespace GmtTestTool.Views.M8322ca
                 newVm.RequestPlotUpdate -= DrawSpeedCurve;
                 newVm.RequestPlotUpdate += DrawSpeedCurve;
                 _cursorHelper?.SetViewModel(newVm);
-                DrawSpeedCurve(); // Initial draw
+
+                if (this.IsLoaded)
+                {
+                    // 使用非同步延遲執行,避免阻塞視圖切換
+                    Dispatcher.BeginInvoke(new System.Action(() => DrawSpeedCurve()),
+                        System.Windows.Threading.DispatcherPriority.Loaded);
+                }
             }
         }
 
@@ -83,95 +93,83 @@ namespace GmtTestTool.Views.M8322ca
             OnUnloaded(this, new RoutedEventArgs());
         }
 
+        private bool _isDrawing;
         private void DrawSpeedCurve()
         {
-            if (_viewModel == null) return;
+            if (_viewModel == null || !_isInitialized) return;
+            if (_isDrawing) return; // Prevent re-entry
 
-            SpeedCurvePlot.Plot.Clear();
-
-            // Fetch Values
-            // Note: In Standard Mode (COO), V0 logic uses RP1 as the start level (before XP1).
-            // YP1 is the target level at XP1 (after vertical jump).
-            
-            double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
-            double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
-            
-            // RP1 (Start Level)
-            double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782;
-            
-            // YP1 (Target Level after jump) - Field0700
-            double yp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782; 
-            
-            // YP2
-            double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
-
-            // Start Logic (Min vs Shutdown)
-            bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
-            
-            // Calculate Start Point (XP1 Mode)
-            double xp1ModeVal = 0;
-            if (_viewModel.Field0806?.Field?.ItemList != null && 
-                _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
+            try
             {
-                // Try parse item list (Standard list is usually linear, but safe to parse)
-                string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
-                if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
+                _isDrawing = true;
+                SpeedCurvePlot.Plot.Clear();
+
+                // ... calculations ...
+                double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
+                double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
+                double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782;
+                double yp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782; 
+                double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+
+                bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
+                
+                double xp1ModeVal = 0;
+                if (_viewModel.Field0806?.Field?.ItemList != null && 
+                    _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
                 {
-                     xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
+                    string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
+                    if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
+                    {
+                         xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
+                    }
                 }
-            }
-            else
-            {
-                 xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
-            }
-            double startPoint = xp1ModeVal + 1.2;
-            if (startPoint > xp1) startPoint = xp1;
-
-            List<double> xs = new();
-            List<double> ys = new();
-
-            // 1. Start Segment (to XP1, RP1)
-            if (isMinMode)
-            {
-                // Min Mode: Flat at RP1
-                xs.Add(0); ys.Add(rp1);
-                xs.Add(xp1); ys.Add(rp1);
-            }
-            else
-            {
-                // Shutdown Mode: 0 -> Start -> RP1
-                xs.Add(0); ys.Add(0);
-                if (xp1ModeVal > 0)
+                else
                 {
-                    xs.Add(xp1ModeVal); ys.Add(0); // Start Point (0)
-                    xs.Add(xp1ModeVal); ys.Add(rp1); // Jump to RP1?
-                    // V0 Logic: dataX0 = {0, xp1Mode, xp1Mode, xp1}. dataY0 = {0, 0, rp1, rp1}
-                    // This implies Step UP at StartPoint to RP1, then Flat to XP1.
+                     xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
                 }
-                xs.Add(xp1); ys.Add(rp1);
+                double startPoint = xp1ModeVal + 1.2;
+                if (startPoint > xp1) startPoint = xp1;
+
+                List<double> xs = new();
+                List<double> ys = new();
+
+                if (isMinMode)
+                {
+                    xs.Add(0); ys.Add(rp1);
+                    xs.Add(xp1); ys.Add(rp1);
+                }
+                else
+                {
+                    xs.Add(0); ys.Add(0);
+                    if (xp1ModeVal > 0)
+                    {
+                        xs.Add(xp1ModeVal); ys.Add(0); 
+                        xs.Add(xp1ModeVal); ys.Add(rp1); 
+                    }
+                    xs.Add(xp1); ys.Add(rp1);
+                }
+                xs.Add(xp1); ys.Add(yp1);
+                xs.Add(xp2); ys.Add(yp2);
+                xs.Add(100); ys.Add(100);
+
+                var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
+                sp.LineWidth = 2;
+                sp.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                sp.MarkerSize = 5;
+
+                _cursorHelper?.RegisterSignal(sp);
+
+                // Use Background priority to ensure it doesn't block UI interactions
+                Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    SpeedCurvePlot.Refresh();
+                    _isDrawing = false;
+                }), System.Windows.Threading.DispatcherPriority.Background);
             }
-
-            // 2. Vertical Jump at XP1 (RP1 -> YP1)
-            // Note: Only add if RP1 != YP1 to avoid duplicate points? 
-            // ScottPlot handles duplicates fine usually.
-            xs.Add(xp1); ys.Add(yp1);
-
-            // 3. Middle Segment (XP1, YP1 -> XP2, YP2)
-            xs.Add(xp2); ys.Add(yp2);
-
-            // 4. End Segment (XP2, YP2 -> 100, 100)
-            xs.Add(100); ys.Add(100);
-
-            // Plot Line
-            var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
-            sp.LineWidth = 2;
-            sp.Color = System.Windows.Media.Colors.Green.ToScottColor();
-            sp.MarkerSize = 5;
-
-            // Register signal for cursor tracking
-            _cursorHelper?.RegisterSignal(sp);
-
-            SpeedCurvePlot.Refresh();
+            catch
+            {
+                _isDrawing = false;
+            }
         }
 
         // Drag Logic

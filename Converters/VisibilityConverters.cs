@@ -248,3 +248,37 @@ public class NotNullToVisibilityConverter : IValueConverter
         throw new NotImplementedException();
     }
 }
+
+/// <summary>
+/// 數值相等性轉可見性轉換器
+/// 用於根據數值(如 uint)與參數比較來控制可見性
+/// </summary>
+[ValueConversion(typeof(uint), typeof(Visibility))]
+public class NumericEqualityToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value == null || parameter == null)
+            return Visibility.Collapsed;
+
+        // 嘗試將兩者都轉換為 uint 進行比較
+        try
+        {
+            uint valueUint = System.Convert.ToUInt32(value);
+            uint paramUint = System.Convert.ToUInt32(parameter);
+            return valueUint == paramUint ? Visibility.Visible : Visibility.Collapsed;
+        }
+        catch
+        {
+            // 如果轉換失敗，回退到字串比較
+            return value.ToString() == parameter.ToString()
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}

@@ -16,6 +16,7 @@ namespace GmtTestTool.Views.M8322ca
         private bool _isDragging;
         private M8322caViewModel? _viewModel;
         private SpeedCurvePlotHelper? _cursorHelper;
+        private bool _isInitialized;
 
         public SpeedCurveCcoControl()
         {
@@ -38,7 +39,7 @@ namespace GmtTestTool.Views.M8322ca
             // Init Cursor Helper
             _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
             
-            SpeedCurvePlot.Refresh();
+            _isInitialized = true;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
@@ -49,7 +50,8 @@ namespace GmtTestTool.Views.M8322ca
                 vm.RequestPlotUpdate -= DrawSpeedCurve;
                 vm.RequestPlotUpdate += DrawSpeedCurve;
                 _cursorHelper?.SetViewModel(vm);
-                DrawSpeedCurve();
+                
+                Dispatcher.BeginInvoke(new System.Action(() => DrawSpeedCurve()), System.Windows.Threading.DispatcherPriority.Loaded);
             }
         }
 
@@ -74,7 +76,13 @@ namespace GmtTestTool.Views.M8322ca
                 newVm.RequestPlotUpdate -= DrawSpeedCurve;
                 newVm.RequestPlotUpdate += DrawSpeedCurve;
                 _cursorHelper?.SetViewModel(newVm);
-                DrawSpeedCurve();
+
+                if (this.IsLoaded)
+                {
+                    // 使用非同步延遲執行,避免阻塞視圖切換
+                    Dispatcher.BeginInvoke(new System.Action(() => DrawSpeedCurve()),
+                        System.Windows.Threading.DispatcherPriority.Loaded);
+                }
             }
         }
 
@@ -83,77 +91,84 @@ namespace GmtTestTool.Views.M8322ca
             OnUnloaded(this, new RoutedEventArgs());
         }
 
+        private bool _isDrawing;
         private void DrawSpeedCurve()
         {
-            if (_viewModel == null) return;
+            if (_viewModel == null || !_isInitialized) return;
+            if (_isDrawing) return;
 
-            SpeedCurvePlot.Plot.Clear();
-            
-            // Standard Formulas
-            double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
-            double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
-            
-            double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // Start/First Level
-            double rp2 = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // Second Level (Middle)
-            double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // Target Level at XP2
-
-            // Start Logic
-            bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
-            
-            double xp1ModeVal = 0;
-            if (_viewModel.Field0806?.Field?.ItemList != null && 
-                _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
+            try
             {
-                string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
-                if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
+                _isDrawing = true;
+                SpeedCurvePlot.Plot.Clear();
+                
+                // Standard Formulas
+                double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
+                double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
+                
+                double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782; // Start/First Level
+                double rp2 = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // Second Level (Middle)
+                double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734; // Target Level at XP2
+
+                // Start Logic
+                bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
+                
+                double xp1ModeVal = 0;
+                if (_viewModel.Field0806?.Field?.ItemList != null && 
+                    _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
                 {
-                     xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
+                    string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
+                    if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
+                    {
+                         xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
+                    }
                 }
-            }
-            else
-            {
-                 xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
-            }
-
-            List<double> xs = new();
-            List<double> ys = new();
-
-            // 1. Start Segment (to XP1, RP1)
-            if (isMinMode)
-            {
-                xs.Add(0); ys.Add(rp1);
-                xs.Add(xp1); ys.Add(rp1);
-            }
-            else
-            {
-                xs.Add(0); ys.Add(0);
-                if (xp1ModeVal > 0)
+                else
                 {
-                    xs.Add(xp1ModeVal); ys.Add(0);
-                    xs.Add(xp1ModeVal); ys.Add(rp1);
+                     xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
                 }
-                xs.Add(xp1); ys.Add(rp1);
+
+                List<double> xs = new();
+                List<double> ys = new();
+
+                // 1. Start Segment (to XP1, RP1)
+                if (isMinMode)
+                {
+                    xs.Add(0); ys.Add(rp1);
+                    xs.Add(xp1); ys.Add(rp1);
+                }
+                else
+                {
+                    xs.Add(0); ys.Add(0);
+                    if (xp1ModeVal > 0)
+                    {
+                        xs.Add(xp1ModeVal); ys.Add(0);
+                        xs.Add(xp1ModeVal); ys.Add(rp1);
+                    }
+                    xs.Add(xp1); ys.Add(rp1);
+                }
+
+                xs.Add(xp2); ys.Add(rp2);
+                xs.Add(xp2); ys.Add(yp2);
+                xs.Add(100); ys.Add(100);
+
+                var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
+                sp.LineWidth = 2;
+                sp.Color = System.Windows.Media.Colors.Green.ToScottColor(); 
+                sp.MarkerSize = 5;
+                
+                _cursorHelper?.RegisterSignal(sp);
+
+                Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    SpeedCurvePlot.Refresh();
+                    _isDrawing = false;
+                }), System.Windows.Threading.DispatcherPriority.Background);
             }
-
-            // 2. Middle Segment (XP1, RP1 -> XP2, RP2)
-            // No vertical jump at XP1 for CCO, just linear connection
-            xs.Add(xp2); ys.Add(rp2);
-
-            // 3. Vertical Jump at XP2 (RP2 -> YP2)
-            xs.Add(xp2); ys.Add(yp2);
-
-            // 4. End Segment (XP2, YP2 -> 100, 100)
-            xs.Add(100); ys.Add(100);
-
-            var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
-            sp.LineWidth = 2;
-            sp.Color = System.Windows.Media.Colors.Green.ToScottColor(); // CCO might imply Green (Close loop)
-            sp.MarkerSize = 5;
-            
-            // Register signal for cursor tracking
-            _cursorHelper?.RegisterSignal(sp);
-
-            SpeedCurvePlot.Refresh();
+            catch
+            {
+                _isDrawing = false;
+            }
         }
 
         // Drag Logic
