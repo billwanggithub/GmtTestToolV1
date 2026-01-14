@@ -1,49 +1,274 @@
 # GmtTestTool - 微控制器暫存器通用測試工具
 
-這是一個基於 **WPF (.NET 9.0)** 的通用微控制器暫存器視覺化、編輯與測試工具。它透過 JSON 檔案定義暫存器結構，支援多種 MCU 系列，並提供 USB (HID/CDC) 與 Serial Port 等硬體通訊介面。
+基於 **WPF (.NET 9.0)** 的通用微控制器暫存器視覺化、編輯與測試工具。透過 JSON 檔案定義暫存器結構，支援多種 MCU 系列，並提供 USB (HID/CDC) 與 Serial Port 等硬體通訊介面。
 
-## 🚀 核心功能
+## 🚀 快速開始
+
+### 建置與執行
+
+```bash
+# 還原套件
+dotnet restore
+
+# 建置專案
+dotnet build
+
+# 執行應用程式
+dotnet run
+```
+
+### 技術堆疊
+
+| 項目 | 技術 | 版本 |
+|-----|------|------|
+| **框架** | .NET | 9.0 Windows |
+| **UI** | WPF | - |
+| **MVVM** | CommunityToolkit.Mvvm | 8.4.0 |
+| **DI** | Microsoft.Extensions.DependencyInjection | 10.0.1 |
+| **日誌** | Serilog | 4.3.0 |
+| **序列化** | Newtonsoft.Json | 13.0.4 |
+| **硬體通訊** | HidSharp, System.IO.Ports | 2.1.0, 9.0.0 |
+| **繪圖** | ScottPlot.WPF | 5.1.x |
+| **腳本引擎** | Microsoft.CodeAnalysis.CSharp.Scripting | 4.12.0 |
+
+## 📋 核心功能
 
 ### 1. 暫存器視覺化與操作
-*   **動態樹狀結構**：根據 JSON 定義檔自動生成 Peripheral → Register → Field 的三層結構。
-*   **即時讀寫**：支援單一暫存器或整批周邊模組的讀取與寫入。
-*   **位元欄位 (Field) 解析**：自動將暫存器數值解析為具體的位元欄位，並提供 CheckBox 方便設定。
-*   **數值變更高亮**：當前數值與參考基準值不同時自動變色（紅色），並可隨時重置基準。
-* **企業視覺識別**：主視窗整合企業 Logo，採用專業的工業級 UI 設計。
 
-### 2. 智慧啟動流程 (Startup Flow)
-1.  **USB 自動偵測**：啟動後自動掃描 `usbconfig.json` 定義的裝置。
-2.  **韌體版本檢查**：連線後讀取硬體版本，並與 `system.json` 目標版本比對。
-3.  **自動載入晶片**：根據 `system.json` 設定自動載入對應的暫存器定義檔 (.json)。
+- **動態樹狀結構**：根據 JSON 定義檔自動生成 Peripheral → Register → Field 的三層結構
+- **即時讀寫**：支援單一暫存器或整批周邊模組的讀取與寫入
+- **位元欄位 (Field) 解析**：自動將暫存器數值解析為具體的位元欄位，並提供 CheckBox 方便設定
+- **數值變更高亮**：當前數值與參考基準值不同時自動變色（紅色），並可隨時重置基準
+- **企業視覺識別**：主視窗整合企業 Logo，採用專業的工業級 UI 設計
+- **多種數值格式**：支援 Hex、Decimal、Binary、Octal 格式即時切換
+- **標籤欄位監控**：支援透過 Tag 系統篩選和監控特定欄位群組
 
-### 3. 操作模式與安全性 (Operation Mode)
-*   **模式切換**：支援透過全域熱鍵在**任何視窗**進行切換：
-    *   `CTRL+SHIFT+ALT+F11`: **BackDoor Mode** (顯示 Tag 為 "backdoor" 的周邊)。
-    *   `CTRL+SHIFT+ALT+F1`: **Engineering Mode**。
-*   **數據競爭保護 (Anti-Race Condition)**：
-    *   **輸入保護**：當使用者聚焦於暫存器欄位進行編輯時，系統會自動標記 `IsEditing` 狀態，防止背景硬體自動更新沖掉尚未完成的輸入內容。
-    *   **更新抑制**：實作內部更新抑制旗標，徹底消除 UI 與 Model 之間的更新風暴與無限迴圈。
-*   **執行緒安全**：所有硬體存取（I2C/UART/PWM）皆受 `SemaphoreSlim` 保護，確保多緒環境下的封包順序與穩定。
+### 2. 智慧啟動流程
 
-### 4. 高效能繪圖模組 (Plotting Module - ScottPlot 5)
-*   **即時監控**：支援 30 FPS 渲染節流，在大數據量下保持流暢。
-*   **雙游標系統**：支援座標量測、Delta 計算與高精度數值顯示。
-*   **磁吸式互動 UX (Magnetic Snap)**：
-    *   **游標開啟時**：左鍵點擊圖表任何位置皆會自動捕捉最近的游標並跟隨拖曳（200px 半徑）；右鍵定義為**平移 (Pan)**。
-    *   **游標關閉時**：恢復為傳統的左鍵平移與右鍵框選縮放。
-*   **數據一致性**：對繪圖數據流實施了 `SyncLock` 保護，確保在背景匯出 CSV 檔案時，前端繪圖與數據更新不會發生線程衝突。
-*   **曲線特性**：速度曲線（Speed Curve）預設採用**折線圖 (Piece-wise linear)**，確保與硬體步進邏輯一致。
+1. **USB 自動偵測**：啟動後自動掃描 `usbconfig.json` 定義的裝置
+2. **熱插拔支援**：支援裝置拔插後自動重新連線（500ms 輪詢監控）
+3. **韌體版本檢查**：連線後讀取硬體版本，並與目標版本比對
+4. **自動載入晶片**：根據配置自動載入對應的暫存器定義檔
 
-### 5. 測試工具集
-*   **零警告編譯**：全面優化 Nullability 與類型匹配，確保專案具備高品質的代碼基準。
-*   **CRC 穩定性與同步**：
-    *   **演算法一致性修正**：修正了 `CrcHelper` 對非 8-bit 暫存器的截斷邏輯，改採 Big-Endian 序列計算，確保 16/32-bit 暫存器校驗正確。
-    *   **快照中繼資料強化**：於快照中引入 `Size` 屬性，確保載入檔案後能重現與儲存時完全相同的位元組序列進行校驗。
-    *   **絕對位址排序**：採用絕對位址進行全域排序計算，確保 CRC 結果與 Legacy 規範完全一致。
-    *   **大量更新優化**：在載入配置、批次讀取與重置期間實施 CRC 更新抑制，大幅提升 UI 流暢度。
-*   **智慧型檔名命名規則**：
-    *   **自動化命名**：根據操作模式自動建議檔名。`UserMode` 自動縮減型號（如 `M8322`），`EngineeringMode` 保留完整標記（如 `M8322CA`）。
-*   **韌體更新**：支援 Bootloader 模式下的數據編碼傳輸與 Flash 燒錄。
+### 3. 操作模式與安全性
+
+- **模式切換**：支援透過全域熱鍵在**任何視窗**進行切換：
+  - `CTRL+SHIFT+ALT+F11`: **BackDoor Mode** (顯示 Tag 為 "backdoor" 的周邊)
+  - `CTRL+SHIFT+ALT+F1`: **Engineering Mode**
+- **數據競爭保護**：
+  - **輸入保護**：使用者編輯時自動標記 `IsEditing` 狀態，防止背景硬體更新沖掉輸入內容
+  - **更新抑制**：實作內部更新抑制旗標，消除 UI 與 Model 之間的更新風暴
+- **執行緒安全**：所有硬體存取（I2C/UART/PWM）皆受 `SemaphoreSlim` 保護
+
+### 4. 高效能繪圖模組 (ScottPlot 5)
+
+- **即時監控**：支援 30 FPS 渲染節流，在大數據量下保持流暢
+- **雙游標系統**：支援座標量測、Delta 計算與高精度數值顯示
+- **磁吸式互動 UX**：
+  - **游標開啟時**：左鍵點擊自動捕捉最近的游標並跟隨拖曳（200px 半徑）；右鍵定義為平移
+  - **游標關閉時**：恢復為傳統的左鍵平移與右鍵框選縮放
+- **數據一致性**：實施 `SyncLock` 保護，確保背景匯出與前端繪圖不會發生線程衝突
+- **速度曲線優化**：採用預先創建 + Visibility 切換策略，切換延遲從 2-5 秒降至 <100ms
+
+### 5. 硬體通訊架構
+
+#### 分層設計
+
+```
+Application Layer (ViewModel)
+    ↓
+IHardwareInterface (ReadRegister/WriteRegister)
+    ↓
+Protocol Layer (UartOverHidService, I2cOverHidService)
+    ↓
+ITransportLayer (Send/Receive)
+    ↓
+Transport Layer (UsbHidTransport, UsbCdcTransport)
+    ↓
+Low-level (HidDeviceInstance, SerialPort)
+```
+
+#### 支援的協定/傳輸組合
+
+- **UART over USB/HID**：`UartOverHidService` + `UsbHidTransport`
+- **I2C over USB/HID**：`I2cOverHidService` + `UsbHidTransport`
+- **UART over USB/CDC**：`UartOverHidService` + `UsbCdcTransport` (虛擬 COM 埠)
+
+#### 事件驅動的 HID 通訊
+
+- 使用 `HidStream.BeginRead/EndRead` 模式，無限 timeout（無輪詢）
+- `HidReportParser` 自動解析 HID 報告並分發到各個佇列
+- 使用 `SemaphoreSlim` 實現事件驅動的佇列存取
+- **零 CPU 使用率**：閒置時完全不消耗 CPU，資料到達時立即回應
+
+### 6. 測試工具集
+
+- **零警告編譯**：全面優化 Nullability 與類型匹配
+- **CRC 穩定性與同步**：
+  - 修正 16/32-bit 暫存器的 Big-Endian 序列計算
+  - 快照中繼資料強化，確保 CRC 可重現性
+  - 批次操作時的 CRC 更新抑制，提升 UI 流暢度
+- **智慧型檔名命名規則**：根據操作模式自動建議檔名
+- **I2C 測試視窗**：獨立的 I2C 讀寫測試工具，與暫存器視圖參數同步
+- **控制台視窗**：即時顯示 Serilog 日誌訊息
+
+## 🏗️ 架構特色
+
+### MVVM with Source Generators
+
+使用 **CommunityToolkit.Mvvm** 的 Source Generators 自動生成屬性和命令：
+
+```csharp
+// 屬性定義
+[ObservableProperty]
+private string _chipName;  // 自動生成 ChipName 屬性
+
+// 命令定義
+[RelayCommand]
+private async Task LoadChip()
+{
+    // 自動生成 LoadChipCommand
+}
+
+// 帶條件的命令
+[RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
+private async Task ReadRegister()
+{
+    // ...
+}
+```
+
+### 依賴注入 (DI)
+
+使用 `Microsoft.Extensions.DependencyInjection` 管理所有服務和 ViewModel：
+
+- **Singleton**：`ILogger`, `MainViewModel`, `ConsoleViewModel`, `I2cConfigService`
+- **Transient**：`MainWindow`, `ConsoleWindow`, 子視窗
+
+所有依賴透過建構子注入，消除手動 `new` 實例化。
+
+### 嵌入式資源管理
+
+晶片定義檔（JSON）嵌入執行檔，支援檔案系統覆蓋：
+
+1. **優先載入**：檔案系統中的 `chips/*.json`（允許使用者自訂）
+2. **回退載入**：嵌入式資源（確保基本功能）
+
+### 設計時資料支援
+
+ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可查看 UI 佈局。
+
+## 🎯 效能最佳化案例
+
+### 速度曲線切換優化
+
+**問題**：使用 DataTrigger 動態創建 UserControl 導致切換時長時間無回應（2-5秒）
+
+**解決方案**：預先創建 + Visibility 切換
+
+```xml
+<!-- ❌ 錯誤：動態創建 -->
+<ContentControl>
+    <DataTrigger Binding="{Binding Mode}" Value="0">
+        <Setter Property="Content">
+            <HeavyControl/>  <!-- 每次切換都重新創建！ -->
+        </Setter>
+    </DataTrigger>
+</ContentControl>
+
+<!-- ✅ 正確：預先創建 + Visibility -->
+<Grid>
+    <HeavyControl Visibility="{Binding Mode,
+        Converter={StaticResource NumericEqualityToVisibilityConverter},
+        ConverterParameter=0}"/>
+    <HeavyControl2 Visibility="{Binding Mode,
+        Converter={StaticResource NumericEqualityToVisibilityConverter},
+        ConverterParameter=1}"/>
+</Grid>
+```
+
+**效能改善**：
+- 切換時間：2-5秒 → <100ms（**95%+ 改善**）
+- CPU 使用率：80-100% → <5%（**95% 改善**）
+- 權衡：首次載入 +2秒，記憶體 +4-6MB
+
+詳見：`docs/SpeedCurve_Performance_Optimization_Summary.md`
+
+## 📚 文件參考
+
+### 快速參考
+
+- **專案總覽**：`README.md`（本檔案）
+- **開發指南**：`CLAUDE.md`
+- **專案狀態**：`docs/PROJECT_STATUS.md`
+- **專案統計**：`專案摘要.md`
+
+### 架構與設計
+
+- **DI 架構**：`WPF_DI_DataContext綁定機制.md`
+- **MVVM 重構**：`CommunityToolkit_重構說明.md`
+- **USB 通訊**：`USB_HID自動偵測與讀寫流程.md`
+- **HID 事件驅動**：`HID_REPORT_PARSER_實作說明.md`
+- **暫存器系統**：`REGISTER_SYSTEM_DEVELOPER_GUIDE_ZH.md`
+
+### 功能指南
+
+- **標籤欄位監控**：`TaggedFields/TAGGED_FIELDS_DEMO.md`
+- **值變更高亮**：`REGISTER_COLOR_HIGHLIGHTING.md`
+- **設計時預覽**：`DESIGN_TIME_DATA.md`
+- **速度曲線優化**：`docs/M8322CA_SpeedCurve_UI_Update_Report.md`
+
+## 🛠️ 開發工具
+
+### Claude Code Slash Commands
+
+- `/wpf-plan` - WPF 專案規劃與實作指南
+- `/delete-reserved-files` - 自動刪除 Windows 保留名稱檔案（NUL, CON 等）
+- `/handoff` - 更新專案狀態並準備交接
+
+## 📝 開發規範
+
+### 必須遵守
+
+1. **Source Generators**：所有 ViewModel 使用 `[ObservableProperty]` 和 `[RelayCommand]`
+2. **DI 注入**：所有服務透過建構子注入
+3. **TextBox 綁定**：`UpdateSourceTrigger=LostFocus`
+4. **非同步 I/O**：所有 I/O 操作使用 `async/await`
+5. **錯誤處理**：`[RelayCommand]` async 方法包裝 try-catch
+6. **視窗管理**：子視窗不設定 `Owner`
+7. **HID 讀取**：使用事件驅動，禁止輪詢
+
+### 效能考量
+
+1. **重量級控制項**：優先使用預先創建 + Visibility 切換
+2. **ScottPlot 刷新**：必須非同步執行（Background 優先級）
+3. **Grid 嵌套**：不超過 3 層
+4. **資源引用**：優先使用 `StaticResource`（除非必須動態）
+
+## 🔧 故障排除
+
+### 常見問題
+
+**Q: 如何刪除意外產生的 NUL 檔案？**
+```
+/delete-reserved-files
+```
+
+**Q: 視窗切換時卡頓怎麼辦？**
+參考 `docs/M8322CA_SpeedCurve_UI_Update_Report.md` 中的優化策略。
+
+**Q: HID 通訊不穩定？**
+檢查 `HID_REPORT_PARSER_實作說明.md`，確保使用事件驅動模式而非輪詢。
+
+**Q: DI 注入失敗？**
+參考 `WPF_DI_DataContext綁定機制.md`，確認服務已在 `ServiceCollectionExtensions` 中註冊。
+
+## 📄 授權
+
+此專案為內部開發工具，僅供公司內部使用。
 
 ---
-*上次更新日期：2026-01-13 (Updated for CRC algorithm consistency and snapshot naming rules)*
+
+**最後更新**：2026-01-14
+**維護團隊**：Motor Test APP Development Team
+**版本**：v3.0 (速度曲線優化版)
