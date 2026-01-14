@@ -31,6 +31,7 @@ public partial class MainViewModel : ObservableObject
     private readonly GmtTestTool.Services.Infrastructure.LayoutSerializationService _layoutSerializationService;
     private readonly IHardwareInitializationService _hardwareInitializationService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
+    private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
 
     // --- Window Management Properties ---
     [ObservableProperty]
@@ -72,6 +73,18 @@ public partial class MainViewModel : ObservableObject
 
     // --- Encryption Settings (UI State) ---
     private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.XOR;
+
+    private void OnGlobalChipChanged(string? chipName, object sender)
+    {
+        // 如果事件是由主視窗發出的，或者晶片名稱為空，則忽略
+        if (sender == this || string.IsNullOrEmpty(chipName)) return;
+
+        _logger.Information($"[MainVM] 偵測到全域晶片變更: {chipName}，執行自動導航...");
+
+        // 啟動全域切換邏輯 (這會處理 Family 判定與 UI 導航)
+        // 這裡不使用 await 以避免阻塞 UI 執行緒
+        _ = GlobalSelectChipAsync(chipName);
+    }
 
     /// <summary>
     /// 全域切換晶片：跨系列搜尋並切換導航與 UI
@@ -122,6 +135,7 @@ public partial class MainViewModel : ObservableObject
                         _serviceProvider.GetRequiredService<ChipDefinitionLoader>(),
                         _registerViewViewModel,
                         _operationModeService,
+                        _chipStateService,
                         _logger);
                     genericVM.FamilyName = targetFamily;
                     CurrentFamilyViewModel = genericVM;
@@ -132,6 +146,7 @@ public partial class MainViewModel : ObservableObject
             if (CurrentFamilyViewModel != null)
             {
                 await CurrentFamilyViewModel.SelectChipAsync(chipTag);
+                _chipStateService.SelectChip(chipTag, this);
                 _logger.Information($"[GlobalNav] 成功切換至 {targetFamily} -> {chipTag}");
                 return true;
             }
@@ -158,6 +173,7 @@ public partial class MainViewModel : ObservableObject
                         IOperationModeService operationModeService,
                         GmtTestTool.Services.Infrastructure.LayoutSerializationService layoutSerializationService,
                         IHardwareInitializationService hardwareInitializationService,
+                        GmtTestTool.Services.Interfaces.IChipStateService chipStateService,
                         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
@@ -167,7 +183,11 @@ public partial class MainViewModel : ObservableObject
         _operationModeService = operationModeService;
         _layoutSerializationService = layoutSerializationService;
         _hardwareInitializationService = hardwareInitializationService;
+        _chipStateService = chipStateService;
         _messenger = messenger;
+
+        // 訂閱全域晶片變更事件 (用於處理跨系列導航)
+        _chipStateService.ChipChanged += OnGlobalChipChanged;
 
         // 從設定載入初始值
         _preventSleepMode = SystemSettings.Load().PreventSleepMode;

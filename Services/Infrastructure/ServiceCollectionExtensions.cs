@@ -70,6 +70,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<GmtTestTool.Services.Interfaces.ISnapshotService, GmtTestTool.Services.Data.SnapshotService>();
         services.AddSingleton<GmtTestTool.Services.Interfaces.IChipSnapshotService, GmtTestTool.Services.Data.ChipSnapshotService>();
 
+        // 註冊全域晶片狀態服務 (Singleton)
+        services.AddSingleton<GmtTestTool.Services.Interfaces.IChipStateService, GmtTestTool.Services.Data.ChipStateService>();
+
         // 註冊繪圖服務 (Singleton - 全局繪圖 API)
         services.AddSingleton<GmtTestTool.Services.Interfaces.IPlotService, GmtTestTool.Services.Data.PlotService>();
         services.AddSingleton<CommunityToolkit.Mvvm.Messaging.IMessenger>(CommunityToolkit.Mvvm.Messaging.WeakReferenceMessenger.Default);

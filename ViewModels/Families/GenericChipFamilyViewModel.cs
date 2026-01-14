@@ -4,6 +4,7 @@ using GmtTestTool.Interfaces;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Services.Data;
+using GmtTestTool.Services.Interfaces;
 using GmtTestTool.ViewModels.Chips;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
@@ -21,6 +22,7 @@ namespace GmtTestTool.ViewModels.Families
         private readonly RegisterViewViewModel _registerViewViewModel;
         private readonly IOperationModeService _operationModeService;
         private readonly ILogger _logger;
+        private readonly IChipStateService _chipStateService;
 
         [ObservableProperty]
         private string _familyName = string.Empty;
@@ -48,15 +50,32 @@ namespace GmtTestTool.ViewModels.Families
             ChipDefinitionLoader chipDefinitionLoader,
             RegisterViewViewModel registerViewViewModel,
             IOperationModeService operationModeService,
+            IChipStateService chipStateService,
             ILogger logger)
         {
             _serviceProvider = serviceProvider;
             _chipDefinitionLoader = chipDefinitionLoader;
             _registerViewViewModel = registerViewViewModel;
             _operationModeService = operationModeService;
+            _chipStateService = chipStateService;
             _logger = logger;
 
+            // 訂閱全域晶片變更事件
+            _chipStateService.ChipChanged += OnGlobalChipChanged;
+
             _operationModeService.PropertyChanged += OnOperationModeChanged;
+        }
+
+        private void OnGlobalChipChanged(string? chipName, object sender)
+        {
+            if (sender == this || chipName == null) return;
+
+            var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+            if (match != null && SelectedChip != match)
+            {
+                _logger.Debug($"[{FamilyName}] 收到全域同步訊息，切換至晶片: {chipName}");
+                SelectedChip = match;
+            }
         }
 
         private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -118,41 +137,25 @@ namespace GmtTestTool.ViewModels.Families
 
             try
             {
+                // 0. Notify global service
+                _chipStateService.SelectChip(value.Name, this);
+
                 if (CurrentChip is IDisposable disposable) disposable.Dispose();
                 
                 CurrentChip = new GenericSpecificChipViewModel(value.Name, _registerViewViewModel);
 
-                await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
-
-                if (_operationModeService.CurrentMode != OperationMode.UserMode)
+                // 1.1 Inject RegisterView to the specific ViewModel
+                if (CurrentChip is Base.SpecificChipViewModelBase baseVm)
                 {
-                    SaveLastSelectedChipToRegistry(value.Name);
+                    baseVm.RegisterView = _registerViewViewModel;
                 }
+
+                await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
             }
             catch (Exception ex)
             {
                 _logger.Error($"Failed to switch chip in {FamilyName}: {ex.Message}");
             }
-        }
-
-        private string? LoadLastSelectedChipFromRegistry()
-        {
-            try
-            {
-                using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
-                return key?.GetValue($"LastSelectedChip_{FamilyName}") as string;
-            }
-            catch { return null; }
-        }
-
-        private void SaveLastSelectedChipToRegistry(string chipName)
-        {
-            try
-            {
-                using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
-                key?.SetValue($"LastSelectedChip_{FamilyName}", chipName);
-            }
-            catch { }
         }
 
         [RelayCommand]

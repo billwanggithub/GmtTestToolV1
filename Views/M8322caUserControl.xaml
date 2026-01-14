@@ -168,12 +168,30 @@
         </Border>
 
         <TabControl Background="#F5F5F5"
+                TabStripPlacement="Left"
                 BorderThickness="0,1,0,0"
                 Padding="0">
+            <TabControl.Resources>
+                <Style TargetType="TabItem">
+                    <Setter Property="HeaderTemplate">
+                        <Setter.Value>
+                            <DataTemplate>
+                                <ContentPresenter Content="{TemplateBinding Content}">
+                                    <ContentPresenter.LayoutTransform>
+                                        <RotateTransform Angle="0" />
+                                    </ContentPresenter.LayoutTransform>
+                                </ContentPresenter>
+                            </DataTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Setter Property="Padding" Value="15,10"/>
+                    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+                    <Setter Property="MinWidth" Value="150"/>
+                </Style>
+            </TabControl.Resources>
             <!-- Tab 1: General Configuration -->
-            <TabItem Header=" 基礎配置 (General) "
-                    FontSize="14"
-                    Padding="15,5">
+            <TabItem Header="基礎配置 (General)"
+                    FontSize="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
                     <WrapPanel Orientation="Horizontal"
@@ -391,9 +409,8 @@
             </TabItem>
 
             <!-- Tab 2: Speed Curve Tuning -->
-            <TabItem Header=" 速度曲線調校 (Curve) "
-                    FontSize="14"
-                    Padding="15,5">
+            <TabItem Header="速度曲線調校 (Curve)"
+                    FontSize="14">
                 <DockPanel Background="#F0F0F0" LastChildFill="True">
                     <!-- Global Settings Header -->
                     <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
@@ -452,16 +469,14 @@
             </TabItem>
 
             <!-- Tab 3: Output Driver Configuration -->
-            <TabItem Header=" 輸出驅動 (Output) "
-                    FontSize="14"
-                    Padding="15,5">
+            <TabItem Header="輸出驅動 (Output)"
+                    FontSize="14">
                 <localM8322ca:OutputDriverControl/>
             </TabItem>
 
             <!-- Tab 4: Register View -->
-            <TabItem Header=" 暫存器 (Registers) "
-                    FontSize="14"
-                    Padding="15,5">
+            <TabItem Header="暫存器 (Registers)"
+                    FontSize="14">
                 <ContentControl Content="{Binding RegisterView}" />
             </TabItem>
         </TabControl>

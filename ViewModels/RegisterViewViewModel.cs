@@ -35,6 +35,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly GmtTestTool.Services.Interfaces.IChipSnapshotService _chipSnapshotService;
+    private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -42,7 +43,6 @@ public partial class RegisterViewViewModel : ObservableObject
     private RegisterAccessDemoWindow? _accessDemoWindow; // 程式化存取示範視窗
     private RegisterTestWindow? _registerTestWindow; // 暫存器測試視窗
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
-    private bool _suppressRegistrySave = false; // 載入期間暫停寫入 Registry
     private System.Threading.CancellationTokenSource? _loadingCts; // 用於取消之前的載入任務
 
     /// <summary>
@@ -84,6 +84,22 @@ public partial class RegisterViewViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     private ChipInfo? _selectedChip;
+
+    /// <summary>
+    /// 當全域晶片狀態變更時，同步本地選中項
+    /// </summary>
+    private void OnGlobalChipChanged(string? chipName, object sender)
+    {
+        if (sender == this || chipName == null) return;
+
+        // 在 AvailableChips 中尋找匹配的晶片
+        var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+        if (match != null && SelectedChip != match)
+        {
+            _logger.Debug($"[RegisterView] 收到全域同步訊息，切換至晶片: {chipName}");
+            SelectedChip = match;
+        }
+    }
 
     /// <summary>暫存器樹狀結構的根項目</summary>
     public ObservableCollection<RegisterItemViewModel> RegisterTree { get; set; } = new();
@@ -275,6 +291,7 @@ public partial class RegisterViewViewModel : ObservableObject
         IRegistryCacheService registryCache,
         GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
         GmtTestTool.Services.Interfaces.IChipSnapshotService chipSnapshotService,
+        GmtTestTool.Services.Interfaces.IChipStateService chipStateService,
         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
@@ -289,10 +306,14 @@ public partial class RegisterViewViewModel : ObservableObject
         _registryCache = registryCache;
         _snapshotService = snapshotService;
         _chipSnapshotService = chipSnapshotService;
+        _chipStateService = chipStateService;
         _messenger = messenger;
 
         // 初始化加密 UI 狀態
         UpdateEncryptionUiState();
+
+        // 訂閱全域晶片變更事件
+        _chipStateService.ChipChanged += OnGlobalChipChanged;
 
         // 訂閱操作模式變更事件
         _operationModeService.PropertyChanged += OnOperationModeChanged;
@@ -368,37 +389,25 @@ public partial class RegisterViewViewModel : ObservableObject
 
             _logger.Debug($"準備載入晶片定義檔：{jsonFileName}");
 
-            string targetChipName = string.Empty;
-
-            // 優先使用 system.json 中的 ChipName
-            if (!string.IsNullOrEmpty(settings.ChipName))
+            // 優先讀取 system.json 指定的型號
+            string? targetChipName = settings.ChipName;
+            
+            if (!string.IsNullOrEmpty(targetChipName))
             {
-                targetChipName = settings.ChipName;
-                _logger.Debug($"使用 system.json 指定的晶片名稱：{targetChipName}");
-
-                // 將其更新到快取服務
-                _registryCache.SetValue("ActiveChipName", targetChipName);
+                _logger.Debug($"根據系統設定載入晶片名稱：{targetChipName}");
             }
             else
             {
-                // 若 system.json 未指定，則嘗試從快取讀取
-                targetChipName = _registryCache.GetValue("ActiveChipName", string.Empty);
+                // 若 system.json 未指定，則嘗試從全域服務獲取 (它已經從註冊表載入)
+                targetChipName = _chipStateService.CurrentChipName;
                 if (!string.IsNullOrEmpty(targetChipName))
                 {
-                    _logger.Debug($"從快取讀取到上次使用的晶片名稱：{targetChipName}");
+                    _logger.Debug($"從全域狀態獲取到上次使用的晶片名稱：{targetChipName}");
                 }
             }
 
-            // 載入檔案 (暫停 Registry 寫入，避免 LoadFile 自動選中第一個晶片時覆蓋 Registry)
-            _suppressRegistrySave = true;
-            try
-            {
-                await LoadFile(filePath);
-            }
-            finally
-            {
-                _suppressRegistrySave = false;
-            }
+            // 載入檔案
+            await LoadFile(filePath);
 
             // 在載入的 chips 中尋找 targetChipName 並選中
             if (!string.IsNullOrEmpty(targetChipName))
@@ -1103,6 +1112,12 @@ public partial class RegisterViewViewModel : ObservableObject
     /// </summary>
     partial void OnSelectedChipChanged(ChipInfo? value)
     {
+        // 0. 同步到全域晶片狀態服務 (確保其他 ComboBox 聯動)
+        if (value != null)
+        {
+            _chipStateService.SelectChip(value.Name, this);
+        }
+
         // 1. 立即取消先前的載入任務
         _loadingCts?.Cancel();
         _loadingCts?.Dispose();
@@ -1120,13 +1135,6 @@ public partial class RegisterViewViewModel : ObservableObject
         if (value != null)
         {
             _logger.Debug($"晶片已切換為: {value.Name}，正在啟動載入程序...");
-
-            // 儲存 Active Chip Name 到快取
-            if (!_suppressRegistrySave)
-            {
-                _registryCache.SetValue("ActiveChipName", value.Name);
-                _logger.Debug($"已儲存 ActiveChipName 到快取: {value.Name}");
-            }
 
             // 切換協議
             SwitchProtocol(value);
