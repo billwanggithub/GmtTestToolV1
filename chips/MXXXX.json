@@ -1690,8 +1690,8 @@
                       "bitWidth": 1
                     },
                     {
-                      "name": "RPM Limit Level(%)",
-                      "tag": "RPM Limit Level(%)",
+                      "name": "RP2/YP3(%)",
+                      "tag": "RP2/YP3(%)",
                       "description": "50% ~ 99.22% * RPM Setting, 0.782% /step",
                       "bitOffset": 0,
                       "bitWidth": 6
