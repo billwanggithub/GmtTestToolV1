@@ -11,12 +11,12 @@
 
 ### 1. 開發慣例 (Coding Style)
 - **語言**: **C# (WPF .NET 9.0)**。
-- **MVVM**: 使用 `CommunityToolkit.Mvvm`。
-    - 僅在需要資料綁定時使用 `[ObservableProperty]`，其餘情況使用 `{ get; set; }`。
-    - 頻繁使用 `[RelayCommand]` 簡化命令實作。
-    - 禁止在 ViewModel 中直接參照 View (使用介面或訊息傳遞)。
+- **MVVM**: 使用 `CommunityToolkit.Mvvm` (8.4.0)。
+    - **屬性定義**: 必須優先使用 `[ObservableProperty]` (Source Generator)。
+    - **命令定義**: 必須優先使用 `[RelayCommand]`。對於非同步命令，應處理 `Task` 並考慮 `CanExecute` 狀態。
+    - **禁止手動實作**: 避免手動撰寫 `INotifyPropertyChanged` 或 `RelayCommand` 實例化程式碼，除非有特殊需求。
 - **UI 設計**: 
-    - 優先使用 `<DockPanel>` 進行佈局，減少過度嵌套的 `<Grid>`。
+    - 優先使用 `<DockPanel>` 進行佈局 (Top/Bottom/Left/Center)，減少過度嵌套的 `<Grid>` (不超過 3 層)。
     - 所有 `TextBox` 綁定應設定 `UpdateSourceTrigger=LostFocus`，並搭配 `helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"`。這確保使用者按下 Enter 或 Tab 時會強制觸發 `UpdateSource` (同步 Register/Field/CRC) 並將焦點保留在原處。
     - 使用 `CustomMessageBox` 取代 `System.Windows.MessageBox`。
 - **非同步與執行緒安全**: 
@@ -39,10 +39,80 @@
 
 ---
 
+## 🏗 核心架構詳解 (Core Architecture Details)
+
+### 1. MVVM Source Generators 範例
+```csharp
+// ✅ 正確：使用 Source Generator 自動生成屬性與命令
+[ObservableProperty]
+private string _name; 
+
+[RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
+private async Task ReadRegister()
+{
+    // ...
+}
+```
+
+### 2. 依賴注入生命週期 (DI Lifecycle)
+所有服務與 ViewModel 皆透過 `ServiceCollectionExtensions.AddApplicationServices()` 註冊：
+- **Singleton**: `ILogger`, `MainViewModel`, `ConsoleViewModel`, `I2cConfigService` (需保持狀態的全域服務)。
+- **Transient**: `MainWindow`, `ConsoleWindow`, 子視窗 (每次開啟建立新實例)。
+- **注入原則**: 嚴格使用**建構子注入 (Constructor Injection)**。
+
+### 3. 事件驅動 HID 讀取機制 (Event-Driven HID)
+⚠️ **禁止使用輪詢 (Polling)**。必須使用 `SemaphoreSlim` 搭配事件回調：
+```csharp
+// ✅ 正確：事件驅動
+var data = await _hidReportParser.WaitForCommandAsync(timeout);
+// 內部實作：Semaphore.WaitAsync() -> USB Interrupt Callback -> Queue -> Semaphore.Release()
+```
+
+---
+
+## 🛠 常見開發流程 (Common Workflows)
+
+### 1. 新增視窗 (Adding New Window)
+1. 在 `Views/` 建立 XAML + Code-behind。
+2. 在 `ViewModels/` 建立對應 ViewModel (繼承 `ObservableObject`)。
+3. 在 `ServiceCollectionExtensions` 註冊為 **Transient**。
+4. **重要**: 子視窗**不設定 Owner** (避免層級問題)，依賴明確的 `Closed` 事件清理。
+
+### 2. 新增硬體協定 (Adding Protocol)
+1. 建立實作 `IHardwareInterface` 的服務類別。
+2. 注入 `ITransportLayer` 處理底層通訊。
+3. 在 DI 容器中註冊服務。
+4. 更新 UI 允許使用者選擇新協定。
+
+### 3. 欄位監控 (Tagged Fields)
+使用 `RegisterLookupHelper` 與 `TaggedFieldsViewModel`：
+```csharp
+// 監控特定 Tag 的欄位並註冊變更事件
+var taggedVM = new TaggedFieldsViewModel(logger);
+taggedVM.LoadFields(registerTree, new[] { "MotorControl" });
+taggedVM.RegisterAction("MotorControl", field => { ... });
+```
+
+---
+
+## ⚡ 效能與最佳化 (Performance & Optimization)
+
+### 1. 複雜介面切換優化 (Speed Curve Case)
+針對重量級控制項 (如 ScottPlot)，**禁止**使用 `DataTrigger` 動態建立 UserControl。
+**解決方案**: 使用 `Grid` 預先建立所有控制項，並透過 `Visibility` 進行切換。
+- **效果**: 切換延遲由 2-5 秒降至 <100ms。
+
+### 2. 非同步渲染原則
+1. **優先級**: `Refresh()` 應使用 `DispatcherPriority.Background`。
+2. **初始化**: `OnDataContextChanged` 應使用 `DispatcherPriority.Loaded` 延遲繪圖。
+3. **防重入**: 檢查 `_isInitialized` 與 `_isDrawing` 旗標。
+
+---
+
 ## 📂 檔案結構與資源 (Resources)
 
 - **配置路徑**: 所有設定檔 (`usbconfig.json`, `i2cconfig.json`, `system.json`, `pwmconfig.json`) 皆位於 `configuration/` 資料夾。
-- **晶片定義**: `chips/` 下的 JSON 檔案定義了暫存器結構。
+- **晶片定義**: `chips/` 下的 JSON 檔案定義了暫存器結構。**優先級**: 檔案系統 `chips/` > 嵌入式資源 (Embedded Resource)。
 - **動態表達式**: `JsonParser` 支援 `optionsFormula` (C# 腳本)，並在單一檔案發布時具備 Regex 備援機制。
 
 ---
@@ -50,7 +120,7 @@
 ## 🧠 核心邏輯與記憶 (Gemini Added Memories)
 
 ### 1. 啟動與連線流程 (Smart Startup Flow)
-1. **USB 偵測**: 掃描 `usbconfig.json` 中的 VID/PID。
+1. **USB 偵測**: 掃描 `usbconfig.json` 中的 VID/PID (由 `UsbDeviceManager` 背景監控，500ms 間隔)。
 2. **韌體檢查**: 連接後比對 `system.json` 版本的韌體。
 3. **硬體初始化**: 執行 `HardwareInitializationService` 定義的初始化序列。
 4. **JSON 載入**: 初始化 `RegisterViewViewModel` 並載入晶片定義。
@@ -67,6 +137,7 @@
 ### 3. I2C 設備位址邏輯
 - 暫存器讀寫時，優先使用 Peripheral 定義的 `Address` 作為 8-bit I2C 位址。
 - 若未定義，預設使用 `0x90` (寫入) / `0x91` (讀取)。
+- **I2C 設定同步**: `I2cConfigService` 為單一訊號源 (Source of Truth)，各 ViewModel 需訂閱 `ConfigChanged` 事件以同步參數。
 
 ### 4. 繪圖模組互動規範 (Plot Module - ScottPlot 5)
 - **互動邏輯**:
