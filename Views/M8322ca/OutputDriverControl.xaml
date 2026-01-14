@@ -153,7 +153,9 @@
                 </ListBoxItem>
 
                 <ListBoxItem x:Name="L_Floating_Img" Canvas.Left="20" Canvas.Top="60" Width="420" Height="180">
-                    <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png" Stretch="Uniform"/>
+                    <Viewbox Stretch="Fill">
+                        <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png" Width="420" Height="180" Stretch="Uniform"/>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <!-- SECTION 2: MODULATION (Top Right) -->
@@ -161,7 +163,9 @@
                              Content="{Binding Field0D06}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
                 
                 <ListBoxItem x:Name="R_Modulation_Img" Canvas.Left="520" Canvas.Top="60" Width="420" Height="180">
-                    <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Stretch="Uniform"/>
+                    <Viewbox Stretch="Fill">
+                        <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Width="420" Height="180" Stretch="Uniform"/>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <!-- ROW 2 -->
@@ -171,7 +175,9 @@
                              Content="{Binding Field0405}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
                 
                 <ListBoxItem x:Name="L_Direction_Img" Canvas.Left="20" Canvas.Top="300" Width="420" Height="180">
-                    <Image Source="pack://application:,,,/Assets/M8322Direction.png" Stretch="Uniform"/>
+                    <Viewbox Stretch="Fill">
+                        <Image Source="pack://application:,,,/Assets/M8322Direction.png" Width="420" Height="180" Stretch="Uniform"/>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <!-- SECTION 4: FREQUENCY (Mid Right) -->
@@ -190,7 +196,9 @@
                 </ListBoxItem>
                 
                 <ListBoxItem x:Name="R_Freq_Img" Canvas.Left="520" Canvas.Top="330" Width="420" Height="150">
-                    <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png" Stretch="Uniform"/>
+                    <Viewbox Stretch="Fill">
+                        <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png" Width="420" Height="150" Stretch="Uniform"/>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <!-- ROW 3 -->
@@ -209,8 +217,10 @@
                         Canvas.Top="540"
                         Width="420"
                         Height="160">
-                    <Image Source="pack://application:,,,/Assets/M8322Complementtary.png"
+                    <Viewbox Stretch="Fill">
+                        <Image Source="pack://application:,,,/Assets/M8322Complementtary.png" Width="420" Height="160"
                             Stretch="Uniform"/>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <ListBoxItem x:Name="L_OptionOff_Bit"

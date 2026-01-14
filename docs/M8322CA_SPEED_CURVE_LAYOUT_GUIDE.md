@@ -103,6 +103,17 @@
 </ListBoxItem>
 ```
 
+### 4.4 圖形示意物件 (Image Scaling)
+當頁面包含 Datasheet 的電路圖或時序圖時，必須同樣使用 `Viewbox` 封裝，以確保縮放比例與控制項同步：
+
+```xml
+<ListBoxItem x:Name="L_Floating_Img" Canvas.Left="20" Canvas.Top="60" Width="420" Height="180">
+    <Viewbox Stretch="Fill">
+        <Image Source="..." Width="420" Height="180" Stretch="Uniform"/>
+    </Viewbox>
+</ListBoxItem>
+```
+
 ---
 
 ## 5. 拖拽與縮放互動 (Interaction)
@@ -118,13 +129,63 @@
 
 ---
 
-## 6. Code-Behind 修正
-為了確保在 `Viewbox` 縮放環境下拖拽與縮放正確，Code-behind 必須實作比例換算 (Scale Factors)：
+## 6. 互動邏輯實作 (Interaction Implementation)
+
+為了支援物件的拖拽與縮放，Code-behind (`.xaml.cs`) 必須實作相關的滑鼠事件處理。
+
+### 6.1 物件拖拽 (Drag Logic)
+拖拽功能由 `ListBox` 的 `PreviewMouse` 事件驅動：
+
+1.  **按下滑鼠 (`PreviewMouseLeftButtonDown`)**:
+    *   檢查 `IsEditMode` 是否啟用。
+    *   **排除互動控制項**: 呼叫 `IsInteractive()` 檢查點擊目標是否為 `TextBox`、`ComboBox` 或 `Thumb`。如果是，則**不觸發拖拽**以允許正常輸入。
+    *   記錄初始滑鼠位置與物件的 `Canvas.Left/Top`。
+2.  **移動滑鼠 (`PreviewMouseMove`)**:
+    *   計算滑鼠位移量 (Delta)。
+    *   更新 `Canvas.SetLeft` 與 `Canvas.SetTop`。
+3.  **放開滑鼠 (`PreviewMouseLeftButtonUp`)**:
+    *   結束拖拽狀態。
+
+### 6.2 物件縮放 (Resize Logic)
+縮放功能透過 `ListBoxItem` 樣板中的 `ResizeThumb` 實作：
+
+*   **DragDelta 事件**: 監聽手柄的移動。
+*   **比例補償**: 由於外層有 `Viewbox`，縮放時必須呼叫 `GetScaleFactors()` 來修正位移量，否則縮放速度會與滑鼠不一致。
+
+```csharp
+private void ResizeThumb_DragDelta(object sender, DragDeltaEventArgs e)
+{
+    var (scaleX, scaleY) = GetScaleFactors();
+    double deltaX = e.HorizontalChange / scaleX;
+    double deltaY = e.VerticalChange / scaleY;
+    
+    item.Width += deltaX;
+    item.Height += deltaY;
+}
+```
+
+## 7. 比例換算與修正 (Scale Compensation)
+
+當整個視圖位於 `Viewbox` 內時，畫布的像素座標與螢幕實際像素不對等。必須透過以下方法取得縮放比例：
 
 ```csharp
 private (double ScaleX, double ScaleY) GetScaleFactors()
 {
-    // 取得 Viewbox 的縮放倍率，以確保滑鼠移動量與實際座標變更一致
-    // ...
+    if (MainViewbox.Child is FrameworkElement content)
+    {
+        double scaleX = MainViewbox.ActualWidth / content.ActualWidth;
+        double scaleY = MainViewbox.ActualHeight / content.ActualHeight;
+        return (scaleX, scaleY);
+    }
+    return (1.0, 1.0);
 }
 ```
+
+## 8. 佈局匯出 (Layout Exporting)
+
+為了方便開發者將視覺調整後的座標存回程式碼，視圖應實作 `ExportLayout()` 方法：
+
+*   遍歷 `CanvasListBox.Items`。
+*   讀取每個項目的 `Canvas.Left`, `Canvas.Top`, `Width`, `Height`。
+*   產生對應的 XAML 標籤字串，供開發者貼回 XAML 檔案。
+
