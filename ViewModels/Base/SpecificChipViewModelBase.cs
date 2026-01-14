@@ -29,5 +29,10 @@ namespace GmtTestTool.ViewModels.Base
         {
             return Task.CompletedTask;
         }
+
+        public virtual IDictionary<string, string> GetExtendedAttributeDefinitions()
+        {
+            return new Dictionary<string, string>();
+        }
     }
 }

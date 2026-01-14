@@ -175,16 +175,20 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// </summary>
     public event Action? RequestPlotUpdate;
 
+    private bool _isPlotUpdatePending = false;
+
     /// <summary>
-    /// 節流後的繪圖更新請求
+    /// 節流後的繪圖更新請求 (合併同一個 Dispatcher 週期內的多次請求)
     /// </summary>
     public void ThrottleRequestPlotUpdate()
     {
-        if (_isDisposed) return;
+        if (_isDisposed || _isPlotUpdatePending) return;
         
+        _isPlotUpdatePending = true;
         // 提升優先權至 DataBind，確保在資料更新後立即執行繪圖
         Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
         {
+            _isPlotUpdatePending = false;
             if (!_isDisposed) 
             {
                 _logger.Debug("[M8322CA] 執行繪圖更新 Invoke");
@@ -247,13 +251,15 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// </summary>
     [ObservableProperty] private string _cursorStatusText = "";
 
-            public override Task OnPostLoadActionAsync()
+            public override async Task OnPostLoadActionAsync()
             {
                 _logger.Information("[M8322CA] Snapshot loaded, performing post-load actions...");
-                UpdateSpeedCurvePoints();
-                ThrottleRequestPlotUpdate();
-                            return Task.CompletedTask;
-                        }
+                
+                // 執行全域動態綁定初始化 (包含合成屬性、列表與繪圖更新)
+                await InitializeDynamicBindingsAsync();
+                
+                _logger.Information("[M8322CA] Post-load actions completed.");
+            }
                 
                         public override IDictionary<string, object?> GetExtendedAttributes()
                         {
@@ -1118,8 +1124,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     {
         if (sender is not FieldModel field) return;
 
-        // 0. 攔截機制：若全域連動開關關閉，或者正在初始化載入中，則跳過所有複雜連動邏輯
-        if (_isInitialLoading || RegisterView?.IsLinkageEnabled != true) return;
+        // 0. 攔截機制：
+        // - 若全域連動開關關閉，跳過所有邏輯
+        // - 若正在初始化載入中 (_isInitialLoading)，跳過（初始化最後會呼叫一次全域更新）
+        // - 若正在批次操作中 (IsBatchOperating)，跳過（批次結束後會呼叫 OnPostLoadActionAsync）
+        if (_isInitialLoading || 
+            RegisterView?.IsLinkageEnabled != true || 
+            RegisterView?.IsBatchOperating == true) 
+            return;
 
         // 1. Logging
         if (e.PropertyName == nameof(FieldModel.Value) || e.PropertyName == nameof(FieldModel.NumericValue))

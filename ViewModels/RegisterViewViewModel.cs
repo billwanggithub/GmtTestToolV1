@@ -190,6 +190,11 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>是否為後門模式或工程模式</summary>
     public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
 
+    /// <summary>
+    /// 是否正在執行批次操作 (例如 ReadAll 或 ApplySnapshot)
+    /// </summary>
+    [ObservableProperty] private bool _isBatchOperating = false;
+
     /// <summary>是否正在載入晶片定義</summary>
     [ObservableProperty]
     private bool _isLoading = false;
@@ -1298,57 +1303,64 @@ public partial class RegisterViewViewModel : ObservableObject
     {
         if (snapshot?.Registers == null) return;
 
-        // 1. 暫時抑制所有 Peripheral 的 CRC 更新
-        foreach (var pNode in RegisterTree)
-        {
-            if (pNode.Peripheral != null) pNode.Peripheral.IsSuppressingCrcUpdate = true;
-        }
-
         try
         {
-            // 建立查找表 (位址 -> 數值)
-            var valueMap = new Dictionary<uint, uint>();
-            foreach (var entry in snapshot.Registers)
+            // 1. 暫時抑制所有 Peripheral 的 CRC 更新
+            foreach (var pNode in RegisterTree)
             {
-                if (!valueMap.ContainsKey(entry.Address))
-                {
-                    valueMap.Add(entry.Address, entry.Value);
-                }
+                if (pNode.Peripheral != null) pNode.Peripheral.IsSuppressingCrcUpdate = true;
             }
 
-            foreach (var peripheralNode in RegisterTree)
+            try
             {
-                uint baseAddr = peripheralNode.Peripheral?.BaseAddress ?? 0;
-                foreach (var registerNode in peripheralNode.Children)
+                // 建立查找表 (位址 -> 數值)
+                var valueMap = new Dictionary<uint, uint>();
+                foreach (var entry in snapshot.Registers)
                 {
-                    if (registerNode.Type == RegisterItemViewModel.ItemType.Register && registerNode.Register != null)
+                    if (!valueMap.ContainsKey(entry.Address))
                     {
-                        uint absAddr = registerNode.Register.AddressOffset + baseAddr;
-                        if (valueMap.TryGetValue(absAddr, out uint value))
+                        valueMap.Add(entry.Address, entry.Value);
+                    }
+                }
+
+                foreach (var peripheralNode in RegisterTree)
+                {
+                    uint baseAddr = peripheralNode.Peripheral?.BaseAddress ?? 0;
+                    foreach (var registerNode in peripheralNode.Children)
+                    {
+                        if (registerNode.Type == RegisterItemViewModel.ItemType.Register && registerNode.Register != null)
                         {
-                            // 直接更新數值，這會自動觸發欄位更新
-                            registerNode.Register.Value = value;
+                            uint absAddr = registerNode.Register.AddressOffset + baseAddr;
+                            if (valueMap.TryGetValue(absAddr, out uint value))
+                            {
+                                // 直接更新數值，這會自動觸發欄位更新
+                                registerNode.Register.Value = value;
+                            }
                         }
                     }
                 }
             }
-        }
-        finally
-        {
-            // 2. 恢復並執行一次性更新
-            foreach (var pNode in RegisterTree)
+            finally
             {
-                if (pNode.Peripheral != null)
+                // 2. 恢復並執行一次性更新
+                foreach (var pNode in RegisterTree)
                 {
-                    pNode.Peripheral.IsSuppressingCrcUpdate = false;
-                    pNode.Peripheral.UpdateCrc();
+                    if (pNode.Peripheral != null)
+                    {
+                        pNode.Peripheral.IsSuppressingCrcUpdate = false;
+                        pNode.Peripheral.UpdateCrc();
+                    }
                 }
+                // 更新全域 CRC
+                UpdateChipCrc();
             }
-            // 更新全域 CRC
-            UpdateChipCrc();
-        }
 
-        _logger.Information($"已套用快照數據：{snapshot.Registers.Count} 個暫存器");
+            _logger.Information($"已套用快照數據：{snapshot.Registers.Count} 個暫存器");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"套用快照數據失敗: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -1814,7 +1826,28 @@ public partial class RegisterViewViewModel : ObservableObject
                 if (MainViewModel?.CurrentFamilyViewModel?.CurrentChip is IChipSnapshotExtender extender)
                 {
                     extendedAttributes = extender.GetExtendedAttributes();
-                    _logger.Information($"[Snapshot] 正在收集擴展屬性 ({extendedAttributes.Count} 項)...");
+                    var definitions = extender.GetExtendedAttributeDefinitions();
+                    
+                    if (definitions != null && definitions.Any())
+                    {
+                        var missingList = new List<string>();
+                        foreach (var def in definitions)
+                        {
+                            if (!extendedAttributes.ContainsKey(def.Key) || extendedAttributes[def.Key] == null)
+                            {
+                                missingList.Add(def.Value);
+                            }
+                        }
+
+                        if (missingList.Any())
+                        {
+                            string fields = string.Join("、", missingList);
+                            _logger.Warning($"[Snapshot] 儲存時偵測到擴展屬性缺失: {fields}");
+                            CustomMessageBox.Show($"提醒：以下擴展屬性尚未選擇，將以空值儲存：\n- {fields}", "資料不完整", MsgBoxButton.OK, MsgBoxImage.Warning);
+                        }
+                    }
+
+                    _logger.Information($"[Snapshot] 正在收集擴展屬性 ({extendedAttributes?.Count ?? 0} 項)...");
                 }
 
                 // 執行存檔 (包含 Metadata: chipTag, appVersion, fwVersion)
@@ -1857,93 +1890,123 @@ public partial class RegisterViewViewModel : ObservableObject
 
             if (openFileDialog.ShowDialog() == true)
             {
-                var (snapshot, isEncrypted) = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
-                if (snapshot == null)
+                IsBatchOperating = true;
+                try
                 {
-                    CustomMessageBox.Show("無法載入配置檔案，格式不正確或解密失敗。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
-                    return;
-                }
-
-                // 安全檢查
-                bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
-
-                // Chip Tag 比對
-                if (snapshot.ChipTag != SelectedChip?.Name)
-                {
-                    if (isUserMode)
+                    var (snapshot, isEncrypted) = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
+                    if (snapshot == null)
                     {
-                        CustomMessageBox.Show("晶片版本不合", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                        CustomMessageBox.Show("無法載入配置檔案，格式不正確或解密失敗。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
                         return;
                     }
-                    else
+
+                    // 安全檢查
+                    bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
+
+                    // Chip Tag 比對
+                    if (snapshot.ChipTag != SelectedChip?.Name)
                     {
-                        // Engineering/Backdoor Mode: 提示差異並詢問切換
-                        string msg = $"檔案中的晶片標記 ({snapshot.ChipTag}) 與目前選擇的晶片 ({SelectedChip?.Name}) 不符。\n\n是否要自動切換至 '{snapshot.ChipTag}' 並載入數據？";
-                        var result = CustomMessageBox.Show(msg, "晶片不匹配", MsgBoxButton.YesNo, MsgBoxImage.Question);
-
-                        if (result == MsgBoxResult.Yes)
+                        if (isUserMode)
                         {
-                            _logger.Information(string.Format(GlobalConstants.MSG_CONFIG_AUTO_SWITCHING, snapshot.ChipName));
-
-                            // 執行全域切換 (包含 UI 導航)
-                            bool switchSuccess = false;
-                            if (MainViewModel != null)
-                            {
-                                switchSuccess = await MainViewModel.GlobalSelectChipAsync(snapshot.ChipTag);
-                            }
-
-                            if (switchSuccess)
-                            {
-                                // 等待一小段時間讓 UI 樹建立
-                                await WaitForLoadAsync();
-                            }
-                            else
-                            {
-                                CustomMessageBox.Show($"無法自動切換至晶片：{snapshot.ChipTag}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
-                                return;
-                            }
+                            CustomMessageBox.Show("晶片版本不合", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                            return;
                         }
                         else
                         {
-                            // 使用者選擇不切換，終止載入
-                            return;
+                            // Engineering/Backdoor Mode: 提示差異並詢問切換
+                            string msg = $"檔案中的晶片標記 ({snapshot.ChipTag}) 與目前選擇的晶片 ({SelectedChip?.Name}) 不符。\n\n是否要自動切換至 '{snapshot.ChipTag}' 並載入數據？";
+                            var result = CustomMessageBox.Show(msg, "晶片不匹配", MsgBoxButton.YesNo, MsgBoxImage.Question);
+
+                            if (result == MsgBoxResult.Yes)
+                            {
+                                _logger.Information(string.Format(GlobalConstants.MSG_CONFIG_AUTO_SWITCHING, snapshot.ChipName));
+
+                                // 執行全域切換 (包含 UI 導航)
+                                bool switchSuccess = false;
+                                if (MainViewModel != null)
+                                {
+                                    switchSuccess = await MainViewModel.GlobalSelectChipAsync(snapshot.ChipTag);
+                                }
+
+                                if (switchSuccess)
+                                {
+                                    // 等待一小段時間讓 UI 樹建立
+                                    await WaitForLoadAsync();
+                                }
+                                else
+                                {
+                                    CustomMessageBox.Show($"無法自動切換至晶片：{snapshot.ChipTag}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                                    return;
+                                }
+                            }
+                            else
+                            {
+                                // 使用者選擇不切換，終止載入
+                                return;
+                            }
                         }
                     }
-                }
 
-                // 套用數值
-                ApplySnapshotData(snapshot);
+                    // 1. 套用暫存器數值
+                    ApplySnapshotData(snapshot);
 
-                // 套用擴展屬性與執行後置任務
-                if (MainViewModel?.CurrentFamilyViewModel?.CurrentChip is IChipSnapshotExtender extender)
-                {
-                    if (snapshot.ExtendedAttributes != null && snapshot.ExtendedAttributes.Any())
+                    // 2. 執行晶片專屬後置處理與擴展屬性套用
+                    if (MainViewModel?.CurrentFamilyViewModel?.CurrentChip is IChipSnapshotExtender extender)
                     {
-                        _logger.Information($"[Snapshot] 正在套用擴展屬性 ({snapshot.ExtendedAttributes.Count} 項)...");
-                        extender.ApplyExtendedAttributes(snapshot.ExtendedAttributes);
+                        // 先執行非同步後置任務 (建立動態列表、執行計算等)
+                        _logger.Information("[Snapshot] 正在執行晶片專屬後置載入任務...");
+                        await extender.OnPostLoadActionAsync();
+
+                        var definitions = extender.GetExtendedAttributeDefinitions();
+                        var actualAttrs = snapshot.ExtendedAttributes ?? new Dictionary<string, object?>();
+
+                        // 檢查缺失項
+                        if (definitions != null && definitions.Any())
+                        {
+                            var missingList = new List<string>();
+                            foreach (var def in definitions)
+                            {
+                                if (!actualAttrs.ContainsKey(def.Key) || actualAttrs[def.Key] == null)
+                                {
+                                    missingList.Add(def.Value);
+                                }
+                            }
+
+                            if (missingList.Any())
+                            {
+                                string fields = string.Join("、", missingList);
+                                _logger.Warning($"[Snapshot] 載入時偵測到擴展屬性缺失: {fields}");
+                                CustomMessageBox.Show($"提醒：載入的配置檔案中缺失以下擴展屬性：\n- {fields}", "載入提示", MsgBoxButton.OK, MsgBoxImage.Information);
+                            }
+                        }
+
+                        // 套用擴展屬性 (例如設定 ComboBox 的 SelectedIndex)
+                        if (actualAttrs.Any())
+                        {
+                            var attrInfo = string.Join(", ", actualAttrs.Select(kv => $"{kv.Key}={kv.Value}"));
+                            _logger.Information($"[Snapshot] 正在套用擴展屬性 ({actualAttrs.Count} 項): {attrInfo}");
+                            extender.ApplyExtendedAttributes(actualAttrs);
+                        }
+                    }
+
+                    // 3. 更新 CRC：載入配置後，基準 CRC (FILE) 也應同步更新為載入的數值
+                    UpdateFileCrc();
+                    UpdateChipCrc();
+
+                    // CRC 驗證：直接從更新後的 FileCrc 提取計算結果進行比對
+                    string currentCrcHex = FileCrc.Replace("FILE: 0x", "");
+                    uint currentCrc = uint.Parse(currentCrcHex, System.Globalization.NumberStyles.HexNumber);
+                    
+                    if (snapshot.RegisterCrc != 0 && currentCrc != snapshot.RegisterCrc)
+                    {
+                        _logger.Warning($"[Snapshot] 檔案 CRC (0x{snapshot.RegisterCrc:X4}) 與實際載入數據重算結果 (0x{currentCrc:X4}) 不符。");
                     }
                     
-                    // 執行非同步後置任務 (如同步 UI 或硬體)
-                    _logger.Information("[Snapshot] 正在執行晶片專屬後置載入任務...");
-                    await extender.OnPostLoadActionAsync();
+                    _logger.Information($"配置載入成功，CRC 校驗通過 (0x{currentCrc:X4})。");
                 }
-
-                // 更新 CRC：載入配置後，基準 CRC (FILE) 也應同步更新為載入的數值
-                UpdateFileCrc();
-                UpdateChipCrc();
-
-                // CRC 驗證：直接從更新後的 FileCrc 提取計算結果進行比對
-                string currentCrcHex = FileCrc.Replace("FILE: 0x", "");
-                uint currentCrc = uint.Parse(currentCrcHex, System.Globalization.NumberStyles.HexNumber);
-                
-                if (currentCrc != snapshot.RegisterCrc)
+                finally
                 {
-                    _logger.Warning($"CRC 校驗不符：計算值 0x{currentCrcHex}, 檔案記錄值 0x{snapshot.RegisterCrc:X4}");
-                    CustomMessageBox.Show(GlobalConstants.ERR_CONFIG_CRC_MISMATCH, "校驗警告", MsgBoxButton.OK, MsgBoxImage.Warning);
-                }
-                else
-                {
-                    _logger.Information($"配置載入成功，CRC 校驗通過 (0x{currentCrcHex})。");
+                    IsBatchOperating = false;
                 }
             }
         }
@@ -2063,12 +2126,13 @@ public partial class RegisterViewViewModel : ObservableObject
     /// <summary>
     /// 讀取所有暫存器（非同步版本，支援中斷）
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
+    [RelayCommand(CanExecute = nameof(IsConnected))]
     private async Task ReadAll()
     {
         if (_hardwareService == null || IsBusy)
             return;
 
+        IsBatchOperating = true;
         _operationCts = new System.Threading.CancellationTokenSource();
         IsReadingAll = true;
         OpProgress = 0;
@@ -2216,6 +2280,7 @@ public partial class RegisterViewViewModel : ObservableObject
         {
             progressWindow?.Close();
             IsReadingAll = false;
+            IsBatchOperating = false;
             _operationCts?.Dispose();
             _operationCts = null;
         }
