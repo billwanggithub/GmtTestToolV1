@@ -62,6 +62,7 @@ public partial class MainViewModel : ObservableObject
     private GpioTestWindow? _gpioTestWindow;
     private FirmwareUpdateWindow? _firmwareUpdateWindow;
     private RegisterViewWindow? _registerViewWindow;
+    private RegisterTestWindow? _registerTestWindow;
     private PlotTestWindow? _plotTestWindow;
     private M8322caTestWindow? _m8322caTestWindow;
     private UartHidApiTestWindow? _uartHidApiTestWindow;
@@ -206,6 +207,15 @@ public partial class MainViewModel : ObservableObject
                 UpdateWindowTitle();
             }
         };
+
+        // 訂閱「加入測試列表」訊息，自動開啟視窗
+        _messenger.Register<AddRegisterToTestMessage>(this, (r, m) =>
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                OpenRegisterTestWindow();
+            });
+        });
     }
 
     #region Application Startup Flow
@@ -515,6 +525,9 @@ public partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenRegisterView() => OpenWindow(_registerViewWindow, w => _registerViewWindow = w);
+
+    [RelayCommand]
+    private void OpenRegisterTestWindow() => OpenWindow(_registerTestWindow, w => _registerTestWindow = w);
 
     [RelayCommand]
     private void OpenConsole() => OpenWindow(_consoleWindow, w => _consoleWindow = w);

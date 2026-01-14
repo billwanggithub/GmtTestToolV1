@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging.Messages;
+using GmtTestTool.ViewModels;
 
 namespace GmtTestTool.Models;
 
@@ -18,6 +19,16 @@ public class ChipLoadedMessage : ValueChangedMessage<string>
 public class EditModeChangedMessage : ValueChangedMessage<bool>
 {
     public EditModeChangedMessage(bool isEnabled) : base(isEnabled)
+    {
+    }
+}
+
+/// <summary>
+/// Message sent when a register or field needs to be added to the RegisterTestView.
+/// </summary>
+public class AddRegisterToTestMessage : ValueChangedMessage<RegisterItemViewModel>
+{
+    public AddRegisterToTestMessage(RegisterItemViewModel item) : base(item)
     {
     }
 }

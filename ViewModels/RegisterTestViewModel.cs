@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Helpers;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
@@ -13,16 +14,24 @@ namespace GmtTestTool.ViewModels
     public partial class RegisterTestViewModel : ObservableObject
     {
         private readonly ILogger _logger;
+        private readonly IMessenger _messenger;
 
         public ObservableCollection<RegisterItemViewModel> TestItems { get; } = new();
 
         [ObservableProperty]
         private RegisterItemViewModel? _selectedItem;
 
-        public RegisterTestViewModel(ILogger logger)
+        public RegisterTestViewModel(ILogger logger, IMessenger messenger)
         {
             _logger = logger;
+            _messenger = messenger;
             _logger.Information($"RegisterTestViewModel created. Hash: {this.GetHashCode()}");
+
+            // 訂閱訊息，將暫存器加入測試列表
+            _messenger.Register<AddRegisterToTestMessage>(this, (r, m) =>
+            {
+                AddTestItem(m.Value);
+            });
         }
 
         [RelayCommand]

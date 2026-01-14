@@ -61,6 +61,33 @@ public class VerificationErrorToBrushConverter : IValueConverter
 }
 
 /// <summary>
+/// 布林值轉顏色轉換器
+/// 支援 parameter 指定顏色名稱 (如: Primary)
+/// </summary>
+public class BoolToColorConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        bool boolValue = value is bool b && b;
+        string? colorParam = parameter as string;
+
+        if (boolValue)
+        {
+            if (colorParam == "Primary")
+                return System.Windows.Application.Current.Resources["PrimaryBrush"] as Brush ?? Brushes.Blue;
+            return Brushes.Red;
+        }
+
+        return System.Windows.Application.Current.Resources["TextPrimaryBrush"] as Brush ?? Brushes.Black;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+/// <summary>
 /// 值變更狀態轉前景色轉換器
 /// 當值已變更時（IsValueChanged = true），返回紅色；否則返回黑色
 /// 用於標記 [R] 按鈕讀取後值不同的暫存器

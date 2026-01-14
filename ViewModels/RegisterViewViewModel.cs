@@ -3135,34 +3135,17 @@ public partial class RegisterViewViewModel : ObservableObject
             return;
         }
 
-        // 如果是暫存器
-        if (item.Type == RegisterItemViewModel.ItemType.Register && item.Register != null)
-        {
-            var peripheral = FindPeripheralForRegister(item);
-            if (peripheral != null)
-            {
-                uint address = peripheral.BaseAddress + item.Register.AddressOffset;
-                _registerTestViewModel.AddTestItemByAddress(RegisterTree, address);
-                StatusMessage = $"已加入暫存器 '{item.DisplayName}' 到測試視窗";
-                return;
-            }
-        }
-        // 如果是欄位
-        else if (item.Type == RegisterItemViewModel.ItemType.Field && item.Field != null)
-        {
-            var (peripheral, register) = FindRegisterInfoForField(item);
-            if (peripheral != null && register != null)
-            {
-                uint address = peripheral.BaseAddress + register.AddressOffset;
-                _registerTestViewModel.AddTestFieldByAddressAndName(RegisterTree, address, item.Field.Name);
-                StatusMessage = $"已加入欄位 '{item.DisplayName}' 到測試視窗";
-                return;
-            }
-        }
+        // 僅限暫存器或欄位 (或是 Image/Plot 類型，如果 RegisterTestViewModel 支持)
+        if (item.Type != RegisterItemViewModel.ItemType.Register && 
+            item.Type != RegisterItemViewModel.ItemType.Field &&
+            item.Type != RegisterItemViewModel.ItemType.Image &&
+            item.Type != RegisterItemViewModel.ItemType.Plot)
+            return;
 
-        // 其他情況直接加入
-        _registerTestViewModel.AddTestItem(item);
-        _logger.Information($"Added '{item.DisplayName}' to Test View.");
+        // 發送訊息（MainViewModel 會接收並開啟視窗，RegisterTestViewModel 會接收並加入列表）
+        _messenger.Send(new AddRegisterToTestMessage(item));
+        
+        _logger.Debug($"已發送 AddToTest 訊息: {item.DisplayName}");
         StatusMessage = $"已加入 '{item.DisplayName}' 到測試視窗";
     }
 
@@ -3189,28 +3172,29 @@ public partial class RegisterViewViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// 開啟暫存器測試視窗
-    /// </summary>
     [RelayCommand]
     private void OpenRegisterTestWindow()
     {
         if (_registerTestWindow == null || !_registerTestWindow.IsLoaded)
         {
             _registerTestWindow = _serviceProvider.GetRequiredService<RegisterTestWindow>();
-            _registerTestWindow.Closed += (s, e) =>
-            {
-                _registerTestWindow = null;
-                _logger.Information("Register Test window closed");
-            };
+            _registerTestWindow.Owner = System.Windows.Application.Current.MainWindow;
+            _registerTestWindow.Closed += (s, e) => _registerTestWindow = null;
             _registerTestWindow.Show();
-            _logger.Information("Register Test window opened");
         }
         else
         {
             _registerTestWindow.Activate();
+            if (_registerTestWindow.WindowState == WindowState.Minimized)
+                _registerTestWindow.WindowState = WindowState.Normal;
         }
     }
+
+    /// <summary>
+    /// 將選中的項目加入測試列表，並自動開啟測試視窗
+    /// </summary>
+    [RelayCommand]
+    private void AddToTest(RegisterItemViewModel? item) => AddToTestView(item);
 
     /// <summary>
     /// 開啟欄位監控示範視窗

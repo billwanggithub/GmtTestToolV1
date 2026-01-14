@@ -105,11 +105,22 @@
             <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
             <Setter Property="ContextMenu">
                 <Setter.Value>
-                    <ContextMenu>
+                    <ContextMenu d:DataContext="{d:DesignInstance vm:RegisterItemViewModel}">
+                        <MenuItem Command="{Binding ReadRegisterCommand}" Header="Read Register">
+                            <MenuItem.Icon>
+                                <TextBlock Text="R" FontWeight="Bold" Foreground="{StaticResource ReadButtonBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Command="{Binding WriteRegisterCommand}" Header="Write Register">
+                            <MenuItem.Icon>
+                                <TextBlock Text="W" FontWeight="Bold" Foreground="{StaticResource WriteButtonBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
                         <MenuItem
                             Command="{Binding Data.AddToTestViewCommand, Source={StaticResource BindingProxy}}"
                             CommandParameter="{Binding}"
-                            Header="Add to Test View">
+                            Header="Add to Test List">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
                                     <Setter Property="IsEnabled" Value="False" />
@@ -208,6 +219,41 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem Command="{Binding RefreshCommand}" Header="重新整理(_R)" />
+                <Separator />
+                <!--  批次重置暫存器  -->
+                <MenuItem StaysOpenOnClick="True">
+                    <MenuItem.Header>
+                        <Grid MinWidth="250">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Text="Batch Reset (Hex):" />
+                            <TextBox
+                                Grid.Column="1"
+                                Width="80"
+                                Height="22"
+                                VerticalAlignment="Center"
+                                helpers:TextBoxBehavior.LoseFocusOnEnter="True"
+                                Style="{StaticResource ModernTextBoxStyle}"
+                                Text="{Binding ResetValueHex, UpdateSourceTrigger=LostFocus}" />
+                            <Button
+                                Grid.Column="2"
+                                Margin="10,0,0,0"
+                                Padding="12,2"
+                                Command="{Binding ResetVisibleRegistersCommand}"
+                                Content="Apply"
+                                Style="{StaticResource ActionButtonStyle}" />
+                        </Grid>
+                    </MenuItem.Header>
+                </MenuItem>
             </MenuItem>
 
             <!--  設定選單  -->
@@ -388,25 +434,6 @@
                     Content="中斷操作"
                     Style="{StaticResource ModernButtonStyle}"
                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
-
-                <Separator Margin="8,4" />
-
-                <!--  Reset Value  -->
-                <TextBlock
-                    Margin="4,0,5,0"
-                    VerticalAlignment="Center"
-                    Text="Reset Value (Hex):" />
-                <TextBox
-                    Width="60"
-                    VerticalAlignment="Center"
-                    KeyDown="TextBox_KeyDown"
-                    Style="{StaticResource ModernTextBoxStyle}"
-                    Text="{Binding ResetValueHex, UpdateSourceTrigger=LostFocus}" />
-                <Button
-                    Margin="4,0,0,0"
-                    Command="{Binding ResetVisibleRegistersCommand}"
-                    Content="Reset"
-                    Style="{StaticResource ModernButtonStyle}" />
 
                 <Separator />
 

@@ -145,6 +145,18 @@ namespace GmtTestTool.ViewModels;
     }
 
     /// <summary>
+    /// 重置暫存器值為預設值
+    /// </summary>
+    [RelayCommand]
+    private void ResetValue()
+    {
+        if (Register != null)
+        {
+            Register.Value = Register.ResetValue;
+        }
+    }
+
+    /// <summary>
     /// 儲存當前值作為參考值（用於後續比較）
     /// </summary>
     public void SaveCurrentValueAsReference()
