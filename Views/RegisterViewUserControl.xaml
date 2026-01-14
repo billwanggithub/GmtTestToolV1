@@ -99,6 +99,7 @@
             TargetType="TreeViewItem">
             <Setter Property="Padding" Value="2,4" />
             <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />

@@ -1957,8 +1957,8 @@ public partial class RegisterViewViewModel : ObservableObject
             item.DisplayName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             item.AddressInfo.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (item.Description != null && item.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
-            (item.Peripheral?.Tag != null && item.Peripheral.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
-            (item.Register?.Tag != null && item.Register.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (item.Type == RegisterItemViewModel.ItemType.Peripheral && item.Peripheral?.Tag != null && item.Peripheral.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
+            (item.Type == RegisterItemViewModel.ItemType.Register && item.Register?.Tag != null && item.Register.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
             (item.Field?.Tag != null && item.Field.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase));
 
         // 2. 遞迴檢查子項目，並收集是否有任何子項目匹配
