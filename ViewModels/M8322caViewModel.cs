@@ -137,35 +137,35 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     #region UI Synthesis Properties (Bidirectional Bindings)
 
     /// <summary>
-    /// M8322Kp (Synthetic 2-bit value from 0x04[7] and 0x0A[7])
+    /// Kp (Synthetic 2-bit value from 0x04[7] and 0x0A[7])
     /// </summary>
-    [ObservableProperty] private int? _m8322Kp;
+    [ObservableProperty] private int? _kp;
 
     /// <summary>
-    /// M8322Rpm1Setting (RPM calculated from RP1)
+    /// Rpm1Setting (RPM calculated from RP1)
     /// </summary>
-    [ObservableProperty] private string? _m8322Rpm1Setting;
+    [ObservableProperty] private string? _rpm1Setting;
 
     /// <summary>
-    /// M8322Rpm2Setting (RPM calculated from RP2)
+    /// Rpm2Setting (RPM calculated from RP2)
     /// </summary>
-    [ObservableProperty] private string? _m8322Rpm2Setting;
+    [ObservableProperty] private string? _rpm2Setting;
 
     /// <summary>
     /// Calculated Percentage Displays
     /// </summary>
-    [ObservableProperty] private string? _m8322Xp1Setting;
-    [ObservableProperty] private string? _m8322Xp2Setting;
-    [ObservableProperty] private string? _m8322Yp1Setting;
-    [ObservableProperty] private string? _m8322Yp2Setting;
+    [ObservableProperty] private string? _xp1Setting;
+    [ObservableProperty] private string? _xp2Setting;
+    [ObservableProperty] private string? _yp1Setting;
+    [ObservableProperty] private string? _yp2Setting;
 
     /// <summary>
     /// Calculated Start/Stop and Transition Points
     /// </summary>
-    [ObservableProperty] private decimal? _m8322RunStartPoint;
-    [ObservableProperty] private decimal? _m8322RunStopPoint;
-    [ObservableProperty] private decimal? _m8322Close2OpenPoint;
-    [ObservableProperty] private decimal? _m8322Open2ClosePoint;
+    [ObservableProperty] private decimal? _runStartPoint;
+    [ObservableProperty] private decimal? _runStopPoint;
+    [ObservableProperty] private decimal? _close2OpenPoint;
+    [ObservableProperty] private decimal? _open2ClosePoint;
 
     #endregion
 
@@ -193,29 +193,29 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     }
 
     /// <summary>
-    /// M8322PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
+    /// PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
     /// </summary>
-    [ObservableProperty] private int? _m8322PwmFrequency;
+    [ObservableProperty] private int? _pwmFrequency;
 
     /// <summary>
-    /// M8322IpdDetectionCurrent (Synthetic 2-bit value from 0x0D[3] and 0x0C[0])
+    /// IpdDetectionCurrent (Synthetic 2-bit value from 0x0D[3] and 0x0C[0])
     /// </summary>
-    [ObservableProperty] private int? _m8322IpdDetectionCurrent;
+    [ObservableProperty] private int? _ipdDetectionCurrent;
 
     /// <summary>
-    /// M8322FloatingPhase (Synthetic 2-bit value from 0x02[5] and 0x0B[1])
+    /// FloatingPhase (Synthetic 2-bit value from 0x02[5] and 0x0B[1])
     /// </summary>
-    [ObservableProperty] private int? _m8322FloatingPhase;
+    [ObservableProperty] private int? _floatingPhase;
 
     /// <summary>
-    /// M8322AccelerationStability (Synthetic 2-bit logic from 0x0F[3] and 0x05[7])
+    /// AccelerationStability (Synthetic 2-bit logic from 0x0F[3] and 0x05[7])
     /// </summary>
-    [ObservableProperty] private int? _m8322AccelerationStability;
+    [ObservableProperty] private int? _accelerationStability;
 
     /// <summary>
-    /// M8322IpdClLevelValue (Synthetic 2-bit value from 0x0F[2] and 0x0D[3])
+    /// IpdClLevelValue (Synthetic 2-bit value from 0x0F[2] and 0x0D[3])
     /// </summary>
-    [ObservableProperty] private int? _m8322IpdClLevelValue;
+    [ObservableProperty] private int? _ipdClLevelValue;
 
     /// <summary>
     /// StartupMode (Synthetic control for 0x0C[6] and 0x0D[7])
@@ -231,11 +231,11 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     /// <summary>
     /// FG Ratio Selection Lists for Open/Close Loop Settings
     /// </summary>
-    [ObservableProperty] private List<ComboBoxDataModel>? _m8322RpmSettingOpenLoop;
-    [ObservableProperty] private List<ComboBoxDataModel>? _m8322RpmSettingCloseLoop;
+    [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
+    [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
 
-    [ObservableProperty] private object? _m8322RpmSettingOpenLoopSelectedIndex;
-    [ObservableProperty] private object? _m8322RpmSettingCloseLoopSelectedIndex;
+    [ObservableProperty] private object? _rpmSettingOpenLoopSelectedIndex;
+    [ObservableProperty] private object? _rpmSettingCloseLoopSelectedIndex;
 
     [ObservableProperty] private bool _isEditMode;
 
@@ -508,63 +508,63 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             Field0F05.Field.Refresh();
         }
 
-        // M8322Kp (Bit1=0x04[7], Bit0=0x0A[7])
+        // Kp (Bit1=0x04[7], Bit0=0x0A[7])
         _isUpdatingKp = true;
         try
         {
             bool bit1 = Field0407?.Field?.NumericValue == 1;
             bool bit0 = Field0A07?.Field?.NumericValue == 1;
-            M8322Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+            Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingKp = false; }
 
-        // M8322PwmFrequency (Bit1=0x04[6], Bit0=0x01[7])
+        // PwmFrequency (Bit1=0x04[6], Bit0=0x01[7])
         _isUpdatingPwmFreq = true;
         try
         {
             bool bit1 = Field0406?.Field?.NumericValue == 1;
             bool bit0 = Field0107?.Field?.NumericValue == 1;
-            M8322PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+            PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingPwmFreq = false; }
 
-        // M8322IpdDetectionCurrent (Bit1=0x0D[3], Bit0=0x0C[0])
+        // IpdDetectionCurrent (Bit1=0x0D[3], Bit0=0x0C[0])
         _isUpdatingIpdCurrent = true;
         try
         {
             bool bit1 = Field0D03?.Field?.NumericValue == 1;
             bool bit0 = Field0C00?.Field?.NumericValue == 1;
-            M8322IpdDetectionCurrent = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+            IpdDetectionCurrent = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingIpdCurrent = false; }
 
-        // M8322FloatingPhase (Bit1=0x02[5], Bit0=0x0B[1])
+        // FloatingPhase (Bit1=0x02[5], Bit0=0x0B[1])
         _isUpdatingFloatingPhase = true;
         try
         {
             bool bit1 = Field0205?.Field?.NumericValue == 1;
             bool bit0 = Field0B01?.Field?.NumericValue == 1;
-            M8322FloatingPhase = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+            FloatingPhase = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingFloatingPhase = false; }
 
-        // M8322AccelerationStability (Bit1=0x0F[3], Bit0=0x05[7])
+        // AccelerationStability (Bit1=0x0F[3], Bit0=0x05[7])
         _isUpdatingAccelStability = true;
         try
         {
             bool bit1 = Field0F03?.Field?.NumericValue == 1;
             bool bit0 = Field0507?.Field?.NumericValue == 1;
-            M8322AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+            AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingAccelStability = false; }
 
-        // M8322IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
+        // IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
         _isUpdatingIpdClLevel = true;
         try
         {
             bool bit1 = Field0F02?.Field?.NumericValue == 1;
             bool bit0 = Field0D03?.Field?.NumericValue == 1;
-            M8322IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+            IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingIpdClLevel = false; }
 
@@ -684,9 +684,9 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             
             // Get Close Loop RPM Value
             decimal closeLoopRpm = 0;
-            if (M8322RpmSettingCloseLoop != null && Field0B02?.Field?.NumericValue < M8322RpmSettingCloseLoop.Count)
+            if (RpmSettingCloseLoop != null && Field0B02?.Field?.NumericValue < RpmSettingCloseLoop.Count)
             {
-                var item = M8322RpmSettingCloseLoop[(int)(Field0B02.Field.NumericValue)]; // Use FG Ratio index
+                var item = RpmSettingCloseLoop[(int)(Field0B02.Field.NumericValue)]; // Use FG Ratio index
                 if (item != null && item.Value != null)
                 {
                     closeLoopRpm = Convert.ToDecimal(item.Value);
@@ -696,13 +696,13 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             // Calculation: Duty% * CloseLoopRPM / 100
             // RP1 Duty = rp1 * 0.782
             decimal val1 = (rp1 * 0.782m * closeLoopRpm / 100m);
-            M8322Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
+            Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
             
             // RP2 Duty = rp2 * 0.782 + 50.734
             decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
-            M8322Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
+            Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
 
-            _logger.Information($"[M8322CA] RPM Settings Calculated: RP1={M8322Rpm1Setting}, RP2={M8322Rpm2Setting} (Base RPM={closeLoopRpm})");
+            _logger.Information($"[M8322CA] RPM Settings Calculated: RP1={Rpm1Setting}, RP2={Rpm2Setting} (Base RPM={closeLoopRpm})");
         }
         catch { }
     }
@@ -716,15 +716,15 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             uint yp1 = Field0700?.Field?.NumericValue ?? 0;
             uint yp2 = Field0800?.Field?.NumericValue ?? 0;
 
-            M8322Xp1Setting = FormattableString.Invariant($"{xp1 * 1.564:F1}%");
-            M8322Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F1}%");
-            M8322Yp1Setting = FormattableString.Invariant($"{yp1 * 0.782:F1}%");
-            M8322Yp2Setting = FormattableString.Invariant($"{yp2 * 0.782 + 50.734:F1}%");
+            Xp1Setting = FormattableString.Invariant($"{xp1 * 1.564:F1}%");
+            Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F1}%");
+            Yp1Setting = FormattableString.Invariant($"{yp1 * 0.782:F1}%");
+            Yp2Setting = FormattableString.Invariant($"{yp2 * 0.782 + 50.734:F1}%");
 
             // Update Start/Stop info
             UpdateSpeedCurveStartStopInfo();
 
-            _logger.Information($"[M8322CA] Speed Curve Points updated: XP1={M8322Xp1Setting}, XP2={M8322Xp2Setting}, YP1={M8322Yp1Setting}, YP2={M8322Yp2Setting}, Start={M8322RunStartPoint}, Stop={M8322RunStopPoint}");
+            _logger.Information($"[M8322CA] Speed Curve Points updated: XP1={Xp1Setting}, XP2={Xp2Setting}, YP1={Yp1Setting}, YP2={Yp2Setting}, Start={RunStartPoint}, Stop={RunStopPoint}");
 
             // Trigger Plot Update
             _logger.Debug("[M8322CA] Triggering Plot Refresh...");
@@ -739,8 +739,8 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         {
             // Parse base values
             double xp1 = 0, xp1Mode = 0, xp2 = 0;
-            if (!string.IsNullOrEmpty(M8322Xp1Setting) && double.TryParse(M8322Xp1Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx1)) xp1 = dx1;
-            if (!string.IsNullOrEmpty(M8322Xp2Setting) && double.TryParse(M8322Xp2Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
+            if (!string.IsNullOrEmpty(Xp1Setting) && double.TryParse(Xp1Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx1)) xp1 = dx1;
+            if (!string.IsNullOrEmpty(Xp2Setting) && double.TryParse(Xp2Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
 
             // Dynamic XP1 Mode Calculation
             if (Field0806?.Field?.ItemList != null && 
@@ -761,29 +761,29 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             uint fanCurveMode = Field0500?.Field?.NumericValue ?? 0;
 
             // Default
-            M8322RunStartPoint = 0;
-            M8322RunStopPoint = null;
-            M8322Close2OpenPoint = null;
-            M8322Open2ClosePoint = null;
+            RunStartPoint = 0;
+            RunStopPoint = null;
+            Close2OpenPoint = null;
+            Open2ClosePoint = null;
 
             if (xp1 >= 0)
             {
                 if (!isMinMode && xp1Mode >= 0)
                 {
-                    M8322RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
-                    M8322RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
+                    RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
+                    RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
                 }
 
                 switch (fanCurveMode)
                 {
                     case 0: // COO
                     case 3: // COP
-                        M8322Close2OpenPoint = (decimal?)(xp1 + 1.2);
-                        M8322Open2ClosePoint = (decimal?)xp1;
+                        Close2OpenPoint = (decimal?)(xp1 + 1.2);
+                        Open2ClosePoint = (decimal?)xp1;
                         break;
                     case 1: // CCO
-                        M8322Close2OpenPoint = (decimal?)(xp2 + 1.2);
-                        M8322Open2ClosePoint = (decimal?)xp2;
+                        Close2OpenPoint = (decimal?)(xp2 + 1.2);
+                        Open2ClosePoint = (decimal?)xp2;
                         break;
                 }
             }
@@ -791,12 +791,12 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             {
                 if (fanCurveMode == 1) // CCO
                 {
-                    M8322Close2OpenPoint = (decimal?)(xp2 + 1.2);
-                    M8322Open2ClosePoint = (decimal?)xp2;
+                    Close2OpenPoint = (decimal?)(xp2 + 1.2);
+                    Open2ClosePoint = (decimal?)xp2;
                 }
                 else
                 {
-                    M8322Close2OpenPoint = 0;
+                    Close2OpenPoint = 0;
                 }
             }
         }
@@ -928,8 +928,8 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             Field0B02.Field.Refresh();
 
             // Sync to other RPM setting lists
-            M8322RpmSettingOpenLoop = new List<ComboBoxDataModel>(comboList);
-            M8322RpmSettingCloseLoop = new List<ComboBoxDataModel>(comboList);
+            RpmSettingOpenLoop = new List<ComboBoxDataModel>(comboList);
+            RpmSettingCloseLoop = new List<ComboBoxDataModel>(comboList);
 
             _logger.Debug($"[M8322CA] FG Ratio List and RPM Setting Lists updated (soValue={soValue})");
         }
@@ -943,7 +943,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
 
     #region Property Change Handlers (UI -> Bits)
 
-    partial void OnM8322KpChanged(int? value)
+    partial void OnKpChanged(int? value)
     {
         if (_isUpdatingKp || value == null) return;
         _isUpdatingKp = true;
@@ -955,7 +955,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         finally { _isUpdatingKp = false; }
     }
 
-    partial void OnM8322PwmFrequencyChanged(int? value)
+    partial void OnPwmFrequencyChanged(int? value)
     {
         if (_isUpdatingPwmFreq || value == null) return;
         _isUpdatingPwmFreq = true;
@@ -967,7 +967,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         finally { _isUpdatingPwmFreq = false; }
     }
 
-    partial void OnM8322IpdDetectionCurrentChanged(int? value)
+    partial void OnIpdDetectionCurrentChanged(int? value)
     {
         if (_isUpdatingIpdCurrent || value == null) return;
         _isUpdatingIpdCurrent = true;
@@ -979,7 +979,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         finally { _isUpdatingIpdCurrent = false; }
     }
 
-    partial void OnM8322FloatingPhaseChanged(int? value)
+    partial void OnFloatingPhaseChanged(int? value)
     {
         if (_isUpdatingFloatingPhase || value == null) return;
         _isUpdatingFloatingPhase = true;
@@ -991,7 +991,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         finally { _isUpdatingFloatingPhase = false; }
     }
 
-    partial void OnM8322AccelerationStabilityChanged(int? value)
+    partial void OnAccelerationStabilityChanged(int? value)
     {
         if (_isUpdatingAccelStability || value == null) return;
         _isUpdatingAccelStability = true;
@@ -1003,7 +1003,7 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         finally { _isUpdatingAccelStability = false; }
     }
 
-    partial void OnM8322IpdClLevelValueChanged(int? value)
+    partial void OnIpdClLevelValueChanged(int? value)
     {
         if (_isUpdatingIpdClLevel || value == null) return;
         _isUpdatingIpdClLevel = true;
@@ -1106,80 +1106,80 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
         // 2. Bidirectional Bindings (Bits -> UI)
         if (e.PropertyName == nameof(FieldModel.NumericValue))
         {
-            // M8322Kp (Bit1=0x04[7], Bit0=0x0A[7])
+            // Kp (Bit1=0x04[7], Bit0=0x0A[7])
             if (!_isUpdatingKp && (sender == Field0407?.Field || sender == Field0A07?.Field))
             {
                 _isUpdatingKp = true;
                 try {
                     bool bit1 = Field0407?.Field?.NumericValue == 1;
                     bool bit0 = Field0A07?.Field?.NumericValue == 1;
-                    M8322Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> M8322Kp: {M8322Kp}");
+                    Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> Kp: {Kp}");
                 }
                 finally { _isUpdatingKp = false; }
             }
 
-            // M8322PwmFrequency (Bit1=0x04[6], Bit0=0x01[7])
+            // PwmFrequency (Bit1=0x04[6], Bit0=0x01[7])
             if (!_isUpdatingPwmFreq && (sender == Field0406?.Field || sender == Field0107?.Field))
             {
                 _isUpdatingPwmFreq = true;
                 try {
                     bool bit1 = Field0406?.Field?.NumericValue == 1;
                     bool bit0 = Field0107?.Field?.NumericValue == 1;
-                    M8322PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> M8322PwmFrequency: {M8322PwmFrequency}");
+                    PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> PwmFrequency: {PwmFrequency}");
                 }
                 finally { _isUpdatingPwmFreq = false; }
             }
 
-            // M8322IpdDetectionCurrent (Bit1=0x0D[3], Bit0=0x0C[0])
+            // IpdDetectionCurrent (Bit1=0x0D[3], Bit0=0x0C[0])
             if (!_isUpdatingIpdCurrent && (sender == Field0D03?.Field || sender == Field0C00?.Field))
             {
                 _isUpdatingIpdCurrent = true;
                 try {
                     bool bit1 = Field0D03?.Field?.NumericValue == 1;
                     bool bit0 = Field0C00?.Field?.NumericValue == 1;
-                    M8322IpdDetectionCurrent = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> M8322IpdDetectionCurrent: {M8322IpdDetectionCurrent}");
+                    IpdDetectionCurrent = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> IpdDetectionCurrent: {IpdDetectionCurrent}");
                 }
                 finally { _isUpdatingIpdCurrent = false; }
             }
 
-            // M8322FloatingPhase (Bit1=0x02[5], Bit0=0x0B[1])
+            // FloatingPhase (Bit1=0x02[5], Bit0=0x0B[1])
             if (!_isUpdatingFloatingPhase && (sender == Field0205?.Field || sender == Field0B01?.Field))
             {
                 _isUpdatingFloatingPhase = true;
                 try {
                     bool bit1 = Field0205?.Field?.NumericValue == 1;
                     bool bit0 = Field0B01?.Field?.NumericValue == 1;
-                    M8322FloatingPhase = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> M8322FloatingPhase: {M8322FloatingPhase}");
+                    FloatingPhase = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> FloatingPhase: {FloatingPhase}");
                 }
                 finally { _isUpdatingFloatingPhase = false; }
             }
 
-            // M8322AccelerationStability (Bit1=0x0F[3], Bit0=0x05[7])
+            // AccelerationStability (Bit1=0x0F[3], Bit0=0x05[7])
             if (!_isUpdatingAccelStability && (sender == Field0F03?.Field || sender == Field0507?.Field))
             {
                 _isUpdatingAccelStability = true;
                 try {
                     bool bit1 = Field0F03?.Field?.NumericValue == 1;
                     bool bit0 = Field0507?.Field?.NumericValue == 1;
-                    M8322AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> M8322AccelerationStability: {M8322AccelerationStability}");
+                    AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> AccelerationStability: {AccelerationStability}");
                 }
                 finally { _isUpdatingAccelStability = false; }
             }
 
-            // M8322IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
+            // IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
             if (!_isUpdatingIpdClLevel && (sender == Field0F02?.Field || sender == Field0D03?.Field))
             {
                 _isUpdatingIpdClLevel = true;
                 try {
                     bool bit1 = Field0F02?.Field?.NumericValue == 1;
                     bool bit0 = Field0D03?.Field?.NumericValue == 1;
-                    M8322IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> M8322IpdClLevelValue: {M8322IpdClLevelValue}");
+                    IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
+                    _logger.Debug($"[M8322CA] Bits changed -> IpdClLevelValue: {IpdClLevelValue}");
                 }
                 finally { _isUpdatingIpdClLevel = false; }
             }

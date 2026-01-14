@@ -136,7 +136,7 @@
                     <Viewbox Stretch="Fill">
                     <DockPanel LastChildFill="True" Width="220" Height="40">
                         <TextBox Text="RP2" Style="{StaticResource CurveLabelStyle}" Width="100" Padding="0,5" VerticalAlignment="Center"/>
-                        <TextBox Text="{Binding M8322Rpm2Setting, UpdateSourceTrigger=LostFocus}" 
+                        <TextBox Text="{Binding Rpm2Setting, UpdateSourceTrigger=LostFocus}" 
                                  IsReadOnly="True" Background="#FFF9C4" 
                                  Style="{StaticResource RegisterTextBoxStyle}"
                                  VerticalAlignment="Center"
@@ -149,9 +149,9 @@
                     <Viewbox Stretch="Fill">
                     <DockPanel LastChildFill="True" Width="220" Height="40">
                         <TextBox Text="閉環轉速" Style="{StaticResource CurveLabelStyle}" Width="100" Padding="0,5" VerticalAlignment="Center"/>
-                        <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}"
+                        <ComboBox ItemsSource="{Binding RpmSettingCloseLoop}"
                                   VerticalAlignment="Center"
-                                  SelectedValue="{Binding M8322RpmSettingCloseLoopSelectedIndex}"
+                                  SelectedValue="{Binding RpmSettingCloseLoopSelectedIndex}"
                                   SelectedValuePath="Index" DisplayMemberPath="Value"/>
                     </DockPanel>
                     </Viewbox>
@@ -168,7 +168,7 @@
                     <Viewbox Stretch="Fill">
                     <DockPanel LastChildFill="True" Width="220" Height="40">
                         <TextBox Text="RP1" Style="{StaticResource CurveLabelStyle}" Width="100" Padding="0,5" VerticalAlignment="Center"/>
-                        <TextBox Text="{Binding M8322Rpm1Setting, UpdateSourceTrigger=LostFocus}" 
+                        <TextBox Text="{Binding Rpm1Setting, UpdateSourceTrigger=LostFocus}" 
                                  IsReadOnly="True" Background="#FFF9C4" 
                                  Style="{StaticResource RegisterTextBoxStyle}"
                                  VerticalAlignment="Center"
@@ -207,7 +207,7 @@
                                     Style="{StaticResource RegisterTextBoxStyle}"
                                     VerticalAlignment="Center"
                                     KeyDown="TextBox_KeyDown"
-                                    Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}" />
+                                    Text="{Binding RunStartPoint, UpdateSourceTrigger=LostFocus}" />
                             </StackPanel>
                             <StackPanel Width="100" Margin="2">
                                 <TextBox Style="{StaticResource CurveLabelStyle}" Text="停轉點(%)" />
@@ -217,7 +217,7 @@
                                     Style="{StaticResource RegisterTextBoxStyle}"
                                     VerticalAlignment="Center"
                                     KeyDown="TextBox_KeyDown"
-                                    Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}" />
+                                    Text="{Binding RunStopPoint, UpdateSourceTrigger=LostFocus}" />
                             </StackPanel>
                             <StackPanel Width="150" Margin="2">
                                 <TextBox Style="{StaticResource CurveLabelStyle}" Text="Close loop -> Open(%)" />
@@ -227,7 +227,7 @@
                                     Style="{StaticResource RegisterTextBoxStyle}"
                                     VerticalAlignment="Center"
                                     KeyDown="TextBox_KeyDown"
-                                    Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
+                                    Text="{Binding Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
                             </StackPanel>
                             <StackPanel Width="150" Margin="2">
                                 <TextBox Style="{StaticResource CurveLabelStyle}" Text="Open loop -> Close(%)" />
@@ -237,7 +237,7 @@
                                     Style="{StaticResource RegisterTextBoxStyle}"
                                     VerticalAlignment="Center"
                                     KeyDown="TextBox_KeyDown"
-                                    Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
+                                    Text="{Binding Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
                             </StackPanel>
                         </StackPanel>
                     </Viewbox>

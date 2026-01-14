@@ -231,7 +231,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding RunStartPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                         <StackPanel Width="100" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="停轉點(%)" />
@@ -241,7 +241,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding RunStopPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                         <StackPanel Width="150" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="Close loop -> Open(%)" />
@@ -251,7 +251,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                         <StackPanel Width="150" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="Open loop -> Close(%)" />
@@ -261,7 +261,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                     </StackPanel>
                 </Viewbox>

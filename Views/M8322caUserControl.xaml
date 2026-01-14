@@ -216,7 +216,7 @@
                                         <TextBlock Text="Kp Gain"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322Kp, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding Kp, Mode=TwoWay}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (25% / disable)"/>
                                             <ComboBoxItem Content="1 (50% / disable)"/>
@@ -228,7 +228,7 @@
                                         <TextBlock Text="PWM Freq"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding PwmFrequency, Mode=TwoWay}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (64k / 32k)"/>
                                             <ComboBoxItem Content="1 (64k / 64k)"/>
@@ -240,7 +240,7 @@
                                         <TextBlock Text="Accel Stability"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322AccelerationStability, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding AccelerationStability, Mode=TwoWay}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (Normal / Disable)"/>
                                             <ComboBoxItem Content="1 (Normal / Enable)"/>
@@ -252,7 +252,7 @@
                                         <TextBlock Text="Floating Phase"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding FloatingPhase, Mode=TwoWay}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
                                             <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
@@ -264,7 +264,7 @@
                                         <TextBlock Text="IPD Current"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322IpdDetectionCurrent, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding IpdDetectionCurrent, Mode=TwoWay}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
                                             <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
@@ -276,7 +276,7 @@
                                         <TextBlock Text="IPD CL Level"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding M8322IpdClLevelValue, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding IpdClLevelValue, Mode=TwoWay}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (250mA/400mA | Norm)"/>
                                             <ComboBoxItem Content="1 (250mA/400mA | -160)"/>
@@ -409,8 +409,8 @@
                             <!-- Open Loop Setting -->
                             <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
                                 <TextBox Text="Open Loop" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
-                                <ComboBox ItemsSource="{Binding M8322RpmSettingOpenLoop}"
-                                          SelectedValue="{Binding M8322RpmSettingOpenLoopSelectedIndex}"
+                                <ComboBox ItemsSource="{Binding RpmSettingOpenLoop}"
+                                          SelectedValue="{Binding RpmSettingOpenLoopSelectedIndex}"
                                           SelectedValuePath="Index" 
                                           DisplayMemberPath="Value"
                                           Width="80"

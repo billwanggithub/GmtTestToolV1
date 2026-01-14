@@ -142,7 +142,7 @@
                     <Viewbox Stretch="Fill">
                     <DockPanel Width="220" Height="40">
                         <TextBlock Text="開窗相位" Style="{StaticResource PurpleLabelStyle}" Width="100" DockPanel.Dock="Left"/>
-                        <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}" VerticalContentAlignment="Center">
+                        <ComboBox SelectedIndex="{Binding FloatingPhase, Mode=TwoWay}" VerticalContentAlignment="Center">
                             <ComboBoxItem Content="7.5°"/>
                             <ComboBoxItem Content="10°"/>
                             <ComboBoxItem Content="15°"/>
@@ -185,7 +185,7 @@
                     <Viewbox Stretch="Fill">
                     <StackPanel Width="250" Height="60">
                         <TextBlock Text="驅動頻率" Style="{StaticResource PurpleLabelStyle}" Width="150" HorizontalAlignment="Left"/>
-                        <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}" Width="150" HorizontalAlignment="Left" VerticalContentAlignment="Center">
+                        <ComboBox SelectedIndex="{Binding PwmFrequency, Mode=TwoWay}" Width="150" HorizontalAlignment="Left" VerticalContentAlignment="Center">
                             <ComboBoxItem Content="64k / 32k"/>
                             <ComboBoxItem Content="64k / 64k"/>
                             <ComboBoxItem Content="32k / 32k"/>
