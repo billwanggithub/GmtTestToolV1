@@ -1,19 +1,21 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using GmtTestTool.Interfaces;
+using GmtTestTool.ViewModels.Base;
 
 namespace GmtTestTool.ViewModels.Chips
 {
-    public partial class GenericSpecificChipViewModel : ObservableObject, ISpecificChipViewModel
+    public partial class GenericSpecificChipViewModel : SpecificChipViewModelBase
     {
         [ObservableProperty]
-        private string _chipName = string.Empty;
+        private string _internalChipName = string.Empty;
 
         [ObservableProperty]
         private RegisterViewViewModel? _registerView;
 
+        public override string ChipName => InternalChipName;
+
         public GenericSpecificChipViewModel(string chipName, RegisterViewViewModel registerView)
         {
-            ChipName = chipName;
+            InternalChipName = chipName;
             RegisterView = registerView;
         }
         

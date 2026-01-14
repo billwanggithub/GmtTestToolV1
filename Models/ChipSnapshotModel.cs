@@ -32,6 +32,9 @@ namespace GmtTestTool.Models
         // Chip-specific attributes (e.g., version, status)
         public Dictionary<string, string> Attributes { get; set; } = new();
 
+        // Extended attributes for specific chip families (dynamic types)
+        public Dictionary<string, object?> ExtendedAttributes { get; set; } = new();
+
         // List of register values
         public List<RegisterValueEntry> Registers { get; set; } = new();
     }

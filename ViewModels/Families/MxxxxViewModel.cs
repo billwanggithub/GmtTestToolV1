@@ -178,15 +178,16 @@ namespace GmtTestTool.ViewModels.Families
                 }
 
                 // Resolve Specific ViewModel using DI or Generic Fallback
-                // For M8322CA, we have a specific VM. Others use Generic.
-                if (value.Name.Equals("M8322CA", StringComparison.OrdinalIgnoreCase))
+                CurrentChip = value.Name.ToUpper() switch
                 {
-                    CurrentChip = _serviceProvider.GetRequiredService<M8322caViewModel>();
-                }
-                else
-                {
-                    CurrentChip = new Chips.GenericSpecificChipViewModel(value.Name, _registerViewViewModel);
-                }
+                    "M8322BB" => _serviceProvider.GetRequiredService<M8322bbViewModel>(),
+                    "M8322BC" => _serviceProvider.GetRequiredService<M8322bcViewModel>(),
+                    "M8322CA" => _serviceProvider.GetRequiredService<M8322caViewModel>(),
+                    "M8421AA" => _serviceProvider.GetRequiredService<M8421aaViewModel>(),
+                    "M8421BA" => _serviceProvider.GetRequiredService<M8421baViewModel>(),
+                    "M8314AA" => _serviceProvider.GetRequiredService<M8314aaViewModel>(),
+                    _ => new Chips.GenericSpecificChipViewModel(value.Name, _registerViewViewModel)
+                };
 
                 // 2. Sync with RegisterViewViewModel (Backend Engine)
                 // Fire-and-forget to avoid UI blocking

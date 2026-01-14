@@ -43,6 +43,7 @@ public interface IChipSnapshotService
     /// <param name="appVersion">APP 版本</param>
     /// <param name="firmwareVersion">韌體版本</param>
     /// <param name="isEncrypted">是否加密</param>
+    /// <param name="extendedAttributes">擴展屬性 (可選)</param>
     /// <returns>是否儲存成功</returns>
-    Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false);
+    Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false, IDictionary<string, object?>? extendedAttributes = null);
 }

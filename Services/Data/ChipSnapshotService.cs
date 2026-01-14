@@ -117,7 +117,7 @@ public class ChipSnapshotService : IChipSnapshotService
         return crc.ToString("X4");
     }
 
-    public async Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false)
+    public async Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false, IDictionary<string, object?>? extendedAttributes = null)
     {
         try
         {
@@ -139,7 +139,8 @@ public class ChipSnapshotService : IChipSnapshotService
                 FirmwareVersion = firmwareVersion,
                 Timestamp = DateTime.Now,
                 Registers = allRegs,
-                RegisterCrc = uint.Parse(crc, System.Globalization.NumberStyles.HexNumber)
+                RegisterCrc = uint.Parse(crc, System.Globalization.NumberStyles.HexNumber),
+                ExtendedAttributes = extendedAttributes != null ? new Dictionary<string, object?>(extendedAttributes) : new Dictionary<string, object?>()
             };
 
             if (isEncrypted)

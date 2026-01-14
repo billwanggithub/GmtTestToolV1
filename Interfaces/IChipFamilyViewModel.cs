@@ -12,6 +12,11 @@ namespace GmtTestTool.Interfaces
         string FamilyName { get; }
 
         /// <summary>
+        /// Gets the current specific chip ViewModel.
+        /// </summary>
+        ISpecificChipViewModel? CurrentChip { get; }
+
+        /// <summary>
         /// Selects a specific chip within the family asynchronously.
         /// </summary>
         /// <param name="chipName">The name of the chip to select (e.g., "M8322CA").</param>

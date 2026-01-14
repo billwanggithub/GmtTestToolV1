@@ -11,13 +11,13 @@ using System.Globalization;
 using System.Linq;
 using System.Windows;
 
-using GmtTestTool.Interfaces;
+using GmtTestTool.ViewModels.Base;
 
 namespace GmtTestTool.ViewModels;
 
-public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecificChipViewModel
+public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 {
-    public string ChipName => "M8322CA";
+    public override string ChipName => "M8322CA";
 
     private readonly ILogger _logger;
     [ObservableProperty] private RegisterViewViewModel _registerView;
@@ -234,9 +234,6 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
 
-    [ObservableProperty] private object? _rpmSettingOpenLoopSelectedIndex;
-    [ObservableProperty] private object? _rpmSettingCloseLoopSelectedIndex;
-
     [ObservableProperty] private bool _isEditMode;
 
     /// <summary>
@@ -249,21 +246,40 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     /// </summary>
     [ObservableProperty] private string _cursorStatusText = "";
 
-    #region Guard Flags
-    private bool _isUpdatingKp = false;
-    private bool _isUpdatingPwmFreq = false;
-    private bool _isUpdatingIpdCurrent = false;
-    private bool _isUpdatingIpdClLevel = false;
-    private bool _isUpdatingFloatingPhase = false;
-    private bool _isUpdatingAccelStability = false;
-    private bool _isUpdatingStartupMode = false;
-    private bool _isUpdatingAlignSpeed = false;
-    private bool _isUpdatingOutputDuty = false;
-    private bool _isUpdatingIpdSpeed = false;
-    private bool _isUpdatingSpeedCurveLists = false;
-    private bool _isUpdatingFgRatio = false;
-    #endregion
-
+            public override Task OnPostLoadActionAsync()
+            {
+                _logger.Information("[M8322CA] Snapshot loaded, performing post-load actions...");
+                UpdateSpeedCurvePoints();
+                ThrottleRequestPlotUpdate();
+                            return Task.CompletedTask;
+                        }
+                
+                        public override IDictionary<string, object?> GetExtendedAttributes()
+                        {
+                            var attributes = base.GetExtendedAttributes();
+                            // You can add more M8322CA specific attributes here if needed
+                            return attributes;
+                        }
+                
+                        public override void ApplyExtendedAttributes(IDictionary<string, object?> attributes)
+                        {
+                            base.ApplyExtendedAttributes(attributes);
+                            // You can handle more M8322CA specific attributes here if needed
+                        }            
+                    #region Guard Flags
+                    private bool _isUpdatingKp = false;
+                    private bool _isUpdatingPwmFreq = false;
+                    private bool _isUpdatingIpdCurrent = false;
+                    private bool _isUpdatingIpdClLevel = false;
+                    private bool _isUpdatingFloatingPhase = false;
+                    private bool _isUpdatingAccelStability = false;
+                    private bool _isUpdatingStartupMode = false;
+                    private bool _isUpdatingAlignSpeed = false;
+                    private bool _isUpdatingOutputDuty = false;
+                    private bool _isUpdatingIpdSpeed = false;
+                    private bool _isUpdatingSpeedCurveLists = false;
+                    private bool _isUpdatingFgRatio = false;
+                    #endregion
     // 用於追蹤已訂閱的 FieldModel，以便解綁
     private readonly List<FieldModel> _monitoredFieldModels = new();
 

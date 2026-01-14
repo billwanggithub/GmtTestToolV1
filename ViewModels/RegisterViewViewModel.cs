@@ -12,6 +12,7 @@ using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
 using GmtTestTool.Helpers;
+using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.ViewModels;
 
@@ -1792,6 +1793,14 @@ public partial class RegisterViewViewModel : ObservableObject
             {
                 string fwVersion = MainViewModel?.ConnectedFirmwareVersion ?? "Unknown";
 
+                // Get extended attributes if current chip extender is available
+                IDictionary<string, object?>? extendedAttributes = null;
+                if (MainViewModel?.CurrentFamilyViewModel?.CurrentChip is IChipSnapshotExtender extender)
+                {
+                    extendedAttributes = extender.GetExtendedAttributes();
+                    _logger.Information($"[Snapshot] 正在收集擴展屬性 ({extendedAttributes.Count} 項)...");
+                }
+
                 // 執行存檔 (包含 Metadata: chipTag, appVersion, fwVersion)
                 bool success = await _chipSnapshotService.SaveSnapshotAsync(
                     saveFileDialog.FileName, 
@@ -1800,7 +1809,8 @@ public partial class RegisterViewViewModel : ObservableObject
                     chipName,
                     AppVersion,
                     fwVersion,
-                    encrypt);
+                    encrypt,
+                    extendedAttributes);
                 
                 if (success)
                 {
@@ -1887,6 +1897,20 @@ public partial class RegisterViewViewModel : ObservableObject
 
                 // 套用數值
                 ApplySnapshotData(snapshot);
+
+                // 套用擴展屬性與執行後置任務
+                if (MainViewModel?.CurrentFamilyViewModel?.CurrentChip is IChipSnapshotExtender extender)
+                {
+                    if (snapshot.ExtendedAttributes != null && snapshot.ExtendedAttributes.Any())
+                    {
+                        _logger.Information($"[Snapshot] 正在套用擴展屬性 ({snapshot.ExtendedAttributes.Count} 項)...");
+                        extender.ApplyExtendedAttributes(snapshot.ExtendedAttributes);
+                    }
+                    
+                    // 執行非同步後置任務 (如同步 UI 或硬體)
+                    _logger.Information("[Snapshot] 正在執行晶片專屬後置載入任務...");
+                    await extender.OnPostLoadActionAsync();
+                }
 
                 // 更新 CRC：載入配置後，基準 CRC (FILE) 也應同步更新為載入的數值
                 UpdateFileCrc();
