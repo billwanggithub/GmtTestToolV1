@@ -135,11 +135,12 @@
                 <!-- ROW 1 -->
 
                 <!-- SECTION 1: FLOATING PHASE (Top Left) -->
-                <ListBoxItem x:Name="L_Floating_Degree" Canvas.Left="20" Canvas.Top="20" Width="180" Height="30"
+                <ListBoxItem x:Name="L_Floating_Degree" Canvas.Left="20" Canvas.Top="20" Width="220" Height="40"
                              Content="{Binding Field0205}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
                 
                 <ListBoxItem x:Name="L_Floating_Phase_Group" Canvas.Left="210" Canvas.Top="20" Width="220" Height="40">
-                    <DockPanel>
+                    <Viewbox Stretch="Fill">
+                    <DockPanel Width="220" Height="40">
                         <TextBlock Text="開窗相位" Style="{StaticResource PurpleLabelStyle}" Width="100" DockPanel.Dock="Left"/>
                         <ComboBox SelectedIndex="{Binding M8322FloatingPhase, Mode=TwoWay}" VerticalContentAlignment="Center">
                             <ComboBoxItem Content="7.5°"/>
@@ -148,6 +149,7 @@
                             <ComboBoxItem Content="22.5°"/>
                         </ComboBox>
                     </DockPanel>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <ListBoxItem x:Name="L_Floating_Img" Canvas.Left="20" Canvas.Top="60" Width="420" Height="180">
@@ -155,7 +157,7 @@
                 </ListBoxItem>
 
                 <!-- SECTION 2: MODULATION (Top Right) -->
-                <ListBoxItem x:Name="R_Modulation_Bit" Canvas.Left="520" Canvas.Top="20" Width="200" Height="30"
+                <ListBoxItem x:Name="R_Modulation_Bit" Canvas.Left="520" Canvas.Top="20" Width="220" Height="40"
                              Content="{Binding Field0D06}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
                 
                 <ListBoxItem x:Name="R_Modulation_Img" Canvas.Left="520" Canvas.Top="60" Width="420" Height="180">
@@ -165,7 +167,7 @@
                 <!-- ROW 2 -->
 
                 <!-- SECTION 3: DIRECTION (Mid Left) -->
-                <ListBoxItem x:Name="L_Direction_Bit" Canvas.Left="20" Canvas.Top="260" Width="200" Height="30"
+                <ListBoxItem x:Name="L_Direction_Bit" Canvas.Left="20" Canvas.Top="260" Width="220" Height="40"
                              Content="{Binding Field0405}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
                 
                 <ListBoxItem x:Name="L_Direction_Img" Canvas.Left="20" Canvas.Top="300" Width="420" Height="180">
@@ -174,7 +176,8 @@
 
                 <!-- SECTION 4: FREQUENCY (Mid Right) -->
                 <ListBoxItem x:Name="R_Freq_Group" Canvas.Left="520" Canvas.Top="260" Width="250" Height="60">
-                    <StackPanel>
+                    <Viewbox Stretch="Fill">
+                    <StackPanel Width="250" Height="60">
                         <TextBlock Text="驅動頻率" Style="{StaticResource PurpleLabelStyle}" Width="150" HorizontalAlignment="Left"/>
                         <ComboBox SelectedIndex="{Binding M8322PwmFrequency, Mode=TwoWay}" Width="150" HorizontalAlignment="Left" VerticalContentAlignment="Center">
                             <ComboBoxItem Content="64k / 32k"/>
@@ -183,6 +186,7 @@
                             <ComboBoxItem Content="32k / 64k"/>
                         </ComboBox>
                     </StackPanel>
+                    </Viewbox>
                 </ListBoxItem>
                 
                 <ListBoxItem x:Name="R_Freq_Img" Canvas.Left="520" Canvas.Top="330" Width="420" Height="150">
@@ -195,8 +199,8 @@
                 <ListBoxItem x:Name="L_Comp_Bit"
                         Canvas.Left="20"
                         Canvas.Top="500"
-                        Width="200"
-                        Height="30"
+                        Width="220"
+                        Height="40"
                              Content="{Binding Field0403}"
                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
@@ -212,8 +216,8 @@
                 <ListBoxItem x:Name="L_OptionOff_Bit"
                         Canvas.Left="20"
                         Canvas.Top="710"
-                        Width="250"
-                        Height="30"
+                        Width="220"
+                        Height="40"
                              Visibility="{Binding Field0403.Field.NumericValue, Converter={StaticResource InverseBoolToVisibilityConverter}}"
                              Content="{Binding Field0207}"
                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
@@ -222,8 +226,8 @@
                 <ListBoxItem x:Name="R_SixFloating_Bit"
                         Canvas.Left="520"
                         Canvas.Top="540"
-                        Width="200"
-                        Height="30"
+                        Width="220"
+                        Height="40"
                              Content="{Binding Field0201}"
                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 

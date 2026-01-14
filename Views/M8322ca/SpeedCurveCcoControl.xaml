@@ -1,13 +1,14 @@
 <UserControl x:Class="GmtTestTool.Views.M8322ca.SpeedCurveCcoControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
              xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
              xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
-             mc:Ignorable="d" 
-             d:DesignHeight="700" d:DesignWidth="1000"
+             mc:Ignorable="d"
+             d:DesignHeight="700"
+             d:DesignWidth="1000"
              d:DataContext="{d:DesignInstance viewModels:M8322caViewModel}">
 
     <UserControl.Resources>
@@ -18,16 +19,22 @@
                         Width="220"
                         Height="40"
                         Content="{Binding}"
-                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
                 </Viewbox>
             </DataTemplate>
 
-            <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
-                <Setter Property="Padding" Value="0" />
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Style x:Key="DraggableItemStyle"
+                   TargetType="ListBoxItem">
+                <Setter Property="Padding"
+                        Value="0"/>
+                <Setter Property="Background"
+                        Value="Transparent"/>
+                <Setter Property="BorderThickness"
+                        Value="0"/>
+                <Setter Property="HorizontalContentAlignment"
+                        Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment"
+                        Value="Stretch"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ListBoxItem">
@@ -37,7 +44,7 @@
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="Transparent"
                                     BorderThickness="1">
-                                    <ContentPresenter />
+                                    <ContentPresenter/>
                                 </Border>
 
                                 <!--  Resize Thumb at Bottom-Right  -->
@@ -52,7 +59,8 @@
                                     Visibility="Collapsed">
                                     <Thumb.Template>
                                         <ControlTemplate>
-                                            <Border Background="#88CCFF" CornerRadius="2" />
+                                            <Border Background="#88CCFF"
+                                                    CornerRadius="2"/>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
@@ -60,15 +68,26 @@
                             <ControlTemplate.Triggers>
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                                        <Condition Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}"
+                                                   Value="True"/>
+                                        <Condition Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                   Value="True"/>
                                     </MultiDataTrigger.Conditions>
-                                    <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#88CCFF" />
-                                    <Setter TargetName="OuterBorder" Property="Background" Value="#1088CCFF" />
-                                    <Setter TargetName="OuterBorder" Property="Cursor" Value="SizeAll" />
+                                    <Setter TargetName="OuterBorder"
+                                            Property="BorderBrush"
+                                            Value="#88CCFF"/>
+                                    <Setter TargetName="OuterBorder"
+                                            Property="Background"
+                                            Value="#1088CCFF"/>
+                                    <Setter TargetName="OuterBorder"
+                                            Property="Cursor"
+                                            Value="SizeAll"/>
                                 </MultiDataTrigger>
-                                <DataTrigger Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                                    <Setter TargetName="ResizeThumb" Property="Visibility" Value="Visible" />
+                                <DataTrigger Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                             Value="True">
+                                    <Setter TargetName="ResizeThumb"
+                                            Property="Visibility"
+                                            Value="Visible"/>
                                 </DataTrigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -78,9 +97,12 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Viewbox x:Name="MainViewbox" Stretch="Fill">
-        <ListBox x:Name="CanvasListBox" 
-                 Background="#F8F8F8" Width="1000" Height="700"
+    <Viewbox x:Name="MainViewbox"
+             Stretch="Fill">
+        <ListBox x:Name="CanvasListBox"
+                 Background="#F8F8F8"
+                 Width="1000"
+                 Height="700"
                  BorderThickness="0"
                  Padding="0"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -90,142 +112,237 @@
                  PreviewMouseMove="ListBox_PreviewMouseMove"
                  PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp">
 
-                <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <Canvas
-                            Width="1000"
-                            Height="700"
-                            Background="Transparent" />
-                    </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas
+                        Width="1000"
+                        Height="700"
+                        Background="Transparent"/>
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
 
-                <!-- Plot -->
-                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="250.0" Canvas.Top="15.0" Width="680.0" Height="450.0">
-                    <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
-                        <scott:WpfPlot x:Name="SpeedCurvePlot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                    </Border>
-                </ListBoxItem>
+            <!-- Plot -->
+            <ListBoxItem x:Name="SpeedCurvePlot_Container"
+                         Canvas.Left="250.0"
+                         Canvas.Top="15.0"
+                         Width="680.0"
+                         Height="450.0">
+                <Border BorderBrush="#CCC"
+                        BorderThickness="1"
+                        Background="White">
+                    <scott:WpfPlot x:Name="SpeedCurvePlot"
+                                   HorizontalAlignment="Stretch"
+                                   VerticalAlignment="Stretch"/>
+                </Border>
+            </ListBoxItem>
 
-                <!-- Left Controls -->
-                <ListBoxItem x:Name="YP2_Container" Canvas.Left="10.0" Canvas.Top="25.0" Width="220.0" Height="40.0"
-                             Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <!-- Left Controls -->
+            <ListBoxItem x:Name="YP2_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="25.0"
+                         Width="220.0"
+                         Height="40.0"
+                         Content="{Binding Field0800}"
+                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="RP2_Field_Container" Canvas.Left="10.0" Canvas.Top="180.0" Width="220.0" Height="40.0"
-                             Content="{Binding Field0A00}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <ListBoxItem x:Name="RP2_Field_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="180.0"
+                         Width="220.0"
+                         Height="40.0"
+                         Content="{Binding Field0A00}"
+                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="RP2_Rpm_Container" Canvas.Left="10.0" Canvas.Top="220.0" Width="220.0" Height="40.0">
-                    <DockPanel LastChildFill="True">
-                        <TextBlock Text="RP2" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5"/>
-                        <TextBox Text="{Binding M8322Rpm2Setting, UpdateSourceTrigger=LostFocus}" 
-                                 IsReadOnly="True" Background="#FFF9C4" VerticalContentAlignment="Center" KeyDown="TextBox_KeyDown"/>
+            <ListBoxItem x:Name="RP2_Rpm_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="220.0"
+                         Width="220.0"
+                         Height="40.0">
+                <Viewbox Stretch="Fill">
+                    <DockPanel LastChildFill="True"
+                               Width="220"
+                               Height="40">
+                        <TextBlock Text="RP2" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5" VerticalAlignment="Center"/>
+                        <TextBox Text="{Binding M8322Rpm2Setting, UpdateSourceTrigger=LostFocus}"
+                                 IsReadOnly="True"
+                                 Background="#FFF9C4"
+                                 Style="{StaticResource RegisterTextBoxStyle}"
+                                 VerticalAlignment="Center"
+                                 KeyDown="TextBox_KeyDown"/>
                     </DockPanel>
-                </ListBoxItem>
+                </Viewbox>
+            </ListBoxItem>
 
-                <ListBoxItem x:Name="CloseLoopSpeed_Container" Canvas.Left="10.0" Canvas.Top="259.4" Width="220.0" Height="40.0">
-                    <DockPanel LastChildFill="True">
-                        <TextBlock Text="閉環轉速" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5"/>
+            <ListBoxItem x:Name="CloseLoopSpeed_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="259.4"
+                         Width="220.0"
+                         Height="40.0">
+                <Viewbox Stretch="Fill">
+                    <DockPanel LastChildFill="True"
+                               Width="220"
+                               Height="40">
+                        <TextBlock Text="閉環轉速"
+                                   Background="DarkGreen"
+                                   Foreground="White"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   Padding="0,5"
+                                   Width="100"/>
                         <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}"
+                                  VerticalAlignment="Center"
                                   SelectedValue="{Binding M8322RpmSettingCloseLoopSelectedIndex}"
-                                  SelectedValuePath="Index" DisplayMemberPath="Value"/>
+                                  SelectedValuePath="Index"
+                                  DisplayMemberPath="Value"/>
                     </DockPanel>
-                </ListBoxItem>
+                </Viewbox>
+            </ListBoxItem>
 
-                <!-- Min. Duty (%) / Field0700 (YP1) -->
-                <ListBoxItem x:Name="MinDuty_Field_Container" Canvas.Left="10.0" Canvas.Top="340.0" Width="220.0" Height="40.0">
-                    <DockPanel VerticalAlignment="Center">
-                        <TextBlock Text="Min. Duty(%)" Width="110" VerticalAlignment="Center" Foreground="#333"/>
-                        <TextBox Text="{Binding Field0700.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" 
-                                 VerticalAlignment="Center" HorizontalContentAlignment="Center"
+            <!-- Min. Duty (%) / Field0700 (YP1) -->
+            <ListBoxItem x:Name="MinDuty_Field_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="340.0"
+                         Width="220.0"
+                         Height="40.0">
+                <Viewbox Stretch="Fill">
+                    <DockPanel VerticalAlignment="Center"
+                               Width="220"
+                               Height="40">
+                        <TextBlock Text="Min. Duty(%)"
+                                   Width="110"
+                                   VerticalAlignment="Center"
+                                   Foreground="#333"/>
+                        <TextBox Text="{Binding Field0700.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                 VerticalAlignment="Center"
+                                 HorizontalContentAlignment="Center"
                                  helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                                  KeyDown="TextBox_KeyDown"/>
                     </DockPanel>
-                </ListBoxItem>
+                </Viewbox>
+            </ListBoxItem>
 
-                <ListBoxItem x:Name="RP1_Field_Container" Canvas.Left="10.0" Canvas.Top="380.0" Width="220.0" Height="40.0"
-                             Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <ListBoxItem x:Name="RP1_Field_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="380.0"
+                         Width="220.0"
+                         Height="40.0"
+                         Content="{Binding Field0900}"
+                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="RP1_Rpm_Container" Canvas.Left="10.0" Canvas.Top="420.0" Width="220.0" Height="40.0">
-                    <DockPanel LastChildFill="True">
-                        <TextBlock Text="RP1" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5"/>
-                        <TextBox Text="{Binding M8322Rpm1Setting, UpdateSourceTrigger=LostFocus}" 
-                                 IsReadOnly="True" Background="#FFF9C4" VerticalContentAlignment="Center" KeyDown="TextBox_KeyDown"/>
+            <ListBoxItem x:Name="RP1_Rpm_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="420.0"
+                         Width="220.0"
+                         Height="40.0">
+                <Viewbox Stretch="Fill">
+                    <DockPanel LastChildFill="True"
+                               Width="220"
+                               Height="40">
+                        <TextBlock Text="RP1" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5" VerticalAlignment="Center"/>
+                        <TextBox Text="{Binding M8322Rpm1Setting, UpdateSourceTrigger=LostFocus}"
+                                 IsReadOnly="True"
+                                 Background="#FFF9C4"
+                                 Style="{StaticResource RegisterTextBoxStyle}"
+                                 VerticalAlignment="Center"
+                                 KeyDown="TextBox_KeyDown"/>
                     </DockPanel>
-                </ListBoxItem>
+                </Viewbox>
+            </ListBoxItem>
 
-                <ListBoxItem x:Name="XP1_Shutdown_Min_Container" Canvas.Left="10.8" Canvas.Top="451.5" Width="220.0" Height="40.0"
-                             Content="{Binding Field0604}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <ListBoxItem x:Name="XP1_Shutdown_Min_Container"
+                         Canvas.Left="10.8"
+                         Canvas.Top="451.5"
+                         Width="220.0"
+                         Height="40.0"
+                         Content="{Binding Field0604}"
+                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="XP1_Shutdown_mode_Container" Canvas.Left="10.8" Canvas.Top="483.6" Width="220.0" Height="40.0"
-                             Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <ListBoxItem x:Name="XP1_Shutdown_mode_Container"
+                         Canvas.Left="10.8"
+                         Canvas.Top="483.6"
+                         Width="220.0"
+                         Height="40.0"
+                         Content="{Binding Field0806}"
+                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!-- Bottom Controls -->
-                <ListBoxItem x:Name="XP1_Container" Canvas.Left="250.0" Canvas.Top="482.0" Width="220.0" Height="40.0"
-                             Content="{Binding Field0502}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <!-- Bottom Controls -->
+            <ListBoxItem x:Name="XP1_Container"
+                         Canvas.Left="250.0"
+                         Canvas.Top="482.0"
+                         Width="220.0"
+                         Height="40.0"
+                         Content="{Binding Field0502}"
+                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="XP2_Container" Canvas.Left="485.0" Canvas.Top="482.0" Width="220.0" Height="40.0"
-                             Content="{Binding Field0600}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+            <ListBoxItem x:Name="XP2_Container"
+                         Canvas.Left="485.0"
+                         Canvas.Top="482.0"
+                         Width="220.0"
+                         Height="40.0"
+                         Content="{Binding Field0600}"
+                         ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <!-- 4. STATUS BOX (Bottom Left) -->
-                <ListBoxItem x:Name="border_Container" Canvas.Left="10.0" Canvas.Top="550.0" Width="518.0" Height="80.0">
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel Width="100" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="起轉點(%)" />
+            <!-- 4. STATUS BOX (Bottom Left) -->
+            <ListBoxItem x:Name="border_Container"
+                         Canvas.Left="10.0"
+                         Canvas.Top="550.0"
+                         Width="520.0"
+                         Height="80.0">
+                <Viewbox Stretch="Fill">
+                    <StackPanel Orientation="Horizontal"
+                                Width="520"
+                                Height="80">
+                        <StackPanel Width="100"
+                                    Margin="2">
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="起轉點(%)"/>
                             <TextBox
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
+                                Style="{StaticResource RegisterTextBoxStyle}"
+                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}"/>
                         </StackPanel>
-                        <StackPanel Width="100" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="停轉點(%)" />
+                        <StackPanel Width="100"
+                                    Margin="2">
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="停轉點(%)"/>
                             <TextBox
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
+                                Style="{StaticResource RegisterTextBoxStyle}"
+                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}"/>
                         </StackPanel>
-                        <StackPanel Width="150" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="Close loop -&gt; Open(%)" />
+                        <StackPanel Width="150"
+                                    Margin="2">
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="Close loop -> Open(%)"/>
                             <TextBox
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
+                                Style="{StaticResource RegisterTextBoxStyle}"
+                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}"/>
                         </StackPanel>
-                        <StackPanel Width="150" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="Open loop -&gt; Close(%)" />
+                        <StackPanel Width="150"
+                                    Margin="2">
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="Open loop -> Close(%)"/>
                             <TextBox
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
+                                Style="{StaticResource RegisterTextBoxStyle}"
+                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}"/>
                         </StackPanel>
                     </StackPanel>
-                    <!--<Border BorderBrush="#CCC" BorderThickness="1" Background="White" Padding="8" CornerRadius="4">
-                        <StackPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="起轉點(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="停轉點(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="Close loop -> Open(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="Open loop -> Close(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                        </StackPanel>
-                    </Border>-->
-                </ListBoxItem>
-            </ListBox>
+                </Viewbox>
+            </ListBoxItem>
+        </ListBox>
     </Viewbox>
 </UserControl>

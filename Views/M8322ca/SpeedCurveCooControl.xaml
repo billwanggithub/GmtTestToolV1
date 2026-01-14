@@ -17,10 +17,13 @@
         <ResourceDictionary>
             <!--  Field Template Wrapper  -->
             <DataTemplate x:Key="CanvasFieldTemplate">
-                <ContentControl
-                    VerticalAlignment="Center"
-                    Content="{Binding}"
-                    ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                <Viewbox Stretch="Fill">
+                    <ContentControl
+                        Width="220"
+                        Height="40"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </Viewbox>
             </DataTemplate>
 
             <!--  Green Read-only Box Template  -->
@@ -140,14 +143,17 @@
                              Content="{Binding Field0800}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- Close Loop Speed -->
-                <ListBoxItem x:Name="CloseLoopSpeed_Container" Canvas.Left="10" Canvas.Top="259.4" Width="220" Height="30">
-                    <DockPanel LastChildFill="True">
+                <ListBoxItem x:Name="CloseLoopSpeed_Container" Canvas.Left="10" Canvas.Top="259.4" Width="220" Height="40">
+                    <Viewbox Stretch="Fill">
+                    <DockPanel LastChildFill="True" Width="220" Height="40">
                         <TextBlock Text="閉環轉速" Background="DarkGreen" Foreground="White" 
-                                   Width="100" TextAlignment="Center" Padding="0,5"/>
+                                   Width="100" TextAlignment="Center" Padding="0,5" VerticalAlignment="Center"/>
                         <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}"
+                                  VerticalAlignment="Center"
                                   SelectedValue="{Binding M8322RpmSettingCloseLoopSelectedIndex}"
                                   SelectedValuePath="Index" DisplayMemberPath="Value"/>
                     </DockPanel>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <!-- YP1 (%) / Min. Duty -->
@@ -157,13 +163,18 @@
                 <ListBoxItem x:Name="RP1_Field_Container" Canvas.Left="10" Canvas.Top="380" Width="220" Height="40"
                              Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="RP1_Rpm_Container" Canvas.Left="10" Canvas.Top="420" Width="220" Height="30">
-                    <DockPanel LastChildFill="True">
+                <ListBoxItem x:Name="RP1_Rpm_Container" Canvas.Left="10" Canvas.Top="420" Width="220" Height="40">
+                    <Viewbox Stretch="Fill">
+                    <DockPanel LastChildFill="True" Width="220" Height="40">
                         <TextBlock Text="RP1" Background="DarkGreen" Foreground="White" 
-                                   Width="100" TextAlignment="Center" Padding="0,5"/>
+                                   Width="100" TextAlignment="Center" Padding="0,5" VerticalAlignment="Center"/>
                         <TextBox Text="{Binding M8322Rpm1Setting, UpdateSourceTrigger=LostFocus}" 
-                                 IsReadOnly="True" Background="#FFF9C4" VerticalContentAlignment="Center" KeyDown="TextBox_KeyDown"/>
+                                 IsReadOnly="True" Background="#FFF9C4" 
+                                 Style="{StaticResource RegisterTextBoxStyle}"
+                                 VerticalAlignment="Center"
+                                 KeyDown="TextBox_KeyDown"/>
                     </DockPanel>
+                    </Viewbox>
                 </ListBoxItem>
 
                 <!-- XP1 Shutdown/Min Switch -->
@@ -189,65 +200,52 @@
                     x:Name="border_Container"
                     Canvas.Left="10"
                     Canvas.Top="550"
+                    Width="520"
                     Height="80">
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel Width="100" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="起轉點(%)" />
-                            <TextBox
-                                Background="#FFF9C4"
-                                IsReadOnly="True"
-                                KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}" />
+                    <Viewbox Stretch="Fill">
+                        <StackPanel Orientation="Horizontal" Width="520" Height="80">
+                            <StackPanel Width="100" Margin="2">
+                                <TextBlock VerticalAlignment="Center" Text="起轉點(%)" />
+                                <TextBox
+                                    Background="#FFF9C4"
+                                    IsReadOnly="True"
+                                    Style="{StaticResource RegisterTextBoxStyle}"
+                                    VerticalAlignment="Center"
+                                    KeyDown="TextBox_KeyDown"
+                                    Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Width="100" Margin="2">
+                                <TextBlock VerticalAlignment="Center" Text="停轉點(%)" />
+                                <TextBox
+                                    Background="#FFF9C4"
+                                    IsReadOnly="True"
+                                    Style="{StaticResource RegisterTextBoxStyle}"
+                                    VerticalAlignment="Center"
+                                    KeyDown="TextBox_KeyDown"
+                                    Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Width="150" Margin="2">
+                                <TextBlock VerticalAlignment="Center" Text="Close loop -> Open(%)" />
+                                <TextBox
+                                    Background="#FFF9C4"
+                                    IsReadOnly="True"
+                                    Style="{StaticResource RegisterTextBoxStyle}"
+                                    VerticalAlignment="Center"
+                                    KeyDown="TextBox_KeyDown"
+                                    Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
+                            <StackPanel Width="150" Margin="2">
+                                <TextBlock VerticalAlignment="Center" Text="Open loop -> Close(%)" />
+                                <TextBox
+                                    Background="#FFF9C4"
+                                    IsReadOnly="True"
+                                    Style="{StaticResource RegisterTextBoxStyle}"
+                                    VerticalAlignment="Center"
+                                    KeyDown="TextBox_KeyDown"
+                                    Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
+                            </StackPanel>
                         </StackPanel>
-                        <StackPanel Width="100" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="停轉點(%)" />
-                            <TextBox
-                                Background="#FFF9C4"
-                                IsReadOnly="True"
-                                KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}" />
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="Close loop -&gt; Open(%)" />
-                            <TextBox
-                                Background="#FFF9C4"
-                                IsReadOnly="True"
-                                KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
-                        </StackPanel>
-                        <StackPanel Width="150" Margin="2">
-                            <TextBlock VerticalAlignment="Center" Text="Open loop -&gt; Close(%)" />
-                            <TextBox
-                                Background="#FFF9C4"
-                                IsReadOnly="True"
-                                KeyDown="TextBox_KeyDown"
-                                Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
-                        </StackPanel>
-                    </StackPanel>
-                    <!--<Border BorderBrush="#CCC" BorderThickness="1" Background="White" Padding="8" CornerRadius="4">
-                        <StackPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="起轉點(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322RunStartPoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="停轉點(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322RunStopPoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="Close loop -> Open(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322Close2OpenPoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                            <DockPanel Margin="0,2">
-                                <TextBlock Text="Open loop -> Close(%)" Width="140" VerticalAlignment="Center"/>
-                                <TextBox Text="{Binding M8322Open2ClosePoint, UpdateSourceTrigger=LostFocus}"
-                                         IsReadOnly="True" Background="#FFF9C4" KeyDown="TextBox_KeyDown"/>
-                            </DockPanel>
-                        </StackPanel>
-                    </Border>-->
+                    </Viewbox>
                 </ListBoxItem>
             </ListBox>
     </Viewbox>

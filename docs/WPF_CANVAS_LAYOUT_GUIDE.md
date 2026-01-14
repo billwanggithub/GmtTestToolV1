@@ -170,3 +170,71 @@
 3.  **UI 更新**: ViewModel 計算新的像素位置，透過 `Canvas.Left` 綁定即時移動線段。
 
 這就是文檔中提到的「類似概念」—— **不依賴自動排版，而是由開發者根據邏輯介入，直接給予元件明確的像素座標**。
+
+---
+
+## 8. 進階應用：複雜表單與控制項容器 (Advanced Control Layouts)
+
+在 M8322CA 的 **速度曲線設定 (Speed Curve)** 與 **輸出驅動 (Output Driver)** 頁面中，我們採用了「ListBox + Canvas」的模式來實現高度客製化的表單佈局。
+
+### 應用情境
+當介面需要模仿 Datasheet 中的電路圖、時序圖，且需要在特定位置放置可互動的 `ComboBox` 或 `TextBox` 時，標準的 Grid/StackPanel 佈局會變得極為複雜且難以維護。此時使用 Canvas 絕對定位是更佳選擇。
+
+### 實作模式
+使用 `ListBox` 作為容器，並將其 `ItemsPanel` 替換為 `Canvas`。這允許我們直接在 `ListBoxItem` 上設定 `Canvas.Left/Top`，同時保留 ListBox 的選取與樣式功能。
+
+**XAML 範例 (參考 `SpeedCurveCopControl.xaml`):**
+
+```xml
+<ListBox x:Name="CanvasListBox" Width="1000" Height="700">
+    <!-- 1. 將面板換成 Canvas -->
+    <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+            <Canvas Width="1000" Height="700" Background="Transparent" />
+        </ItemsPanelTemplate>
+    </ListBox.ItemsPanel>
+    
+    <!-- 2. 定義可拖曳/選取的樣式 (Optional) -->
+    <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem">
+            <!-- 這裡可以定義選取時的邊框或其他效果 -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="OuterBorder" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </ListBox.ItemContainerStyle>
+
+    <!-- 3. 直接放置控制項並指定座標 -->
+    
+    <!-- 圖片背景或圖表 -->
+    <ListBoxItem Canvas.Left="250" Canvas.Top="15">
+        <Border BorderBrush="#CCC" BorderThickness="1">
+            <scott:WpfPlot x:Name="SpeedCurvePlot" Width="680" Height="450" />
+        </Border>
+    </ListBoxItem>
+
+    <!-- 綁定欄位的控制項 -->
+    <ListBoxItem Canvas.Left="10" Canvas.Top="25" Width="220" Height="40"
+                 Content="{Binding Field0800}" 
+                 ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+    <!-- 自定義組合控制項 -->
+    <ListBoxItem Canvas.Left="10" Canvas.Top="255" Width="220" Height="30">
+        <DockPanel LastChildFill="True">
+            <TextBlock Text="閉環轉速" Background="DarkGreen" Foreground="White" Width="100"/>
+            <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}" ... />
+        </DockPanel>
+    </ListBoxItem>
+</ListBox>
+```
+
+### 優點
+1.  **直觀對照**: 開發者可以拿著 UI 設計圖或 Datasheet，直接量測像素座標並填入 XAML。
+2.  **層次分明**: 背景圖、圖表、控制項可以透過 Z-Order 自由堆疊。
+3.  **易於調整**: 若需微調某個按鈕位置，只需修改兩個數字 (Left/Top)，不會影響其他元件的排版 (不像 Grid 行列牽一髮動全身)。
