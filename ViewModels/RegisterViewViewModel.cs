@@ -1615,13 +1615,18 @@ public partial class RegisterViewViewModel : ObservableObject
 
             _logger.Debug($"解析完成，正在建立 ViewModel 樹狀結構...");
 
-            // 1. 先在區域變數中建立所有 ViewModel
-            var tempTree = new List<RegisterItemViewModel>();
+            // 1. 在背景執行緒建立所有 ViewModel
             uint addressSize = SelectedChip.AddressSize;
-            foreach (var peripheral in peripherals)
+            var treeResult = await Task.Run(() => 
             {
-                tempTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger, ReadSingleRegister, WriteSingleRegister));
-            }
+                var tempTree = new List<RegisterItemViewModel>();
+                foreach (var peripheral in peripherals)
+                {
+                    // 這裡執行耗時的物件建立與欄位解析
+                    tempTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger, ReadSingleRegister, WriteSingleRegister));
+                }
+                return tempTree;
+            }, token);
 
             // 再次檢查取消狀態
             if (token.IsCancellationRequested)
@@ -1630,9 +1635,12 @@ public partial class RegisterViewViewModel : ObservableObject
                 return;
             }
 
-            // 2. 原子化更新 RegisterTree
+            // 2. 更新 RegisterTree (回到 UI 執行緒)
+            _logger.Debug($"正在將 {treeResult.Count} 個模組更新至 UI 樹...");
+            
+            // 為了提升效能，在大量更新前先清空
             RegisterTree.Clear();
-            foreach (var item in tempTree)
+            foreach (var item in treeResult)
             {
                 RegisterTree.Add(item);
             }

@@ -23,6 +23,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private readonly IOperationModeService _operationModeService;
     private readonly IMessenger _messenger;
     private bool _isDisposed = false;
+    private bool _isInitialLoading = false;
+    private string? _lastBoundChip = null;
     private System.Threading.CancellationTokenSource? _bindingCts;
 
     public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
@@ -297,9 +299,10 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         // 初始化暫存器檢視引擎，載入 M8322CA 定義 (MXXXX 系列)
         _ = RegisterView.SelectChipByNameAsync("M8322CA", "MXXXX");
 
-        // 監聽載入完成訊息
+        // 監聽晶片載入訊息
         _messenger.Register<ChipLoadedMessage>(this, (r, m) =>
         {
+            if (_lastBoundChip == m.Value) return; // 如果已經綁定過同型號，則忽略
             _logger.Debug($"[M8322CA] 收到訊息: {m.Value}，執行同步綁定");
             
             Application.Current?.Dispatcher?.BeginInvoke(new Action(() => 
@@ -324,11 +327,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                     if (RegisterView?.IsLinkageEnabled == true)
                     {
                         _logger.Information("[M8322CA] 欄位連動已重新開啟，執行同步刷新...");
-                        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                        Application.Current?.Dispatcher?.BeginInvoke(new Action(async () =>
                         {
                             if (_isDisposed) return;
                             
-                            InitializeDynamicBindings();
+                            await InitializeDynamicBindingsAsync();
                             
                             // 關鍵：將連動後的最終 UI 數值設為新基準，消除非硬體錯誤導致的紅字
                             RegisterView?.SyncAllReferences();
@@ -402,17 +405,19 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         _bindingCts = new System.Threading.CancellationTokenSource();
         var token = _bindingCts.Token;
 
-        // 1. 清除舊的監聽器
-        DetachAllLoggers();
-
-        string selectedChip = chipName ?? RegisterView.SelectedChip?.Name ?? string.Empty;
-        
-        // 重試機制：最多嘗試 3 次，每次間隔 200ms
-        int retryCount = 0;
-        int found = 0;
-        
+        _isInitialLoading = true; // 啟動保護傘
         try 
         {
+            // 1. 清除舊的監聽器
+            DetachAllLoggers();
+
+            string selectedChip = chipName ?? RegisterView.SelectedChip?.Name ?? string.Empty;
+            _lastBoundChip = selectedChip; // 記錄最後綁定的晶片名稱
+            
+            // 重試機制：最多嘗試 3 次，每次間隔 200ms
+            int retryCount = 0;
+            int found = 0;
+            
             while (retryCount < 3)
             {
                 if (token.IsCancellationRequested || _isDisposed) return;
@@ -460,13 +465,22 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (found > 0)
             {
                 AttachAllLoggers();
-                InitializeDynamicBindings();
+                await InitializeDynamicBindingsAsync();
+                
+                // 4. 關鍵：解除載入狀態並執行一次最終更新
+                _isInitialLoading = false; 
+                _logger.Information("[M8322CA] 初始化完成，執行一次性繪圖刷新");
+                UpdateSpeedCurvePoints(); // 執行最終的繪圖計算
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             _logger.Error($"[M8322CA] UpdateBinding 錯誤: {ex.Message}");
+        }
+        finally
+        {
+            _isInitialLoading = false;
         }
     }
 
@@ -519,9 +533,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
     }
 
-    private void InitializeDynamicBindings()
+    private async Task InitializeDynamicBindingsAsync()
     {
-        _logger.Debug("[M8322CA] 初始化動態合成屬性與列表...");
+        _logger.Debug("[M8322CA] 非同步初始化動態合成屬性與列表...");
+
+        await Task.Yield(); // 讓出 CPU，優先讓 UI 渲染樹狀結構
 
         // 手動設置 Align cycle 列表
         if (Field0F05?.Field != null)
@@ -603,12 +619,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         finally { _isUpdatingStartupMode = false; }
 
         // 手動設置 Align cycle 列表
-
         UpdateAlignSpeedList();
         UpdateOutputDutyChangeTimeList();
         UpdateIpdSpeedList();
         UpdateRpmSettings();
         UpdateSpeedCurveLists();
+        
+        // 延遲更新繪圖，確保 UI 先響應其他配置
+        await Task.Delay(100); 
         UpdateSpeedCurvePoints();
         UpdateFgRatioList();
     }
@@ -1100,8 +1118,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     {
         if (sender is not FieldModel field) return;
 
-        // 0. 攔截機制：若全域連動開關關閉，則跳過所有複雜連動邏輯
-        if (RegisterView?.IsLinkageEnabled != true) return;
+        // 0. 攔截機制：若全域連動開關關閉，或者正在初始化載入中，則跳過所有複雜連動邏輯
+        if (_isInitialLoading || RegisterView?.IsLinkageEnabled != true) return;
 
         // 1. Logging
         if (e.PropertyName == nameof(FieldModel.Value) || e.PropertyName == nameof(FieldModel.NumericValue))
