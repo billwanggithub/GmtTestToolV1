@@ -122,6 +122,14 @@ public partial class RegisterViewViewModel : ObservableObject
     [ObservableProperty]
     private bool _isViewVisible = false;
 
+    /// <summary>是否啟用欄位連動計算邏輯 (預設開啟)</summary>
+    [ObservableProperty]
+    private bool _isLinkageEnabled = true;
+
+    /// <summary>是否暫時抑制自動寫入 (用於避免連動邏輯觸發非預期的硬體寫入)</summary>
+    [ObservableProperty]
+    private bool _isSuppressingAutoWrite = false;
+
     // --- 非同步讀寫與中斷機制屬性 ---
     private System.Threading.CancellationTokenSource? _operationCts;
 
@@ -2174,124 +2182,12 @@ public partial class RegisterViewViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 寫入所有暫存器（非同步版本，支援中斷）
+    /// 寫入所有暫存器（非同步版本，支援中斷，遵循分頁與延遲規範）
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
     private async Task WriteAll()
     {
-        if (_hardwareService == null || IsBusy)
-            return;
-
-        _operationCts = new System.Threading.CancellationTokenSource();
-        IsWritingAll = true;
-        OpProgress = 0;
-
-        ProgressWindow? progressWindow = null;
-
-        try
-        {
-            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
-            string progressTitle;
-
-            if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
-            {
-                peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
-                progressTitle = $"正在寫入周邊 {SelectedTreeItem.DisplayName}...";
-            }
-            else
-            {
-                peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
-                progressTitle = "正在寫入所有暫存器...";
-            }
-
-            progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
-            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
-            progressWindow.ViewModel.SetRollingMode(progressTitle);
-            progressWindow.Show();
-
-            StatusMessage = progressTitle;
-            _logger.Information($"開始非同步寫入暫存器，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
-
-            int totalRegisters = 0;
-            int processedCount = 0;
-            int batchCount = 0;
-            int singleCount = 0;
-
-            foreach (var pItem in peripheralsToProcess)
-            {
-                if (pItem.Peripheral != null)
-                    totalRegisters += pItem.Children.Count(r => r.Register != null && !r.Register.IsReadOnly);
-            }
-
-            foreach (var peripheralItem in peripheralsToProcess)
-            {
-                _operationCts.Token.ThrowIfCancellationRequested();
-
-                if (peripheralItem.Peripheral == null) continue;
-                UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
-
-                var writableRegisters = peripheralItem.Children
-                    .Where(r => r.Register != null && !r.Register.IsReadOnly)
-                    .OrderBy(r => r.Register!.AddressOffset)
-                    .ToList();
-
-                int i = 0;
-                while (i < writableRegisters.Count)
-                {
-                    _operationCts.Token.ThrowIfCancellationRequested();
-
-                    var batch = new List<RegisterItemViewModel> { writableRegisters[i] };
-                    while (i + 1 < writableRegisters.Count &&
-                           writableRegisters[i + 1].Register!.AddressOffset == writableRegisters[i].Register!.AddressOffset + 1)
-                    {
-                        i++;
-                        batch.Add(writableRegisters[i]);
-                    }
-
-                    uint startAddr = peripheralItem.Peripheral.BaseAddress + batch[0].Register!.AddressOffset;
-
-                    if (batch.Count == 1)
-                    {
-                        await _hardwareService.WriteRegisterAsync(startAddr, batch[0].Register!.Value, _operationCts.Token);
-                        singleCount++;
-                    }
-                    else
-                    {
-                        uint[] values = batch.Select(r => r.Register!.Value).ToArray();
-                        await _hardwareService.WriteMultipleRegistersAsync(startAddr, values, _operationCts.Token);
-                        batchCount++;
-                    }
-
-                    processedCount += batch.Count;
-                    OpProgress = totalRegisters > 0 ? (double)processedCount * 100 / totalRegisters : 100;
-                    progressWindow.ViewModel.UpdateMessage($"正在寫入... {processedCount}/{totalRegisters}");
-                    StatusMessage = $"正在寫入... {processedCount}/{totalRegisters} ({(int)OpProgress}%)";
-                    i++;
-                }
-            }
-
-            StatusMessage = $"已成功寫入 {processedCount} 個暫存器";
-            _logger.Notice(StatusMessage);
-            progressWindow.ViewModel.UpdateMessage("寫入完成");
-            await Task.Delay(500);
-        }
-        catch (OperationCanceledException)
-        {
-            StatusMessage = "操作已由使用者取消";
-            _logger.Warning("暫存器寫入操作已中斷");
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"寫入失敗: {ex.Message}";
-            _logger.Exception("寫入暫存器失敗", ex);
-        }
-        finally
-        {
-            progressWindow?.Close();
-            IsWritingAll = false;
-            _operationCts?.Dispose();
-            _operationCts = null;
-        }
+        await PerformBatchWriteAsync("全部寫入", false);
     }
 
     /// <summary>重置值 (Hex 字串)</summary>
@@ -2299,144 +2195,252 @@ public partial class RegisterViewViewModel : ObservableObject
     private string _resetValueHex = "0";
 
     /// <summary>
-    /// 重置所有可見暫存器為指定值
+    /// 重置所有可見暫存器為指定值並同步至硬體 (未連線時僅更新本地數值)
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanResetRegisters))]
     private async Task ResetVisibleRegisters()
     {
-        if (SelectedChip == null)
-            return;
-
-        bool writeToHardware = IsConnected && _hardwareService != null;
-
-        try
-        {
-            // 解析重置值
-            uint resetValue;
-            try
-            {
-                string hex = ResetValueHex.Trim().ToLower().Replace("0x", "");
-                resetValue = Convert.ToUInt32(hex, 16);
-            }
-            catch
-            {
-                StatusMessage = "無效的重置值 (請輸入 Hex)";
-                return;
-            }
-
-            // 決定要寫入的周邊範圍
-            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
-            string statusTitle;
-
-            if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
-            {
-                peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
-                statusTitle = $"正在重置周邊 {SelectedTreeItem.DisplayName} 為 0x{resetValue:X}...";
-            }
-            else
-            {
-                // 寫入所有「可見」的周邊
-                peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
-                statusTitle = $"正在批次重置可見暫存器為 0x{resetValue:X}...";
-            }
-
-            StatusMessage = statusTitle;
-            _logger.Information($"開始重置暫存器值為 0x{resetValue:X}，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}，硬體寫入: {writeToHardware}");
-
-            // 暫時抑制所有 Peripheral 的 CRC 更新
-            foreach (var pNode in RegisterTree)
-            {
-                if (pNode.Peripheral != null) pNode.Peripheral.IsSuppressingCrcUpdate = true;
-            }
-
-            int totalCount = 0;
-            int writeCount = 0;
-
-            foreach (var peripheralItem in peripheralsToProcess)
-            {
-                if (peripheralItem.Peripheral == null)
-                    continue;
-
-                // 收集可寫入的暫存器（按位址排序）
-                var writableRegisters = peripheralItem.Children
-                    .Where(r => r.Register != null && !r.Register.IsReadOnly)
-                    .OrderBy(r => r.Register!.AddressOffset)
-                    .ToList();
-
-                if (writableRegisters.Count == 0)
-                    continue;
-
-                totalCount += writableRegisters.Count;
-
-                if (writeToHardware)
-                {
-                    // 更新 I2C 設備地址
-                    UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
-
-                    // 找出連續區段並批次寫入
-                    int i = 0;
-                    while (i < writableRegisters.Count)
-                    {
-                        var batchRegisters = new List<RegisterItemViewModel> { writableRegisters[i] };
-                        while (i + 1 < writableRegisters.Count &&
-                               writableRegisters[i + 1].Register!.AddressOffset == writableRegisters[i].Register!.AddressOffset + 1)
-                        {
-                            i++;
-                            batchRegisters.Add(writableRegisters[i]);
-                        }
-
-                        uint startAddress = peripheralItem.Peripheral.BaseAddress + batchRegisters[0].Register!.AddressOffset;
-                        uint[] values = Enumerable.Repeat(resetValue, batchRegisters.Count).ToArray();
-
-                        await _hardwareService!.WriteMultipleRegistersAsync(startAddress, values, _operationCts?.Token ?? default);
-
-                        foreach (var regItem in batchRegisters)
-                        {
-                            regItem.Register!.Value = resetValue;
-                            regItem.SaveCurrentValueAsReference(); // 同時重置顏色
-                        }
-                        writeCount += batchRegisters.Count;
-                        i++;
-                    }
-                }
-                else
-                {
-                    // 僅更新本地數值
-                    foreach (var regItem in writableRegisters)
-                    {
-                        regItem.Register!.Value = resetValue;
-                        regItem.SaveCurrentValueAsReference(); // 同時重置顏色
-                    }
-                    writeCount += writableRegisters.Count;
-                }
-            }
-
-            // 恢復並執行一次性更新
-            foreach (var pNode in RegisterTree)
-            {
-                if (pNode.Peripheral != null)
-                {
-                    pNode.Peripheral.IsSuppressingCrcUpdate = false;
-                    pNode.Peripheral.UpdateCrc();
-                }
-            }
-            UpdateChipCrc();
-
-            string resultMsg = writeToHardware
-                ? $"已成功重置 {writeCount} 個暫存器至硬體"
-                : $"已重置 {writeCount} 個本地暫存器數值 (未連線)";
-
-            StatusMessage = resultMsg;
-            _logger.Notice(resultMsg);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"重置失敗: {ex.Message}";
-            _logger.Exception("重置暫存器失敗", ex);
-        }
+        await PerformBatchWriteAsync("批次重置", true);
     }
 
-    private bool CanResetRegisters() => SelectedChip != null && !IsBusy;
+    /// <summary>
+    /// 將所有暫存器的當前值設為參考基準 (清除紅字)
+    /// </summary>
+    public void SyncAllReferences()
+    {
+        foreach (var p in RegisterTree)
+            foreach (var r in p.Children) r.SaveCurrentValueAsReference();
+    }
+
+    /// <summary>
+    /// 核心批次寫入引擎：整合分頁邏輯、指令延遲與進度顯示
+    /// </summary>
+    /// <param name="operationName">操作名稱</param>
+    /// <param name="isResetMode">是否為重置模式</param>
+    private async Task PerformBatchWriteAsync(string operationName, bool isResetMode)
+    {
+        if (IsBusy || SelectedChip == null) return;
+
+        // 記錄執行前的連動狀態
+        _logger.Information($"[Batch] 開始執行 {operationName}，目前欄位連動狀態: {(IsLinkageEnabled ? "開啟" : "關閉")}");
+
+        bool writeToHardware = IsConnected && _hardwareService != null;
+        
+                if (!writeToHardware && !isResetMode)
+                {
+                    StatusMessage = "硬體未連線，無法執行全部寫入";
+                    return;
+                }
+        
+                        _operationCts = new System.Threading.CancellationTokenSource();
+        
+                        IsWritingAll = true;
+        
+                        OpProgress = 0;
+        
+                
+        
+                        ProgressWindow? progressWindow = null;
+        
+                
+        
+                        try
+        
+                        {
+        
+                            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
+        
+                
+                    if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
+                        peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
+                    else
+                        peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
+        
+                    string progressTitle = isResetMode ? "正在執行批次重置..." : "正在執行全部寫入...";
+                    if (!writeToHardware) progressTitle += " (僅本地)";
+        
+                    progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
+                    progressWindow.Owner = System.Windows.Application.Current.MainWindow;
+                    progressWindow.ViewModel.SetRollingMode(progressTitle);
+                    progressWindow.Show();
+        
+                    StatusMessage = progressTitle;
+                    _logger.Information($"[Batch] 開始 {operationName}, 硬體寫入: {writeToHardware}");
+        
+                    // 1. 數據預處理
+                    uint resetValue = 0;
+                    if (isResetMode) { try { resetValue = Convert.ToUInt32(ResetValueHex.Trim().Replace("0x", ""), 16); } catch { } }
+        
+                    var peripheralsList = peripheralsToProcess.ToList();
+                    int totalRegisters = 0;
+                    foreach (var p in peripheralsList)
+                    {
+                        if (p.Peripheral != null)
+                        {
+                            var regs = p.Children.Where(r => r.Register != null && !r.Register.IsReadOnly).ToList();
+                            totalRegisters += regs.Count;
+                            if (isResetMode) foreach (var r in regs) r.Register!.Value = resetValue;
+                        }
+                    }
+        
+                    if (totalRegisters == 0) { StatusMessage = "沒有可操作的暫存器"; return; }
+        
+                    if (!writeToHardware)
+                    {
+                        foreach (var p in peripheralsList) foreach (var r in p.Children) r.SaveCurrentValueAsReference();
+                        StatusMessage = $"{operationName}完成 (僅本地數值)";
+                        return;
+                    }
+        
+                    // 2. 寫入階段
+                    int processedCount = 0;
+                    int bytesInCurrentPage = 0;
+                    int pageSize = _currentProtocol == ProtocolType.I2C ? I2cBytesPerPage : UartBytesPerPage;
+                    int writeDelay = _currentProtocol == ProtocolType.I2C ? I2cWriteDelay : UartWriteDelay;
+        
+                    foreach (var pItem in peripheralsList)
+                    {
+                        if (pItem.Peripheral == null) continue;
+                        UpdateI2cDeviceAddressForPeripheral(pItem.Peripheral);
+        
+                        var writableRegs = pItem.Children.Where(r => r.Register != null && !r.Register.IsReadOnly)
+                                            .OrderBy(r => r.Register!.AddressOffset).ToList();
+        
+                        int i = 0;
+                        while (i < writableRegs.Count)
+                        {
+                            _operationCts.Token.ThrowIfCancellationRequested();
+                            var batch = new List<RegisterItemViewModel> { writableRegs[i] };
+                            int currentBatchBytes = (int)(writableRegs[i].Register!.Size / 8);
+        
+                            while (i + 1 < writableRegs.Count && 
+                                   writableRegs[i + 1].Register!.AddressOffset == writableRegs[i].Register!.AddressOffset + 1 &&
+                                   (bytesInCurrentPage + currentBatchBytes + (int)(writableRegs[i+1].Register!.Size / 8)) <= pageSize)
+                            {
+                                i++; batch.Add(writableRegs[i]);
+                                currentBatchBytes += (int)(writableRegs[i].Register!.Size / 8);
+                            }
+        
+                            uint startAddr = pItem.Peripheral.BaseAddress + batch[0].Register!.AddressOffset;
+                            uint[] values = batch.Select(r => r.Register!.Value).ToArray();
+        
+                            if (batch.Count == 1) await _hardwareService!.WriteRegisterAsync(startAddr, values[0], _operationCts.Token);
+                            else await _hardwareService!.WriteMultipleRegistersAsync(startAddr, values, _operationCts.Token);
+        
+                            foreach (var node in batch) node.SaveCurrentValueAsReference();
+        
+                            processedCount += batch.Count;
+                            bytesInCurrentPage += currentBatchBytes;
+        
+                            if (bytesInCurrentPage >= pageSize) { await Task.Delay(writeDelay, _operationCts.Token); bytesInCurrentPage = 0; }
+                            else await Task.Delay(5, _operationCts.Token);
+        
+                            OpProgress = (double)processedCount * 50 / totalRegisters;
+                            progressWindow.ViewModel.UpdateMessage($"寫入中... {processedCount}/{totalRegisters}");
+                            i++;
+                        }
+                    }
+        
+                    // 3. 驗證階段
+                    if (AutoVerify && !_operationCts.Token.IsCancellationRequested)
+                    {
+                        int verifiedCount = 0;
+                        foreach (var pItem in peripheralsList)
+                        {
+                            if (pItem.Peripheral == null) continue;
+                            UpdateI2cDeviceAddressForPeripheral(pItem.Peripheral);
+        
+                            var regsToVerify = pItem.Children.Where(r => r.Register != null && !r.Register.IsReadOnly)
+                                                .OrderBy(r => r.Register!.AddressOffset).ToList();
+        
+                            int i = 0;
+                            while (i < regsToVerify.Count)
+                            {
+                                _operationCts.Token.ThrowIfCancellationRequested();
+                                var batch = new List<RegisterItemViewModel> { regsToVerify[i] };
+                                while (i + 1 < regsToVerify.Count && regsToVerify[i+1].Register!.AddressOffset == regsToVerify[i].Register!.AddressOffset + 1 && batch.Count < 8)
+                                {
+                                    i++; batch.Add(regsToVerify[i]);
+                                }
+        
+                                uint startAddr = pItem.Peripheral.BaseAddress + batch[0].Register!.AddressOffset;
+                                try 
+                                {
+                                                                if (batch.Count == 1)
+                                                                {
+                                                                    uint readback = await _hardwareService!.ReadRegisterAsync(startAddr, _operationCts.Token);
+                                                                    if (readback != batch[0].Register!.Value) 
+                                                                    { 
+                                                                        batch[0].Register!.HasVerificationError = true; 
+                                                                        batch[0].Register!.SetValueFromHardware(readback); 
+                                                                    }
+                                                                }
+                                                                else
+                                                                {
+                                                                    uint[] readbacks = await _hardwareService!.ReadMultipleRegistersAsync(startAddr, batch.Count, _operationCts.Token);
+                                                                    for (int j = 0; j < batch.Count; j++)
+                                                                    {
+                                                                        if (readbacks[j] != batch[j].Register!.Value) 
+                                                                        { 
+                                                                            batch[j].Register!.HasVerificationError = true; 
+                                                                            batch[j].Register!.SetValueFromHardware(readbacks[j]); 
+                                                                        }
+                                                                    }
+                                                                }
+                                    
+                                } catch { }
+        
+                                verifiedCount += batch.Count;
+                                OpProgress = 50 + ((double)verifiedCount * 50 / totalRegisters);
+                                progressWindow.ViewModel.UpdateMessage($"驗證中... {verifiedCount}/{totalRegisters}");
+                                i++; await Task.Delay(5, _operationCts.Token);
+                            }
+                        }
+                    }
+        
+                                StatusMessage = $"{operationName}硬體操作完成，正在執行最終同步...";
+                                progressWindow.ViewModel.UpdateMessage("完成");
+                                await Task.Delay(300);
+                            }
+                            catch (Exception ex)
+                            {
+                                StatusMessage = $"{operationName}發生錯誤: {ex.Message}";
+                                _logger.Error(StatusMessage);
+                            }
+                                            finally
+                                            {
+                                                if (progressWindow != null) { progressWindow.Close(); progressWindow = null; }
+                                                IsWritingAll = false;
+                                                _operationCts?.Dispose(); _operationCts = null;
+                                            }
+                                    
+                                            // 記錄執行後的連動狀態
+                                            _logger.Information($"[Batch] {operationName} 硬體操作結束，目前欄位連動狀態: {(IsLinkageEnabled ? "開啟" : "關閉")}");
+                                    
+                                            // 4. 延遲彈窗通知：確保連動刷新完全結束後再掃描
+                                    
+                                _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+                                {
+                                    // 掃描全樹找出最終不匹配的數量
+                                    var allRegs = RegisterTree.SelectMany(p => p.Children).Where(r => r.Type == RegisterItemViewModel.ItemType.Register).ToList();
+                                    int totalMismatches = allRegs.Count(r => r.IsValueChanged || r.Register?.HasVerificationError == true);
+                                    
+                                    _logger.Information($"[Batch] 全部流程結束。UI 呈現失敗項總數: {totalMismatches}");
+                        
+                                    string summary = (totalMismatches > 0)
+                                        ? $"操作完成，但發現 {totalMismatches} 個項目不匹配！\n\n不匹配項已標記為紅色（包含驗證失敗或連動變更）。"
+                                        : "操作完成，所有暫存器驗證通過且與連動邏輯同步。";
+                        
+                                    // 更新最終狀態列 (這一步在 UI 執行緒執行)
+                                    StatusMessage = (totalMismatches > 0) 
+                                        ? $"{operationName}完成：發現 {totalMismatches} 個項目不匹配" 
+                                        : $"{operationName}完成：驗證通過";
+                        
+                                    CustomMessageBox.Show(summary, $"{operationName} 結果", MsgBoxButton.OK, (totalMismatches > 0 ? MsgBoxImage.Warning : MsgBoxImage.Information));
+                                }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                            }
+                        
+                    private bool CanResetRegisters() => SelectedChip != null && !IsBusy;
 
     /// <summary>
     /// 重置所有暫存器的顏色（設為黑色）
@@ -2997,7 +3001,7 @@ public partial class RegisterViewViewModel : ObservableObject
     private async void OnRegisterValueChanged(PeripheralModel peripheral, RegisterModel register)
     {
         // 檢查是否啟用自動寫入
-        if (!AutoWrite)
+        if (!AutoWrite || IsSuppressingAutoWrite)
             return;
 
         // 檢查是否已連線

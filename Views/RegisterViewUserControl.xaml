@@ -218,6 +218,11 @@
                         Visibility="{Binding EncryptionCheckBoxVisibility}" />
                 </MenuItem>
                 <Separator />
+                <MenuItem
+                    Header="啟用欄位連動(_L)"
+                    IsCheckable="True"
+                    IsChecked="{Binding IsLinkageEnabled}"
+                    ToolTip="開啟後，修改暫存器會自動連動更新相關的 RPM 列表與 Speed Curve 圖表" />
                 <MenuItem Command="{Binding RefreshCommand}" Header="重新整理(_R)" />
                 <Separator />
                 <!--  批次重置暫存器  -->

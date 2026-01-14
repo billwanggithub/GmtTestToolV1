@@ -299,6 +299,31 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
             IsEditMode = m.Value;
         });
 
+        // 監聽連動開關變更
+        RegisterView.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(RegisterViewViewModel.IsLinkageEnabled))
+            {
+                if (RegisterView.IsLinkageEnabled)
+                {
+                    _logger.Information("[M8322CA] 欄位連動已重新開啟，執行同步刷新...");
+                    Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                    {
+                        if (_isDisposed) return;
+                        
+                        InitializeDynamicBindings();
+                        
+                        // 關鍵：將連動後的最終 UI 數值設為新基準，消除非硬體錯誤導致的紅字
+                        RegisterView.SyncAllReferences();
+                    }));
+                }
+                else
+                {
+                    _logger.Information("[M8322CA] 欄位連動已暫時禁用");
+                }
+            }
+        };
+
         // Check if chip is already loaded
         if (RegisterView.SelectedChip != null)
         {
@@ -1048,6 +1073,9 @@ public partial class M8322caViewModel : ObservableObject, IDisposable, ISpecific
     private void OnFieldPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (sender is not FieldModel field) return;
+
+        // 0. 攔截機制：若全域連動開關關閉，則跳過所有複雜連動邏輯
+        if (!RegisterView.IsLinkageEnabled) return;
 
         // 1. Logging
         if (e.PropertyName == nameof(FieldModel.Value) || e.PropertyName == nameof(FieldModel.NumericValue))
