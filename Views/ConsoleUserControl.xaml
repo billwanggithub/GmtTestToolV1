@@ -112,6 +112,28 @@
                     </ComboBox>
                 </StackPanel>
 
+                <!--  中間過濾  -->
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="0,0,10,0"
+                    HorizontalAlignment="Right"
+                    Orientation="Horizontal">
+                    <TextBlock
+                        Margin="0,0,4,0"
+                        VerticalAlignment="Center"
+                        Foreground="White"
+                        Text="過濾:" />
+                    <TextBox
+                        Width="150"
+                        Height="24"
+                        VerticalAlignment="Center"
+                        Background="#3F3F46"
+                        BorderBrush="#555555"
+                        Foreground="White"
+                        behaviors:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
+                        Text="{Binding FilterText, UpdateSourceTrigger=LostFocus}" />
+                </StackPanel>
+
                 <!--  右側選項  -->
             </Grid>
         </Border>
@@ -168,7 +190,7 @@
                 <StackPanel Margin="5,0,0,0" Orientation="Horizontal">
                     <TextBlock Foreground="#CCCCCC">
                         <Run Text="訊息數量: " />
-                        <Run FontWeight="Bold" Text="{Binding Messages.Count, Mode=OneWay}" />
+                        <Run FontWeight="Bold" Text="{Binding FilteredCount, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>
             </StackPanel>

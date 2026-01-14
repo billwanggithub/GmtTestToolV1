@@ -38,9 +38,40 @@ public partial class ConsoleViewModel : ObservableObject
     private int _maxLineCount = 1000;
 
     /// <summary>
+    /// 過濾文字
+    /// </summary>
+    [ObservableProperty]
+    private string _filterText = string.Empty;
+
+    /// <summary>
+    /// 過濾後的訊息數量
+    /// </summary>
+    [ObservableProperty]
+    private int _filteredCount;
+
+    /// <summary>
     /// 需要滾動到底部的事件
     /// </summary>
     public event EventHandler? ScrollToEndRequested;
+
+    /// <summary>
+    /// 判斷訊息是否符合過濾條件
+    /// </summary>
+    public bool IsMatchFilter(ConsoleMessage message)
+    {
+        if (string.IsNullOrWhiteSpace(FilterText))
+            return true;
+
+        return message.Text.Contains(FilterText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 更新過濾後的數量
+    /// </summary>
+    private void UpdateFilteredCount()
+    {
+        FilteredCount = Messages.Count(IsMatchFilter);
+    }
 
     /// <summary>
     /// 寫入一行訊息
@@ -61,6 +92,8 @@ public partial class ConsoleViewModel : ObservableObject
             {
                 Messages.RemoveAt(0);
             }
+
+            UpdateFilteredCount();
 
             if (AutoScroll)
             {
@@ -84,6 +117,7 @@ public partial class ConsoleViewModel : ObservableObject
             {
                 var lastMessage = Messages[Messages.Count - 1];
                 lastMessage.Text += text;
+                UpdateFilteredCount();
             }
             else
             {
@@ -119,39 +153,45 @@ public partial class ConsoleViewModel : ObservableObject
     private void Clear()
     {
         Messages.Clear();
+        UpdateFilteredCount();
     }
 
     /// <summary>
-    /// 複製所有訊息到剪貼簿
+    /// 複製所有訊息（符合過濾條件）到剪貼簿
     /// </summary>
     [RelayCommand]
     private void CopyAll()
     {
-        if (Messages.Count == 0)
+        var filteredMessages = Messages.Where(IsMatchFilter).ToList();
+        if (filteredMessages.Count == 0)
         {
-            CustomMessageBox.Show("沒有訊息可複製", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
+            CustomMessageBox.Show("沒有符合條件的訊息可複製", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
             return;
         }
 
         var sb = new StringBuilder();
-        foreach (var message in Messages)
+        foreach (var message in filteredMessages)
         {
             sb.AppendLine(message.DisplayText);
         }
 
         Clipboard.SetText(sb.ToString());
-        CustomMessageBox.Show($"已複製 {Messages.Count} 行訊息到剪貼簿", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
+        string msg = string.IsNullOrWhiteSpace(FilterText) 
+            ? $"已複製全部 {filteredMessages.Count} 行訊息到剪貼簿"
+            : $"已複製過濾後共 {filteredMessages.Count} 行訊息到剪貼簿";
+        CustomMessageBox.Show(msg, "成功", MsgBoxButton.OK, MsgBoxImage.Information);
     }
 
     /// <summary>
-    /// 儲存所有訊息到檔案
+    /// 儲存所有訊息（符合過濾條件）到檔案
     /// </summary>
     [RelayCommand]
     private void SaveLog()
     {
-        if (Messages.Count == 0)
+        var filteredMessages = Messages.Where(IsMatchFilter).ToList();
+        if (filteredMessages.Count == 0)
         {
-            CustomMessageBox.Show("沒有訊息可儲存", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
+            CustomMessageBox.Show("沒有符合條件的訊息可儲存", "提示", MsgBoxButton.OK, MsgBoxImage.Information);
             return;
         }
 
@@ -168,19 +208,27 @@ public partial class ConsoleViewModel : ObservableObject
             try
             {
                 var sb = new StringBuilder();
-                foreach (var message in Messages)
+                foreach (var message in filteredMessages)
                 {
                     sb.AppendLine(message.DisplayText);
                 }
 
                 System.IO.File.WriteAllText(dialog.FileName, sb.ToString());
-                CustomMessageBox.Show($"已將 {Messages.Count} 行訊息儲存至：\n{dialog.FileName}", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
+                CustomMessageBox.Show($"已將 {filteredMessages.Count} 行訊息儲存至：\n{dialog.FileName}", "成功", MsgBoxButton.OK, MsgBoxImage.Information);
             }
             catch (Exception ex)
             {
                 CustomMessageBox.Show($"儲存檔案失敗：{ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
             }
         }
+    }
+
+    /// <summary>
+    /// 當過濾文字改變時，更新數量
+    /// </summary>
+    partial void OnFilterTextChanged(string value)
+    {
+        UpdateFilteredCount();
     }
 
     /// <summary>

@@ -74,7 +74,8 @@ public partial class ConsoleUserControl : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ConsoleViewModel.ShowTimestamp))
+        if (e.PropertyName == nameof(ConsoleViewModel.ShowTimestamp) ||
+            e.PropertyName == nameof(ConsoleViewModel.FilterText))
         {
             ReloadConsole();
         }
@@ -89,7 +90,10 @@ public partial class ConsoleUserControl : UserControl
                 {
                     foreach (ConsoleMessage message in e.NewItems)
                     {
-                        AppendMessage(message);
+                        if (ViewModel?.IsMatchFilter(message) == true)
+                        {
+                            AppendMessage(message);
+                        }
                     }
                 }
                 break;
@@ -119,9 +123,17 @@ public partial class ConsoleUserControl : UserControl
         {
             foreach (var message in ViewModel.Messages)
             {
-                AppendMessage(message);
+                if (ViewModel.IsMatchFilter(message))
+                {
+                    AppendMessage(message);
+                }
             }
         }
+    }
+
+    private bool IsMatchFilter(ConsoleMessage message)
+    {
+        return ViewModel?.IsMatchFilter(message) ?? true;
     }
 
     private void AppendMessage(ConsoleMessage message)
