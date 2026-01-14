@@ -97,7 +97,8 @@
       "WebFetch(domain:documentation.help)",
       "Bash(\"D:\\github\\Motor_Test_APP\\GmtTestToolV1\\convert_debug.txt\")",
       "Bash(D:githubMotor_Test_APPGmtTestToolV1convert_output_v3.txt)",
-      "WebFetch(domain:code.claude.com)"
+      "WebFetch(domain:code.claude.com)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []

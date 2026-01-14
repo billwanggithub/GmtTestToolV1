@@ -13,10 +13,13 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <DataTemplate x:Key="CanvasFieldTemplate">
-                <ContentControl
-                    VerticalAlignment="Center"
-                    Content="{Binding}"
-                    ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                <Viewbox Stretch="Fill">
+                    <ContentControl
+                        Width="220"
+                        Height="40"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+                </Viewbox>
             </DataTemplate>
 
             <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
@@ -110,7 +113,7 @@
                 <ListBoxItem x:Name="RP2_Field_Container" Canvas.Left="10.0" Canvas.Top="180.0" Width="220.0" Height="40.0"
                              Content="{Binding Field0A00}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="RP2_Rpm_Container" Canvas.Left="10.0" Canvas.Top="220.0" Width="220.0" Height="30.0">
+                <ListBoxItem x:Name="RP2_Rpm_Container" Canvas.Left="10.0" Canvas.Top="220.0" Width="220.0" Height="40.0">
                     <DockPanel LastChildFill="True">
                         <TextBlock Text="RP2" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5"/>
                         <TextBox Text="{Binding M8322Rpm2Setting, UpdateSourceTrigger=LostFocus}" 
@@ -118,7 +121,7 @@
                     </DockPanel>
                 </ListBoxItem>
 
-                <ListBoxItem x:Name="CloseLoopSpeed_Container" Canvas.Left="10.0" Canvas.Top="259.4" Width="220.0" Height="30.0">
+                <ListBoxItem x:Name="CloseLoopSpeed_Container" Canvas.Left="10.0" Canvas.Top="259.4" Width="220.0" Height="40.0">
                     <DockPanel LastChildFill="True">
                         <TextBlock Text="閉環轉速" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5"/>
                         <ComboBox ItemsSource="{Binding M8322RpmSettingCloseLoop}"
@@ -141,7 +144,7 @@
                 <ListBoxItem x:Name="RP1_Field_Container" Canvas.Left="10.0" Canvas.Top="380.0" Width="220.0" Height="40.0"
                              Content="{Binding Field0900}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
-                <ListBoxItem x:Name="RP1_Rpm_Container" Canvas.Left="10.0" Canvas.Top="420.0" Width="220.0" Height="30.0">
+                <ListBoxItem x:Name="RP1_Rpm_Container" Canvas.Left="10.0" Canvas.Top="420.0" Width="220.0" Height="40.0">
                     <DockPanel LastChildFill="True">
                         <TextBlock Text="RP1" Background="DarkGreen" Foreground="White" Width="100" TextAlignment="Center" Padding="0,5"/>
                         <TextBox Text="{Binding M8322Rpm1Setting, UpdateSourceTrigger=LostFocus}" 
