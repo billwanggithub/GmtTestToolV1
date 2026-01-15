@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-14 22:15
+> **Last Updated:** 2026-01-15 09:00
 > **Current Phase:** UI Architecture Refactoring & System Reliability Optimization
 
 ## 🛠 Technical Context (Environment)
@@ -14,6 +14,7 @@
 
 ## 📋 Active Task List (Kanban)
 ### 🔄 In Progress (正在進行)
+- [ ] **M8322CA UI 微調**: 檢查紫色標籤在不同系統縮放比例下的對齊情況 (from Handoff Notes)。
 - [ ] 韌體更新實測與時序微調 (待硬體回饋)
 - [ ] 暫存器自動化驗證腳本開發
 
