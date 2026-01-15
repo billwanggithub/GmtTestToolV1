@@ -31,6 +31,9 @@ namespace GmtTestTool.ViewModels
         private bool _isUpdating = false;
 
         [ObservableProperty]
+        private bool _isUpdateSuccess = false;
+
+        [ObservableProperty]
         private bool _isProtect = false;
 
         [ObservableProperty]
@@ -78,10 +81,17 @@ namespace GmtTestTool.ViewModels
         [RelayCommand]
         private void BrowseFile()
         {
+            string firmwareFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "firmware");
+            if (!Directory.Exists(firmwareFolder))
+            {
+                Directory.CreateDirectory(firmwareFolder);
+            }
+
             var dialog = new OpenFileDialog
             {
                 Filter = "Firmware Files (*.bin;*.hex)|*.bin;*.hex|All files (*.*)|*.*",
-                Title = "Select Firmware File"
+                Title = "Select Firmware File",
+                InitialDirectory = firmwareFolder
             };
 
             if (dialog.ShowDialog() == true)
@@ -101,6 +111,7 @@ namespace GmtTestTool.ViewModels
             }
 
             IsUpdating = true;
+            IsUpdateSuccess = false;
             Progress = 0;
             _updateCts = new CancellationTokenSource();
 
@@ -111,6 +122,8 @@ namespace GmtTestTool.ViewModels
                 {
                     await _firmwareUpdateService.StartUpdateAsync(FirmwarePath, _updateCts.Token);
                 }, _updateCts.Token);
+
+                IsUpdateSuccess = true;
             }
             catch (OperationCanceledException)
             {

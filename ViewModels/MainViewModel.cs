@@ -49,6 +49,12 @@ public partial class MainViewModel : ObservableObject
     private bool _isEditMode;
 
     [ObservableProperty]
+    private bool _isFirmwareMismatch;
+
+    [ObservableProperty]
+    private FirmwareUpdateViewModel? _firmwareUpdateVM;
+
+    [ObservableProperty]
     private bool _preventSleepMode;
 
     // --- Child Windows ---
@@ -710,6 +716,13 @@ public partial class MainViewModel : ObservableObject
             WindowTitle = baseTitle;
     }
 
+    [RelayCommand]
+    private void FinalizeUpdate()
+    {
+        IsFirmwareMismatch = false;
+        _logger.Information("[MainVM] 韌體更新完成，解鎖系統。");
+    }
+
     private async Task CheckForFirmwareUpdateAsync()
     {
         if (_isCheckingFirmware) return;
@@ -723,23 +736,47 @@ public partial class MainViewModel : ObservableObject
             if (currentFw != targetFw && !string.IsNullOrEmpty(currentFw))
             {
                 var result = CustomMessageBox.Show(
-                    $"Firmware Mismatch.\nCurrent: {currentFw}\nTarget: {targetFw}\nUpdate now?",
-                    "Update Available", MsgBoxButton.YesNo, MsgBoxImage.Question);
+                    $"偵測到韌體版本不符。\n當前版本: {currentFw}\n目標版本: {targetFw}\n\n必須更新韌體才能繼續使用，是否立即更新？",
+                    "韌體強制更新", MsgBoxButton.YesNo, MsgBoxImage.Warning);
 
                 if (result == MsgBoxResult.Yes)
                 {
                     string firmwareFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "firmware");
-                    if (!Directory.Exists(firmwareFolder)) return;
+                    string fileName = $"GMT_FW_{targetFw}.bin";
+                    string firmwarePath = Path.Combine(firmwareFolder, fileName);
 
-                    string[] files = Directory.GetFiles(firmwareFolder, $"GMT_FW_{targetFw}.bin");
-                    if (files.Length == 0) files = Directory.GetFiles(firmwareFolder, $"*{targetFw}*.bin");
-
-                    if (files.Length > 0)
+                    if (!File.Exists(firmwarePath))
                     {
-                        OpenFirmwareUpdate();
-                        if (_firmwareUpdateWindow?.DataContext is FirmwareUpdateViewModel fwVm)
-                            fwVm.FirmwarePath = files[0];
+                        var files = Directory.GetFiles(firmwareFolder, $"*{targetFw}*.bin");
+                        if (files.Length > 0) firmwarePath = files[0];
                     }
+
+                    if (File.Exists(firmwarePath))
+                    {
+                        _logger.Information($"[MainVM] 進入強制更新模式，目標路徑: {firmwarePath}");
+                        
+                        // 確保 FirmwareUpdateVM 已初始化
+                        if (FirmwareUpdateVM == null)
+                        {
+                            FirmwareUpdateVM = _serviceProvider.GetRequiredService<FirmwareUpdateViewModel>();
+                        }
+
+                        FirmwareUpdateVM.FirmwarePath = firmwarePath;
+                        IsFirmwareMismatch = true;
+
+                        // 自動觸發更新
+                        await FirmwareUpdateVM.StartUpdateCommand.ExecuteAsync(null);
+                    }
+                    else
+                    {
+                        CustomMessageBox.Show($"找不到對應版本 {targetFw} 的韌體檔案。\n請檢查 firmware 資料夾。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                    }
+                }
+                else
+                {
+                    // 使用者拒絕更新，不進入強制更新模式，允許繼續使用
+                    IsFirmwareMismatch = false;
+                    _logger.Information("[MainVM] 使用者跳過韌體更新，繼續進入系統。");
                 }
             }
         }

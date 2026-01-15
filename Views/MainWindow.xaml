@@ -49,162 +49,189 @@
                 Modifiers="Control+Shift+Alt"/>
     </Window.InputBindings>
 
-    <DockPanel Background="White">
-        <!-- Context Menu for Layout Editing -->
-        <DockPanel.ContextMenu>
-            <ContextMenu>
-                <MenuItem Header="Edit Mode"
-                        IsCheckable="True"
-                        IsChecked="{Binding IsEditMode}"
-                          Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <MenuItem Command="{Binding PreviewLayoutCommand}"
-                        Header="Preview &amp; Export Layout"
-                          Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-            </ContextMenu>
-        </DockPanel.ContextMenu>
-
-        <!-- Top Area: Menu & Logo -->
-        <DockPanel DockPanel.Dock="Top"
-                Background="#F8F8F8">
-            <Image Height="40"
-                    Margin="10,0"
-                    DockPanel.Dock="Right"
-                    Source="/Assets/gmt_horizonaltal_logo.png"
-                    Stretch="Uniform"/>
-
-            <Menu VerticalAlignment="Center"
-                    Background="Transparent">
-                <MenuItem Header="File(_F)">
-                    <MenuItem Command="{Binding LoadFileCommand}"
-                            Header="Load Register Definition(_O)..."
+    <Grid>
+        <DockPanel Background="White" IsEnabled="{Binding IsFirmwareMismatch, Converter={StaticResource InverseBooleanConverter}}">
+            <!-- Context Menu for Layout Editing -->
+            <DockPanel.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Edit Mode"
+                            IsCheckable="True"
+                            IsChecked="{Binding IsEditMode}"
                               Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    <MenuItem Header="Security Tools"
-                            Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <MenuItem Command="{Binding EncryptFileCommand}"
-                                Header="Encrypt File..."/>
-                        <MenuItem Command="{Binding DecryptFileCommand}"
-                                Header="Decrypt File..."/>
+                    <MenuItem Command="{Binding PreviewLayoutCommand}"
+                            Header="Preview &amp; Export Layout"
+                              Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                </ContextMenu>
+            </DockPanel.ContextMenu>
+
+            <!-- Top Area: Menu & Logo -->
+            <DockPanel DockPanel.Dock="Top"
+                    Background="#F8F8F8">
+                <Image Height="40"
+                        Margin="10,0"
+                        DockPanel.Dock="Right"
+                        Source="/Assets/gmt_horizonaltal_logo.png"
+                        Stretch="Uniform"/>
+
+                <Menu VerticalAlignment="Center"
+                        Background="Transparent">
+                    <MenuItem Header="File(_F)">
+                        <MenuItem Command="{Binding LoadFileCommand}"
+                                Header="Load Register Definition(_O)..."
+                                  Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <MenuItem Header="Security Tools"
+                                Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <MenuItem Command="{Binding EncryptFileCommand}"
+                                    Header="Encrypt File..."/>
+                            <MenuItem Command="{Binding DecryptFileCommand}"
+                                    Header="Decrypt File..."/>
+                            <Separator/>
+                            <MenuItem Header="Encryption Mode">
+                                <MenuItem Header="AES (Advanced)"
+                                        IsCheckable="True"
+                                        IsChecked="{Binding IsAesMethodSelected}"/>
+                                <MenuItem Header="XOR (Stream)"
+                                        IsCheckable="True"
+                                        IsChecked="{Binding IsXorMethodSelected}"/>
+                            </MenuItem>
+                        </MenuItem>
                         <Separator/>
-                        <MenuItem Header="Encryption Mode">
-                            <MenuItem Header="AES (Advanced)"
-                                    IsCheckable="True"
-                                    IsChecked="{Binding IsAesMethodSelected}"/>
-                            <MenuItem Header="XOR (Stream)"
-                                    IsCheckable="True"
-                                    IsChecked="{Binding IsXorMethodSelected}"/>
+                        <MenuItem Header="Prevent Sleep Mode"
+                                IsCheckable="True"
+                                IsChecked="{Binding PreventSleepMode}"/>
+                    </MenuItem>
+
+                    <MenuItem Header="Tools">
+                        <MenuItem Header="View &amp; Edit">
+                            <MenuItem Command="{Binding OpenRegisterViewCommand}"
+                                    Header="Register View"/>
+                            <MenuItem Command="{Binding OpenChipsEditorCommand}"
+                                    Header="Chips Editor"/>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="Communication">
+                            <MenuItem Command="{Binding OpenUsbConnectionCommand}"
+                                    Header="USB Connection"/>
+                            <MenuItem Command="{Binding OpenI2cTestCommand}"
+                                    Header="I2C Test"/>
+                            <MenuItem Command="{Binding OpenUartTestCommand}"
+                                    Header="UART Test (HID)"/>
+                            <MenuItem Command="{Binding OpenUartHidApiTestCommand}"
+                                    Header="UART HID API Test"/>
+                            <MenuItem Command="{Binding OpenMxxxxApiTestCommand}"
+                                    Header="M8XXX API Test"/>
+                            <MenuItem Command="{Binding OpenUartCdcCommand}"
+                                    Header="UART Test (CDC)"/>
+                            <MenuItem Command="{Binding OpenHidTestCommand}"
+                                    Header="HID Test"/>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="Hardware Test">
+                            <MenuItem Command="{Binding OpenPwmTestCommand}"
+                                    Header="PWM Test"/>
+                            <MenuItem Command="{Binding OpenGpioTestCommand}"
+                                    Header="GPIO Test"/>
+                            <MenuItem Command="{Binding OpenM8322caTestCommand}"
+                                    Header="M8322CA Specific Test"/>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="System">
+                            <MenuItem Command="{Binding OpenPlotTestCommand}"
+                                    Header="Plot Test"/>
+                            <MenuItem Command="{Binding OpenFirmwareUpdateCommand}"
+                                    Header="Firmware Update"/>
+                            <Separator/>
+                            <MenuItem Command="{Binding OpenConsoleCommand}"
+                                    Header="Console(_C)"/>
                         </MenuItem>
                     </MenuItem>
-                    <Separator/>
-                    <MenuItem Header="Prevent Sleep Mode"
-                            IsCheckable="True"
-                            IsChecked="{Binding PreventSleepMode}"/>
-                </MenuItem>
+                </Menu>
+            </DockPanel>
 
-                <MenuItem Header="Tools">
-                    <MenuItem Header="View &amp; Edit">
-                        <MenuItem Command="{Binding OpenRegisterViewCommand}"
-                                Header="Register View"/>
-                        <MenuItem Command="{Binding OpenChipsEditorCommand}"
-                                Header="Chips Editor"/>
-                    </MenuItem>
-                    <Separator/>
-                    <MenuItem Header="Communication">
-                        <MenuItem Command="{Binding OpenUsbConnectionCommand}"
-                                Header="USB Connection"/>
-                        <MenuItem Command="{Binding OpenI2cTestCommand}"
-                                Header="I2C Test"/>
-                        <MenuItem Command="{Binding OpenUartTestCommand}"
-                                Header="UART Test (HID)"/>
-                        <MenuItem Command="{Binding OpenUartHidApiTestCommand}"
-                                Header="UART HID API Test"/>
-                        <MenuItem Command="{Binding OpenMxxxxApiTestCommand}"
-                                Header="M8XXX API Test"/>
-                        <MenuItem Command="{Binding OpenUartCdcCommand}"
-                                Header="UART Test (CDC)"/>
-                        <MenuItem Command="{Binding OpenHidTestCommand}"
-                                Header="HID Test"/>
-                    </MenuItem>
-                    <Separator/>
-                    <MenuItem Header="Hardware Test">
-                        <MenuItem Command="{Binding OpenPwmTestCommand}"
-                                Header="PWM Test"/>
-                        <MenuItem Command="{Binding OpenGpioTestCommand}"
-                                Header="GPIO Test"/>
-                        <MenuItem Command="{Binding OpenM8322caTestCommand}"
-                                Header="M8322CA Specific Test"/>
-                    </MenuItem>
-                    <Separator/>
-                    <MenuItem Header="System">
-                        <MenuItem Command="{Binding OpenPlotTestCommand}"
-                                Header="Plot Test"/>
-                        <MenuItem Command="{Binding OpenFirmwareUpdateCommand}"
-                                Header="Firmware Update"/>
-                        <Separator/>
-                        <MenuItem Command="{Binding OpenConsoleCommand}"
-                                Header="Console(_C)"/>
-                    </MenuItem>
-                </MenuItem>
-            </Menu>
+            <!-- Bottom Area: Status Bar -->
+            <StatusBar DockPanel.Dock="Bottom" Background="#F0F0F0">
+                <StatusBarItem>
+                    <StackPanel Orientation="Horizontal" ToolTip="{Binding UsbConnectionDetails}">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE88E;" Margin="0,0,5,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="Red"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UsbIsConnected}" Value="True">
+                                            <Setter Property="Foreground" Value="Green"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Text="{Binding UsbConnectionStatusText}" FontWeight="SemiBold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="Red"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding UsbIsConnected}" Value="True">
+                                            <Setter Property="Foreground" Value="Green"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </StatusBarItem>
+                <Separator/>
+                <StatusBarItem>
+                    <TextBlock Text="{Binding OperationModeStatusText}" FontWeight="Bold" Foreground="Blue"/>
+                </StatusBarItem>
+                <Separator/>
+                <StatusBarItem Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="Loading..." Foreground="Orange"/>
+                </StatusBarItem>
+            </StatusBar>
+
+            <!-- Main Content Area: Routes to Family View -->
+            <ContentControl Content="{Binding CurrentFamilyViewModel}"/>
         </DockPanel>
 
-        <!-- Bottom Area: Status Bar -->
-        <StatusBar DockPanel.Dock="Bottom"
-                Background="#F0F0F0">
-            <StatusBarItem>
-                <StackPanel Orientation="Horizontal"
-                        ToolTip="{Binding UsbConnectionDetails}">
-                    <TextBlock FontFamily="Segoe MDL2 Assets"
-                            FontSize="16"
-                            Text="&#xE88E;"
-                            Margin="0,0,5,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground"
-                                        Value="Red"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding UsbIsConnected}"
-                                            Value="True">
-                                        <Setter Property="Foreground"
-                                                Value="Green"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock Text="{Binding UsbConnectionStatusText}"
-                            FontWeight="SemiBold">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground"
-                                        Value="Red"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding UsbIsConnected}"
-                                            Value="True">
-                                        <Setter Property="Foreground"
-                                                Value="Green"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                </StackPanel>
-            </StatusBarItem>
-            <Separator/>
-            <StatusBarItem>
-                <TextBlock Text="{Binding OperationModeStatusText}"
-                        FontWeight="Bold"
-                        Foreground="Blue"/>
-            </StatusBarItem>
-            <Separator/>
-            <StatusBarItem Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
-                <TextBlock Text="Loading..."
-                        Foreground="Orange"/>
-            </StatusBarItem>
-        </StatusBar>
+        <!-- Mandatory Firmware Update Overlay -->
+        <Grid Background="#AA000000"
+              Visibility="{Binding IsFirmwareMismatch, Converter={StaticResource BoolToVisibilityConverter}}"
+              Panel.ZIndex="1000">
+            <Border Background="{StaticResource SurfaceBrush}"
+                    CornerRadius="8"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Padding="30"
+                    MaxWidth="800">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="15" Direction="-45" RenderingBias="Quality" ShadowDepth="2" Opacity="0.3"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="韌體強制更新 (Mandatory Update Required)"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Foreground="Red"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,15"/>
+                    <TextBlock Text="當前韌體版本與系統要求不符，必須完成更新才能繼續使用。"
+                               FontSize="14"
+                               HorizontalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,20"/>
 
-        <!-- Main Content Area: Routes to Family View -->
-        <ContentControl Content="{Binding CurrentFamilyViewModel}"/>
-    </DockPanel>
+                    <!-- Directly Embed the Update Control -->
+                    <local:FirmwareUpdateUserControl DataContext="{Binding FirmwareUpdateVM}" />
+
+                    <Button Content="完成並進入系統"
+                            Width="180"
+                            Height="40"
+                            Margin="0,20,0,0"
+                            Style="{StaticResource ActionButtonStyle}"
+                            Command="{Binding FinalizeUpdateCommand}"
+                            Visibility="{Binding FirmwareUpdateVM.IsUpdateSuccess, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
 </Window>
