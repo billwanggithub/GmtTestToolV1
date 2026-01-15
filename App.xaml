@@ -4,7 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
-    xmlns:views="clr-namespace:GmtTestTool.Views.Chips">
+    xmlns:views="clr-namespace:GmtTestTool.Views.Chips"
+    xmlns:vmChips="clr-namespace:GmtTestTool.ViewModels.Chips">
 
     <Application.Resources>
         <ResourceDictionary>
@@ -15,7 +16,7 @@
                 <ResourceDictionary Source="Resources/RegisterTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <DataTemplate DataType="{x:Type viewModels:Chips.GenericSpecificChipViewModel}">
+            <DataTemplate DataType="{x:Type vmChips:GenericSpecificChipViewModel}">
                 <views:GenericSpecificChipView />
             </DataTemplate>
 
