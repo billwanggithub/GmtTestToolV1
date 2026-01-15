@@ -108,12 +108,22 @@
                     <ContextMenu d:DataContext="{d:DesignInstance vm:RegisterItemViewModel}">
                         <MenuItem Command="{Binding ReadRegisterCommand}" Header="Read Register">
                             <MenuItem.Icon>
-                                <TextBlock Text="R" FontWeight="Bold" Foreground="{StaticResource ReadButtonBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontWeight="Bold"
+                                    Foreground="{StaticResource ReadButtonBrush}"
+                                    Text="R" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Command="{Binding WriteRegisterCommand}" Header="Write Register">
                             <MenuItem.Icon>
-                                <TextBlock Text="W" FontWeight="Bold" Foreground="{StaticResource WriteButtonBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontWeight="Bold"
+                                    Foreground="{StaticResource WriteButtonBrush}"
+                                    Text="W" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <Separator />

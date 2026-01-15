@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9511.337</AssemblyVersion>
-    <FileVersion>1.0.9511.337</FileVersion>
+    <AssemblyVersion>1.0.9511.340</AssemblyVersion>
+    <FileVersion>1.0.9511.340</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

@@ -124,11 +124,31 @@
         <!-- Left Sidebar: MXXXX Family Navigation -->
         <Border DockPanel.Dock="Left" Width="50" Background="#333" BorderBrush="#222" BorderThickness="0,0,1,0">
             <StackPanel Margin="0,10,0,0">
-                <!-- Placeholder Icons -->
+                <!-- Main View Icon -->
                 <Border Padding="10" Background="#444" Margin="0,0,0,10" ToolTip="Main View">
                     <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" FontSize="16"/>
                 </Border>
-                <!-- Add more icons here for Plot, Monitor, etc. -->
+
+                <!-- RPM Plot Button (Online Mode Only) -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Online">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Button Command="{Binding OpenRpmPlotCommand}"
+                            Background="Transparent" BorderBrush="Transparent"
+                            Padding="10" ToolTip="Open RPM Plot">
+                        <TextBlock Text="&#xE990;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" FontSize="18"/>
+                    </Button>
+                </Grid>
+                
+                <!-- Add more icons here for Monitor, etc. -->
             </StackPanel>
         </Border>
 

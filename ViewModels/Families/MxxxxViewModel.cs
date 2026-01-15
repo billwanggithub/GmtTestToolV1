@@ -361,6 +361,16 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
+        [RelayCommand]
+        private void OpenRpmPlot()
+        {
+            var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
+            if (mainVm.OpenRpmPlotCommand.CanExecute(null))
+            {
+                mainVm.OpenRpmPlotCommand.Execute(null);
+            }
+        }
+
         #endregion
 
         // Interface Implementation
