@@ -74,6 +74,7 @@ public partial class MainViewModel : ObservableObject
     private M8322caTestWindow? _m8322caTestWindow;
     private UartHidApiTestWindow? _uartHidApiTestWindow;
     private MxxxxApiTestWindow? _mxxxxApiTestWindow;
+    private RpmPlotWindow? _rpmPlotWindow;
 
     private bool _isCheckingFirmware = false;
 
@@ -250,7 +251,7 @@ public partial class MainViewModel : ObservableObject
             {
                 Application.Current.Dispatcher.Invoke(() =>
                 {
-                    OpenPlotTest();
+                    OpenRpmPlot();
                 });
             }
         });
@@ -547,6 +548,7 @@ public partial class MainViewModel : ObservableObject
         _m8322caTestWindow?.Close();
         _uartHidApiTestWindow?.Close();
         _mxxxxApiTestWindow?.Close();
+        _rpmPlotWindow?.Close();
         _registerViewWindow?.Close();
 
         var allWindows = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Cast<Window>(Application.Current.Windows));
@@ -613,6 +615,9 @@ public partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenPlotTest() => OpenWindow(_plotTestWindow, w => _plotTestWindow = w);
+
+    [RelayCommand]
+    private void OpenRpmPlot() => OpenWindow(_rpmPlotWindow, w => _rpmPlotWindow = w);
 
     // Generic Window Opener Helper
     private void OpenWindow<T>(T? windowInstance, Action<T?> setter, Func<T>? factory = null) where T : Window
