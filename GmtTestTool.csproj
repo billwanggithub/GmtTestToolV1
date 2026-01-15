@@ -10,9 +10,14 @@
     <AssemblyVersion>1.0.9510.335</AssemblyVersion>
     <FileVersion>1.0.9510.335</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="nul" />
+    <Compile Remove="GmtTestTool.Tests\**" />
+    <EmbeddedResource Remove="GmtTestTool.Tests\**" />
+    <None Remove="GmtTestTool.Tests\**" />
+    <Page Remove="GmtTestTool.Tests\**" />
   </ItemGroup>
   <ItemGroup><!-- 串列埠通訊支援 -->
     <PackageReference Include="HidSharp" Version="2.1.0" />
