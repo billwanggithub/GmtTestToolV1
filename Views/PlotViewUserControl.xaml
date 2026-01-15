@@ -348,7 +348,8 @@
                            PreviewMouseDown="WpfPlot1_MouseDown"
                            MouseMove="WpfPlot1_MouseMove"
                            MouseUp="WpfPlot1_MouseUp"
-                           MouseWheel="WpfPlot1_MouseWheel">
+                           MouseWheel="WpfPlot1_MouseWheel"
+                           MouseLeave="WpfPlot1_MouseLeave">
                 <scott:WpfPlot.ContextMenu>
                     <ContextMenu Background="White" Foreground="Black" BorderBrush="#CCC" BorderThickness="1" HasDropShadow="True">
                         <ContextMenu.Resources>
@@ -434,6 +435,25 @@
                     </ContextMenu>
                 </scott:WpfPlot.ContextMenu>
             </scott:WpfPlot>
+
+            <!-- Cursor Tooltip Overlay -->
+            <Canvas IsHitTestVisible="False">
+                <Border x:Name="CursorTooltip"
+                        Background="#DD000000"
+                        BorderBrush="#888888"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="6,3"
+                        Canvas.Left="{Binding CursorTooltipX}"
+                        Canvas.Top="{Binding CursorTooltipY}"
+                        Visibility="{Binding IsCursorTooltipVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="{Binding CursorTooltipText}"
+                               Foreground="White"
+                               FontSize="11"
+                               FontWeight="Bold"
+                               FontFamily="Consolas"/>
+                </Border>
+            </Canvas>
 
             <!-- WPF Legend Overlay -->
             <Border x:Name="LegendBorder"

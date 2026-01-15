@@ -48,6 +48,14 @@ namespace GmtTestTool.Views
             _viewModel.OnChartMouseMove(sender, e, WpfPlot1);
         }
 
+        private void WpfPlot1_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if (_viewModel != null)
+            {
+                _viewModel.IsCursorTooltipVisible = false;
+            }
+        }
+
         private void WpfPlot1_MouseUp(object sender, MouseButtonEventArgs e)
         {
             if (_viewModel != null)

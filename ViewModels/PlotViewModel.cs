@@ -70,6 +70,18 @@ namespace GmtTestTool.ViewModels
         private string _measurementStatusText = "";
 
         [ObservableProperty]
+        private string _cursorTooltipText = "";
+
+        [ObservableProperty]
+        private double _cursorTooltipX = 0;
+
+        [ObservableProperty]
+        private double _cursorTooltipY = 0;
+
+        [ObservableProperty]
+        private bool _isCursorTooltipVisible = false;
+
+        [ObservableProperty]
         private bool _isShowCursor = false;
 
         [ObservableProperty]
@@ -115,7 +127,8 @@ namespace GmtTestTool.ViewModels
         partial void OnIsShowCursorChanged(bool value)
         {
             if (cursorMarker != null) cursorMarker.IsVisible = value;
-            if (cursorText != null) cursorText.IsVisible = value;
+            if (cursorText != null) cursorText.IsVisible = false; // Always false, we use WPF Tooltip
+            IsCursorTooltipVisible = value; // Sync tooltip visibility
             ShowCrossLineCursor(value);
             RequestRefresh();
         }
@@ -357,7 +370,7 @@ namespace GmtTestTool.ViewModels
             cursorMarker.IsVisible = IsShowCursor;
 
             cursorText = _plot.Add.Text("", 0, 0);
-            cursorText.IsVisible = IsShowCursor;
+            cursorText.IsVisible = false; // Using WPF Tooltip instead
             cursorText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
             cursorText.LabelBold = true;
             cursorText.LabelBorderColor = Colors.Black;
@@ -1180,7 +1193,7 @@ namespace GmtTestTool.ViewModels
             switch (_interactionMode)
             {
                 case PlotInteractionMode.DraggingCursor:
-                    if (PlottableBeingDragged is VerticalLine vLine && crosslineIndex >= 0)
+                    if (PlottableBeingDragged is VerticalLine vLine && crosslineIndex >= 0 && _plot != null)
                     {
                         DataPoint dp = new DataPoint(mouseLocation, 0);
                         if (SelectedSignal != null)
@@ -1190,6 +1203,10 @@ namespace GmtTestTool.ViewModels
                         }
                         UpdateCrossLinesPosition(crosslines[crosslineIndex], dp);
                         UpdateCrossLineText();
+
+                        // Unified update for Tooltip and Status Bar
+                        UpdateCursorDetails(dp);
+
                         RequestRefresh();
                         e.Handled = true; // 攔截事件
                     }
@@ -1224,27 +1241,54 @@ namespace GmtTestTool.ViewModels
 
         private void UpdateHoverCursor(Coordinates mouseLocation)
         {
-            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || cursorMarker == null || cursorText == null) return;
+            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || cursorMarker == null || cursorText == null || _plot == null)
+            {
+                IsCursorTooltipVisible = false;
+                return;
+            }
 
             var nearest = GetNearestPoint(SelectedSignal, mouseLocation);
             if (nearest.HasValue && nearest.Value.IsReal)
             {
-                var dp = nearest.Value;
-                cursorMarker.Location = new Coordinates(dp.X, dp.Y);
-                cursorMarker.Color = SelectedSignal.Color;
-                cursorText.LabelText = string.Format($"{{0:{_cursorXFormat}}}, {{1:{_cursorYFormat}}}", dp.X, dp.Y);
-                cursorText.Location = new Coordinates(dp.X, dp.Y);
-                CursorStatusText = $"Cursor: {dp.X.ToString(_cursorXFormat)}, {dp.Y.ToString(_cursorYFormat)}";
-                
-                if (crosslines[0].point != null && crosslines[1].point != null)
-                {
-                    double dx = crosslines[1].point!.Value.X - crosslines[0].point!.Value.X;
-                    double dy = crosslines[1].point!.Value.Y - crosslines[0].point!.Value.Y;
-                    MeasurementStatusText = $"C0: ({crosslines[0].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[0].point!.Value.Y.ToString(_cursorYFormat)})  " +
-                                            $"C1: ({crosslines[1].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[1].point!.Value.Y.ToString(_cursorYFormat)})  " +
-                                            $"\u0394X: {dx.ToString(_cursorXFormat)}  \u0394Y: {dy.ToString(_cursorYFormat)}";
-                }
+                UpdateCursorDetails(nearest.Value);
                 RequestRefresh();
+            }
+            else
+            {
+                IsCursorTooltipVisible = false;
+            }
+        }
+
+        private void UpdateCursorDetails(DataPoint dp)
+        {
+            if (_plot == null || cursorMarker == null || cursorText == null) return;
+
+            // 1. Update ScottPlot Marker (Visual reference on signal)
+            cursorMarker.Location = new Coordinates(dp.X, dp.Y);
+            cursorMarker.Color = SelectedSignal?.Color ?? Colors.Yellow;
+            
+            // 2. Hide original ScottPlot text to avoid duplication with WPF Tooltip
+            cursorText.IsVisible = false; 
+
+            // 3. Update WPF Tooltip Properties
+            string coordText = string.Format($"{{0:{_cursorXFormat}}}, {{1:{_cursorYFormat}}}", dp.X, dp.Y);
+            CursorTooltipText = coordText;
+            
+            Pixel pixel = _plot.GetPixel(new Coordinates(dp.X, dp.Y));
+            CursorTooltipX = pixel.X + 10;
+            CursorTooltipY = pixel.Y + 10;
+            IsCursorTooltipVisible = IsShowCursor;
+
+            // 4. Update Status Bar Texts
+            CursorStatusText = $"Cursor: {dp.X.ToString(_cursorXFormat)}, {dp.Y.ToString(_cursorYFormat)}";
+
+            if (crosslines[0].point != null && crosslines[1].point != null)
+            {
+                double dx = crosslines[1].point!.Value.X - crosslines[0].point!.Value.X;
+                double dy = crosslines[1].point!.Value.Y - crosslines[0].point!.Value.Y;
+                MeasurementStatusText = $"C0: ({crosslines[0].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[0].point!.Value.Y.ToString(_cursorYFormat)})  " +
+                                        $"C1: ({crosslines[1].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[1].point!.Value.Y.ToString(_cursorYFormat)})  " +
+                                        $"\u0394X: {dx.ToString(_cursorXFormat)}  \u0394Y: {dy.ToString(_cursorYFormat)}";
             }
         }
 
