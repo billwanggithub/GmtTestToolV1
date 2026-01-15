@@ -80,20 +80,39 @@ private void WpfPlot1_MouseMove(object sender, MouseEventArgs e)
 
 The core logic resides here. It handles initialization, state management, and the mouse event state machine.
 
-### Initialization (`InitCursor`)
-Called once during setup. It creates the ScottPlot Plottables (Markers, Lines, Text) and hides them by default.
+### WPF Tooltip Overlay (New)
+To provide a more modern and readable UI, we replaced the internal ScottPlot text with a **WPF Canvas-based Tooltip**.
+
+**`Views/PlotViewUserControl.xaml`**
+```xml
+<Canvas IsHitTestVisible="False">
+    <Border x:Name="CursorTooltip" 
+            Visibility="{Binding IsCursorTooltipVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+            Canvas.Left="{Binding CursorTooltipX}" 
+            Canvas.Top="{Binding CursorTooltipY}">
+        <TextBlock Text="{Binding CursorTooltipText}" />
+    </Border>
+</Canvas>
+```
+
+### Unified Update Logic (`UpdateCursorDetails`)
+We use a unified method to ensure that all UI elements (Tooltip, Status Bar, Measurement Deltas) are synchronized in real-time, whether the mouse is just hovering or actively dragging a cursor.
 
 ```csharp
-private void InitCursor()
+private void UpdateCursorDetails(DataPoint dp)
 {
-    // 1. Create Tracking Marker
-    cursorMarker = _plot.Add.Marker(0, 0, MarkerShape.OpenCircle);
-    
-    // 2. Create Crosslines (C0 and C1)
-    for (int i = 0; i < 2; i++) {
-        crosslines[i] = new CrosslineModel();
-        // ... configure colors and line styles ...
-        crosslines[i].vLine.IsDraggable = true; // Key property
+    // 1. Position WPF Tooltip at crosshair intersection
+    Pixel pixel = _plot.GetPixel(new Coordinates(dp.X, dp.Y));
+    CursorTooltipX = pixel.X + 10;
+    CursorTooltipY = pixel.Y + 10;
+    CursorTooltipText = ...;
+
+    // 2. Update Status Bar
+    CursorStatusText = $"Cursor: {dp.X}, {dp.Y}";
+
+    // 3. Update Measurement C0/C1 Deltas
+    if (crosslines[0].point != null && crosslines[1].point != null) {
+        // Recalculate Delta X/Y...
     }
 }
 ```
@@ -104,41 +123,30 @@ The interaction is handled in three phases:
 
 #### Phase 1: Mouse Down (`OnChartMouseDown`)
 1.  **Double-Click Check**: If detected, trigger `_plot.Axes.AutoScale()`.
-2.  **Hit Testing**: Check if the mouse is hovering over a vertical line using `_plot.GetCoordinateRect` and `IsUnderMouse`.
+2.  **Hit Testing**: Check if the mouse is hovering over a vertical line using magnetic snap (200px range).
 3.  **State Transition**: If a line is hit, set `PlottableBeingDragged = line` and capture the mouse. Otherwise, start Panning or Zooming.
 
 #### Phase 2: Mouse Move (`OnChartMouseMove`)
-1.  **Tracking Cursor**: 
+1.  **Tracking Cursor (Hover)**: 
     - Find the nearest data point in the **Selected Signal** using a distance check.
-    - Update `cursorMarker.Location` and `cursorText`.
+    - Update `cursorMarker.Location`.
+    - Call `UpdateCursorDetails()` to sync Tooltip and Status Bar.
 2.  **Dragging**: 
     - If dragging a crossline, snap its X-position to the mouse X.
     - Find the corresponding Y-value on the signal curve.
-    - Update the **Delta Annotation** with $(\Delta X, \Delta Y)$.
+    - Update the **Delta Annotation** and call `UpdateCursorDetails()` for real-time feedback.
 3.  **Panning**: Adjust axis limits if in pan mode.
 
-#### Phase 3: Mouse Up (`OnChartMouseUp`)
-1.  Release any dragged objects (`PlottableBeingDragged = null`).
-2.  Release mouse capture to restore normal UI interaction.
-
-### Coordinate Mapping
-
-We convert between **Screen Pixels** and **Plot Coordinates**:
-
-```csharp
-// From Screen to Plot
-Pixel mousePixel = new Pixel(e.GetPosition(control).X, e.GetPosition(control).Y);
-Coordinates mouseLocation = _plot.GetCoordinates(mousePixel);
-
-// From Plot to Screen (for hit testing)
-CoordinateRect rect = _plot.GetCoordinateRect(mousePixel, radius: 10);
-```
+#### Phase 3: Mouse Up / Leave
+1.  **Mouse Up**: Release any dragged objects (`PlottableBeingDragged = null`) and capture.
+2.  **Mouse Leave**: Hide the WPF Tooltip (`IsCursorTooltipVisible = false`) when the mouse exits the plot area.
 
 ## 5. Summary of Key UX Improvements
 
 1.  **Snap-to-Data**: The crosslines don't just float; they visually snap to the actual signal data points (Y-value), ensuring measurements are valid.
-2.  **Scoped Events**: Moving events to `WpfPlot` solved the "hard-to-click toolbar" bug.
-3.  **Large Hit Area**: The toolbar buttons were enhanced with padding and hover effects.
-4.  **Auto-Calculation**: Deltas are updated in real-time as you drag, no manual calculation needed.
+2.  **High-Visibility Tooltip**: The WPF Tooltip provides better contrast and rendering compared to ScottPlot text plottables.
+3.  **Real-time Synchronization**: Tooltip and Status Bar are updated during dragging, providing instant feedback on measurements.
+4.  **Large Hit Area**: Magnetic snap for cursors was increased to 200px to make them much easier to grab.
+5.  **Auto-Calculation**: Deltas are updated in real-time as you drag, no manual calculation needed.
 
 ```
