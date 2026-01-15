@@ -236,6 +236,18 @@ public partial class MainViewModel : ObservableObject
                 OpenRegisterTestWindow();
             });
         });
+
+        // 訂閱繪圖視窗開啟請求
+        _messenger.Register<PlotMessage>(this, (r, m) =>
+        {
+            if (m.Command == PlotCommandType.ShowPlotWindow)
+            {
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    OpenPlotTest();
+                });
+            }
+        });
     }
 
     #region Application Startup Flow

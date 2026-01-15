@@ -52,6 +52,16 @@ namespace GmtTestTool.Services
         Task<byte> ReadByteAsync(byte address, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// 批次寫入暫存器 (awrite)
+        /// </summary>
+        Task WriteMultipleBytesAsync(byte address, byte[] data, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 批次讀取暫存器 (aread)
+        /// </summary>
+        Task<byte[]> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 盲寫原始位元組
         /// </summary>
         Task BlindWriteAsync(byte data, CancellationToken cancellationToken = default);

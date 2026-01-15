@@ -1,110 +1,95 @@
-# MXXXX Chip Operation Mode Design Plan
+# MXXXX Chip Operation Mode Programming Flow Guide
 
-## Goal
-Design a robust State Machine to manage the operational modes of MXXXX family chips (e.g., M8322, M8421). The system provides three distinct modes controllable via the UI: **Exit** (Idle), **Programming**, and **Online**.
+This document serves as the implementation and operational guide for managing MXXXX family chip modes (**Exit**, **Programming**, **Online**) using the `IMxxxxOperationService`.
 
-## Architecture
+## 1. System Architecture
 
-To ensure separation of concerns and testability, the implementation uses a **Service-Strategy** pattern:
+The mode management is built on a **Service-Strategy** pattern to isolate common logic from chip-specific hardware details.
 
-- **`IMxxxxOperationService`**: Manages the State Machine and common background tasks (Watchdog, Polling, Plotting).
-- **`IMxxxxSpecificStrategy`**: Handles chip-specific hardware variations (Entry Patterns, RPM Formulas).
-- **`IMxxxxProtocolService`**: Provides access to the specific `M8XXX:` API and composite hardware control methods.
+- **`MxxxxOperationService`**: The core state machine and task manager.
+- **`IMxxxxSpecificStrategy`**: Implemented per chip (e.g., `M8322MockStrategy`) to handle entry patterns and RPM formulas.
+- **`IMxxxxProtocolService`**: The gateway for sending `M8XXX:` firmware commands and `A-series` UART commands.
 
-## MXXXX API & Service Reference
+---
 
-The system uses a combination of high-level `M8XXX:` firmware commands and standard **UART over HID** commands (A-series) for low-level register access.
+## 2. Operation Modes Reference
 
-### 1. Restricted M8XXX API (Firmware Commands)
-The following high-level commands are used for system control and configuration:
+### **Exit Mode (Default)**
+*   **Purpose**: Safe idle state.
+*   **Hardware Action**: 
+    -   `ExitModeAndInitPwmAsync` is called.
+    -   Sets UART to Byte mode, sends `A5` (Exit PGM), and forces **PWM 0%**.
+*   **Tasks**: All background loops are stopped.
 
-| Category | API / Method | Implementation Detail | Description |
-| :--- | :--- | :--- | :--- |
-| **PGM Control** | `EnterProgrammingModeAsync` | `M8XXX:pgm:<...>` | Enters PGM mode (legacy/new/bb). |
-| | **`ExitModeAndInitPwmAsync`** | `UART:setb:1`, `A5`, `PWM:init` | **Safety Exit**: Exits PGM and forces PWM to 0%. |
-| **Config** | `GetConfigAsync` | `M8XXX:get?:config` | Reads the current config struct from flash. |
-| | `SaveConfigAsync` | `M8XXX:set:config` | Saves the current config to flash. |
-| **Tasks** | `CreateTaskAsync` / `DeleteTaskAsync` | `M8XXX:task:<action>` | Manages the M8XXX background task in MCU. |
-| | `InitializeTaskAsync` / `InitializeGpioAsync` | `M8XXX:init:<target>` | Initializes task or GPIO components. |
+### **Programming Mode**
+*   **Purpose**: Read and Write chip registers.
+*   **Hardware Status**: Chip is in PGM/Test mode.
+*   **Tasks**:
+    -   **Watchdog Task**: Periodically sends `A4` every 500ms to keep the chip in PGM mode.
+    -   **Register Polling Task**: Periodically reads registers (e.g., `A30010`) to sync the UI.
+*   **Logging**: Logs "Watchdog Task: STARTED" and "Register Polling Task: STARTED".
 
-### 2. Register & Low-Level Control (UART over HID)
-All register and live data operations are wrapped using standard UART commands sent via HID:
+### **Online Mode**
+*   **Purpose**: Real-time RPM monitoring and plotting.
+*   **Hardware Status**: Chip is in PGM/Test mode.
+*   **Tasks**:
+    -   **RPM Polling Task**: Reads `0x88-0x89` (using `A38802`) at a configurable interval (default 50ms).
+    -   **Plotting Task**: Feeds `(Timestamp, RPM)` pairs to the ScottPlot module.
+    -   **Data Logging Task**: Saves `(Timestamp, Raw, RPM)` to a `.csv` file in the `logs/` directory.
+*   **Logging**: Logs "RPM Polling Task: STARTED".
+*   **UI Behavior**: **Auto-opens the Plot Window** upon entry.
 
-| Command | Name | Description |
+---
+
+## 3. Programming Flow & Transitions
+
+| Transition Path | Hardware Pattern Sent? | Task Swap Logic |
 | :--- | :--- | :--- |
-| **`A0`** | Write Single | Writes 1 byte to a specific register address (e.g., `A00905`). |
-| **`A1`** | Write Multiple | Writes multiple bytes starting from an address. |
-| **`A2`** | Read Single | Reads 1 byte from a specific register address (e.g., `A28E`). |
-| **`A3`** | Read Multiple | Reads multiple bytes starting from an address (e.g., `A30010`). |
-| **`A4`** | Watchdog | Resets the chip's internal watchdog timer. |
-| **`A5`** | Exit PGM | Standalone command to exit programming mode. |
+| **Exit → Programming** | **Yes** (`pgm` command) | Start Watchdog, Polling |
+| **Exit → Online** | **Yes** (`pgm` command) | Start RPM, Plot, CSV Log |
+| **Programming → Online** | **No** (Direct switch) | Stop Watchdog/Poll → Start RPM/Plot/Log |
+| **Online → Programming** | **No** (Direct switch) | Stop RPM/Plot/Log → Start Watchdog/Poll |
+| **Any → Exit** | **Yes** (`pgmexit` + PWM init) | Stop ALL Tasks |
 
-## Operation Modes & Tasks
+---
 
-### 1. Programming Mode
-Focused on Register Configuration.
-- **Hardware Status**: Chip is in Test/PGM Mode.
-- **Active Tasks**:
-    - **Watchdog Task**: Periodically sends **`A4`** (via UART over HID) to prevent chip reset.
-    - **Register Polling Task**: Periodically reads registers (e.g., `0x00-0x0F`) using **`A30010`** to keep the UI synchronized.
+## 4. Safety & Error Handling
 
-### 2. Online Mode
-Focused on Real-time Monitoring and Plotting.
-- **Hardware Status**: Chip is in Test/PGM Mode (same as Programming).
-- **Active Tasks**:
-    - **RPM Polling Task**:
-        1.  **Timing Control**: Respects a configurable `ReadInterval` (e.g., 50ms).
-        2.  **Data Reading**: Continuously reads RPM data using **`A38802`** (Read 0x88 [Low] and 0x89 [High]).
-        3.  **Timestamping**: Starts a timer when entering Online Mode (First point = **Timestamp 0**).
-        4.  **Conversion**: Converts raw 16-bit data (High << 8 | Low) to RPM value using `Strategy.CalculateRpm(raw)`.
-        5.  **Data Feed**:
-            -   Feeds `(Timestamp, RPM)` pair to **Plotting Task**.
-            -   Feeds `(Timestamp, Raw, RPM)` to **Data Logging Task**.
-    - **Plotting Task**: Updates live chart with `(Timestamp, RPM)` pairs.
-    - **Data Logging Task (Save to File)**: 
-        -   **Initialization**: Creates a new `.csv` log file in the `logs/` directory upon entering Online Mode.
-        -   **Persistence**: Continuously saves timestamped operational data (Time, Raw, RPM) to the file.
-        -   **Termination**: Automatically flushes and closes the file when exiting Online Mode.
-- **UI Behavior**: Automatically opens the **Plot Window** upon entry.
+### **Communication Loss (3-Attempts Rule)**
+If any background task (Register Polling or RPM Reading) fails to receive a valid response from the hardware for **3 consecutive attempts**:
+1.  All background tasks are immediately cancelled.
+2.  The system performs a **Force Exit** to the **Exit Mode**.
+3.  A **CustomMessageBox** alert is shown to the user: *"Communication lost. Returning to Exit Mode."*
 
-### 3. Exit Mode
-Idle state.
-- **Hardware Status**: Chip is in Normal Operation.
-- **Action**: Call **`ExitModeAndInitPwmAsync`** to ensure safety (PWM 0%) and exit PGM mode.
-- **Active Tasks**: None. All background loops are cancelled.
+### **Task Lifecycle Logging**
+All task starts and stops are logged to the console for traceability:
+- `[INFO] Watchdog Task: STARTED`
+- `[INFO] Watchdog Task: STOPPED`
 
-## Operation Scenarios (State Transitions)
+---
 
-### Exit -> Programming
-1.  **Hardware**: Call `EnterProgrammingModeAsync` (sends `M8XXX:pgm`).
-2.  **Tasks**: Start **Watchdog** (`A4`) & **Register Polling** (`A3`).
+## 5. UI/UX Implementation Details
 
-### Exit -> Online
-1.  **Hardware**: Call `EnterProgrammingModeAsync`.
-2.  **Tasks**: Start **RPM Polling**, **Plotting**, and **Data Logging (Save to File)**.
-3.  **UI**: Pop up **RPM Plot Window**.
+### **Button Visibility Logic**
+In `MxxxxView.xaml`, buttons are bound to specific mode commands. To reduce UI clutter and prevent invalid transitions:
+- The button for the **Current Mode** is automatically **HIDDEN** (`Visibility="Collapsed"`).
+- Only buttons for modes you can switch *to* are visible.
 
-### Programming -> Online (Direct Switch)
-1.  **Tasks**: 
-    -   **Stop**: Watchdog & Register Polling.
-    -   **Start**: **RPM Polling**, **Plotting**, and **Data Logging (Save to File)**.
-2.  **UI**: Pop up **RPM Plot Window** (if not already open).
+### **Plot Window Management**
+- **Auto-Open**: The Plot window pops up automatically when clicking **"Online"**.
+- **Manual-Close**: The user is responsible for closing the plot window. Switching modes away from Online stops the data feed but does not force-close the window.
 
-### Online -> Programming (Direct Switch)
-1.  **Tasks**: 
-    -   **Stop**: **RPM Polling**, **Plotting**, and **Data Logging (Save to File)**.
-    -   **Start**: Watchdog & Register Polling.
+---
 
-### Programming / Online -> Exit
-1.  **Tasks**: **Stop ALL Tasks** (including Data Logging) immediately.
-2.  **Hardware**: Call **`ExitModeAndInitPwmAsync`**.
+## 6. Command Reference (Firmware vs. Low-Level)
 
-## Error Handling & Safety
+### **System Commands (M8XXX)**
+- `M8XXX:pgm:<...>`: Entry pattern.
+- `M8XXX:get?:config`: Flash read.
+- `M8XXX:set:config`: Flash write.
 
-### Communication Loss Protection
-- **Detection**: If a task fails to get a valid response (from A-series commands) for **3 consecutive attempts**.
-- **Action**: Stop all tasks, force transition to **Exit Mode**, and notify the user.
-
-## UI/UX Rules
-- **Mode Status Display**: A status label showing "Exit", "Programming", or "Online".
-- **Plot Window**: Auto-opens on entering Online. Stays open until manually closed by the user.
+### **Low-Level Commands (A-Series)**
+- **`A0` / `A1`**: Write register(s).
+- **`A2` / `A3`**: Read register(s).
+- **`A4`**: Watchdog Reset.
+- **`A5`**: Exit PGM.

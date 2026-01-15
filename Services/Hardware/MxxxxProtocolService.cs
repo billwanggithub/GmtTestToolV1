@@ -143,6 +143,22 @@ namespace GmtTestTool.Services
             }
         }
 
+        public async Task WriteMultipleBytesAsync(byte address, byte[] data, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string hex = string.Join("", data.Select(b => b.ToString("X2")));
+                string cmd = $"awrite:{address:X2}:{data.Length:X2}:{hex}";
+                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                _logger.Debug($"M8XXX 批次寫入: Addr=0x{address:X2}, Len={data.Length}");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
         public async Task<byte> ReadByteAsync(byte address, CancellationToken cancellationToken = default)
         {
             await _lock.WaitAsync(cancellationToken);
@@ -150,11 +166,24 @@ namespace GmtTestTool.Services
             {
                 string cmd = $"read:{address:X2}";
                 await SendMxxxxCommandAsync(cmd, cancellationToken);
-                
-                // M8XXX:read 無直接 HID ACK，資料通常透過 UART 回傳
-                // 這裡可能需要根據實作決定是否等待 UART 回傳
                 _logger.Debug($"M8XXX 讀取暫存器指令已發送: 0x{address:X2}");
-                return 0; // 暫時返回 0，因為資料在 UART 佇列中
+                return 0;
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task<byte[]> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                string cmd = $"aread:{address:X2}:{length:X2}";
+                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                _logger.Debug($"M8XXX 批次讀取指令已發送: Addr=0x{address:X2}, Len={length}");
+                return new byte[length];
             }
             finally
             {

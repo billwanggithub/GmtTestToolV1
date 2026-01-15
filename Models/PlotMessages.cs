@@ -20,7 +20,8 @@ namespace GmtTestTool.Models
         SetCursorVisibility,
         SetPrecision,
         SetSignalVisibility,
-        SetSignalColor
+        SetSignalColor,
+        ShowPlotWindow
     }
 
     public class PlotMessage

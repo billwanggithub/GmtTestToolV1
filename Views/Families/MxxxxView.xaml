@@ -73,6 +73,28 @@
                     </StackPanel>
                 </StackPanel>
 
+                <!-- Mode Switcher -->
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="30,0,0,0">
+                    <Border Background="{Binding MxxxxOpStatusColor}" Padding="10,2" CornerRadius="4" Margin="0,0,10,0" MinWidth="100">
+                        <TextBlock Text="{Binding MxxxxOpMode}" Foreground="Black" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel.Resources>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Setter Property="MinWidth" Value="100"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Resources>
+                        <Button Content="Programming" Command="{Binding EnterMxxxxProgrammingCommand}" Padding="10,3" Margin="2,0"/>
+                        <Button Content="Online" Command="{Binding EnterMxxxxOnlineCommand}" Padding="10,3" Margin="2,0"/>
+                        <Button Content="Exit" Command="{Binding ExitMxxxxModeCommand}" Padding="10,3" Margin="2,0" Background="#A00000" Foreground="White" FontWeight="Bold"/>
+                    </StackPanel>
+                </StackPanel>
+
                 <!-- Tools -->
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <Button Command="{Binding SaveSnapshotCommand}" ToolTip="Save Register Config" Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent">

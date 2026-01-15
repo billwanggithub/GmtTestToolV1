@@ -24,6 +24,7 @@ namespace GmtTestTool.ViewModels.Families
         private readonly ChipDefinitionLoader _chipDefinitionLoader;
         private readonly RegisterViewViewModel _registerViewViewModel;
         private readonly IOperationModeService _operationModeService;
+        private readonly IMxxxxOperationService _mxxxxOpService;
         private readonly ILogger _logger;
         private readonly IChipStateService _chipStateService;
 
@@ -33,6 +34,19 @@ namespace GmtTestTool.ViewModels.Families
         /// RegisterViewViewModel 引擎，用於存取 CRC 等全域狀態
         /// </summary>
         public RegisterViewViewModel RegisterView => _registerViewViewModel;
+
+        [ObservableProperty]
+        private MxxxxOperationMode _mxxxxOpMode;
+
+        [ObservableProperty]
+        private bool _isMxxxxOpSwitching;
+
+        public string MxxxxOpStatusColor => MxxxxOpMode switch
+        {
+            MxxxxOperationMode.Programming => "#FFD700", // Gold
+            MxxxxOperationMode.Online => "#00FF00",      // Green
+            _ => "#808080"                               // Gray
+        };
 
         [ObservableProperty]
         private ISpecificChipViewModel? _currentChip;
@@ -61,6 +75,7 @@ namespace GmtTestTool.ViewModels.Families
             ChipDefinitionLoader chipDefinitionLoader,
             RegisterViewViewModel registerViewViewModel,
             IOperationModeService operationModeService,
+            IMxxxxOperationService mxxxxOpService,
             IChipStateService chipStateService,
             ILogger logger)
         {
@@ -68,8 +83,20 @@ namespace GmtTestTool.ViewModels.Families
             _chipDefinitionLoader = chipDefinitionLoader;
             _registerViewViewModel = registerViewViewModel;
             _operationModeService = operationModeService;
+            _mxxxxOpService = mxxxxOpService;
             _chipStateService = chipStateService;
             _logger = logger;
+
+            // 訂閱 MXXXX 模式變更事件
+            _mxxxxOpService.ModeChanged += (s, mode) =>
+            {
+                MxxxxOpMode = mode;
+                OnPropertyChanged(nameof(MxxxxOpStatusColor));
+                UpdateModeCommands();
+            };
+
+            // 初期設定策略 (預設 M8322)
+            _mxxxxOpService.SetStrategy(new M8322MockStrategy());
 
             // 訂閱全域晶片變更事件
             _chipStateService.ChipChanged += OnGlobalChipChanged;
@@ -253,6 +280,53 @@ namespace GmtTestTool.ViewModels.Families
             {
                 _logger.Error($"Failed to save chip selection to registry: {ex.Message}");
             }
+        }
+
+        #endregion
+
+        #region MXXXX Operation Modes
+
+        [RelayCommand(CanExecute = nameof(CanEnterMxxxxProgramming))]
+        private async Task EnterMxxxxProgramming()
+        {
+            IsMxxxxOpSwitching = true;
+            UpdateModeCommands();
+            await _mxxxxOpService.SetModeAsync(MxxxxOperationMode.Programming);
+            IsMxxxxOpSwitching = false;
+            UpdateModeCommands();
+        }
+
+        private bool CanEnterMxxxxProgramming() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Programming;
+
+        [RelayCommand(CanExecute = nameof(CanEnterMxxxxOnline))]
+        private async Task EnterMxxxxOnline()
+        {
+            IsMxxxxOpSwitching = true;
+            UpdateModeCommands();
+            await _mxxxxOpService.SetModeAsync(MxxxxOperationMode.Online);
+            IsMxxxxOpSwitching = false;
+            UpdateModeCommands();
+        }
+
+        private bool CanEnterMxxxxOnline() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Online;
+
+        [RelayCommand(CanExecute = nameof(CanExitMxxxxMode))]
+        private async Task ExitMxxxxMode()
+        {
+            IsMxxxxOpSwitching = true;
+            UpdateModeCommands();
+            await _mxxxxOpService.SetModeAsync(MxxxxOperationMode.Exit);
+            IsMxxxxOpSwitching = false;
+            UpdateModeCommands();
+        }
+
+        private bool CanExitMxxxxMode() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Exit;
+
+        private void UpdateModeCommands()
+        {
+            EnterMxxxxProgrammingCommand.NotifyCanExecuteChanged();
+            EnterMxxxxOnlineCommand.NotifyCanExecuteChanged();
+            ExitMxxxxModeCommand.NotifyCanExecuteChanged();
         }
 
         #endregion

@@ -24,5 +24,6 @@ namespace GmtTestTool.Services.Interfaces
         Task SetPrecisionAsync(int axisX = -1, int axisY = -1, int cursorX = -1, int cursorY = -1);
         Task SetSignalVisibilityAsync(string signalName, bool isVisible);
         Task SetSignalColorAsync(string signalName, string hexColor);
+        Task ShowPlotWindowAsync();
     }
 }

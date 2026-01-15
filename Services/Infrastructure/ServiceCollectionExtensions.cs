@@ -140,6 +140,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<MxxxxApiTestUserControl>(); // M8XXX API 測試 UserControl
         services.AddTransient<MxxxxApiTestWindow>(); // M8XXX API 測試視窗
         services.AddTransient<IMxxxxProtocolService, MxxxxProtocolService>(); // M8XXX 專屬協議服務
+        services.AddSingleton<IMxxxxOperationService, MxxxxOperationService>(); // MXXXX 操作模式服務
 
         // 註冊系列 ViewModel
         // MxxxxViewModel 取代舊的 M8322ViewModel

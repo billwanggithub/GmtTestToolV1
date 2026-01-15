@@ -111,5 +111,11 @@ namespace GmtTestTool.Services.Data
             _messenger.Send(new PlotMessage(PlotCommandType.SetSignalColor, new SetSignalPropertyPayload(signalName, hexColor)));
             return Task.CompletedTask;
         }
+
+        public Task ShowPlotWindowAsync()
+        {
+            _messenger.Send(new PlotMessage(PlotCommandType.ShowPlotWindow));
+            return Task.CompletedTask;
+        }
     }
 }
