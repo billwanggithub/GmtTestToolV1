@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:GmtTestTool.Views.Families"
              xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
+             xmlns:chips="clr-namespace:GmtTestTool.ViewModels.Chips"
              xmlns:v="clr-namespace:GmtTestTool.Views"
              xmlns:root="clr-namespace:GmtTestTool"
              mc:Ignorable="d" 
@@ -35,7 +36,7 @@
         </DataTemplate>
 
         <!-- Generic View Mapping -->
-        <DataTemplate DataType="{x:Type vm:Chips.GenericSpecificChipViewModel}">
+        <DataTemplate DataType="{x:Type chips:GenericSpecificChipViewModel}">
             <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
         </DataTemplate>
     </UserControl.Resources>
