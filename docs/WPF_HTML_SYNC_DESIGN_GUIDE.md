@@ -125,6 +125,64 @@ else
 }
 ```
 
+### Rule #5: Field Watchers for RegisterItemViewModel (WPF) 🆕
+**Problem**: `RegisterItemViewModel` fields (e.g., `Field0205`, `Field0D06`) are object properties. When a user changes the ComboBox value in WPF, it updates `Field.NumericValue`, not the field object itself. HTML doesn't receive the change.
+
+**Solution**: Subscribe to `Field.PropertyChanged` events during initialization and trigger broadcasts.
+
+```csharp
+private void SetupOutputDriverFieldWatchers()
+{
+    // List of fields that need to sync to HTML
+    var outputDriverFields = new[] { Field0205, Field0D06, Field0405, Field0403, Field0207, Field0201 };
+
+    foreach (var field in outputDriverFields)
+    {
+        if (field?.Field != null)
+        {
+            // Subscribe to Field.NumericValue changes
+            field.Field.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(FieldModel.NumericValue))
+                {
+                    ThrottleBroadcastFullStateToWeb();
+                }
+            };
+        }
+    }
+}
+
+// Call in DoBinding() after field assignment
+private void DoBinding(ObservableCollection<RegisterItemViewModel> tree)
+{
+    Field0205 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 5);
+    // ... assign other fields ...
+    
+    SetupOutputDriverFieldWatchers(); // ⚠️ Important!
+}
+```
+
+### Rule #6: Composite Properties with Index Mapping (JavaScript) 🆕
+**Problem**: Composite properties like `PwmFrequency` and `FloatingPhase` use integer indices (0-3) in WPF, but HTML dropdowns use text values ("64k / 32k", "7.5°", etc.).
+
+**Solution**: Check for composite properties and use `selectedIndex` instead of `value`.
+
+```javascript
+if (element.tagName === 'SELECT') {
+    // Special handling for composite properties that use index
+    if (fieldId === 'PwmFrequency' || fieldId === 'FloatingPhase') {
+        if (element.selectedIndex !== value) {
+            element.selectedIndex = value;
+        }
+    } else {
+        // Normal select: match by value
+        if (String(element.value) !== String(value)) {
+            element.value = value;
+        }
+    }
+}
+```
+
 ---
 
 ## 3. Data Protocol
@@ -164,8 +222,10 @@ When adding an HTML interface for a new chip (e.g., `M8322`):
 3.  Implement `BroadcastFullStateToWeb` to handle outbound updates.
 
 ### Step 3: Wire up Property Changed Events
-1.  In `OnFieldPropertyChanged`, call `ThrottleBroadcastFullStateToWeb()`.
-2.  Add specific checks for critical fields (Mode, Lists) to trigger list updates or immediate broadcasts.
+1.  **For `[ObservableProperty]` fields**: Add `partial void On<Property>Changed()` methods that call `ThrottleBroadcastFullStateToWeb()`.
+2.  **For `RegisterItemViewModel` fields**: Create a field watcher method (see Rule #5) and call it after field assignment in `DoBinding()`.
+3.  **For dynamic lists**: Add `ThrottleBroadcastFullStateToWeb()` to the `finally` block of all `Update*List()` methods.
+4.  Add specific checks for critical fields (Mode, Lists) to trigger list updates or immediate broadcasts.
 
 ### Step 4: Verify
 1.  Start the app.
@@ -185,3 +245,53 @@ When adding an HTML interface for a new chip (e.g., `M8322`):
 | **"Disconnected" button** | Port conflict or firewall. | Check `usbconfig.json` port or Windows Firewall. |
 | **Mode Switch Lag** | Network throttling. | Bypass debounce timer for Mode fields (`BroadcastFullStateToWeb()`). |
 | **UI stuck on one mode** | JS `updateFieldValue` mapping issue. | Ensure JS updates *all* HTML IDs for a given WPF ID (Rule #2). |
+| **WPF changes don't sync to HTML** | Field watchers not set up. | Add `PropertyChanged` subscribers for `RegisterItemViewModel` fields (Rule #5). |
+| **Composite property shows wrong value** | Using `value` instead of `selectedIndex`. | Check if field uses index mapping and use `element.selectedIndex` (Rule #6). |
+
+---
+
+## 6. Recent Improvements (2026-01-16)
+
+### Dynamic Dropdown Synchronization
+**Problem**: HTML dropdowns had hardcoded options, causing maintenance issues when chip definitions changed.
+
+**Solution**: 
+1. Broadcast `ItemList` metadata from WPF to HTML
+2. Use JavaScript `populateDropdown()` to dynamically create `<option>` elements
+3. Remove all hardcoded options from HTML
+
+**Example**:
+```csharp
+// WPF: Include ItemList in broadcast
+var state = new Dictionary<string, object?>
+{
+    ["Field0D06"] = Field0D06?.Field?.NumericValue,
+    ["Field0D06List"] = Field0D06?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList()
+};
+```
+
+```javascript
+// JavaScript: Populate dropdown on state update
+if (fields.Field0D06List) {
+    populateDropdown('modulation-bit', fields.Field0D06List);
+}
+```
+
+### Bidirectional Synchronization Fix
+**Issue**: Only HTML → WPF worked. WPF → HTML didn't sync because field value changes weren't detected.
+
+**Fix**: Implemented field watchers (Rule #5) to subscribe to `Field.PropertyChanged` events.
+
+**Impact**: Full bidirectional sync now working for all Output Driver fields.
+
+---
+
+## 7. Reference Implementation: M8322CA Output Driver
+
+For a complete working example, see:
+- **Backend**: `ViewModels/M8322caViewModel.cs` (lines 893-918, 643-690)
+- **Frontend**: `wwwroot/m8322ca_interface_new.js` (lines 94-101, 509-549)
+- **HTML**: `wwwroot/m8322ca_interface_new.html` (Output Driver tab)
+
+**Key Files**:
+- `docs/M8322_Dynamic_Binding_Analysis.md` - Documents runtime behavior of all M8322 dynamic properties

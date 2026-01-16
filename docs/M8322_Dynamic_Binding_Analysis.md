@@ -113,8 +113,48 @@ if (!isMinMode && xp1Mode >= 0)
 
 ---
 
-## 4. Maintenance Notes
+## 4. WPF-HTML Web Synchronization (2026-01-16)
+
+### A. Field Watchers for Output Driver Fields
+**Purpose**: Enable WPF → HTML synchronization when user changes dropdown values in WPF.
+
+**Implementation** (`SetupOutputDriverFieldWatchers()`):
+```csharp
+// Subscribed Fields: Field0205, Field0D06, Field0405, Field0403, Field0207, Field0201
+field.Field.PropertyChanged += (s, e) =>
+{
+    if (e.PropertyName == nameof(FieldModel.NumericValue))
+    {
+        ThrottleBroadcastFullStateToWeb();
+    }
+};
+```
+
+### B. Dynamic List Broadcasts
+**Trigger Points**: All runtime list update methods trigger web broadcast in `finally` block.
+
+| Method | Trigger | Broadcast Location |
+| :--- | :--- | :--- |
+| `UpdateAlignSpeedList()` | Align Cycle change | Line ~1015 `finally` |
+| `UpdateOutputDutyChangeTimeList()` | SS Double change | Line ~1039 `finally` |
+| `UpdateIpdSpeedList()` | Align Speed change | Line ~1067 `finally` |
+| `UpdateSpeedCurveLists()` | Config Mode change | Line ~1337 `finally` |
+| `UpdateFgRatioList()` | SO Type change | Line ~1373 `finally` |
+
+### C. Composite Property Broadcasts
+**Composite properties** (PwmFrequency, FloatingPhase) call `ThrottleBroadcastFullStateToWeb()` in their `partial void On*Changed()` handlers.
+
+**HTML Mapping**:
+- `PwmFrequency` (0-3) → HTML uses `selectedIndex` (not `value`)
+- `FloatingPhase` (0-3) → HTML uses `selectedIndex` (not `value`)
+
+**Reference**: See `docs/WPF_HTML_SYNC_DESIGN_GUIDE.md` Rule #5 and Rule #6 for detailed implementation patterns.
+
+---
+
+## 5. Maintenance Notes
 
 1.  **Infinite Loop Prevention**: Bidirectional properties MUST use guard flags (`_isUpdatingKp`, etc.).
 2.  **Dispatcher Priority**: Plot updates should use `DataBind` or `Background` priority to ensure UI responsiveness.
 3.  **Renaming**: As of 2026-01-14, all `M8322` prefixes were removed from ViewModel properties for clarity.
+4.  **Web Sync**: When adding new fields that need HTML sync, add them to `SetupOutputDriverFieldWatchers()` and include their `ItemList` in `BroadcastFullStateToWeb()`.
