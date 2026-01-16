@@ -1,0 +1,187 @@
+# WPF <=> HTML Synchronization Design Guide
+
+> [!IMPORTANT]
+> This guide serves as the standard for implementing bidirectional synchronization between WPF ViewModels and HTML Interfaces in the GmtTestTool. Follow these patterns strictly to avoid common issues like infinite loops, data desync, and performance bottlenecks.
+
+## 1. Architecture Overview
+
+ The synchronization system uses **SignalR** (running on an embedded Kestrel server) to establish a real-time WebSocket connection between the WPF application (Server) and the HTML/JS interface (Client).
+
+### Low-Level: `SpeedCurveWebService`
+- **Role**: Manages the SignalR Hub (`/speedcurvehub`), handles HTTP serving of static files from `wwwroot`, and manages the WebSocket lifecycle.
+- **Key Methods**: `BroadcastFullState`, `BroadcastFieldUpdate`.
+- **Events**: `OnFieldUpdateReceived` (from HTML), `OnFullStateRequested` (from HTML).
+
+### High-Level: `ViewModel` (e.g., `M8322caViewModel`)
+- **Role**: Maintains the "Source of Truth".
+- **Responsibilities**:
+    1.  **Outbound**: Listens for property changes in WPF -> Broadcasts to HTML.
+    2.  **Inbound**: Listens for updates from HTML -> Updates WPF properties.
+    3.  **Calculation**: Pre-calculates complex data (like Chart Points) for the lightweight HTML client.
+
+---
+
+## 2. The Golden Rules of Synchronization
+
+To ensure stability, you must implement the following four patterns:
+
+### Rule #1: The `isSyncing` Lock (JavaScript)
+**Problem**: When WPF updates a value in HTML (e.g., `<select>`), it triggers the `change` event. The JS listener then sends this "change" back to WPF, causing an infinite loop or "bouncing" data.
+**Solution**: Use a global `isSyncing` flag to ignore events triggered by code.
+
+```javascript
+let isSyncing = false;
+
+function updateFieldValue(fieldId, value) {
+    isSyncing = true; // LOCK
+    try {
+        const element = document.getElementById(fieldId);
+        if (element) {
+            if (element.tagName === 'SELECT') {
+                // Ensure type consistency for comparison
+                if (String(element.value) !== String(value)) {
+                    element.value = value;
+                    // Trigger change if necessary for UI logic (e.g., Mode Switch)
+                    // element.dispatchEvent(new Event('change')); 
+                }
+            } else if (element.type === 'checkbox') {
+                element.checked = !!value;
+            } else {
+                element.value = value;
+            }
+        }
+    } finally {
+        isSyncing = false; // UNLOCK
+    }
+}
+
+function onUserInputChange(htmlId, value) {
+    if (isSyncing) return; // IGNORE if locked
+    // ... send to WPF
+}
+```
+
+### Rule #2: One-to-Many Mapping (JavaScript)
+**Problem**: A single register (e.g., `Field0800`) might appear in multiple UI locations (e.g., YP2 in COO mode, YP2 in OOO mode). Updating by ID only updates one.
+**Solution**: Map logical WPF fields to *all* corresponding HTML element IDs.
+
+```javascript
+const fieldMappings = {
+    'coo-yp2': 'Field0800',
+    'cco-yp2': 'Field0800',
+    'ooo-yp2': 'Field0800', // One WPF field maps to multiple HTML IDs
+};
+
+function updateFieldValue(wpfFieldId, value) {
+    // Find ALL HTML IDs mapped to this WPF ID
+    const htmlIds = Object.keys(fieldMappings).filter(key => fieldMappings[key] === wpfFieldId);
+    
+    isSyncing = true;
+    try {
+        htmlIds.forEach(id => { 
+            const el = document.getElementById(id);
+            if(el) { /* update value */ }
+        });
+    } finally {
+        isSyncing = false;
+    }
+}
+```
+
+### Rule #3: Deep Content Comparison (WPF)
+**Problem**: Sending the full state object (Dictionary) blindly causes massive SignalR traffic, especially during rapid UI updates (like dragging a slider), choking the connection.
+**Solution**: Only broadcast if the *content* has actually changed.
+
+```csharp
+private bool AreDictionariesEqual(Dictionary<string, object?> d1, Dictionary<string, object?> d2)
+{
+    if (d1 == null || d2 == null) return d1 == d2;
+    if (d1.Count != d2.Count) return false;
+    foreach (var key in d1.Keys)
+    {
+        if (!d2.ContainsKey(key)) return false;
+        if (!Equals(d1[key], d2[key])) return false;
+    }
+    return true;
+}
+```
+
+### Rule #4: Throttled Broadcasting with Instant Mode-Switching (WPF)
+**Problem**:
+1.  Sending every single field change individually floods the network.
+2.  Waiting for a debounce timer causes lag when switching global modes.
+**Solution**:
+-   **General**: Debounce broadcasts by 100-200ms using a `Timer`.
+-   **Critical**: For mode switches (e.g., `Field0500` ConfigMode), bypass the timer and broadcast **immediately**.
+
+```csharp
+if (isModeSwitch)
+{
+    BroadcastFullStateToWeb(); // Immediate
+}
+else
+{
+    ThrottleBroadcastFullStateToWeb(); // Debounced
+}
+```
+
+---
+
+## 3. Data Protocol
+
+The synchronization relies on a standard data packet structure suitable for SignalR.
+
+### Full State Packet (`Dictionary<string, object?>`)
+Broadcasted on connection or refresh. Must include:
+
+1.  **Scalar Values**: `["Field0800"] = 12.5`
+2.  **Lists (for Dropdowns)**:
+    -   Key suffix: `...List`
+    -   Value: `List<object> { { index: 0, value: "Option A" }, ... }`
+3.  **Calculated Data**:
+    -   `ChartPoints`: `List<object> { { x: 0, y: 0 }, ... }`
+    -   `RunStartPoint`, `PwmFrequency`, etc.
+
+### Chart Synchronization
+**Do not calculate charts in JavaScript.**
+-   **WPF**: Calculate the exact `{x, y}` points based on current register values.
+-   **HTML**: Receive the points array and simply render the lines. This ensures 100% consistency between the desktop and web views.
+
+---
+
+## 4. Implementation Checklist for New Chips
+
+When adding an HTML interface for a new chip (e.g., `M8322`):
+
+### Step 1: Create the HTML/JS
+1.  Create `wwwroot/m8322_interface.html` and `wwwroot/m8322_interface.js`.
+2.  Include `signalr.min.js`.
+3.  Define the `fieldMappings` object in JS with One-to-Many support.
+
+### Step 2: Implement web service in ViewModel
+1.  Inject `ISpeedCurveWebService`.
+2.  Implement `OnWebFieldUpdateReceived` to handle inbound changes.
+3.  Implement `BroadcastFullStateToWeb` to handle outbound updates.
+
+### Step 3: Wire up Property Changed Events
+1.  In `OnFieldPropertyChanged`, call `ThrottleBroadcastFullStateToWeb()`.
+2.  Add specific checks for critical fields (Mode, Lists) to trigger list updates or immediate broadcasts.
+
+### Step 4: Verify
+1.  Start the app.
+2.  Open the web view.
+3.  **Bi-directional test**: Change value in WPF -> Check Web. Change value in Web -> Check WPF.
+4.  **Mode Switch test**: Switch modes rapidly. Ensure UI updates instantly and data remains synced.
+
+---
+
+## 5. Troubleshooting Common Issues
+
+| Symptom | Probable Cause | Fix |
+| :--- | :--- | :--- |
+| **Infinite Loop / UI Flickering** | Missing `isSyncing` check in JS. | Add `if (isSyncing) return;` to `onUserInputChange`. |
+| **Dropdowns Empty** | `...List` data missing in broadcast. | Ensure `UpdateLists()` is called before broadcast. |
+| **Values stuck at 0** | Field name mismatch or missing map. | Check `fieldMappings` in JS vs ViewModel keys. |
+| **"Disconnected" button** | Port conflict or firewall. | Check `usbconfig.json` port or Windows Firewall. |
+| **Mode Switch Lag** | Network throttling. | Bypass debounce timer for Mode fields (`BroadcastFullStateToWeb()`). |
+| **UI stuck on one mode** | JS `updateFieldValue` mapping issue. | Ensure JS updates *all* HTML IDs for a given WPF ID (Rule #2). |
