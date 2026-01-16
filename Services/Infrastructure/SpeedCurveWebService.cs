@@ -274,7 +274,7 @@ public class SpeedCurveWebService : ISpeedCurveWebService
             return;
         }
 
-        var url = $"{ServerUrl}/speedcurve.html";
+        var url = $"{ServerUrl}/m8322ca_interface_new.html";
         try
         {
             Process.Start(new ProcessStartInfo

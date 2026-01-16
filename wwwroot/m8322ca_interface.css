@@ -1,0 +1,394 @@
+/* Global Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Microsoft JhengHei', 'Segoe UI', Arial, sans-serif;
+    font-size: 14px;
+    background: #F5F5F5;
+    color: #333;
+}
+
+.container {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Toolbar */
+.toolbar {
+    background: white;
+    border-bottom: 1px solid #DDD;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.toolbar h1 {
+    font-size: 18px;
+    font-weight: bold;
+    color: #333;
+    margin: 0;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.toolbar-right .hint {
+    color: #888;
+    font-size: 11px;
+    font-style: italic;
+}
+
+/* Tab Container */
+.tab-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.tab-nav {
+    display: flex;
+    background: #E8E8E8;
+    border-bottom: 2px solid #CCC;
+    padding: 0 10px;
+}
+
+.tab-btn {
+    background: transparent;
+    border: none;
+    padding: 15px 30px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #666;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.tab-btn:hover {
+    color: #333;
+    background: rgba(255, 255, 255, 0.5);
+}
+
+.tab-btn.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+    background: white;
+    font-weight: bold;
+}
+
+/* Tab Content */
+.tab-content {
+    flex: 1;
+    position: relative;
+    overflow: auto;
+    background: #F0F0F0;
+}
+
+.tab-pane {
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+}
+
+.tab-pane.active {
+    display: block;
+}
+
+/* Speed Curve Header */
+.curve-header {
+    background: white;
+    border: 1px solid #CCC;
+    border-radius: 8px;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.control-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Labels */
+.label-purple {
+    background: #A080D0;
+    color: white;
+    padding: 8px 15px;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    min-width: 100px;
+    display: inline-block;
+}
+
+.label-green {
+    background: #2E7D32;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* Select Controls */
+.select-control,
+.select-field {
+    padding: 6px 12px;
+    border: 1px solid #CCC;
+    border-radius: 4px;
+    background: white;
+    font-size: 13px;
+    min-width: 120px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.select-control:focus,
+.select-field:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+}
+
+/* Checkbox */
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.checkbox-label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.cursor-status {
+    color: #0066CC;
+    font-weight: bold;
+    font-size: 12px;
+    margin-left: 10px;
+}
+
+/* Curve Canvas Wrapper */
+.curve-canvas-wrapper {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: auto;
+}
+
+.curve-profile {
+    display: none;
+}
+
+.curve-profile.active {
+    display: block;
+}
+
+.canvas-container {
+    margin: 0 auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* Field Controls */
+.field-control {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: white;
+    border-radius: 4px;
+    padding: 0;
+}
+
+.field-control .label-purple {
+    flex-shrink: 0;
+    width: 100px;
+    margin: 0;
+    border-radius: 4px 0 0 4px;
+}
+
+.input-field,
+.input-readonly {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #CCC;
+    border-radius: 0 4px 4px 0;
+    font-size: 13px;
+    background: white;
+}
+
+.input-readonly {
+    background: #FFF9C4;
+    cursor: default;
+}
+
+.input-field:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+}
+
+/* Plot Container */
+.plot-container {
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.plot-container canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Status Box */
+.status-box {
+    display: flex;
+    gap: 4px;
+    background: white;
+    border: 1px solid #DDD;
+    border-radius: 6px;
+    padding: 8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.status-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.status-item .input-readonly {
+    border-radius: 4px;
+    text-align: center;
+    font-weight: 500;
+}
+
+/* Output Driver Canvas */
+.output-canvas-wrapper {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: auto;
+}
+
+.image-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .canvas-container {
+        transform: scale(0.9);
+        transform-origin: top left;
+    }
+}
+
+@media (max-width: 768px) {
+    .toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .curve-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .canvas-container {
+        transform: scale(0.7);
+    }
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.tab-pane.active {
+    animation: fadeIn 0.3s ease;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: #F1F1F1;
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #C1C1C1;
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #A8A8A8;
+}
