@@ -138,7 +138,7 @@
                 <ListBoxItem x:Name="L_Floating_Degree" Canvas.Left="20" Canvas.Top="20" Width="220" Height="40"
                              Content="{Binding Field0205}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
                 
-                <ListBoxItem x:Name="L_Floating_Phase_Group" Canvas.Left="210" Canvas.Top="20" Width="220" Height="40">
+                <ListBoxItem x:Name="L_Floating_Phase_Group" Canvas.Left="252.4" Canvas.Top="22.0" Width="220.0" Height="40.0">
                     <Viewbox Stretch="Fill">
                     <DockPanel Width="220" Height="40">
                         <TextBlock Text="開窗相位" Style="{StaticResource PurpleLabelStyle}" Width="100" DockPanel.Dock="Left"/>

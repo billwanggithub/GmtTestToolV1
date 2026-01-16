@@ -274,11 +274,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// </summary>
     [ObservableProperty] private List<object?>? _targetRpmSpeedList;
 
-    /// <summary>
-    /// FG Ratio Selection Lists for Open/Close Loop Settings
-    /// </summary>
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
+    [ObservableProperty] private int? _rpmSettingOpenLoopSelectedIndex;
 
     [ObservableProperty] private bool _isEditMode;
 
@@ -602,6 +600,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             var now = DateTime.UtcNow;
 
             var closeLoopList = RpmSettingCloseLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList();
+            // Speed Curve field lists
             var field0806List = Field0806?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
             var field0800List = Field0800?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
             var field0A00List = Field0A00?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
@@ -609,6 +608,23 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             var field0700List = Field0700?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
             var field0502List = Field0502?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
             var field0600List = Field0600?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+
+            // Output Driver field lists
+            var field0205List = Field0205?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0D06List = Field0D06?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0405List = Field0405?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0403List = Field0403?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0207List = Field0207?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0201List = Field0201?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            
+            // FloatingPhase composite options (7.5°, 10°, 15°, 22.5°)
+            var floatingPhaseList = new List<object> 
+            { 
+                new { index = 0, value = "7.5°" },
+                new { index = 1, value = "10°" },
+                new { index = 2, value = "15°" },
+                new { index = 3, value = "22.5°" }
+            };
 
             var state = new Dictionary<string, object?>
             {
@@ -622,6 +638,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ["Field0600"] = Field0600?.Field?.NumericValue,
                 ["Field0500"] = Field0500?.Field?.NumericValue,
                 ["Field0400"] = Field0400?.Field?.NumericValue,
+
+                // Output Driver field values
+                ["Field0205"] = Field0205?.Field?.NumericValue,  // Floating option [1]
+                ["Field0D06"] = Field0D06?.Field?.NumericValue,  // 驅動模式
+                ["Field0405"] = Field0405?.Field?.NumericValue,  // 轉向設置
+                ["Field0403"] = Field0403?.Field?.NumericValue,  // 續流模式
+                ["Field0207"] = Field0207?.Field?.NumericValue,  // Option Off
+                ["Field0201"] = Field0201?.Field?.NumericValue,  // 運轉開窗模式
 
                 ["Rpm1Setting"] = Rpm1Setting,
                 ["Rpm2Setting"] = Rpm2Setting,
@@ -652,6 +676,15 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ["Field0600List"] = field0600List,
                 ["Field0500List"] = Field0500?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
                 ["Field0400List"] = Field0400?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
+
+                // Output Driver field lists
+                ["Field0205List"] = field0205List,
+                ["Field0D06List"] = field0D06List,
+                ["Field0405List"] = field0405List,
+                ["Field0403List"] = field0403List,
+                ["Field0207List"] = field0207List,
+                ["Field0201List"] = field0201List,
+                ["FloatingPhaseList"] = floatingPhaseList,
 
                 ["ChartPoints"] = GetChartPoints()
             };
@@ -852,6 +885,35 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
         Field0F05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 5);
         Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
+
+        // Set up watchers for Output Driver fields to broadcast changes to HTML
+        SetupOutputDriverFieldWatchers();
+    }
+
+    private void SetupOutputDriverFieldWatchers()
+    {
+        // List of Output Driver fields that need to sync to HTML
+        var outputDriverFields = new[] 
+        { 
+            Field0205, Field0D06, Field0405, Field0403, Field0207, Field0201 
+        };
+
+        foreach (var field in outputDriverFields)
+        {
+            if (field?.Field != null)
+            {
+                // Subscribe to Field.NumericValue changes
+                field.Field.PropertyChanged += (s, e) =>
+                {
+                    if (e.PropertyName == nameof(FieldModel.NumericValue))
+                    {
+                        ThrottleBroadcastFullStateToWeb();
+                    }
+                };
+            }
+        }
+
+        _logger.Debug("[M8322CA] Output Driver field watchers initialized for Web sync");
     }
 
     private async Task InitializeDynamicBindingsAsync()
@@ -982,7 +1044,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] AlignSpeed List updated: cycle={cycle}, first={TargetRpmSpeedList[0]}");
         }
         catch (Exception ex) { _logger.Error($"UpdateAlignSpeedList Error: {ex.Message}"); }
-        finally { _isUpdatingAlignSpeed = false; }
+        finally 
+        { 
+            _isUpdatingAlignSpeed = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     private void UpdateOutputDutyChangeTimeList()
@@ -1006,7 +1072,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] SS Time List updated (isDouble={isDouble})");
         }
         catch (Exception ex) { _logger.Error($"UpdateOutputDutyChangeTimeList Error: {ex.Message}"); }
-        finally { _isUpdatingOutputDuty = false; }
+        finally 
+        { 
+            _isUpdatingOutputDuty = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     private void UpdateIpdSpeedList()
@@ -1035,7 +1105,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] IpdSpeed List updated (base={baseValue})");
         }
         catch (Exception ex) { _logger.Error($"UpdateIpdSpeedList Error: {ex.Message}"); }
-        finally { _isUpdatingIpdSpeed = false; }
+        finally 
+        { 
+            _isUpdatingIpdSpeed = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     private bool _isRpmUpdatePending = false;
@@ -1298,13 +1372,23 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                     Field0800.Field.Refresh();
                 }
 
+                // XP2 formula restore for COO/CCO/COP (Base 53.08, Step 3.128)
+                if (Field0600?.Field != null) {
+                    Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
+                    Field0600.Field.Refresh();
+                }
+
                 if (Field0700?.Field != null) {
                     Field0700.Field.Name = isCooCop ? "Min. Duty(%)" : "YP1(%)";
                 }
             }
         }
         catch (Exception ex) { _logger.Error($"UpdateSpeedCurveLists Error: {ex.Message}"); }
-        finally { _isUpdatingSpeedCurveLists = false; }
+        finally 
+        { 
+            _isUpdatingSpeedCurveLists = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     private void UpdateFgRatioList()
@@ -1344,7 +1428,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] FG Ratio List and RPM Setting Lists updated (soValue={soValue})");
         }
         catch (Exception ex) { _logger.Error($"UpdateFgRatioList Error: {ex.Message}"); }
-        finally { _isUpdatingFgRatio = false; }
+        finally 
+        { 
+            _isUpdatingFgRatio = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     #endregion
@@ -1374,7 +1462,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (Field0406?.Field != null) Field0406.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
             if (Field0107?.Field != null) Field0107.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
-        finally { _isUpdatingPwmFreq = false; }
+        finally 
+        { 
+            _isUpdatingPwmFreq = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync to HTML
+        }
     }
 
     partial void OnIpdDetectionCurrentChanged(int? value)
@@ -1398,7 +1490,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (Field0205?.Field != null) Field0205.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
             if (Field0B01?.Field != null) Field0B01.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
-        finally { _isUpdatingFloatingPhase = false; }
+        finally 
+        { 
+            _isUpdatingFloatingPhase = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync to HTML
+        }
     }
 
     partial void OnAccelerationStabilityChanged(int? value)
@@ -1664,6 +1760,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             {
                 UpdateFgRatioList();
             }
+
+            // [FIX] Ensure ALL field changes eventually trigger a web broadcast
+            // This covers "standard" logic fields (Output Driver attributes) that are not covered
+            // by specific blocks above. The throttling mechanism prevents network flooding.
+            ThrottleBroadcastFullStateToWeb();
         }
 
         // 3. Force Refresh on List Change

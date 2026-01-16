@@ -2911,7 +2911,11 @@
                       "tag": "PWM Modulation",
                       "description": "",
                       "bitOffset": 6,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "options": [
+                        "SVPWM",
+                        "DPWM"
+                      ]
                     },
                     {
                       "name": "IPD Sensitivity",

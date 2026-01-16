@@ -91,6 +91,15 @@ const fieldMappings = {
     'six-floating-bit': 'Field0201'
 };
 
+// Reverse mapping: WPF Field Name -> HTML Element ID(s)
+const reverseFieldMappings = {};
+for (const [htmlId, wpfField] of Object.entries(fieldMappings)) {
+    if (!reverseFieldMappings[wpfField]) {
+        reverseFieldMappings[wpfField] = [];
+    }
+    reverseFieldMappings[wpfField].push(htmlId);
+}
+
 // Tab switching functionality
 document.addEventListener('DOMContentLoaded', function () {
     initializeTabs();
@@ -487,10 +496,55 @@ function initializeSignalR() {
             populateDropdown('cop-xp1-shutdown', fields.Field0604List);
         }
 
+        // Output Driver dropdown population
+        if (fields.Field0205List) populateDropdown('floating-degree', fields.Field0205List);
+        if (fields.FloatingPhaseList) populateDropdown('floating-phase', fields.FloatingPhaseList);
+        if (fields.Field0D06List) populateDropdown('modulation-bit', fields.Field0D06List);
+        if (fields.Field0405List) populateDropdown('direction-bit', fields.Field0405List);
+        // PwmFrequency is a composite property, keep hardcoded options or add backend list if needed
+        if (fields.Field0403List) populateDropdown('complementary-bit', fields.Field0403List);
+        if (fields.Field0207List) populateDropdown('option-off-bit', fields.Field0207List);
+        if (fields.Field0201List) populateDropdown('six-floating-bit', fields.Field0201List);
+
         // Update values
-        for (const [fieldId, value] of Object.entries(fields)) {
-            if (fieldId.endsWith('List')) continue;
-            updateFieldValue(fieldId, value);
+        isSyncing = true;
+        try {
+            for (const [fieldId, value] of Object.entries(fields)) {
+                if (fieldId.endsWith('List')) continue;
+
+                // Find HTML element(s) for this WPF field
+                const htmlIds = reverseFieldMappings[fieldId];
+                if (htmlIds) {
+                    htmlIds.forEach(htmlId => {
+                        const element = document.getElementById(htmlId);
+                        if (element) {
+                            if (element.tagName === 'SELECT') {
+                                // Special handling for composite properties that use index
+                                if (fieldId === 'PwmFrequency' || fieldId === 'FloatingPhase') {
+                                    if (element.selectedIndex !== value) {
+                                        element.selectedIndex = value;
+                                    }
+                                } else {
+                                    // Normal select: match by value
+                                    if (String(element.value) !== String(value)) {
+                                        element.value = value;
+                                        // Trigger change for configMode to refresh profile display
+                                        if (htmlId === 'configMode') {
+                                            element.dispatchEvent(new Event('change'));
+                                        }
+                                    }
+                                }
+                            } else if (element.type === 'checkbox') {
+                                element.checked = !!value;
+                            } else {
+                                element.value = value;
+                            }
+                        }
+                    });
+                }
+            }
+        } finally {
+            isSyncing = false;
         }
 
         // 重要：在所有資料載入後，顯式觸發一次佈局重新渲染
@@ -554,41 +608,6 @@ function updateConnectionStatus(status) {
 }
 
 let isSyncing = false;
-
-function updateFieldValue(fieldId, value) {
-    if (fieldId === 'ChartPoints') {
-        updateChart(value);
-        return;
-    }
-
-    // Find all HTML IDs mapped to this WPF field
-    const htmlIds = Object.keys(fieldMappings).filter(key => fieldMappings[key] === fieldId);
-
-    isSyncing = true; // Enter sync mode
-    try {
-        htmlIds.forEach(htmlId => {
-            const element = document.getElementById(htmlId);
-            if (element) {
-                if (element.tagName === 'SELECT') {
-                    // 使用字串比較確保準確
-                    if (String(element.value) !== String(value)) {
-                        element.value = value;
-                        // 重要: 觸發 change 確保 Profile (COO/CCO/OOO) 正確切換
-                        if (htmlId === 'configMode') {
-                            element.dispatchEvent(new Event('change'));
-                        }
-                    }
-                } else if (element.type === 'checkbox') {
-                    element.checked = !!value;
-                } else {
-                    element.value = value;
-                }
-            }
-        });
-    } finally {
-        isSyncing = false;
-    }
-}
 
 function populateDropdown(htmlId, items) {
     const select = document.getElementById(htmlId);

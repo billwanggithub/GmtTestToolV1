@@ -514,54 +514,46 @@
                             <!-- SECTION 1: FLOATING PHASE (Top Left) -->
                             <div class="field-control"
                                 style="position: absolute; left: 20px; top: 20px; width: 220px; height: 40px;">
-                                <label class="label-purple">開窗角度</label>
-                                <input type="text" class="input-field" id="floating-degree" value="15">
+                                <label class="label-purple">Floating option [1]</label>
+                                <select class="select-field" id="floating-degree"></select>
                             </div>
 
                             <div class="field-control"
-                                style="position: absolute; left: 210px; top: 20px; width: 220px; height: 40px;">
+                                style="position: absolute; left: 252.4px; top: 22px; width: 220px; height: 40px;">
                                 <label class="label-purple">開窗相位</label>
-                                <select class="select-field" id="floating-phase">
-                                    <option>7.5°</option>
-                                    <option>10°</option>
-                                    <option selected>15°</option>
-                                    <option>22.5°</option>
-                                </select>
+                                <select class="select-field" id="floating-phase"></select>
                             </div>
 
                             <div class="image-box"
-                                style="position: absolute; left: 20px; top: 60px; width: 420px; height: 180px; border: 1px solid #DDD; background: #F5F5F5; display: flex; align-items: center; justify-content: center;">
-                                <span style="color: #999;">Floating Phase Diagram</span>
+                                style="position: absolute; left: 20px; top: 60px; width: 420px; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                <img src="assets/M8322FloatingPhaseDegree.png"
+                                    style="width: 100%; height: 100%; object-fit: contain;">
                             </div>
 
                             <!-- SECTION 2: MODULATION (Top Right) -->
                             <div class="field-control"
                                 style="position: absolute; left: 520px; top: 20px; width: 220px; height: 40px;">
-                                <label class="label-purple">調變方式</label>
-                                <select class="select-field" id="modulation-bit">
-                                    <option>PWM</option>
-                                    <option>PFM</option>
-                                </select>
+                                <label class="label-purple">驅動模式</label>
+                                <select class="select-field" id="modulation-bit"></select>
                             </div>
 
                             <div class="image-box"
-                                style="position: absolute; left: 520px; top: 60px; width: 420px; height: 180px; border: 1px solid #DDD; background: #F5F5F5; display: flex; align-items: center; justify-content: center;">
-                                <span style="color: #999;">Modulation Diagram</span>
+                                style="position: absolute; left: 520px; top: 60px; width: 420px; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                <img src="assets/M8322Modulation.png"
+                                    style="width: 100%; height: 100%; object-fit: contain;">
                             </div>
 
                             <!-- SECTION 3: DIRECTION (Mid Left) -->
                             <div class="field-control"
                                 style="position: absolute; left: 20px; top: 260px; width: 220px; height: 40px;">
-                                <label class="label-purple">旋轉方向</label>
-                                <select class="select-field" id="direction-bit">
-                                    <option>CW</option>
-                                    <option>CCW</option>
-                                </select>
+                                <label class="label-purple">轉向設置</label>
+                                <select class="select-field" id="direction-bit"></select>
                             </div>
 
                             <div class="image-box"
-                                style="position: absolute; left: 20px; top: 300px; width: 420px; height: 180px; border: 1px solid #DDD; background: #F5F5F5; display: flex; align-items: center; justify-content: center;">
-                                <span style="color: #999;">Direction Diagram</span>
+                                style="position: absolute; left: 20px; top: 300px; width: 420px; height: 180px; display: flex; align-items: center; justify-content: center;">
+                                <img src="assets/M8322Direction.png"
+                                    style="width: 100%; height: 100%; object-fit: contain;">
                             </div>
 
                             <!-- SECTION 4: FREQUENCY (Mid Right) -->
@@ -577,42 +569,35 @@
                             </div>
 
                             <div class="image-box"
-                                style="position: absolute; left: 520px; top: 330px; width: 420px; height: 150px; border: 1px solid #DDD; background: #F5F5F5; display: flex; align-items: center; justify-content: center;">
-                                <span style="color: #999;">Frequency Diagram</span>
+                                style="position: absolute; left: 520px; top: 330px; width: 420px; height: 150px; display: flex; align-items: center; justify-content: center;">
+                                <img src="assets/M8322OutputFrequency.png"
+                                    style="width: 100%; height: 100%; object-fit: contain;">
                             </div>
 
                             <!-- SECTION 5: COMPLEMENTARY (Bottom Left) -->
                             <div class="field-control"
                                 style="position: absolute; left: 20px; top: 500px; width: 220px; height: 40px;">
-                                <label class="label-purple">互補模式</label>
-                                <select class="select-field" id="complementary-bit">
-                                    <option>Disable</option>
-                                    <option>Enable</option>
-                                </select>
+                                <label class="label-purple">續流模式</label>
+                                <select class="select-field" id="complementary-bit"></select>
                             </div>
 
                             <div class="image-box"
-                                style="position: absolute; left: 20px; top: 540px; width: 420px; height: 160px; border: 1px solid #DDD; background: #F5F5F5; display: flex; align-items: center; justify-content: center;">
-                                <span style="color: #999;">Complementary Diagram</span>
+                                style="position: absolute; left: 20px; top: 540px; width: 420px; height: 160px; display: flex; align-items: center; justify-content: center;">
+                                <img src="assets/M8322Complementtary.png"
+                                    style="width: 100%; height: 100%; object-fit: contain;">
                             </div>
 
                             <div class="field-control"
                                 style="position: absolute; left: 20px; top: 710px; width: 220px; height: 40px;">
-                                <label class="label-purple">Option Off</label>
-                                <select class="select-field" id="option-off-bit">
-                                    <option>Off</option>
-                                    <option>On</option>
-                                </select>
+                                <label class="label-purple">減速幅度過大時非互補</label>
+                                <select class="select-field" id="option-off-bit"></select>
                             </div>
 
                             <!-- SECTION 6: LEADING ANGLE (Bottom Right) -->
                             <div class="field-control"
                                 style="position: absolute; left: 520px; top: 540px; width: 220px; height: 40px;">
-                                <label class="label-purple">六步浮動</label>
-                                <select class="select-field" id="six-floating-bit">
-                                    <option>Disable</option>
-                                    <option>Enable</option>
-                                </select>
+                                <label class="label-purple">運轉開窗模式</label>
+                                <select class="select-field" id="six-floating-bit"></select>
                             </div>
                         </div>
                     </div>
