@@ -262,46 +262,24 @@ function drawCurve(ctx, width, height, profileType) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Define curve points based on profile type (piece-wise linear)
-    let points = [];
+    // Define curve points based on profile type
+    let points = window.currentChartPoints || [];
 
-    switch (profileType) {
-        case 'COO':
-            points = [
-                { x: 0, y: 0 },
-                { x: 25, y: 20 },
-                { x: 50, y: 50 },
-                { x: 75, y: 80 },
-                { x: 100, y: 100 }
-            ];
-            break;
-        case 'CCO':
-            points = [
-                { x: 0, y: 0 },
-                { x: 25, y: 30 },
-                { x: 50, y: 60 },
-                { x: 75, y: 85 },
-                { x: 100, y: 100 }
-            ];
-            break;
-        case 'OOO':
-            points = [
-                { x: 0, y: 0 },
-                { x: 30, y: 40 },
-                { x: 60, y: 70 },
-                { x: 100, y: 100 }
-            ];
-            break;
-        case 'COP':
-            points = [
-                { x: 0, y: 0 },
-                { x: 20, y: 25 },
-                { x: 40, y: 45 },
-                { x: 60, y: 65 },
-                { x: 80, y: 85 },
-                { x: 100, y: 100 }
-            ];
-            break;
+    if (points.length === 0) {
+        switch (profileType) {
+            case 'COO':
+                points = [{ x: 0, y: 0 }, { x: 25, y: 20 }, { x: 50, y: 50 }, { x: 75, y: 80 }, { x: 100, y: 100 }];
+                break;
+            case 'CCO':
+                points = [{ x: 0, y: 0 }, { x: 25, y: 30 }, { x: 50, y: 60 }, { x: 75, y: 85 }, { x: 100, y: 100 }];
+                break;
+            case 'OOO':
+                points = [{ x: 0, y: 0 }, { x: 30, y: 40 }, { x: 60, y: 70 }, { x: 100, y: 100 }];
+                break;
+            case 'COP':
+                points = [{ x: 0, y: 0 }, { x: 20, y: 25 }, { x: 40, y: 45 }, { x: 60, y: 65 }, { x: 80, y: 85 }, { x: 100, y: 100 }];
+                break;
+        }
     }
 
     // Draw piece-wise linear curve
@@ -515,7 +493,14 @@ function initializeSignalR() {
             updateFieldValue(fieldId, value);
         }
 
-        if (fields.ChartPoints) updateChart(fields.ChartPoints);
+        // 重要：在所有資料載入後，顯式觸發一次佈局重新渲染
+        setTimeout(() => {
+            const configMode = document.getElementById('configMode');
+            if (configMode) {
+                configMode.dispatchEvent(new Event('change'));
+            }
+            if (fields.ChartPoints) updateChart(fields.ChartPoints);
+        }, 100);
     });
 
     connection.onreconnecting(() => updateConnectionStatus('connecting'));
@@ -568,28 +553,40 @@ function updateConnectionStatus(status) {
     }
 }
 
+let isSyncing = false;
+
 function updateFieldValue(fieldId, value) {
     if (fieldId === 'ChartPoints') {
         updateChart(value);
         return;
     }
 
-    const htmlId = Object.keys(fieldMappings).find(key => fieldMappings[key] === fieldId);
-    if (htmlId) {
-        const element = document.getElementById(htmlId);
-        if (element) {
-            if (element.tagName === 'SELECT') {
-                element.value = value;
-                // Trigger change event to update UI (e.g., switch speed curve profile)
-                element.dispatchEvent(new Event('change'));
-            } else if (element.type === 'checkbox') {
-                element.checked = !!value;
-                // Trigger change event for checkbox
-                element.dispatchEvent(new Event('change'));
-            } else {
-                element.value = value;
+    // Find all HTML IDs mapped to this WPF field
+    const htmlIds = Object.keys(fieldMappings).filter(key => fieldMappings[key] === fieldId);
+
+    isSyncing = true; // Enter sync mode
+    try {
+        htmlIds.forEach(htmlId => {
+            const element = document.getElementById(htmlId);
+            if (element) {
+                if (element.tagName === 'SELECT') {
+                    // 使用字串比較確保準確
+                    if (String(element.value) !== String(value)) {
+                        element.value = value;
+                        // 重要: 觸發 change 確保 Profile (COO/CCO/OOO) 正確切換
+                        if (htmlId === 'configMode') {
+                            element.dispatchEvent(new Event('change'));
+                        }
+                    }
+                } else if (element.type === 'checkbox') {
+                    element.checked = !!value;
+                } else {
+                    element.value = value;
+                }
             }
-        }
+        });
+    } finally {
+        isSyncing = false;
     }
 }
 
@@ -609,21 +606,22 @@ function populateDropdown(htmlId, items) {
         }
         select.appendChild(option);
     });
-    if (currentVal) select.value = currentVal;
+    // 如果已有值，設回原本的值；否則恢復為同步過的值
+    if (currentVal !== "" && currentVal !== null) {
+        select.value = currentVal;
+    }
 }
 
 function updateChart(points) {
-    // Update chart with new points from WPF
-    // This would update the canvas-based charts
-    console.log('[Chart] Update with points:', points);
+    if (!points) return;
+    window.currentChartPoints = points;
+    console.log('[Chart] Updated points from WPF:', points);
     redrawActivePlot();
 }
 
 function onUserInputChange(htmlId, value) {
-    if (!isConnected) {
-        console.warn('[SignalR] Not connected, cannot send update');
-        return;
-    }
+    if (!isConnected || isSyncing) return;
+
     const wpfFieldId = fieldMappings[htmlId];
     if (wpfFieldId) {
         console.log(`[SignalR] Sending update: ${wpfFieldId} = ${value}`);

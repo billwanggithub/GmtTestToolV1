@@ -252,7 +252,7 @@ public class SpeedCurveWebService : ISpeedCurveWebService
         try
         {
             _hubContext.Clients.All.SendAsync("FullStateUpdated", fields);
-            _logger.Information($"[SpeedCurveWebService] Broadcast full state ({fields.Count} fields)");
+            _logger.Debug($"[SpeedCurveWebService] Broadcast full state ({fields.Count} fields)");
         }
         catch (Exception ex)
         {

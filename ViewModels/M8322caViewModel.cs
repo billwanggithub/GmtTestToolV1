@@ -199,25 +199,43 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     }
 
     private bool _isWebBroadcastPending = false;
+    private System.Threading.Timer? _broadcastDebounceTimer;
+    private readonly object _broadcastLock = new object();
 
     /// <summary>
     /// 節流後的 Web 廣播請求 (合併短時間內的多次請求)
+    /// 使用 Timer 防抖機制,避免重複廣播
     /// </summary>
     public void ThrottleBroadcastFullStateToWeb()
     {
-        if (_isDisposed || _isWebBroadcastPending || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
+        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
 
-        _isWebBroadcastPending = true;
-        // 使用 Background 優先級並延遲 50ms，以合併連續操作 (如切換模式時的大量欄位變更)
-        Application.Current?.Dispatcher?.BeginInvoke(new Action(async () =>
+        lock (_broadcastLock)
         {
-            await Task.Delay(50);
-            _isWebBroadcastPending = false;
-            if (!_isDisposed)
+            // 取消先前的計時器
+            _broadcastDebounceTimer?.Dispose();
+            
+            // 設定新的計時器,200ms 後執行 (合併所有在此期間的請求)
+            _broadcastDebounceTimer = new System.Threading.Timer(_ =>
             {
-                BroadcastFullStateToWeb();
-            }
-        }), System.Windows.Threading.DispatcherPriority.Background);
+                if (!_isDisposed && _speedCurveWebService.HasClients)
+                {
+                    Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                    {
+                        if (!_isDisposed)
+                        {
+                            BroadcastFullStateToWeb();
+                        }
+                    }), System.Windows.Threading.DispatcherPriority.Background);
+                }
+                
+                lock (_broadcastLock)
+                {
+                    _broadcastDebounceTimer?.Dispose();
+                    _broadcastDebounceTimer = null;
+                }
+            }, null, 200, System.Threading.Timeout.Infinite);
+        }
     }
 
     /// <summary>
@@ -416,54 +434,82 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         };
     }
 
+    // 防抖字典: 記錄每個欄位的最後更新時間與值
+    private readonly Dictionary<string, (DateTime timestamp, object? value)> _fieldUpdateDebounce = new();
+    private readonly object _fieldUpdateLock = new object();
+    private const int FIELD_UPDATE_DEBOUNCE_MS = 100; // 100ms 防抖時間
+
     /// <summary>
-    /// 處理從 HTML 頁面傳來的欄位更新 (擴充版)
+    /// 處理從 HTML 頁面傳來的欄位更新 (擴充版 + 防抖)
     /// </summary>
     private void OnWebFieldUpdateReceived(string fieldId, object? value)
     {
         if (_isDisposed) return;
         
-        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        // 防抖檢查: 如果 100ms 內收到相同欄位的相同值,則忽略
+        lock (_fieldUpdateLock)
         {
-            try
+            var now = DateTime.UtcNow;
+            if (_fieldUpdateDebounce.TryGetValue(fieldId, out var lastUpdate))
             {
-                _logger.Information($"[M8322CA] 收到 Web 欄位更新: {fieldId} = {value}");
-                
-                // 處理特殊屬性
-                if (fieldId == "IsShowCursor")
+                var elapsed = (now - lastUpdate.timestamp).TotalMilliseconds;
+                if (elapsed < FIELD_UPDATE_DEBOUNCE_MS && 
+                    Equals(lastUpdate.value, value))
                 {
-                    if (bool.TryParse(value?.ToString(), out bool boolValue))
-                    {
-                        IsShowCursor = boolValue;
-                    }
+                    // 重複更新,忽略
                     return;
                 }
-                
-                if (fieldId == "RpmSettingOpenLoopSelectedIndex")
+            }
+            
+            // 記錄本次更新
+            _fieldUpdateDebounce[fieldId] = (now, value);
+        }
+        
+        // 非同步處理更新 (避免阻塞 SignalR 線程)
+        _ = Task.Run(async () =>
+        {
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                try
                 {
-                    if (uint.TryParse(value?.ToString(), out uint idx))
+                    _logger.Information($"[M8322CA] 收到 Web 欄位更新: {fieldId} = {value}");
+                    
+                    // 處理特殊屬性
+                    if (fieldId == "IsShowCursor")
                     {
-                        RpmSettingOpenLoopSelectedIndex = (int)idx;
+                        if (bool.TryParse(value?.ToString(), out bool boolValue))
+                        {
+                            IsShowCursor = boolValue;
+                        }
+                        return;
                     }
-                    return;
-                }
+                    
+                    if (fieldId == "RpmSettingOpenLoopSelectedIndex")
+                    {
+                        if (uint.TryParse(value?.ToString(), out uint idx))
+                        {
+                            RpmSettingOpenLoopSelectedIndex = (int)idx;
+                        }
+                        return;
+                    }
 
-                // 處理標準欄位
-                var field = GetFieldByWebId(fieldId);
-                if (field?.Field != null && value != null)
-                {
-                    if (uint.TryParse(value.ToString(), out uint numericValue))
+                    // 處理標準欄位
+                    var field = GetFieldByWebId(fieldId);
+                    if (field?.Field != null && value != null)
                     {
-                        field.Field.NumericValue = numericValue;
-                        _logger.Debug($"[M8322CA] 已更新欄位 {fieldId} = {numericValue}");
+                        if (uint.TryParse(value.ToString(), out uint numericValue))
+                        {
+                            field.Field.NumericValue = numericValue;
+                            _logger.Debug($"[M8322CA] 已更新欄位 {fieldId} = {numericValue}");
+                        }
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"[M8322CA] 處理 Web 欄位更新失敗: {ex.Message}");
-            }
-        }));
+                catch (Exception ex)
+                {
+                    _logger.Error($"[M8322CA] 處理 Web 欄位更新失敗: {ex.Message}");
+                }
+            }, System.Windows.Threading.DispatcherPriority.Normal);
+        });
     }
 
     /// <summary>
@@ -483,23 +529,80 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }
     }
 
+    private Dictionary<string, object?>? _lastBroadcastState;
+    private DateTime _lastBroadcastTime = DateTime.MinValue;
+    private const int BROADCAST_CACHE_MS = 100; // 100ms 內不重複廣播相同內容
+
     /// <summary>
-    /// 廣播當前所有欄位狀態到 HTML 頁面
+    /// 廣播當前所有欄位狀態到 HTML 頁面 (優化版 + 快取)
     /// </summary>
+    private bool AreDictionariesEqual(Dictionary<string, object?>? d1, Dictionary<string, object?>? d2)
+    {
+        if (d1 == null || d2 == null) return d1 == d2;
+        if (d1.Count != d2.Count) return false;
+        foreach (var key in d1.Keys)
+        {
+            if (!d2.ContainsKey(key)) return false;
+            if (!Equals(d1[key], d2[key])) return false;
+        }
+        return true;
+    }
+
+    private object? GetChartPoints()
+    {
+        try
+        {
+            uint mode = Field0500?.Field?.NumericValue ?? 0;
+            double xp1 = (Field0502?.Field?.NumericValue ?? 0) * 1.564;
+            double xp2 = (Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
+            double yp1 = (Field0700?.Field?.NumericValue ?? 0) * 0.782;
+            double yp2 = (Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+            double rp1 = (Field0900?.Field?.NumericValue ?? 0) * 0.782;
+            double rp2 = (Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+
+            bool isMinMode = Field0604?.Field?.NumericValue == 1;
+            double xp1ModeVal = (Field0806?.Field?.NumericValue ?? 0) * 3.125;
+
+            var points = new List<object>();
+
+            // 基礎座標計算 (與 WPF 各 Control 同步)
+            if (mode == 2) // OOO
+            {
+                double oooXp2 = 75.0 - (15.0 - (Field0600?.Field?.NumericValue ?? 0)) * 3.128;
+                double oooXp3 = 100.0 - (63.0 - (Field0900?.Field?.NumericValue ?? 0)) * 0.782;
+                double oooYp2 = 75.0 - (63.0 - (Field0800?.Field?.NumericValue ?? 0)) * 0.782;
+                double oooYp3 = (Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+
+                if (isMinMode) { points.Add(new { x = 0, y = yp1 }); points.Add(new { x = xp1, y = yp1 }); }
+                else { points.Add(new { x = 0, y = 0 }); if (xp1ModeVal > 0) { points.Add(new { x = xp1ModeVal, y = 0 }); points.Add(new { x = xp1ModeVal, y = yp1 }); } points.Add(new { x = xp1, y = yp1 }); }
+                points.Add(new { x = oooXp2, y = oooYp2 });
+                points.Add(new { x = oooXp3, y = oooYp3 });
+            }
+            else // COO, CCO, COP
+            {
+                if (isMinMode) { points.Add(new { x = 0, y = rp1 }); points.Add(new { x = xp1, y = rp1 }); }
+                else { points.Add(new { x = 0, y = 0 }); if (xp1ModeVal > 0) { points.Add(new { x = xp1ModeVal, y = 0 }); points.Add(new { x = xp1ModeVal, y = rp1 }); } points.Add(new { x = xp1, y = rp1 }); }
+
+                if (mode == 1) { points.Add(new { x = xp2, y = rp2 }); points.Add(new { x = xp2, y = yp2 }); }
+                else { points.Add(new { x = xp1, y = yp1 }); points.Add(new { x = xp2, y = yp2 }); }
+            }
+
+            points.Add(new { x = 100, y = 100 });
+            return points;
+        }
+        catch { return null; }
+    }
+
     public void BroadcastFullStateToWeb()
     {
-        // 效能優化：若 Web 伺服器未執行或無客戶端連線，則不需進行昂貴的資料建構
-        if (_isDisposed || _speedCurveWebService == null || !HasFields || !_speedCurveWebService.IsRunning || !_speedCurveWebService.HasClients) return;
+        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
 
         try
         {
-            // 建立閉環轉速列表資料
+            var now = DateTime.UtcNow;
+
             var closeLoopList = RpmSettingCloseLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList();
-
-            // 建立 Shutdown Mode 列表資料
-            var shutdownModeList = Field0806?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-
-            // 建立各欄位的 ItemList (下拉選單選項)
+            var field0806List = Field0806?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
             var field0800List = Field0800?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
             var field0A00List = Field0A00?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
             var field0900List = Field0900?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
@@ -509,7 +612,6 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
             var state = new Dictionary<string, object?>
             {
-                // 數值欄位 (當前選中的索引)
                 ["Field0800"] = Field0800?.Field?.NumericValue,
                 ["Field0A00"] = Field0A00?.Field?.NumericValue,
                 ["Field0700"] = Field0700?.Field?.NumericValue,
@@ -520,34 +622,28 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ["Field0600"] = Field0600?.Field?.NumericValue,
                 ["Field0500"] = Field0500?.Field?.NumericValue,
                 ["Field0400"] = Field0400?.Field?.NumericValue,
-                
-                // 計算顯示欄位
+
                 ["Rpm1Setting"] = Rpm1Setting,
                 ["Rpm2Setting"] = Rpm2Setting,
-                ["RunStartPoint"] = RunStartPoint,
-                ["RunStopPoint"] = RunStopPoint,
-                ["Close2OpenPoint"] = Close2OpenPoint,
-                ["Open2ClosePoint"] = Open2ClosePoint,
-                
-                // 百分比顯示
                 ["Xp1Setting"] = Xp1Setting,
                 ["Xp2Setting"] = Xp2Setting,
                 ["Yp1Setting"] = Yp1Setting,
                 ["Yp2Setting"] = Yp2Setting,
-
-                // 其他狀態
                 ["IsShowCursor"] = IsShowCursor,
                 ["RpmSettingOpenLoopSelectedIndex"] = RpmSettingOpenLoopSelectedIndex,
-
-                // 下拉選單選中索引
                 ["RpmSettingCloseLoopSelectedIndex"] = Field0B02?.Field?.NumericValue,
 
-                // 下拉選單列表資料
+                // 計算狀態欄位
+                ["RunStartPoint"] = RunStartPoint,
+                ["RunStopPoint"] = RunStopPoint,
+                ["Close2OpenPoint"] = Close2OpenPoint,
+                ["Open2ClosePoint"] = Open2ClosePoint,
+                ["FloatingPhase"] = FloatingPhase,
+                ["PwmFrequency"] = PwmFrequency,
+
                 ["RpmSettingCloseLoopList"] = closeLoopList,
                 ["RpmSettingOpenLoopList"] = RpmSettingOpenLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList(),
-                ["ShutdownModeList"] = shutdownModeList,
-                
-                // 各欄位的 ItemList (下拉選單選項)
+                ["Field0806List"] = field0806List,
                 ["Field0800List"] = field0800List,
                 ["Field0A00List"] = field0A00List,
                 ["Field0900List"] = field0900List,
@@ -555,16 +651,23 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ["Field0502List"] = field0502List,
                 ["Field0600List"] = field0600List,
                 ["Field0500List"] = Field0500?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
-                ["Field0400List"] = Field0400?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList()
+                ["Field0400List"] = Field0400?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
+
+                ["ChartPoints"] = GetChartPoints()
             };
 
+            if ((now - _lastBroadcastTime).TotalMilliseconds < BROADCAST_CACHE_MS && AreDictionariesEqual(_lastBroadcastState, state))
+            {
+                return;
+            }
+
+            _lastBroadcastState = state;
+            _lastBroadcastTime = now;
+
             _speedCurveWebService.BroadcastFullState(state);
-            _logger.Information("[M8322CA] 已廣播完整狀態到 Web");
+            _logger.Debug($"[M8322CA] Broadcast full state to Web ({state.Count} items)");
         }
-        catch (Exception ex)
-        {
-            _logger.Error($"[M8322CA] 廣播完整狀態失敗: {ex.Message}");
-        }
+        catch (Exception ex) { _logger.Error($"[M8322CA] Broadcast error: {ex.Message}"); }
     }
 
     private void OnOperationModeServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -587,18 +690,25 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         _bindingCts?.Dispose();
         _bindingCts = null;
 
-        // 2. 取消 Messenger 註冊
+        // 2. 清理防抖計時器
+        lock (_broadcastLock)
+        {
+            _broadcastDebounceTimer?.Dispose();
+            _broadcastDebounceTimer = null;
+        }
+
+        // 3. 取消 Messenger 註冊
         _messenger.UnregisterAll(this);
 
-        // 3. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
+        // 4. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
         _operationModeService.PropertyChanged -= OnOperationModeServicePropertyChanged;
         _speedCurveWebService.OnFieldUpdateReceived -= OnWebFieldUpdateReceived;
         _speedCurveWebService.OnFullStateRequested -= BroadcastFullStateToWeb;
 
-        // 4. 解綁所有欄位日誌
+        // 5. 解綁所有欄位日誌
         DetachAllLoggers();
 
-        // 5. 清空 Action 引用
+        // 6. 清空 Action 引用
         RequestPlotUpdate = null;
 
         _logger.Information("[M8322CA] ViewModel 資源釋放完成。");
@@ -928,9 +1038,29 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         finally { _isUpdatingIpdSpeed = false; }
     }
 
-    // BM:UpdateRpmSettings()
+    private bool _isRpmUpdatePending = false;
+
+    /// <summary>
+    /// 節流後的 RPM 數據更新
+    /// </summary>
+    private void ThrottleUpdateRpmSettings()
+    {
+        if (_isDisposed || _isRpmUpdatePending) return;
+
+        _isRpmUpdatePending = true;
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            _isRpmUpdatePending = false;
+            if (!_isDisposed)
+            {
+                UpdateRpmSettings();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
+    }
+
     private void UpdateRpmSettings()
     {
+        if (_isInitialLoading || _isDisposed) return;
         // 根據公式計算 RPM 顯示文字
         try
         {
@@ -957,13 +1087,36 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
             Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
 
-            _logger.Information($"[M8322CA] RPM Settings Calculated: RP1={Rpm1Setting}, RP2={Rpm2Setting} (Base RPM={closeLoopRpm})");
+            _logger.Debug($"[M8322CA] RPM Settings Calculated (Throttled): RP1={Rpm1Setting}, RP2={Rpm2Setting}");
         }
         catch { }
     }
 
+    private bool _isSpeedCurveUpdatePending = false;
+
+    /// <summary>
+    /// 節流後的 Speed Curve 數據更新 (合併多次欄位變更導致的重複計算)
+    /// </summary>
+    private void ThrottleUpdateSpeedCurvePoints()
+    {
+        if (_isDisposed || _isSpeedCurveUpdatePending) return;
+
+        _isSpeedCurveUpdatePending = true;
+        // 使用較高的優先權 (DataBind) 確保計算在視窗顯示前完成，但延遲一個週期以合併變更
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            _isSpeedCurveUpdatePending = false;
+            if (!_isDisposed)
+            {
+                UpdateSpeedCurvePoints();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
+    }
+
     private void UpdateSpeedCurvePoints()
     {
+        if (_isInitialLoading || _isDisposed) return;
+        
         try
         {
             uint xp1 = Field0502?.Field?.NumericValue ?? 0;
@@ -979,10 +1132,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // Update Start/Stop info
             UpdateSpeedCurveStartStopInfo();
 
-            _logger.Information($"[M8322CA] Speed Curve Points updated: XP1={Xp1Setting}, XP2={Xp2Setting}, YP1={Yp1Setting}, YP2={Yp2Setting}, Start={RunStartPoint}, Stop={RunStopPoint}");
+            _logger.Debug($"[M8322CA] Speed Curve Points updated (Throttled): XP1={Xp1Setting}, XP2={Xp2Setting}, YP1={Yp1Setting}, YP2={Yp2Setting}");
 
             // Trigger Plot Update
-            _logger.Debug("[M8322CA] Triggering Plot Refresh...");
             ThrottleRequestPlotUpdate();
 
             // 同步到 Web 頁面 (WPF → HTML)
@@ -1485,9 +1637,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             }
 
             // === 第三階段：計算屬性更新 ===
-            if (sender == Field0900?.Field || sender == Field0A00?.Field)
+            if (sender == Field0900?.Field || sender == Field0A00?.Field || sender == Field0B02?.Field)
             {
-                UpdateRpmSettings();
+                ThrottleUpdateRpmSettings();
             }
 
             if (sender == Field0502?.Field || sender == Field0600?.Field || 
@@ -1495,13 +1647,15 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 sender == Field0900?.Field || sender == Field0A00?.Field ||
                 sender == Field0604?.Field || sender == Field0806?.Field)
             {
-                UpdateSpeedCurvePoints();
+                ThrottleUpdateSpeedCurvePoints();
             }
 
             // Speed Curve 列表與標籤更新
             if (!_isUpdatingSpeedCurveLists && sender == Field0500?.Field)
             {
                 UpdateSpeedCurveLists();
+                // 模式切換時，立即強制廣播到 Web，不使用防抖
+                BroadcastFullStateToWeb();
                 ThrottleRequestPlotUpdate();
             }
 
