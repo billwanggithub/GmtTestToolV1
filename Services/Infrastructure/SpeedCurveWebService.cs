@@ -74,7 +74,6 @@ public class SpeedCurveWebService : ISpeedCurveWebService
     private WebApplication? _app;
     private IHubContext<SpeedCurveHub>? _hubContext;
     private CancellationTokenSource? _cts;
-    private Task? _runTask;
     private int _port = 5050;
     private bool _isDisposed;
     private int _connectedClients = 0;
@@ -213,7 +212,6 @@ public class SpeedCurveWebService : ISpeedCurveWebService
                 _hubContext = null;
                 _cts?.Dispose();
                 _cts = null;
-                _runTask = null; // No longer used, but kept for cleanup compatibility
 
                 _logger.Information("[SpeedCurveWebService] Server stopped.");
             }

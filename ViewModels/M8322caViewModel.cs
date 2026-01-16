@@ -394,7 +394,30 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// 處理從 HTML 頁面傳來的欄位更新
+    /// 根據 Web 欄位 ID 取得對應的 RegisterItemViewModel
+    /// </summary>
+    private RegisterItemViewModel? GetFieldByWebId(string fieldId)
+    {
+        return fieldId switch
+        {
+            "Field0800" => Field0800,
+            "Field0A00" => Field0A00,
+            "Field0700" => Field0700,
+            "Field0900" => Field0900,
+            "Field0604" => Field0604,
+            "Field0806" => Field0806,
+            "Field0502" => Field0502,
+            "Field0600" => Field0600,
+            "Field0500" => Field0500,
+            "Field0400" => Field0400,
+            "RpmSettingOpenLoopSelectedIndex" => null, // Special case
+            "IsShowCursor" => null, // Special case
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// 處理從 HTML 頁面傳來的欄位更新 (擴充版)
     /// </summary>
     private void OnWebFieldUpdateReceived(string fieldId, object? value)
     {
@@ -406,7 +429,26 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             {
                 _logger.Information($"[M8322CA] 收到 Web 欄位更新: {fieldId} = {value}");
                 
-                // 根據 fieldId 找到對應的欄位並更新
+                // 處理特殊屬性
+                if (fieldId == "IsShowCursor")
+                {
+                    if (bool.TryParse(value?.ToString(), out bool boolValue))
+                    {
+                        IsShowCursor = boolValue;
+                    }
+                    return;
+                }
+                
+                if (fieldId == "RpmSettingOpenLoopSelectedIndex")
+                {
+                    if (uint.TryParse(value?.ToString(), out uint idx))
+                    {
+                        RpmSettingOpenLoopSelectedIndex = (int)idx;
+                    }
+                    return;
+                }
+
+                // 處理標準欄位
                 var field = GetFieldByWebId(fieldId);
                 if (field?.Field != null && value != null)
                 {
@@ -422,25 +464,6 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 _logger.Error($"[M8322CA] 處理 Web 欄位更新失敗: {ex.Message}");
             }
         }));
-    }
-
-    /// <summary>
-    /// 根據 Web 欄位 ID 取得對應的 RegisterItemViewModel
-    /// </summary>
-    private RegisterItemViewModel? GetFieldByWebId(string fieldId)
-    {
-        return fieldId switch
-        {
-            "Field0800" => Field0800,
-            "Field0A00" => Field0A00,
-            "Field0700" => Field0700,
-            "Field0900" => Field0900,
-            "Field0604" => Field0604,
-            "Field0806" => Field0806,
-            "Field0502" => Field0502,
-            "Field0600" => Field0600,
-            _ => null
-        };
     }
 
     /// <summary>
@@ -495,6 +518,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ["Field0806"] = Field0806?.Field?.NumericValue,
                 ["Field0502"] = Field0502?.Field?.NumericValue,
                 ["Field0600"] = Field0600?.Field?.NumericValue,
+                ["Field0500"] = Field0500?.Field?.NumericValue,
+                ["Field0400"] = Field0400?.Field?.NumericValue,
                 
                 // 計算顯示欄位
                 ["Rpm1Setting"] = Rpm1Setting,
@@ -510,11 +535,16 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ["Yp1Setting"] = Yp1Setting,
                 ["Yp2Setting"] = Yp2Setting,
 
+                // 其他狀態
+                ["IsShowCursor"] = IsShowCursor,
+                ["RpmSettingOpenLoopSelectedIndex"] = RpmSettingOpenLoopSelectedIndex,
+
                 // 下拉選單選中索引
                 ["RpmSettingCloseLoopSelectedIndex"] = Field0B02?.Field?.NumericValue,
 
                 // 下拉選單列表資料
                 ["RpmSettingCloseLoopList"] = closeLoopList,
+                ["RpmSettingOpenLoopList"] = RpmSettingOpenLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList(),
                 ["ShutdownModeList"] = shutdownModeList,
                 
                 // 各欄位的 ItemList (下拉選單選項)
@@ -523,7 +553,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ["Field0900List"] = field0900List,
                 ["Field0700List"] = field0700List,
                 ["Field0502List"] = field0502List,
-                ["Field0600List"] = field0600List
+                ["Field0600List"] = field0600List,
+                ["Field0500List"] = Field0500?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
+                ["Field0400List"] = Field0400?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList()
             };
 
             _speedCurveWebService.BroadcastFullState(state);
