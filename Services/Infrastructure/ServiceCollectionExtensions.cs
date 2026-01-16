@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using GmtTestTool.ViewModels;
 using GmtTestTool.Views;
 using GmtTestTool.Models;
+using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.Services;
 
@@ -88,6 +89,7 @@ public static class ServiceCollectionExtensions
 
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
+        services.AddSingleton<IRegisterViewViewModel>(sp => sp.GetRequiredService<RegisterViewViewModel>());
         services.AddSingleton<ConsoleViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<ChipsEditorViewModel>();

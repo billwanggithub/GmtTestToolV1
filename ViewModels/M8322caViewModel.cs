@@ -12,6 +12,7 @@ using System.Linq;
 using System.Windows;
 
 using GmtTestTool.ViewModels.Base;
+using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.ViewModels;
 
@@ -330,7 +331,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private readonly List<FieldModel> _monitoredFieldModels = new();
 
     public M8322caViewModel(ILogger logger, 
-                           RegisterViewViewModel registerViewViewModel,
+                           IRegisterViewViewModel registerViewViewModel,
                            IMessenger messenger,
                            IOperationModeService operationModeService,
                            GmtTestTool.Services.Infrastructure.ISpeedCurveWebService speedCurveWebService)
@@ -373,7 +374,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         {
             RegisterView.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(RegisterViewViewModel.IsLinkageEnabled))
+                if (e.PropertyName == nameof(IRegisterViewViewModel.IsLinkageEnabled))
                 {
                     if (RegisterView?.IsLinkageEnabled == true)
                     {
