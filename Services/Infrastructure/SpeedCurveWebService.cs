@@ -109,11 +109,26 @@ public class SpeedCurveWebService : ISpeedCurveWebService
             // Configure Kestrel to use the specified port
             builder.WebHost.UseUrls(ServerUrl);
 
-            // Add SignalR services
-            builder.Services.AddSignalR();
+            // Add SignalR services with shorter timeout for faster disconnect detection
+            builder.Services.AddSignalR(options =>
+            {
+                options.ClientTimeoutInterval = TimeSpan.FromSeconds(10); // 客戶端超時（預設 30 秒）
+                options.KeepAliveInterval = TimeSpan.FromSeconds(5);      // 心跳間隔（預設 15 秒）
+                options.HandshakeTimeout = TimeSpan.FromSeconds(5);        // 握手超時
+            });
             builder.Services.AddSingleton(_logger);
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowAll",
+                    builder => builder.AllowAnyOrigin()
+                                      .AllowAnyMethod()
+                                      .AllowAnyHeader());
+            });
 
             _app = builder.Build();
+
+            // Enable CORS
+            _app.UseCors("AllowAll");
 
             // Enable static files from wwwroot
             var wwwrootPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot");
@@ -123,7 +138,13 @@ public class SpeedCurveWebService : ISpeedCurveWebService
                 _app.UseStaticFiles(new StaticFileOptions
                 {
                     FileProvider = new PhysicalFileProvider(wwwrootPath),
-                    RequestPath = ""
+                    RequestPath = "",
+                    OnPrepareResponse = ctx =>
+                    {
+                        ctx.Context.Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+                        ctx.Context.Response.Headers["Pragma"] = "no-cache";
+                        ctx.Context.Response.Headers["Expires"] = "0";
+                    }
                 });
             }
             else
@@ -160,9 +181,9 @@ public class SpeedCurveWebService : ISpeedCurveWebService
                 OnFullStateRequested?.Invoke();
             });
 
-            // Start the server (fire and forget, but track the task)
-            _runTask = _app.RunAsync();
-
+            // Start the server (awaiting ensures we catch port conflicts immediately)
+            await _app.StartAsync(_cts.Token);
+            
             // Get hub context for broadcasting
             _hubContext = _app.Services.GetService<IHubContext<SpeedCurveHub>>();
 
@@ -171,6 +192,7 @@ public class SpeedCurveWebService : ISpeedCurveWebService
         catch (Exception ex)
         {
             _logger.Error($"[SpeedCurveWebService] Failed to start server: {ex.Message}");
+            await StopAsync(); // Cleanup on failure
             throw;
         }
     }
@@ -182,17 +204,8 @@ public class SpeedCurveWebService : ISpeedCurveWebService
             try
             {
                 _logger.Information("[SpeedCurveWebService] Stopping server...");
-
-                // Cancel the running task
-                _cts?.Cancel();
-
-                // Wait for the run task to complete (with timeout)
-                if (_runTask != null)
-                {
-                    await Task.WhenAny(_runTask, Task.Delay(5000));
-                }
-
-                // Stop and dispose the app
+                
+                // Stop the app
                 await _app.StopAsync();
                 await _app.DisposeAsync();
                 
@@ -200,7 +213,7 @@ public class SpeedCurveWebService : ISpeedCurveWebService
                 _hubContext = null;
                 _cts?.Dispose();
                 _cts = null;
-                _runTask = null;
+                _runTask = null; // No longer used, but kept for cleanup compatibility
 
                 _logger.Information("[SpeedCurveWebService] Server stopped.");
             }
@@ -251,6 +264,12 @@ public class SpeedCurveWebService : ISpeedCurveWebService
 
     public void OpenInBrowser()
     {
+        if (HasClients)
+        {
+            _logger.Warning("[SpeedCurveWebService] Browser already open (client connected). Skipping launch.");
+            return;
+        }
+
         if (!IsRunning)
         {
             _logger.Warning("[SpeedCurveWebService] Cannot open browser - server not running.");
