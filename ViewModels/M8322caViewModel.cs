@@ -307,6 +307,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
         // 訂閱 HTML → WPF 同步事件
         _speedCurveWebService.OnFieldUpdateReceived += OnWebFieldUpdateReceived;
+        _speedCurveWebService.OnFullStateRequested += BroadcastFullStateToWeb;
 
         // 初始化暫存器檢視引擎，載入 M8322CA 定義 (MXXXX 系列)
         _ = RegisterView.SelectChipByNameAsync("M8322CA", "MXXXX");
@@ -442,7 +443,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// </summary>
     public void BroadcastFullStateToWeb()
     {
-        if (_isDisposed || _speedCurveWebService == null || !HasFields) return;
+        // 效能優化：若 Web 伺服器未執行或無客戶端連線，則不需進行昂貴的資料建構
+        if (_isDisposed || _speedCurveWebService == null || !HasFields || !_speedCurveWebService.IsRunning || !_speedCurveWebService.HasClients) return;
 
         try
         {
@@ -537,6 +539,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         // 3. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
         _operationModeService.PropertyChanged -= OnOperationModeServicePropertyChanged;
         _speedCurveWebService.OnFieldUpdateReceived -= OnWebFieldUpdateReceived;
+        _speedCurveWebService.OnFullStateRequested -= BroadcastFullStateToWeb;
 
         // 4. 解綁所有欄位日誌
         DetachAllLoggers();

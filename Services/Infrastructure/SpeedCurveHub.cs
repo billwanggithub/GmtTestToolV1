@@ -23,12 +23,22 @@ public class SpeedCurveHub : Hub
         _onFieldUpdateReceived = callback;
     }
 
+    private static Action<string>? _onClientConnected;
+    private static Action<string>? _onClientDisconnected;
+
+    public static void RegisterConnectionCallbacks(Action<string> onConnected, Action<string> onDisconnected)
+    {
+        _onClientConnected = onConnected;
+        _onClientDisconnected = onDisconnected;
+    }
+
     /// <summary>
     /// Called when HTML client connects.
     /// </summary>
     public override async Task OnConnectedAsync()
     {
         _logger.Information($"[SpeedCurveHub] Client connected: {Context.ConnectionId}");
+        _onClientConnected?.Invoke(Context.ConnectionId);
         await base.OnConnectedAsync();
     }
 
@@ -38,6 +48,7 @@ public class SpeedCurveHub : Hub
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         _logger.Information($"[SpeedCurveHub] Client disconnected: {Context.ConnectionId}");
+        _onClientDisconnected?.Invoke(Context.ConnectionId);
         await base.OnDisconnectedAsync(exception);
     }
 
@@ -57,13 +68,20 @@ public class SpeedCurveHub : Hub
         await Clients.Others.SendAsync("FieldUpdated", fieldId, value);
     }
 
+    private static Action<string>? _onFullStateRequested;
+
+    public static void RegisterRequestCallback(Action<string> onRequest)
+    {
+        _onFullStateRequested = onRequest;
+    }
+
     /// <summary>
     /// Client → Server: Request full state sync.
     /// </summary>
     public async Task RequestFullState()
     {
         _logger.Debug($"[SpeedCurveHub] Client {Context.ConnectionId} requested full state");
-        // This will be handled by SpeedCurveWebService
+        _onFullStateRequested?.Invoke(Context.ConnectionId);
         await Task.CompletedTask;
     }
 }

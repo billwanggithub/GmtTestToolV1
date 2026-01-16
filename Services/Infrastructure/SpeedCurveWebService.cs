@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 
 namespace GmtTestTool.Services.Infrastructure;
 
@@ -27,6 +28,11 @@ public interface ISpeedCurveWebService : IDisposable
     /// Whether the server is currently running.
     /// </summary>
     bool IsRunning { get; }
+    
+    /// <summary>
+    /// Whether any HTML clients are currently connected.
+    /// </summary>
+    bool HasClients { get; }
 
     /// <summary>
     /// The server URL (e.g., "http://localhost:5050").
@@ -49,6 +55,11 @@ public interface ISpeedCurveWebService : IDisposable
     event Action<string, object?>? OnFieldUpdateReceived;
 
     /// <summary>
+    /// Event fired when a client requests the full state (e.g., on connection).
+    /// </summary>
+    event Action? OnFullStateRequested;
+
+    /// <summary>
     /// Open the HTML page in the default browser.
     /// </summary>
     void OpenInBrowser();
@@ -66,11 +77,14 @@ public class SpeedCurveWebService : ISpeedCurveWebService
     private Task? _runTask;
     private int _port = 5050;
     private bool _isDisposed;
+    private int _connectedClients = 0;
 
     public bool IsRunning => _app != null;
+    public bool HasClients => _connectedClients > 0;
     public string ServerUrl => $"http://localhost:{_port}";
 
     public event Action<string, object?>? OnFieldUpdateReceived;
+    public event Action? OnFullStateRequested;
 
     public SpeedCurveWebService(ILogger logger)
     {
@@ -124,6 +138,26 @@ public class SpeedCurveWebService : ISpeedCurveWebService
             SpeedCurveHub.RegisterFieldUpdateCallback((fieldId, value) =>
             {
                 OnFieldUpdateReceived?.Invoke(fieldId, value);
+            });
+
+            // Register callbacks for connection tracking
+            SpeedCurveHub.RegisterConnectionCallbacks(
+                onConnected: (id) => 
+                {
+                    Interlocked.Increment(ref _connectedClients);
+                    _logger.Information($"[SpeedCurveWebService] Client count: {_connectedClients}");
+                },
+                onDisconnected: (id) => 
+                {
+                    Interlocked.Decrement(ref _connectedClients);
+                    _logger.Information($"[SpeedCurveWebService] Client count: {_connectedClients}");
+                }
+            );
+
+            // Register callback for full state request
+            SpeedCurveHub.RegisterRequestCallback((id) =>
+            {
+                OnFullStateRequested?.Invoke();
             });
 
             // Start the server (fire and forget, but track the task)
