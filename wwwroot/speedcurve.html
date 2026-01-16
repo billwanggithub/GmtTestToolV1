@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speed Curve Control - M8322CA</title>
+    <link rel="stylesheet" href="speedcurve.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>Speed Curve Control</h1>
+            <div class="connection-status">
+                <span id="status-indicator" class="status-dot disconnected"></span>
+                <span id="status-text">Disconnected</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Left Panel: Controls -->
+            <div class="left-panel">
+                <!-- YP2 / Field0800 -->
+                <div class="field-group">
+                    <label class="field-label purple">YP2(%)</label>
+                    <select id="field0800" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+
+                <!-- RP2 Field / Field0A00 -->
+                <div class="field-group">
+                    <label class="field-label purple">RP2(%)</label>
+                    <select id="field0A00" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+
+                <!-- RP2 Calculated RPM -->
+                <div class="field-group">
+                    <label class="field-label purple">RP2</label>
+                    <span id="rpm2Setting" class="field-readonly">--</span>
+                </div>
+
+                <!-- Close Loop RPM -->
+                <div class="field-group">
+                    <label class="field-label purple">閉環轉速</label>
+                    <select id="rpmSettingCloseLoopSelectedIndex" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+
+                <!-- Min Duty / Field0700 -->
+                <div class="field-group">
+                    <label class="field-label purple">Min. Duty(%)</label>
+                    <select id="field0700" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+
+                <!-- RP1 Field / Field0900 -->
+                <div class="field-group">
+                    <label class="field-label purple">RP1(%)</label>
+                    <select id="field0900" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+
+                <!-- RP1 Calculated RPM -->
+                <div class="field-group">
+                    <label class="field-label purple">RP1</label>
+                    <span id="rpm1Setting" class="field-readonly">--</span>
+                </div>
+
+                <!-- Shutdown Min / Field0604 -->
+                <div class="field-group">
+                    <label class="field-label purple">Shutdown Min</label>
+                    <input type="number" id="field0604" class="field-input" min="0" max="255" placeholder="0-255">
+                </div>
+
+                <!-- Shutdown Mode / Field0806 -->
+                <div class="field-group">
+                    <label class="field-label purple">Shutdown Mode</label>
+                    <select id="field0806" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Center Panel: Chart -->
+            <div class="center-panel">
+                <div class="chart-container">
+                    <canvas id="speedCurveChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Right Panel: X Controls with percentage -->
+            <div class="right-panel">
+                <!-- XP1 Control -->
+                <div class="field-group">
+                    <label class="field-label purple">XP1(%)</label>
+                    <select id="field0502" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label class="field-label purple">XP1 Value</label>
+                    <span id="xp1Setting" class="status-value">--</span>
+                </div>
+
+                <!-- XP2 Control -->
+                <div class="field-group">
+                    <label class="field-label purple">XP2(%)</label>
+                    <select id="field0600" class="field-select">
+                        <option value="0">Loading...</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label class="field-label purple">XP2 Value</label>
+                    <span id="xp2Setting" class="status-value">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Panel: Status Info -->
+        <div class="bottom-panel">
+            <div class="status-group">
+                <label class="status-label">起轉點(%)</label>
+                <span id="runStartPoint" class="status-value">--</span>
+            </div>
+            <div class="status-group">
+                <label class="status-label">停轉點(%)</label>
+                <span id="runStopPoint" class="status-value">--</span>
+            </div>
+            <div class="status-group">
+                <label class="status-label">Close loop → Open(%)</label>
+                <span id="close2OpenPoint" class="status-value">--</span>
+            </div>
+            <div class="status-group">
+                <label class="status-label">Open loop → Close(%)</label>
+                <span id="open2ClosePoint" class="status-value">--</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="speedcurve.js"></script>
+</body>
+
+</html>

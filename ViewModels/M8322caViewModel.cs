@@ -22,6 +22,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private readonly ILogger _logger;
     private readonly IOperationModeService _operationModeService;
     private readonly IMessenger _messenger;
+    private readonly GmtTestTool.Services.Infrastructure.ISpeedCurveWebService _speedCurveWebService;
     private bool _isDisposed = false;
     private bool _isInitialLoading = false;
     private string? _lastBoundChip = null;
@@ -293,14 +294,19 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     public M8322caViewModel(ILogger logger, 
                            RegisterViewViewModel registerViewViewModel,
                            IMessenger messenger,
-                           IOperationModeService operationModeService)
+                           IOperationModeService operationModeService,
+                           GmtTestTool.Services.Infrastructure.ISpeedCurveWebService speedCurveWebService)
     {
         _logger = logger;
         RegisterView = registerViewViewModel;
         _messenger = messenger;
         _operationModeService = operationModeService;
+        _speedCurveWebService = speedCurveWebService;
 
         _operationModeService.PropertyChanged += OnOperationModeServicePropertyChanged;
+
+        // 訂閱 HTML → WPF 同步事件
+        _speedCurveWebService.OnFieldUpdateReceived += OnWebFieldUpdateReceived;
 
         // 初始化暫存器檢視引擎，載入 M8322CA 定義 (MXXXX 系列)
         _ = RegisterView.SelectChipByNameAsync("M8322CA", "MXXXX");
@@ -323,7 +329,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             IsEditMode = m.Value;
         });
 
-        // 監聽連動開關變更
+        // 監聯連動開關變更
         if (RegisterView != null)
         {
             RegisterView.PropertyChanged += (s, e) =>
@@ -364,6 +370,147 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>
+    /// 處理從 HTML 頁面傳來的欄位更新
+    /// </summary>
+    private void OnWebFieldUpdateReceived(string fieldId, object? value)
+    {
+        if (_isDisposed) return;
+        
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                _logger.Information($"[M8322CA] 收到 Web 欄位更新: {fieldId} = {value}");
+                
+                // 根據 fieldId 找到對應的欄位並更新
+                var field = GetFieldByWebId(fieldId);
+                if (field?.Field != null && value != null)
+                {
+                    if (uint.TryParse(value.ToString(), out uint numericValue))
+                    {
+                        field.Field.NumericValue = numericValue;
+                        _logger.Debug($"[M8322CA] 已更新欄位 {fieldId} = {numericValue}");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[M8322CA] 處理 Web 欄位更新失敗: {ex.Message}");
+            }
+        }));
+    }
+
+    /// <summary>
+    /// 根據 Web 欄位 ID 取得對應的 RegisterItemViewModel
+    /// </summary>
+    private RegisterItemViewModel? GetFieldByWebId(string fieldId)
+    {
+        return fieldId switch
+        {
+            "Field0800" => Field0800,
+            "Field0A00" => Field0A00,
+            "Field0700" => Field0700,
+            "Field0900" => Field0900,
+            "Field0604" => Field0604,
+            "Field0806" => Field0806,
+            "Field0502" => Field0502,
+            "Field0600" => Field0600,
+            _ => null
+        };
+    }
+
+    /// <summary>
+    /// 廣播欄位變更到 HTML 頁面 (WPF → Web)
+    /// </summary>
+    private void BroadcastFieldToWeb(string fieldId, object? value)
+    {
+        if (_isDisposed || _speedCurveWebService == null) return;
+        
+        try
+        {
+            _speedCurveWebService.BroadcastFieldUpdate(fieldId, value);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[M8322CA] 廣播欄位到 Web 失敗: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 廣播當前所有欄位狀態到 HTML 頁面
+    /// </summary>
+    public void BroadcastFullStateToWeb()
+    {
+        if (_isDisposed || _speedCurveWebService == null || !HasFields) return;
+
+        try
+        {
+            // 建立閉環轉速列表資料
+            var closeLoopList = RpmSettingCloseLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList();
+
+            // 建立 Shutdown Mode 列表資料
+            var shutdownModeList = Field0806?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+
+            // 建立各欄位的 ItemList (下拉選單選項)
+            var field0800List = Field0800?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0A00List = Field0A00?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0900List = Field0900?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0700List = Field0700?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0502List = Field0502?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0600List = Field0600?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+
+            var state = new Dictionary<string, object?>
+            {
+                // 數值欄位 (當前選中的索引)
+                ["Field0800"] = Field0800?.Field?.NumericValue,
+                ["Field0A00"] = Field0A00?.Field?.NumericValue,
+                ["Field0700"] = Field0700?.Field?.NumericValue,
+                ["Field0900"] = Field0900?.Field?.NumericValue,
+                ["Field0604"] = Field0604?.Field?.NumericValue,
+                ["Field0806"] = Field0806?.Field?.NumericValue,
+                ["Field0502"] = Field0502?.Field?.NumericValue,
+                ["Field0600"] = Field0600?.Field?.NumericValue,
+                
+                // 計算顯示欄位
+                ["Rpm1Setting"] = Rpm1Setting,
+                ["Rpm2Setting"] = Rpm2Setting,
+                ["RunStartPoint"] = RunStartPoint,
+                ["RunStopPoint"] = RunStopPoint,
+                ["Close2OpenPoint"] = Close2OpenPoint,
+                ["Open2ClosePoint"] = Open2ClosePoint,
+                
+                // 百分比顯示
+                ["Xp1Setting"] = Xp1Setting,
+                ["Xp2Setting"] = Xp2Setting,
+                ["Yp1Setting"] = Yp1Setting,
+                ["Yp2Setting"] = Yp2Setting,
+
+                // 下拉選單選中索引
+                ["RpmSettingCloseLoopSelectedIndex"] = Field0B02?.Field?.NumericValue,
+
+                // 下拉選單列表資料
+                ["RpmSettingCloseLoopList"] = closeLoopList,
+                ["ShutdownModeList"] = shutdownModeList,
+                
+                // 各欄位的 ItemList (下拉選單選項)
+                ["Field0800List"] = field0800List,
+                ["Field0A00List"] = field0A00List,
+                ["Field0900List"] = field0900List,
+                ["Field0700List"] = field0700List,
+                ["Field0502List"] = field0502List,
+                ["Field0600List"] = field0600List
+            };
+
+            _speedCurveWebService.BroadcastFullState(state);
+            _logger.Information("[M8322CA] 已廣播完整狀態到 Web");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[M8322CA] 廣播完整狀態失敗: {ex.Message}");
+        }
+    }
+
     private void OnOperationModeServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
@@ -387,13 +534,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         // 2. 取消 Messenger 註冊
         _messenger.UnregisterAll(this);
 
-        // 2. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
+        // 3. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
         _operationModeService.PropertyChanged -= OnOperationModeServicePropertyChanged;
+        _speedCurveWebService.OnFieldUpdateReceived -= OnWebFieldUpdateReceived;
 
-        // 3. 解綁所有欄位日誌
+        // 4. 解綁所有欄位日誌
         DetachAllLoggers();
 
-        // 4. 清空 Action 引用
+        // 5. 清空 Action 引用
         RequestPlotUpdate = null;
 
         _logger.Information("[M8322CA] ViewModel 資源釋放完成。");
@@ -779,6 +927,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // Trigger Plot Update
             _logger.Debug("[M8322CA] Triggering Plot Refresh...");
             ThrottleRequestPlotUpdate();
+
+            // 同步到 Web 頁面 (WPF → HTML)
+            BroadcastFullStateToWeb();
         }
         catch { }
     }

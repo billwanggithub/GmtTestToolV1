@@ -147,6 +147,25 @@
                         <TextBlock Text="&#xE990;" FontFamily="Segoe MDL2 Assets" Foreground="White" HorizontalAlignment="Center" FontSize="18"/>
                     </Button>
                 </Grid>
+
+                <!-- Web View Button (SpeedCurve HTML Sync) -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedChip.Name}" Value="M8322CA">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Button Command="{Binding OpenSpeedCurveWebViewCommand}"
+                            Background="Transparent" BorderBrush="Transparent"
+                            Padding="10" ToolTip="Open Speed Curve Web View">
+                        <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="#88CCFF" HorizontalAlignment="Center" FontSize="18"/>
+                    </Button>
+                </Grid>
                 
                 <!-- Add more icons here for Monitor, etc. -->
             </StackPanel>

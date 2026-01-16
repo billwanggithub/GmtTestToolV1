@@ -1,0 +1,230 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using System.Diagnostics;
+using System.IO;
+
+namespace GmtTestTool.Services.Infrastructure;
+
+/// <summary>
+/// Interface for the SpeedCurve web synchronization service.
+/// </summary>
+public interface ISpeedCurveWebService : IDisposable
+{
+    /// <summary>
+    /// Start the SignalR server on the specified port.
+    /// </summary>
+    Task StartAsync(int port = 5050);
+
+    /// <summary>
+    /// Stop the SignalR server.
+    /// </summary>
+    Task StopAsync();
+
+    /// <summary>
+    /// Whether the server is currently running.
+    /// </summary>
+    bool IsRunning { get; }
+
+    /// <summary>
+    /// The server URL (e.g., "http://localhost:5050").
+    /// </summary>
+    string ServerUrl { get; }
+
+    /// <summary>
+    /// Broadcast a single field update to all connected HTML clients.
+    /// </summary>
+    void BroadcastFieldUpdate(string fieldId, object? value);
+
+    /// <summary>
+    /// Broadcast full state to all connected HTML clients.
+    /// </summary>
+    void BroadcastFullState(IDictionary<string, object?> fields);
+
+    /// <summary>
+    /// Event fired when an HTML client updates a field.
+    /// </summary>
+    event Action<string, object?>? OnFieldUpdateReceived;
+
+    /// <summary>
+    /// Open the HTML page in the default browser.
+    /// </summary>
+    void OpenInBrowser();
+}
+
+/// <summary>
+/// Service that manages the embedded Kestrel server for SignalR WebSocket communication.
+/// </summary>
+public class SpeedCurveWebService : ISpeedCurveWebService
+{
+    private readonly ILogger _logger;
+    private WebApplication? _app;
+    private IHubContext<SpeedCurveHub>? _hubContext;
+    private int _port = 5050;
+    private bool _isDisposed;
+
+    public bool IsRunning => _app != null;
+    public string ServerUrl => $"http://localhost:{_port}";
+
+    public event Action<string, object?>? OnFieldUpdateReceived;
+
+    public SpeedCurveWebService(ILogger logger)
+    {
+        _logger = logger;
+    }
+
+    public async Task StartAsync(int port = 5050)
+    {
+        if (IsRunning)
+        {
+            _logger.Warning("[SpeedCurveWebService] Server is already running.");
+            return;
+        }
+
+        _port = port;
+
+        try
+        {
+            var builder = WebApplication.CreateBuilder();
+
+            // Configure Kestrel to use the specified port
+            builder.WebHost.UseUrls(ServerUrl);
+
+            // Add SignalR services
+            builder.Services.AddSignalR();
+            builder.Services.AddSingleton(_logger);
+
+            _app = builder.Build();
+
+            // Enable static files from wwwroot
+            var wwwrootPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot");
+            if (Directory.Exists(wwwrootPath))
+            {
+                _app.UseDefaultFiles();
+                _app.UseStaticFiles(new StaticFileOptions
+                {
+                    FileProvider = new PhysicalFileProvider(wwwrootPath),
+                    RequestPath = ""
+                });
+            }
+            else
+            {
+                _logger.Warning($"[SpeedCurveWebService] wwwroot not found at: {wwwrootPath}");
+            }
+
+            // Map SignalR hub
+            _app.MapHub<SpeedCurveHub>("/speedcurvehub");
+
+            // Register callback for field updates from HTML
+            SpeedCurveHub.RegisterFieldUpdateCallback((fieldId, value) =>
+            {
+                OnFieldUpdateReceived?.Invoke(fieldId, value);
+            });
+
+            // Start the server
+            _ = _app.RunAsync();
+
+            // Get hub context for broadcasting
+            _hubContext = _app.Services.GetService<IHubContext<SpeedCurveHub>>();
+
+            _logger.Information($"[SpeedCurveWebService] Server started at {ServerUrl}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[SpeedCurveWebService] Failed to start server: {ex.Message}");
+            throw;
+        }
+    }
+
+    public async Task StopAsync()
+    {
+        if (_app != null)
+        {
+            try
+            {
+                await _app.StopAsync();
+                await _app.DisposeAsync();
+                _app = null;
+                _hubContext = null;
+                _logger.Information("[SpeedCurveWebService] Server stopped.");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[SpeedCurveWebService] Error stopping server: {ex.Message}");
+            }
+        }
+    }
+
+    public void BroadcastFieldUpdate(string fieldId, object? value)
+    {
+        if (_hubContext == null)
+        {
+            _logger.Warning("[SpeedCurveWebService] Cannot broadcast - server not running.");
+            return;
+        }
+
+        try
+        {
+            _hubContext.Clients.All.SendAsync("FieldUpdated", fieldId, value);
+            _logger.Debug($"[SpeedCurveWebService] Broadcast: {fieldId} = {value}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[SpeedCurveWebService] Broadcast error: {ex.Message}");
+        }
+    }
+
+    public void BroadcastFullState(IDictionary<string, object?> fields)
+    {
+        if (_hubContext == null)
+        {
+            _logger.Warning("[SpeedCurveWebService] Cannot broadcast - server not running.");
+            return;
+        }
+
+        try
+        {
+            _hubContext.Clients.All.SendAsync("FullStateUpdated", fields);
+            _logger.Information($"[SpeedCurveWebService] Broadcast full state ({fields.Count} fields)");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[SpeedCurveWebService] Broadcast error: {ex.Message}");
+        }
+    }
+
+    public void OpenInBrowser()
+    {
+        if (!IsRunning)
+        {
+            _logger.Warning("[SpeedCurveWebService] Cannot open browser - server not running.");
+            return;
+        }
+
+        var url = $"{ServerUrl}/speedcurve.html";
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = url,
+                UseShellExecute = true
+            });
+            _logger.Information($"[SpeedCurveWebService] Opened browser: {url}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[SpeedCurveWebService] Failed to open browser: {ex.Message}");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+        _isDisposed = true;
+
+        StopAsync().GetAwaiter().GetResult();
+        GC.SuppressFinalize(this);
+    }
+}

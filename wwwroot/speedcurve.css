@@ -1,0 +1,263 @@
+/* Speed Curve Control - CSS Styles */
+/* Matching WPF SpeedCurveCcoControl aesthetics */
+
+:root {
+    --primary-purple: #A080D0;
+    --primary-purple-dark: #8060B0;
+    --readonly-yellow: #FFF9C4;
+    --background-light: #F8F8F8;
+    --border-color: #CCC;
+    --text-dark: #333;
+    --text-light: #FFF;
+    --success-green: #4CAF50;
+    --error-red: #F44336;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: var(--background-light);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+/* Header */
+.header {
+    background: var(--primary-purple);
+    color: var(--text-light);
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    transition: background-color 0.3s ease;
+}
+
+.status-dot.connected {
+    background-color: var(--success-green);
+    box-shadow: 0 0 8px var(--success-green);
+}
+
+.status-dot.disconnected {
+    background-color: var(--error-red);
+    box-shadow: 0 0 8px var(--error-red);
+}
+
+.status-dot.connecting {
+    background-color: #FFC107;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* Main Content */
+.main-content {
+    display: grid;
+    grid-template-columns: 240px 1fr 240px;
+    gap: 20px;
+    padding: 20px;
+    min-height: 500px;
+}
+
+/* Panels */
+.left-panel,
+.right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.center-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.chart-container {
+    width: 100%;
+    height: 100%;
+    min-height: 400px;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+}
+
+/* Field Groups */
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.field-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 4px;
+    text-align: center;
+}
+
+.field-label.purple {
+    background: var(--primary-purple);
+    color: var(--text-light);
+}
+
+.field-input,
+.field-select {
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 1rem;
+    text-align: center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field-input:focus,
+.field-select:focus {
+    outline: none;
+    border-color: var(--primary-purple);
+    box-shadow: 0 0 0 3px rgba(160, 128, 208, 0.2);
+}
+
+.field-input.readonly {
+    background: var(--readonly-yellow);
+    cursor: not-allowed;
+}
+
+.field-input.editable {
+    background: #FFFFFF;
+}
+
+.field-input:not(.readonly):hover {
+    border-color: var(--primary-purple-dark);
+}
+
+.field-select {
+    cursor: pointer;
+    background: white;
+}
+
+.field-readonly {
+    padding: 8px 12px;
+    background: var(--readonly-yellow);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 1rem;
+    text-align: center;
+    min-width: 60px;
+}
+
+/* Bottom Panel */
+.bottom-panel {
+    display: flex;
+    justify-content: space-around;
+    padding: 16px 24px;
+    background: #F0F0F0;
+    border-top: 1px solid var(--border-color);
+}
+
+.status-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.status-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    background: var(--primary-purple);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 4px;
+}
+
+.status-value {
+    font-size: 1rem;
+    font-weight: 500;
+    background: var(--readonly-yellow);
+    padding: 6px 16px;
+    border-radius: 4px;
+    min-width: 80px;
+    text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+
+    .left-panel,
+    .right-panel {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .field-group {
+        width: 200px;
+    }
+
+    .bottom-panel {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
+
+/* Value change animation */
+.field-updated {
+    animation: highlight 0.5s ease;
+}
+
+@keyframes highlight {
+    0% {
+        background-color: #90EE90;
+    }
+
+    100% {
+        background-color: inherit;
+    }
+}

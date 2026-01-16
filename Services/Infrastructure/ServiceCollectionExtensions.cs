@@ -83,6 +83,9 @@ public static class ServiceCollectionExtensions
         // 註冊 Python 腳本服務 (Singleton)
         services.AddSingleton<IPythonService, GmtTestTool.Services.Infrastructure.IronPythonService>();
 
+        // 註冊 SignalR Web 同步服務 (Singleton - SpeedCurve HTML 同步)
+        services.AddSingleton<GmtTestTool.Services.Infrastructure.ISpeedCurveWebService, GmtTestTool.Services.Infrastructure.SpeedCurveWebService>();
+
         // 註冊 ViewModels（Singleton - UI 組件唯一）
         services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
         services.AddSingleton<ConsoleViewModel>();
