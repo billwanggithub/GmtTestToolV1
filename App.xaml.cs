@@ -233,14 +233,21 @@ namespace GmtTestTool
                     }
                 }
 
-                // 3. 恢復系統休眠設定
+                // 3. 停止 SpeedCurve Web Server (Kestrel)
+                if (ServiceProvider != null)
+                {
+                    var speedCurveService = ServiceProvider.GetService<GmtTestTool.Services.Infrastructure.ISpeedCurveWebService>();
+                    speedCurveService?.Dispose();
+                }
+
+                // 4. 恢復系統休眠設定
                 if (ServiceProvider != null)
                 {
                     var powerService = ServiceProvider.GetService<ISystemPowerService>();
                     powerService?.RestoreSleep();
                 }
 
-                // 4. 釋放 Mutex
+                // 5. 釋放 Mutex
                 if (_mutex != null)
                 {
                     try { _mutex.ReleaseMutex(); } catch { /* Ignore */ }
@@ -248,7 +255,7 @@ namespace GmtTestTool
                     _mutex = null;
                 }
 
-                // 5. 釋放 DI 容器資源 (觸發所有 Singleton 的 Dispose)
+                // 6. 釋放 DI 容器資源 (觸發所有 Singleton 的 Dispose)
                 if (ServiceProvider is IDisposable disposable)
                 {
                     disposable.Dispose();

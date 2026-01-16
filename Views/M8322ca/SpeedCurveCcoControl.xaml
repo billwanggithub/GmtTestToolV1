@@ -206,25 +206,19 @@
                 </Viewbox>
             </ListBoxItem>
 
-            <!-- Min. Duty (%) / Field0700 (YP1) -->
+            <!-- Min. Duty (%) / Field0700 -->
             <ListBoxItem x:Name="MinDuty_Field_Container"
                          Canvas.Left="10.0"
                          Canvas.Top="340.0"
                          Width="220.0"
                          Height="40.0">
                 <Viewbox Stretch="Fill">
-                    <DockPanel VerticalAlignment="Center"
-                               Width="220"
-                               Height="40">
-                        <TextBox Text="Min. Duty(%)"
-                                   Style="{StaticResource CurveLabelStyle}"
-                                   Width="110"
-                                   VerticalAlignment="Center"/>
-                        <TextBox Text="{Binding Field0700.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                 VerticalAlignment="Center"
-                                 HorizontalContentAlignment="Center"
-                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
-                                 KeyDown="TextBox_KeyDown"/>
+                    <DockPanel LastChildFill="True" Width="220" Height="40">
+                        <TextBox Text="Min. Duty(%)" Style="{StaticResource CurveLabelStyle}" 
+                                 Width="100" Padding="0,5" VerticalAlignment="Center"/>
+                        <ComboBox VerticalAlignment="Center"
+                                  ItemsSource="{Binding Field0700.Field.ItemList}"
+                                  SelectedIndex="{Binding Field0700.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                     </DockPanel>
                 </Viewbox>
             </ListBoxItem>

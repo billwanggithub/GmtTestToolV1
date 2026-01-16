@@ -233,7 +233,7 @@ async function requestFullState() {
  * Setup event listeners for editable fields
  */
 function setupFieldListeners() {
-    // Number input fields (only Shutdown Min remains as input)
+    // Number input fields (only Shutdown Min uses input)
     const inputFields = ['field0604'];
 
     inputFields.forEach(id => {

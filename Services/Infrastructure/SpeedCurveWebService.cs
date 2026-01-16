@@ -62,6 +62,8 @@ public class SpeedCurveWebService : ISpeedCurveWebService
     private readonly ILogger _logger;
     private WebApplication? _app;
     private IHubContext<SpeedCurveHub>? _hubContext;
+    private CancellationTokenSource? _cts;
+    private Task? _runTask;
     private int _port = 5050;
     private bool _isDisposed;
 
@@ -84,6 +86,7 @@ public class SpeedCurveWebService : ISpeedCurveWebService
         }
 
         _port = port;
+        _cts = new CancellationTokenSource();
 
         try
         {
@@ -123,8 +126,8 @@ public class SpeedCurveWebService : ISpeedCurveWebService
                 OnFieldUpdateReceived?.Invoke(fieldId, value);
             });
 
-            // Start the server
-            _ = _app.RunAsync();
+            // Start the server (fire and forget, but track the task)
+            _runTask = _app.RunAsync();
 
             // Get hub context for broadcasting
             _hubContext = _app.Services.GetService<IHubContext<SpeedCurveHub>>();
@@ -144,10 +147,27 @@ public class SpeedCurveWebService : ISpeedCurveWebService
         {
             try
             {
+                _logger.Information("[SpeedCurveWebService] Stopping server...");
+
+                // Cancel the running task
+                _cts?.Cancel();
+
+                // Wait for the run task to complete (with timeout)
+                if (_runTask != null)
+                {
+                    await Task.WhenAny(_runTask, Task.Delay(5000));
+                }
+
+                // Stop and dispose the app
                 await _app.StopAsync();
                 await _app.DisposeAsync();
+                
                 _app = null;
                 _hubContext = null;
+                _cts?.Dispose();
+                _cts = null;
+                _runTask = null;
+
                 _logger.Information("[SpeedCurveWebService] Server stopped.");
             }
             catch (Exception ex)
@@ -224,7 +244,18 @@ public class SpeedCurveWebService : ISpeedCurveWebService
         if (_isDisposed) return;
         _isDisposed = true;
 
-        StopAsync().GetAwaiter().GetResult();
+        try
+        {
+            // Run on thread pool to avoid deadlocking UI thread if called from OnExit
+            // and enforce a timeout so we don't hang the application shutdown
+            Task.Run(async () => await StopAsync()).Wait(TimeSpan.FromSeconds(3));
+        }
+        catch (Exception ex)
+        {
+            // Keep going, we are exiting anyway
+            System.Diagnostics.Debug.WriteLine($"[SpeedCurveWebService] Dispose error: {ex.Message}");
+        }
+
         GC.SuppressFinalize(this);
     }
 }
