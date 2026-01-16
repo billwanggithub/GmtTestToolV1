@@ -198,6 +198,28 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }), System.Windows.Threading.DispatcherPriority.DataBind);
     }
 
+    private bool _isWebBroadcastPending = false;
+
+    /// <summary>
+    /// 節流後的 Web 廣播請求 (合併短時間內的多次請求)
+    /// </summary>
+    public void ThrottleBroadcastFullStateToWeb()
+    {
+        if (_isDisposed || _isWebBroadcastPending || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
+
+        _isWebBroadcastPending = true;
+        // 使用 Background 優先級並延遲 50ms，以合併連續操作 (如切換模式時的大量欄位變更)
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(async () =>
+        {
+            await Task.Delay(50);
+            _isWebBroadcastPending = false;
+            if (!_isDisposed)
+            {
+                BroadcastFullStateToWeb();
+            }
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     /// <summary>
     /// PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
     /// </summary>
@@ -932,7 +954,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             ThrottleRequestPlotUpdate();
 
             // 同步到 Web 頁面 (WPF → HTML)
-            BroadcastFullStateToWeb();
+            ThrottleBroadcastFullStateToWeb();
         }
         catch { }
     }
