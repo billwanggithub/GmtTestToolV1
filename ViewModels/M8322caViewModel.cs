@@ -262,7 +262,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// <summary>
     /// IpdClLevelValue (Synthetic 2-bit value from 0x0F[2] and 0x0D[3])
     /// </summary>
-    [ObservableProperty] private int? _ipdClLevelValue;
+
 
     /// <summary>
     /// StartupMode (Synthetic control for 0x0C[6] and 0x0D[7])
@@ -317,7 +317,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                     private bool _isUpdatingKp = false;
                     private bool _isUpdatingPwmFreq = false;
                     private bool _isUpdatingIpdCurrent = false;
-                    private bool _isUpdatingIpdClLevel = false;
+                
                     private bool _isUpdatingFloatingPhase = false;
                     private bool _isUpdatingAccelStability = false;
                     private bool _isUpdatingStartupMode = false;
@@ -980,15 +980,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }
         finally { _isUpdatingAccelStability = false; }
 
-        // IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
-        _isUpdatingIpdClLevel = true;
-        try
-        {
-            bool bit1 = Field0F02?.Field?.NumericValue == 1;
-            bool bit0 = Field0D03?.Field?.NumericValue == 1;
-            IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-        }
-        finally { _isUpdatingIpdClLevel = false; }
+
 
         // StartupMode (0x0C[6] and 0x0D[7])
         _isUpdatingStartupMode = true;
@@ -1510,17 +1502,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         finally { _isUpdatingAccelStability = false; }
     }
 
-    partial void OnIpdClLevelValueChanged(int? value)
-    {
-        if (_isUpdatingIpdClLevel || value == null) return;
-        _isUpdatingIpdClLevel = true;
-        try
-        {
-            if (Field0F02?.Field != null) Field0F02.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
-            if (Field0D03?.Field != null) Field0D03.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
-        }
-        finally { _isUpdatingIpdClLevel = false; }
-    }
+
 
     partial void OnStartupModeChanged(int? value)
     {
@@ -1684,18 +1666,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 finally { _isUpdatingAccelStability = false; }
             }
 
-            // IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
-            if (!_isUpdatingIpdClLevel && (sender == Field0F02?.Field || sender == Field0D03?.Field))
-            {
-                _isUpdatingIpdClLevel = true;
-                try {
-                    bool bit1 = Field0F02?.Field?.NumericValue == 1;
-                    bool bit0 = Field0D03?.Field?.NumericValue == 1;
-                    IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> IpdClLevelValue: {IpdClLevelValue}");
-                }
-                finally { _isUpdatingIpdClLevel = false; }
-            }
+
 
             // StartupMode (0x0C[6] and 0x0D[7])
             if (!_isUpdatingStartupMode && (sender == Field0C06?.Field || sender == Field0D07?.Field))
