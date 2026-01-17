@@ -108,6 +108,7 @@ Low-level (HidDeviceInstance, SerialPort)
   - 修正 16/32-bit 暫存器的 Big-Endian 序列計算
   - 快照中繼資料強化，確保 CRC 可重現性
   - 批次操作時的 CRC 更新抑制，提升 UI 流暢度
+- **代碼重構**：核心暫存器模型簡化 (`ValueFormatter`) 與硬體服務層導入 Guarded Execution 模式
 - **智慧型檔名命名規則**：根據操作模式自動建議檔名
 - **I2C 測試視窗**：獨立的 I2C 讀寫測試工具，與暫存器視圖參數同步
 - **控制台視窗**：即時顯示 Serilog 日誌訊息
@@ -269,6 +270,6 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-15
+**最後更新**：2026-01-17
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.0 (速度曲線優化版)
+**版本**：v3.1 (代碼重構與韌體更新修復版)
