@@ -907,6 +907,7 @@ public partial class ChipsEditorViewModel : ObservableObject
             var chip = new ChipModel
             {
                 Name = chipData.Name,
+                Tag = chipData.Tag ?? string.Empty,
                 Protocol = chipData.Protocol ?? "uart",
                 Address = chipData.Address ?? "0x00",
                 HardwareVersion = chipData.HardwareVersion ?? string.Empty,
@@ -1012,6 +1013,7 @@ public partial class ChipsEditorViewModel : ObservableObject
                 var chipData = new ChipData
                 {
                     Name = chip.Name,
+                    Tag = chip.Tag,
                     Protocol = chip.Protocol,
                     Address = chip.Address,
                     HardwareVersion = chip.HardwareVersion,

@@ -24,6 +24,9 @@ public class ChipInfo
     /// <summary>通訊協定（例如：uart、spi、i2c）</summary>
     public string Protocol { get; set; } = string.Empty;
 
+    /// <summary>唯一識別標籤</summary>
+    public string Tag { get; set; } = string.Empty;
+
     /// <summary>硬體位址（例如：0x87）</summary>
     public string Address { get; set; } = string.Empty;
 

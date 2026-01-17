@@ -290,18 +290,7 @@
                                             <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
                                         </ComboBox>
                                     </DockPanel>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="IPD CL Level"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding IpdClLevelValue, Mode=TwoWay}"
-                                                VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (250mA/400mA | Norm)"/>
-                                            <ComboBoxItem Content="1 (250mA/400mA | -160)"/>
-                                            <ComboBoxItem Content="2 (Normal | Norm)"/>
-                                            <ComboBoxItem Content="3 (Normal | -160)"/>
-                                        </ComboBox>
-                                    </DockPanel>
+
                                     <DockPanel Height="35">
                                         <TextBlock Text="Startup Mode"
                                                 Width="110"

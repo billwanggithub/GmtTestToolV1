@@ -27,6 +27,7 @@ namespace GmtTestTool.ViewModels.Families
         private readonly IMxxxxOperationService _mxxxxOpService;
         private readonly ILogger _logger;
         private readonly IChipStateService _chipStateService;
+        private readonly GmtTestTool.Services.Infrastructure.ISpeedCurveWebService _speedCurveWebService;
 
         public string FamilyName => "MXXXX";
 
@@ -77,6 +78,7 @@ namespace GmtTestTool.ViewModels.Families
             IOperationModeService operationModeService,
             IMxxxxOperationService mxxxxOpService,
             IChipStateService chipStateService,
+            GmtTestTool.Services.Infrastructure.ISpeedCurveWebService speedCurveWebService,
             ILogger logger)
         {
             _serviceProvider = serviceProvider;
@@ -85,6 +87,7 @@ namespace GmtTestTool.ViewModels.Families
             _operationModeService = operationModeService;
             _mxxxxOpService = mxxxxOpService;
             _chipStateService = chipStateService;
+            _speedCurveWebService = speedCurveWebService;
             _logger = logger;
 
             // 訂閱 MXXXX 模式變更事件
@@ -368,6 +371,28 @@ namespace GmtTestTool.ViewModels.Families
             if (mainVm.OpenRpmPlotCommand.CanExecute(null))
             {
                 mainVm.OpenRpmPlotCommand.Execute(null);
+            }
+        }
+
+        /// <summary>
+        /// 開啟 Speed Curve Web View (SignalR 雙向同步)
+        /// </summary>
+        [RelayCommand]
+        private async Task OpenSpeedCurveWebView()
+        {
+            try
+            {
+                if (!_speedCurveWebService.IsRunning)
+                {
+                    _logger.Information("[MxxxxViewModel] 正在啟動 SpeedCurve Web 伺服器...");
+                    await _speedCurveWebService.StartAsync(5050);
+                }
+                
+                _speedCurveWebService.OpenInBrowser();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[MxxxxViewModel] 開啟 Web View 失敗: {ex.Message}");
             }
         }
 

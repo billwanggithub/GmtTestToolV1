@@ -90,6 +90,7 @@ namespace GmtTestTool.Views.M8322ca
         private void DrawSpeedCurve()
         {
             if (_viewModel == null || !_isInitialized) return;
+            if (this.Visibility != Visibility.Visible) return;
             if (_isDrawing) return;
 
             try

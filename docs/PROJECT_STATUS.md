@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-15 09:00
-> **Current Phase:** UI Architecture Refactoring & System Reliability Optimization
+> **Last Updated:** 2026-01-16 23:08
+> **Current Phase:** WPF-HTML Synchronization & Dynamic Dropdown Implementation
 
 ## 🛠 Technical Context (Environment)
 
@@ -12,6 +12,7 @@
 * **Build Tools:** dotnet CLI
 * **Deployment:** Single-file publish supported
 * **Plotting:** ScottPlot 5.1 (Optimized with Decimation & Throttling)
+* **Web Sync:** SignalR (Embedded Kestrel) - Bidirectional WPF ↔ HTML
 
 ## 📋 Active Task List (Kanban)
 
@@ -25,9 +26,41 @@
 
 - [ ] 支援 I2C/UART 的多封包快取優化
 - [ ] 補齊單元測試 (MockHardwareService 擴充)
+- [ ] 擴展動態下拉選單同步至其他晶片系列
 
 ### ✅ Recently Completed (最近完成)
 
+- [x] **M8322CA Output Driver 動態下拉選單同步** (2026-01-16):
+    - **問題背景**:
+        - HTML 介面使用硬編碼的 `<option>` 標籤，導致晶片定義變更時需手動同步。
+        - WPF → HTML 單向同步失效，僅 HTML → WPF 有效。
+        - 複合屬性 (PwmFrequency, FloatingPhase) 使用整數索引但 HTML 使用文字選項，導致同步錯誤。
+    - **核心解決方案**:
+        - **後端 (M8322caViewModel.cs)**:
+            - 在 `BroadcastFullStateToWeb()` 新增 Output Driver 欄位數值與 ItemList 元數據（Line 643-690）。
+            - 實作 `SetupOutputDriverFieldWatchers()` 方法訂閱 `Field.PropertyChanged` 事件（Line 893-918）。
+            - 在 5 個動態列表更新方法的 `finally` 區塊加入 `ThrottleBroadcastFullStateToWeb()` 呼叫。
+            - 修正 `OnPwmFrequencyChanged()` 與 `OnFloatingPhaseChanged()` 加入廣播機制（Line 1466, 1491）。
+        - **前端 (m8322ca_interface_new.js)**:
+            - 建立反向欄位映射 (reverseFieldMappings) 提升查找效率為 O(1)（Line 94-101）。
+            - 在 `FullStateUpdated` 事件中新增 Output Driver 下拉選單動態填充邏輯（Line 498-507）。
+            - 實作複合屬性特殊處理，使用 `selectedIndex` 而非 `value`（Line 522-536）。
+            - 加入 `isSyncing` 防護機制避免無限迴圈（Line 510, 539）。
+        - **HTML (m8322ca_interface_new.html)**:
+            - 移除所有 7 個 Output Driver 下拉選單的硬編碼 `<option>` 標籤。
+    - **關鍵 Bug 修正**:
+        - **XP2 還原邏輯缺失**: 修正從 OOO 模式切換回 COO/CCO/COP 時，XP2 欄位仍顯示 OOO 降序數值的問題（Line 1340-1344）。
+        - **驅動頻率同步失敗**: 修正 PwmFrequency 使用索引值導致的 HTML 選項錯位問題。
+    - **技術亮點**:
+        - **欄位監控器**: 透過 PropertyChanged 事件訂閱實現物件屬性內部變更偵測。
+        - **反向映射最佳化**: 從 O(n) filter 改為 O(1) 字典查找。
+        - **節流廣播機制**: 200ms 防抖計時器合併頻繁變更，降低 SignalR 流量。
+    - **測試結果**: ✅ WPF ↔ HTML 完全雙向同步 | ✅ 動態下拉選單正確填充 | ✅ 執行階段列表變更即時同步 | ✅ 複合屬性索引對應正確
+    - **文件產出**:
+        - 更新 `docs/WPF_HTML_SYNC_DESIGN_GUIDE.md` (新增 Rule #5, #6 與最近改進章節)
+        - 更新 `docs/M8322_Dynamic_Binding_Analysis.md` (新增 Section 4: WPF-HTML 同步)
+        - 新增 `docs/OutputDriver_Dynamic_Dropdown_Implementation_2026-01-16.md` (完整實作摘要)
+        - 新增 `docs/DOCUMENTATION_UPDATE_2026-01-16.md` (文件更新追蹤)
 - [x] **M8322CA 速度曲線 UI 樣式更新與效能優化** (2026-01-14):
     - **標籤樣式升級**: 將速度曲線介面 (COO, CCO, OOO, COP) 及主配置分頁中的所有標籤從 `TextBlock` 改為紫色背景 (`#A080D0`) 的 `TextBox`。支援文字選取，並與一般暫存器欄位 (藍/綠背景) 形成鮮明視覺區隔。
     - **解決資源載入崩潰**: 修正了因 `ResourceDictionary` 重複初始化與 `StaticResource` 找不到資源導致的 `XamlParseException`。改採「內嵌樣式 (Inline Styles)」與「局部資源管理」策略，大幅提升資源解析的穩定性。
@@ -97,6 +130,24 @@
 * **詳細優化歷程**: 參見 `docs/M8322CA_SpeedCurve_UI_Update_Report.md`（三階段優化過程、效能對比、設計權衡）。
 * **修改檔案清單**: 共修改 7 個檔案，新增 1 個 Converter，核心變更在 `M8322caUserControl.xaml`。
 
+### WPF-HTML 動態同步架構 (2026-01-16 重大更新)
+
+* **核心機制**: 使用 SignalR (Embedded Kestrel) 實現 WPF \u21d4 HTML 雙向即時同步。
+* **關鍵模式**:
+    - **Rule #5 - 欄位監控器 (Field Watchers)**: 對於 `RegisterItemViewModel` 類型欄位，必須訂閱 `Field.PropertyChanged` 事件並在 `NumericValue` 變更時觸發廣播。範例實作見 `M8322caViewModel.SetupOutputDriverFieldWatchers()`（Line 893-918）。
+    - **Rule #6 - 複合屬性索引映射**: `PwmFrequency` 與 `FloatingPhase` 等複合屬性在 JavaScript 端必須使用 `element.selectedIndex` 而非 `element.value` 進行同步。
+* **反向欄位映射**: 前端使用 `reverseFieldMappings` 字典將 WPF 欄位名稱映射至多個 HTML 元素 ID，查找效率從 O(n) 提升至 O(1)。
+* **廣播觸發點**:
+    - **初始化時**: `DoBinding()` 後呼叫 `SetupOutputDriverFieldWatchers()`。
+    - **執行階段**: 所有 `Update*List()` 方法的 `finally` 區塊。
+    - **複合屬性**: `On*Changed()` partial methods。
+* **效能優化**: 使用 200ms 防抖計時器合併頻繁變更，避免 SignalR 流量爆增。
+* **重要文件**:
+    - `docs/WPF_HTML_SYNC_DESIGN_GUIDE.md` - 完整設計指南與故障排除
+    - `docs/M8322_Dynamic_Binding_Analysis.md` - M8322 動態綁定行為分析
+    - `docs/OutputDriver_Dynamic_Dropdown_Implementation_2026-01-16.md` - Output Driver 實作總結
+* **未來擴展**: 若需為其他晶片系列新增 HTML 介面，請嚴格遵循上述 Rule #5 與 Rule #6，並參考 M8322CA 的完整實作範例。
+
 ---
 **Instruction for AI:**
-When updating this file, please keep the format consistent. Move completed tasks to "Recently Completed". Update the "Current Obstacles" if solved.
+When updating this file, please keep the format consistent. Move completed tasks to "Recently Completed". Update the "Current Obstacles" if solved. Add handoff notes for significant architectural changes.

@@ -12,6 +12,7 @@ using System.Linq;
 using System.Windows;
 
 using GmtTestTool.ViewModels.Base;
+using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.ViewModels;
 
@@ -22,6 +23,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private readonly ILogger _logger;
     private readonly IOperationModeService _operationModeService;
     private readonly IMessenger _messenger;
+    private readonly GmtTestTool.Services.Infrastructure.ISpeedCurveWebService _speedCurveWebService;
     private bool _isDisposed = false;
     private bool _isInitialLoading = false;
     private string? _lastBoundChip = null;
@@ -197,6 +199,46 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }), System.Windows.Threading.DispatcherPriority.DataBind);
     }
 
+    private bool _isWebBroadcastPending = false;
+    private System.Threading.Timer? _broadcastDebounceTimer;
+    private readonly object _broadcastLock = new object();
+
+    /// <summary>
+    /// 節流後的 Web 廣播請求 (合併短時間內的多次請求)
+    /// 使用 Timer 防抖機制,避免重複廣播
+    /// </summary>
+    public void ThrottleBroadcastFullStateToWeb()
+    {
+        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
+
+        lock (_broadcastLock)
+        {
+            // 取消先前的計時器
+            _broadcastDebounceTimer?.Dispose();
+            
+            // 設定新的計時器,200ms 後執行 (合併所有在此期間的請求)
+            _broadcastDebounceTimer = new System.Threading.Timer(_ =>
+            {
+                if (!_isDisposed && _speedCurveWebService.HasClients)
+                {
+                    Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+                    {
+                        if (!_isDisposed)
+                        {
+                            BroadcastFullStateToWeb();
+                        }
+                    }), System.Windows.Threading.DispatcherPriority.Background);
+                }
+                
+                lock (_broadcastLock)
+                {
+                    _broadcastDebounceTimer?.Dispose();
+                    _broadcastDebounceTimer = null;
+                }
+            }, null, 200, System.Threading.Timeout.Infinite);
+        }
+    }
+
     /// <summary>
     /// PwmFrequency (Synthetic 2-bit value from 0x04[6] and 0x01[7])
     /// </summary>
@@ -220,7 +262,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// <summary>
     /// IpdClLevelValue (Synthetic 2-bit value from 0x0F[2] and 0x0D[3])
     /// </summary>
-    [ObservableProperty] private int? _ipdClLevelValue;
+
 
     /// <summary>
     /// StartupMode (Synthetic control for 0x0C[6] and 0x0D[7])
@@ -233,11 +275,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// </summary>
     [ObservableProperty] private List<object?>? _targetRpmSpeedList;
 
-    /// <summary>
-    /// FG Ratio Selection Lists for Open/Close Loop Settings
-    /// </summary>
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
+    [ObservableProperty] private int? _rpmSettingOpenLoopSelectedIndex;
 
     [ObservableProperty] private bool _isEditMode;
 
@@ -277,7 +317,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                     private bool _isUpdatingKp = false;
                     private bool _isUpdatingPwmFreq = false;
                     private bool _isUpdatingIpdCurrent = false;
-                    private bool _isUpdatingIpdClLevel = false;
+                
                     private bool _isUpdatingFloatingPhase = false;
                     private bool _isUpdatingAccelStability = false;
                     private bool _isUpdatingStartupMode = false;
@@ -291,16 +331,22 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private readonly List<FieldModel> _monitoredFieldModels = new();
 
     public M8322caViewModel(ILogger logger, 
-                           RegisterViewViewModel registerViewViewModel,
+                           IRegisterViewViewModel registerViewViewModel,
                            IMessenger messenger,
-                           IOperationModeService operationModeService)
+                           IOperationModeService operationModeService,
+                           GmtTestTool.Services.Infrastructure.ISpeedCurveWebService speedCurveWebService)
     {
         _logger = logger;
         RegisterView = registerViewViewModel;
         _messenger = messenger;
         _operationModeService = operationModeService;
+        _speedCurveWebService = speedCurveWebService;
 
         _operationModeService.PropertyChanged += OnOperationModeServicePropertyChanged;
+
+        // 訂閱 HTML → WPF 同步事件
+        _speedCurveWebService.OnFieldUpdateReceived += OnWebFieldUpdateReceived;
+        _speedCurveWebService.OnFullStateRequested += BroadcastFullStateToWeb;
 
         // 初始化暫存器檢視引擎，載入 M8322CA 定義 (MXXXX 系列)
         _ = RegisterView.SelectChipByNameAsync("M8322CA", "MXXXX");
@@ -323,12 +369,12 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             IsEditMode = m.Value;
         });
 
-        // 監聽連動開關變更
+        // 監聯連動開關變更
         if (RegisterView != null)
         {
             RegisterView.PropertyChanged += (s, e) =>
             {
-                if (e.PropertyName == nameof(RegisterViewViewModel.IsLinkageEnabled))
+                if (e.PropertyName == nameof(IRegisterViewViewModel.IsLinkageEnabled))
                 {
                     if (RegisterView?.IsLinkageEnabled == true)
                     {
@@ -364,6 +410,300 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }
     }
 
+    /// <summary>
+    /// 根據 Web 欄位 ID 取得對應的 RegisterItemViewModel
+    /// </summary>
+    private RegisterItemViewModel? GetFieldByWebId(string fieldId)
+    {
+        return fieldId switch
+        {
+            "Field0800" => Field0800,
+            "Field0A00" => Field0A00,
+            "Field0700" => Field0700,
+            "Field0900" => Field0900,
+            "Field0604" => Field0604,
+            "Field0806" => Field0806,
+            "Field0502" => Field0502,
+            "Field0600" => Field0600,
+            "Field0500" => Field0500,
+            "Field0400" => Field0400,
+            "RpmSettingOpenLoopSelectedIndex" => null, // Special case
+            "IsShowCursor" => null, // Special case
+            _ => null
+        };
+    }
+
+    // 防抖字典: 記錄每個欄位的最後更新時間與值
+    private readonly Dictionary<string, (DateTime timestamp, object? value)> _fieldUpdateDebounce = new();
+    private readonly object _fieldUpdateLock = new object();
+    private const int FIELD_UPDATE_DEBOUNCE_MS = 100; // 100ms 防抖時間
+
+    /// <summary>
+    /// 處理從 HTML 頁面傳來的欄位更新 (擴充版 + 防抖)
+    /// </summary>
+    private void OnWebFieldUpdateReceived(string fieldId, object? value)
+    {
+        if (_isDisposed) return;
+        
+        // 防抖檢查: 如果 100ms 內收到相同欄位的相同值,則忽略
+        lock (_fieldUpdateLock)
+        {
+            var now = DateTime.UtcNow;
+            if (_fieldUpdateDebounce.TryGetValue(fieldId, out var lastUpdate))
+            {
+                var elapsed = (now - lastUpdate.timestamp).TotalMilliseconds;
+                if (elapsed < FIELD_UPDATE_DEBOUNCE_MS && 
+                    Equals(lastUpdate.value, value))
+                {
+                    // 重複更新,忽略
+                    return;
+                }
+            }
+            
+            // 記錄本次更新
+            _fieldUpdateDebounce[fieldId] = (now, value);
+        }
+        
+        // 非同步處理更新 (避免阻塞 SignalR 線程)
+        _ = Task.Run(async () =>
+        {
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                try
+                {
+                    _logger.Information($"[M8322CA] 收到 Web 欄位更新: {fieldId} = {value}");
+                    
+                    // 處理特殊屬性
+                    if (fieldId == "IsShowCursor")
+                    {
+                        if (bool.TryParse(value?.ToString(), out bool boolValue))
+                        {
+                            IsShowCursor = boolValue;
+                        }
+                        return;
+                    }
+                    
+                    if (fieldId == "RpmSettingOpenLoopSelectedIndex")
+                    {
+                        if (uint.TryParse(value?.ToString(), out uint idx))
+                        {
+                            RpmSettingOpenLoopSelectedIndex = (int)idx;
+                        }
+                        return;
+                    }
+
+                    // 處理標準欄位
+                    var field = GetFieldByWebId(fieldId);
+                    if (field?.Field != null && value != null)
+                    {
+                        if (uint.TryParse(value.ToString(), out uint numericValue))
+                        {
+                            field.Field.NumericValue = numericValue;
+                            _logger.Debug($"[M8322CA] 已更新欄位 {fieldId} = {numericValue}");
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error($"[M8322CA] 處理 Web 欄位更新失敗: {ex.Message}");
+                }
+            }, System.Windows.Threading.DispatcherPriority.Normal);
+        });
+    }
+
+    /// <summary>
+    /// 廣播欄位變更到 HTML 頁面 (WPF → Web)
+    /// </summary>
+    private void BroadcastFieldToWeb(string fieldId, object? value)
+    {
+        if (_isDisposed || _speedCurveWebService == null) return;
+        
+        try
+        {
+            _speedCurveWebService.BroadcastFieldUpdate(fieldId, value);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"[M8322CA] 廣播欄位到 Web 失敗: {ex.Message}");
+        }
+    }
+
+    private Dictionary<string, object?>? _lastBroadcastState;
+    private DateTime _lastBroadcastTime = DateTime.MinValue;
+    private const int BROADCAST_CACHE_MS = 100; // 100ms 內不重複廣播相同內容
+
+    /// <summary>
+    /// 廣播當前所有欄位狀態到 HTML 頁面 (優化版 + 快取)
+    /// </summary>
+    private bool AreDictionariesEqual(Dictionary<string, object?>? d1, Dictionary<string, object?>? d2)
+    {
+        if (d1 == null || d2 == null) return d1 == d2;
+        if (d1.Count != d2.Count) return false;
+        foreach (var key in d1.Keys)
+        {
+            if (!d2.ContainsKey(key)) return false;
+            if (!Equals(d1[key], d2[key])) return false;
+        }
+        return true;
+    }
+
+    private object? GetChartPoints()
+    {
+        try
+        {
+            uint mode = Field0500?.Field?.NumericValue ?? 0;
+            double xp1 = (Field0502?.Field?.NumericValue ?? 0) * 1.564;
+            double xp2 = (Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
+            double yp1 = (Field0700?.Field?.NumericValue ?? 0) * 0.782;
+            double yp2 = (Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+            double rp1 = (Field0900?.Field?.NumericValue ?? 0) * 0.782;
+            double rp2 = (Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+
+            bool isMinMode = Field0604?.Field?.NumericValue == 1;
+            double xp1ModeVal = (Field0806?.Field?.NumericValue ?? 0) * 3.125;
+
+            var points = new List<object>();
+
+            // 基礎座標計算 (與 WPF 各 Control 同步)
+            if (mode == 2) // OOO
+            {
+                double oooXp2 = 75.0 - (15.0 - (Field0600?.Field?.NumericValue ?? 0)) * 3.128;
+                double oooXp3 = 100.0 - (63.0 - (Field0900?.Field?.NumericValue ?? 0)) * 0.782;
+                double oooYp2 = 75.0 - (63.0 - (Field0800?.Field?.NumericValue ?? 0)) * 0.782;
+                double oooYp3 = (Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+
+                if (isMinMode) { points.Add(new { x = 0, y = yp1 }); points.Add(new { x = xp1, y = yp1 }); }
+                else { points.Add(new { x = 0, y = 0 }); if (xp1ModeVal > 0) { points.Add(new { x = xp1ModeVal, y = 0 }); points.Add(new { x = xp1ModeVal, y = yp1 }); } points.Add(new { x = xp1, y = yp1 }); }
+                points.Add(new { x = oooXp2, y = oooYp2 });
+                points.Add(new { x = oooXp3, y = oooYp3 });
+            }
+            else // COO, CCO, COP
+            {
+                if (isMinMode) { points.Add(new { x = 0, y = rp1 }); points.Add(new { x = xp1, y = rp1 }); }
+                else { points.Add(new { x = 0, y = 0 }); if (xp1ModeVal > 0) { points.Add(new { x = xp1ModeVal, y = 0 }); points.Add(new { x = xp1ModeVal, y = rp1 }); } points.Add(new { x = xp1, y = rp1 }); }
+
+                if (mode == 1) { points.Add(new { x = xp2, y = rp2 }); points.Add(new { x = xp2, y = yp2 }); }
+                else { points.Add(new { x = xp1, y = yp1 }); points.Add(new { x = xp2, y = yp2 }); }
+            }
+
+            points.Add(new { x = 100, y = 100 });
+            return points;
+        }
+        catch { return null; }
+    }
+
+    public void BroadcastFullStateToWeb()
+    {
+        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
+
+        try
+        {
+            var now = DateTime.UtcNow;
+
+            var closeLoopList = RpmSettingCloseLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList();
+            // Speed Curve field lists
+            var field0806List = Field0806?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0800List = Field0800?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0A00List = Field0A00?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0900List = Field0900?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0700List = Field0700?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0502List = Field0502?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0600List = Field0600?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+
+            // Output Driver field lists
+            var field0205List = Field0205?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0D06List = Field0D06?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0405List = Field0405?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0403List = Field0403?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0207List = Field0207?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var field0201List = Field0201?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            
+            // FloatingPhase composite options (7.5°, 10°, 15°, 22.5°)
+            var floatingPhaseList = new List<object> 
+            { 
+                new { index = 0, value = "7.5°" },
+                new { index = 1, value = "10°" },
+                new { index = 2, value = "15°" },
+                new { index = 3, value = "22.5°" }
+            };
+
+            var state = new Dictionary<string, object?>
+            {
+                ["Field0800"] = Field0800?.Field?.NumericValue,
+                ["Field0A00"] = Field0A00?.Field?.NumericValue,
+                ["Field0700"] = Field0700?.Field?.NumericValue,
+                ["Field0900"] = Field0900?.Field?.NumericValue,
+                ["Field0604"] = Field0604?.Field?.NumericValue,
+                ["Field0806"] = Field0806?.Field?.NumericValue,
+                ["Field0502"] = Field0502?.Field?.NumericValue,
+                ["Field0600"] = Field0600?.Field?.NumericValue,
+                ["Field0500"] = Field0500?.Field?.NumericValue,
+                ["Field0400"] = Field0400?.Field?.NumericValue,
+
+                // Output Driver field values
+                ["Field0205"] = Field0205?.Field?.NumericValue,  // Floating option [1]
+                ["Field0D06"] = Field0D06?.Field?.NumericValue,  // 驅動模式
+                ["Field0405"] = Field0405?.Field?.NumericValue,  // 轉向設置
+                ["Field0403"] = Field0403?.Field?.NumericValue,  // 續流模式
+                ["Field0207"] = Field0207?.Field?.NumericValue,  // Option Off
+                ["Field0201"] = Field0201?.Field?.NumericValue,  // 運轉開窗模式
+
+                ["Rpm1Setting"] = Rpm1Setting,
+                ["Rpm2Setting"] = Rpm2Setting,
+                ["Xp1Setting"] = Xp1Setting,
+                ["Xp2Setting"] = Xp2Setting,
+                ["Yp1Setting"] = Yp1Setting,
+                ["Yp2Setting"] = Yp2Setting,
+                ["IsShowCursor"] = IsShowCursor,
+                ["RpmSettingOpenLoopSelectedIndex"] = RpmSettingOpenLoopSelectedIndex,
+                ["RpmSettingCloseLoopSelectedIndex"] = Field0B02?.Field?.NumericValue,
+
+                // 計算狀態欄位
+                ["RunStartPoint"] = RunStartPoint,
+                ["RunStopPoint"] = RunStopPoint,
+                ["Close2OpenPoint"] = Close2OpenPoint,
+                ["Open2ClosePoint"] = Open2ClosePoint,
+                ["FloatingPhase"] = FloatingPhase,
+                ["PwmFrequency"] = PwmFrequency,
+
+                ["RpmSettingCloseLoopList"] = closeLoopList,
+                ["RpmSettingOpenLoopList"] = RpmSettingOpenLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList(),
+                ["Field0806List"] = field0806List,
+                ["Field0800List"] = field0800List,
+                ["Field0A00List"] = field0A00List,
+                ["Field0900List"] = field0900List,
+                ["Field0700List"] = field0700List,
+                ["Field0502List"] = field0502List,
+                ["Field0600List"] = field0600List,
+                ["Field0500List"] = Field0500?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
+                ["Field0400List"] = Field0400?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
+
+                // Output Driver field lists
+                ["Field0205List"] = field0205List,
+                ["Field0D06List"] = field0D06List,
+                ["Field0405List"] = field0405List,
+                ["Field0403List"] = field0403List,
+                ["Field0207List"] = field0207List,
+                ["Field0201List"] = field0201List,
+                ["FloatingPhaseList"] = floatingPhaseList,
+
+                ["ChartPoints"] = GetChartPoints()
+            };
+
+            if ((now - _lastBroadcastTime).TotalMilliseconds < BROADCAST_CACHE_MS && AreDictionariesEqual(_lastBroadcastState, state))
+            {
+                return;
+            }
+
+            _lastBroadcastState = state;
+            _lastBroadcastTime = now;
+
+            _speedCurveWebService.BroadcastFullState(state);
+            _logger.Debug($"[M8322CA] Broadcast full state to Web ({state.Count} items)");
+        }
+        catch (Exception ex) { _logger.Error($"[M8322CA] Broadcast error: {ex.Message}"); }
+    }
+
     private void OnOperationModeServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
@@ -384,16 +724,25 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         _bindingCts?.Dispose();
         _bindingCts = null;
 
-        // 2. 取消 Messenger 註冊
+        // 2. 清理防抖計時器
+        lock (_broadcastLock)
+        {
+            _broadcastDebounceTimer?.Dispose();
+            _broadcastDebounceTimer = null;
+        }
+
+        // 3. 取消 Messenger 註冊
         _messenger.UnregisterAll(this);
 
-        // 2. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
+        // 4. 取消 Service 事件訂閱 (重要：防止強引用導致的記憶體洩漏)
         _operationModeService.PropertyChanged -= OnOperationModeServicePropertyChanged;
+        _speedCurveWebService.OnFieldUpdateReceived -= OnWebFieldUpdateReceived;
+        _speedCurveWebService.OnFullStateRequested -= BroadcastFullStateToWeb;
 
-        // 3. 解綁所有欄位日誌
+        // 5. 解綁所有欄位日誌
         DetachAllLoggers();
 
-        // 4. 清空 Action 引用
+        // 6. 清空 Action 引用
         RequestPlotUpdate = null;
 
         _logger.Information("[M8322CA] ViewModel 資源釋放完成。");
@@ -537,6 +886,35 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
         Field0F05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 5);
         Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
+
+        // Set up watchers for Output Driver fields to broadcast changes to HTML
+        SetupOutputDriverFieldWatchers();
+    }
+
+    private void SetupOutputDriverFieldWatchers()
+    {
+        // List of Output Driver fields that need to sync to HTML
+        var outputDriverFields = new[] 
+        { 
+            Field0205, Field0D06, Field0405, Field0403, Field0207, Field0201 
+        };
+
+        foreach (var field in outputDriverFields)
+        {
+            if (field?.Field != null)
+            {
+                // Subscribe to Field.NumericValue changes
+                field.Field.PropertyChanged += (s, e) =>
+                {
+                    if (e.PropertyName == nameof(FieldModel.NumericValue))
+                    {
+                        ThrottleBroadcastFullStateToWeb();
+                    }
+                };
+            }
+        }
+
+        _logger.Debug("[M8322CA] Output Driver field watchers initialized for Web sync");
     }
 
     private async Task InitializeDynamicBindingsAsync()
@@ -602,15 +980,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }
         finally { _isUpdatingAccelStability = false; }
 
-        // IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
-        _isUpdatingIpdClLevel = true;
-        try
-        {
-            bool bit1 = Field0F02?.Field?.NumericValue == 1;
-            bool bit0 = Field0D03?.Field?.NumericValue == 1;
-            IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-        }
-        finally { _isUpdatingIpdClLevel = false; }
+
 
         // StartupMode (0x0C[6] and 0x0D[7])
         _isUpdatingStartupMode = true;
@@ -667,7 +1037,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] AlignSpeed List updated: cycle={cycle}, first={TargetRpmSpeedList[0]}");
         }
         catch (Exception ex) { _logger.Error($"UpdateAlignSpeedList Error: {ex.Message}"); }
-        finally { _isUpdatingAlignSpeed = false; }
+        finally 
+        { 
+            _isUpdatingAlignSpeed = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     private void UpdateOutputDutyChangeTimeList()
@@ -691,7 +1065,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] SS Time List updated (isDouble={isDouble})");
         }
         catch (Exception ex) { _logger.Error($"UpdateOutputDutyChangeTimeList Error: {ex.Message}"); }
-        finally { _isUpdatingOutputDuty = false; }
+        finally 
+        { 
+            _isUpdatingOutputDuty = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     private void UpdateIpdSpeedList()
@@ -720,12 +1098,36 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] IpdSpeed List updated (base={baseValue})");
         }
         catch (Exception ex) { _logger.Error($"UpdateIpdSpeedList Error: {ex.Message}"); }
-        finally { _isUpdatingIpdSpeed = false; }
+        finally 
+        { 
+            _isUpdatingIpdSpeed = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
-    // BM:UpdateRpmSettings()
+    private bool _isRpmUpdatePending = false;
+
+    /// <summary>
+    /// 節流後的 RPM 數據更新
+    /// </summary>
+    private void ThrottleUpdateRpmSettings()
+    {
+        if (_isDisposed || _isRpmUpdatePending) return;
+
+        _isRpmUpdatePending = true;
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            _isRpmUpdatePending = false;
+            if (!_isDisposed)
+            {
+                UpdateRpmSettings();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
+    }
+
     private void UpdateRpmSettings()
     {
+        if (_isInitialLoading || _isDisposed) return;
         // 根據公式計算 RPM 顯示文字
         try
         {
@@ -752,13 +1154,36 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
             Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
 
-            _logger.Information($"[M8322CA] RPM Settings Calculated: RP1={Rpm1Setting}, RP2={Rpm2Setting} (Base RPM={closeLoopRpm})");
+            _logger.Debug($"[M8322CA] RPM Settings Calculated (Throttled): RP1={Rpm1Setting}, RP2={Rpm2Setting}");
         }
         catch { }
     }
 
+    private bool _isSpeedCurveUpdatePending = false;
+
+    /// <summary>
+    /// 節流後的 Speed Curve 數據更新 (合併多次欄位變更導致的重複計算)
+    /// </summary>
+    private void ThrottleUpdateSpeedCurvePoints()
+    {
+        if (_isDisposed || _isSpeedCurveUpdatePending) return;
+
+        _isSpeedCurveUpdatePending = true;
+        // 使用較高的優先權 (DataBind) 確保計算在視窗顯示前完成，但延遲一個週期以合併變更
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            _isSpeedCurveUpdatePending = false;
+            if (!_isDisposed)
+            {
+                UpdateSpeedCurvePoints();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
+    }
+
     private void UpdateSpeedCurvePoints()
     {
+        if (_isInitialLoading || _isDisposed) return;
+        
         try
         {
             uint xp1 = Field0502?.Field?.NumericValue ?? 0;
@@ -774,11 +1199,13 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // Update Start/Stop info
             UpdateSpeedCurveStartStopInfo();
 
-            _logger.Information($"[M8322CA] Speed Curve Points updated: XP1={Xp1Setting}, XP2={Xp2Setting}, YP1={Yp1Setting}, YP2={Yp2Setting}, Start={RunStartPoint}, Stop={RunStopPoint}");
+            _logger.Debug($"[M8322CA] Speed Curve Points updated (Throttled): XP1={Xp1Setting}, XP2={Xp2Setting}, YP1={Yp1Setting}, YP2={Yp2Setting}");
 
             // Trigger Plot Update
-            _logger.Debug("[M8322CA] Triggering Plot Refresh...");
             ThrottleRequestPlotUpdate();
+
+            // 同步到 Web 頁面 (WPF → HTML)
+            ThrottleBroadcastFullStateToWeb();
         }
         catch { }
     }
@@ -938,13 +1365,23 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                     Field0800.Field.Refresh();
                 }
 
+                // XP2 formula restore for COO/CCO/COP (Base 53.08, Step 3.128)
+                if (Field0600?.Field != null) {
+                    Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
+                    Field0600.Field.Refresh();
+                }
+
                 if (Field0700?.Field != null) {
                     Field0700.Field.Name = isCooCop ? "Min. Duty(%)" : "YP1(%)";
                 }
             }
         }
         catch (Exception ex) { _logger.Error($"UpdateSpeedCurveLists Error: {ex.Message}"); }
-        finally { _isUpdatingSpeedCurveLists = false; }
+        finally 
+        { 
+            _isUpdatingSpeedCurveLists = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     private void UpdateFgRatioList()
@@ -984,7 +1421,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] FG Ratio List and RPM Setting Lists updated (soValue={soValue})");
         }
         catch (Exception ex) { _logger.Error($"UpdateFgRatioList Error: {ex.Message}"); }
-        finally { _isUpdatingFgRatio = false; }
+        finally 
+        { 
+            _isUpdatingFgRatio = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
+        }
     }
 
     #endregion
@@ -1014,7 +1455,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (Field0406?.Field != null) Field0406.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
             if (Field0107?.Field != null) Field0107.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
-        finally { _isUpdatingPwmFreq = false; }
+        finally 
+        { 
+            _isUpdatingPwmFreq = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync to HTML
+        }
     }
 
     partial void OnIpdDetectionCurrentChanged(int? value)
@@ -1038,7 +1483,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (Field0205?.Field != null) Field0205.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
             if (Field0B01?.Field != null) Field0B01.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
-        finally { _isUpdatingFloatingPhase = false; }
+        finally 
+        { 
+            _isUpdatingFloatingPhase = false;
+            ThrottleBroadcastFullStateToWeb(); // Sync to HTML
+        }
     }
 
     partial void OnAccelerationStabilityChanged(int? value)
@@ -1053,17 +1502,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         finally { _isUpdatingAccelStability = false; }
     }
 
-    partial void OnIpdClLevelValueChanged(int? value)
-    {
-        if (_isUpdatingIpdClLevel || value == null) return;
-        _isUpdatingIpdClLevel = true;
-        try
-        {
-            if (Field0F02?.Field != null) Field0F02.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
-            if (Field0D03?.Field != null) Field0D03.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
-        }
-        finally { _isUpdatingIpdClLevel = false; }
-    }
+
 
     partial void OnStartupModeChanged(int? value)
     {
@@ -1227,18 +1666,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 finally { _isUpdatingAccelStability = false; }
             }
 
-            // IpdClLevelValue (Bit1=0x0F[2], Bit0=0x0D[3])
-            if (!_isUpdatingIpdClLevel && (sender == Field0F02?.Field || sender == Field0D03?.Field))
-            {
-                _isUpdatingIpdClLevel = true;
-                try {
-                    bool bit1 = Field0F02?.Field?.NumericValue == 1;
-                    bool bit0 = Field0D03?.Field?.NumericValue == 1;
-                    IpdClLevelValue = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
-                    _logger.Debug($"[M8322CA] Bits changed -> IpdClLevelValue: {IpdClLevelValue}");
-                }
-                finally { _isUpdatingIpdClLevel = false; }
-            }
+
 
             // StartupMode (0x0C[6] and 0x0D[7])
             if (!_isUpdatingStartupMode && (sender == Field0C06?.Field || sender == Field0D07?.Field))
@@ -1277,9 +1705,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             }
 
             // === 第三階段：計算屬性更新 ===
-            if (sender == Field0900?.Field || sender == Field0A00?.Field)
+            if (sender == Field0900?.Field || sender == Field0A00?.Field || sender == Field0B02?.Field)
             {
-                UpdateRpmSettings();
+                ThrottleUpdateRpmSettings();
             }
 
             if (sender == Field0502?.Field || sender == Field0600?.Field || 
@@ -1287,13 +1715,15 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 sender == Field0900?.Field || sender == Field0A00?.Field ||
                 sender == Field0604?.Field || sender == Field0806?.Field)
             {
-                UpdateSpeedCurvePoints();
+                ThrottleUpdateSpeedCurvePoints();
             }
 
             // Speed Curve 列表與標籤更新
             if (!_isUpdatingSpeedCurveLists && sender == Field0500?.Field)
             {
                 UpdateSpeedCurveLists();
+                // 模式切換時，立即強制廣播到 Web，不使用防抖
+                BroadcastFullStateToWeb();
                 ThrottleRequestPlotUpdate();
             }
 
@@ -1302,6 +1732,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             {
                 UpdateFgRatioList();
             }
+
+            // [FIX] Ensure ALL field changes eventually trigger a web broadcast
+            // This covers "standard" logic fields (Output Driver attributes) that are not covered
+            // by specific blocks above. The throttling mechanism prevents network flooding.
+            ThrottleBroadcastFullStateToWeb();
         }
 
         // 3. Force Refresh on List Change

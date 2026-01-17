@@ -97,6 +97,7 @@ namespace GmtTestTool.Views.M8322ca
         private void DrawSpeedCurve()
         {
             if (_viewModel == null || !_isInitialized) return;
+            if (this.Visibility != Visibility.Visible) return; // 僅在可見時繪圖, 避免背景重複計算
             if (_isDrawing) return; // Prevent re-entry
 
             try

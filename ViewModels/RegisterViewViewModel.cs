@@ -20,7 +20,7 @@ namespace GmtTestTool.ViewModels;
 /// RegisterView 的 ViewModel（独立模块）
 /// 负责所有与暂存器检视相关的功能
 /// </summary>
-public partial class RegisterViewViewModel : ObservableObject
+public partial class RegisterViewViewModel : ObservableObject, IRegisterViewViewModel
 {
     private readonly ILogger _logger;
     private readonly JsonParser _jsonParser;

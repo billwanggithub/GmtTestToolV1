@@ -15,6 +15,12 @@ public partial class ChipEditDialogViewModel : ObservableObject
     private string _name = string.Empty;
 
     /// <summary>
+    /// 唯一識別標籤
+    /// </summary>
+    [ObservableProperty]
+    private string _tag = string.Empty;
+
+    /// <summary>
     /// 通訊協定
     /// </summary>
     [ObservableProperty]
@@ -83,6 +89,7 @@ public partial class ChipEditDialogViewModel : ObservableObject
     {
         IsEditMode = true;
         Name = chip.Name;
+        Tag = chip.Tag;
         Protocol = chip.Protocol;
         Address = chip.Address;
         HardwareVersion = chip.HardwareVersion;
@@ -99,6 +106,7 @@ public partial class ChipEditDialogViewModel : ObservableObject
     public void ApplyTo(ChipModel chip)
     {
         chip.Name = Name;
+        chip.Tag = Tag;
         chip.Protocol = Protocol;
         chip.Address = Address;
         chip.HardwareVersion = HardwareVersion;

@@ -15,6 +15,12 @@ public partial class ChipModel : ObservableObject
     private string _name = string.Empty;
 
     /// <summary>
+    /// 唯一識別標籤
+    /// </summary>
+    [ObservableProperty]
+    private string _tag = string.Empty;
+
+    /// <summary>
     /// 通訊協定（例如：uart, i2c, spi）
     /// </summary>
     [ObservableProperty]

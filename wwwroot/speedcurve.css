@@ -1,0 +1,287 @@
+/* Speed Curve Control - CSS Styles */
+/* Matching WPF SpeedCurveCcoControl aesthetics */
+
+:root {
+    --primary-purple: #A080D0;
+    --primary-purple-dark: #8060B0;
+    --primary-green: #90EE90;
+    --primary-green-dark: #7CCD7C;
+    --readonly-yellow: #FFF9C4;
+    --background-light: #F8F8F8;
+    --border-color: #CCC;
+    --text-dark: #333;
+    --text-light: #FFF;
+    --success-green: #228B22;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', 'Microsoft JhengHei', Tahoma, sans-serif;
+    background: #444;
+    /* Darker background to highlight the window */
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+}
+
+.container {
+    width: 100%;
+    max-width: 1100px;
+    background: white;
+    border: 1px solid #999;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header */
+.header {
+    background: #FFF;
+    border-bottom: 2px solid #EEE;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.top-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.header-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checkbox-group {
+    margin-left: 20px;
+}
+
+.loop-toggle-btn {
+    background: var(--primary-purple);
+    color: white;
+    border: none;
+    padding: 6px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.loop-toggle-btn:hover {
+    background: var(--primary-purple-dark);
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.status-dot.connected {
+    background: #4CAF50;
+    box-shadow: 0 0 5px #4CAF50;
+}
+
+.status-dot.disconnected {
+    background: #F44336;
+}
+
+.status-dot.connecting {
+    background: #FFC107;
+}
+
+/* Layout */
+.main-content {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 20px;
+    padding: 20px;
+}
+
+.left-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.center-content {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Field Groups */
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.field-group.horizontal {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+.horizontal-group {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+}
+
+.flex-1 {
+    flex: 1;
+}
+
+.field-label {
+    padding: 4px 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-radius: 2px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.field-label.purple {
+    background: var(--primary-purple);
+    color: white;
+}
+
+.field-label.green {
+    background: var(--primary-green);
+    color: #111;
+}
+
+.field-select,
+.field-input {
+    padding: 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 2px;
+    text-align: center;
+}
+
+.field-select.small {
+    width: 80px;
+}
+
+.field-readonly {
+    background: var(--readonly-yellow);
+    border: 1px solid var(--border-color);
+    padding: 4px;
+    text-align: center;
+    font-size: 0.95rem;
+}
+
+/* Chart Area */
+.chart-header {
+    text-align: center;
+    margin-bottom: -10px;
+}
+
+.chart-header h2 {
+    font-size: 1.1rem;
+    color: #333;
+}
+
+.chart-container {
+    background: #FFF;
+    border: 1px solid #DDD;
+    padding: 10px;
+    aspect-ratio: 4/3;
+    max-height: 500px;
+}
+
+.below-chart-controls {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    padding-top: 10px;
+}
+
+/* Bottom Panel */
+.bottom-panel {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 15px;
+    background: #EAEAEA;
+    border-top: 1px solid #CCC;
+}
+
+.status-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 120px;
+}
+
+.status-label {
+    width: 100%;
+    padding: 3px 6px;
+    font-size: 0.8rem;
+    text-align: center;
+    border-radius: 2px;
+}
+
+.status-label.purple {
+    background: var(--primary-purple);
+    color: white;
+}
+
+.status-value {
+    width: 100%;
+    background: var(--readonly-yellow);
+    padding: 5px;
+    border: 1px solid #BBB;
+    text-align: center;
+    font-weight: 500;
+}
+
+/* Value animations */
+.value-update {
+    animation: flash-green 0.8s ease;
+}
+
+@keyframes flash-green {
+    0% {
+        background-color: #BCF5BC;
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .main-content {
+        grid-template-columns: 1fr;
+    }
+
+    .left-panel {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .field-group {
+        width: 140px;
+    }
+}
