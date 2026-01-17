@@ -116,7 +116,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 - **效果**: 切換延遲由 2-5 秒降至 <100ms。
 
 ### 2. 非同步渲染原則
-1. **優先級**: `Refresh()` 應使用 `DispatcherPriority.Background`。
+1. **優先級**: `Refresh()`應使用 `DispatcherPriority.Background`。
 2. **初始化**: `OnDataContextChanged` 應使用 `DispatcherPriority.Loaded` 延遲繪圖。
 3. **防重入**: 檢查 `_isInitialized` 與 `_isDrawing` 旗標。
 
@@ -216,8 +216,9 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
     - **即時 CRC (ChipCrc)**：在載入定義、讀取硬體、數值變更、重置等任何影響當前數值的操作後皆會更新。
     - **初始狀態**：載入晶片定義 (JSON) 時，僅更新即時 CRC，檔案 CRC 保持不變 (預設 0x0000)。
 - **中繼資料 (Metadata)**：儲存時必須包含 `ChipTag`、當前 `RegisterCrc` (0xXXXX)、`AppVersion`、`FirmwareVersion` 及 `Timestamp`。
-- **自動檔名命名規則**：
-    - **格式**: `{Prefix}_{CRC}_{Timestamp}.json` (或 `.bin` 若加密)
+- **自動檔名命名規則**最後更新**：2026-01-17
+**維護團隊**：Motor Test APP Development Team
+**版本**：v3.2 (MXXXX 模組簡化版)
     - **Prefix (前綴)**: 
         - `UserMode`: 使用晶片 Tag 並移除末尾兩個大寫字母（例如 `M8322CA` -> `M8322`）。
         - `Engineering/Backdoor Mode`: 使用完整晶片 Tag（例如 `M8322CA`）。
@@ -260,8 +261,12 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
     - **Bootloader 救援與防護 (重大修復)**:
         - **Transport 層攔截**: 在 `UsbHidTransport` 中實作了指令白名單機制。當裝置處於 `Boot` 模式時，僅允許 `RTC`, `MEMORY` 等韌體更新指令，**自動攔截並丟棄** 所有 GPIO/UART/PWM 等應用層指令。這徹底解決了啟動時因自動初始化導致 Bootloader 狀態錯亂而無法更新的問題。
         - **啟動救援流程**: 完善了 `MainViewModel` 的啟動流程，當偵測到 Bootloader 裝置時，自動跳過硬體初始化並提示修復。
-        - **直接燒錄模式**: `FirmwareUpdateService` 新增 `skipBootloaderEntry` 模式，允許對已處於 Boot 模式的裝置直接進行燒錄，無需重複進入 Bootloader 流程。
-- **針對性代碼重構 (Code Simplification)**:
+        - **直接燒錄模式**: `FirmwareUpdateService` 新增 `skipBootloaderEntry` 模式，允許對已處於 Boot 模式的裝置直接進行燒錄，無需重複進入### ✅ Recently Completed (最近完成)
+
+- [x] **MXXXX Programming Module Code Simplification** (2026-01-17):
+    - **Boilerplate Reduction**: Introduced `RunAsync` and `HandleModeSwitchAsync` helpers to unify busy/status/error handling across MXXXX ViewModels.
+    - **Architecture**: Refactored `MxxxxViewModel` and `ProgrammingModeViewModel` to be more data-driven and cohesive.
+- [x] **Register Data Structure Code Simplification** (2026-01-17):
     - **Hardware Services**: `I2cOverHidService` 與 `UartOverHidService` 全面導入 `ExecuteGuardedAsync` 模式，統一處理連接檢查、Boot 模式防護與 `SemaphoreSlim` 資源鎖定，大幅減少重複代碼。
     - **Binary Optimization**: 使用 `System.Buffers.Binary.BinaryPrimitives` 與 `Span<T>` 優化位元組操作，提升效能與可讀性。
     - **Queue Management**: 統一硬體回應佇列的清理與超時處理邏輯。
@@ -269,7 +274,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
         - **Registry Pattern**: 在 C# 中使用 `RegisterSync` 統一註冊欄位，取代手動 Switch/Dictionary。
         - **Direct ID Matching**: HTML ID 統一對應 WPF Property Name (PascalCase)，實現 JS 端零配置綁定。
         - **Generic JS**: `speedcurve.js` 現可自動處理任何傳入的欄位與清單更新。
-- **針對性代碼重構 II (Refactoring II)**:
-    - **ValueFormatter**: 新增 `Helpers/ValueFormatter.cs` 統一處理二進位、十六進位與十進位的格式化與解析邏輯，包含位寬遮罩 (BitWidth Masking) 處理。
-    - **RegisterModel**: 移除了 `RegisterModel` 與 `FieldModel` 中約 60 行重複的格式化 switch 代碼，改用 `ValueFormatter`，提升維護性與一致性。
-    - **Build Fix**: 修復 `M8322caViewModel` 中 `WebFieldSyncInfo` 的 `CS8618` 警告 (新增 `required` 修飾詞)。
+- **針對性代碼重構 III (Refactoring III)**:
+    - **MXXXX Programming Module**: 大幅簡化了 `MxxxxViewModel`, `ProgrammingModeViewModel`, `MxxxxApiTestViewModel`。
+    - **RunAsync Pattern**: 導入 `RunAsync` 輔助方法統一處理 `IsBusy`、狀態訊息與異常日誌，減少了約 30% 的重複指令代碼。
+    - **邏輯整合**: 整合了模式切換 (`HandleModeSwitchAsync`) 與晶片解析邏輯，提升代碼可讀性與維護性。

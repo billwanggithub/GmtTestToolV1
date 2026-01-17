@@ -272,4 +272,4 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 **最後更新**：2026-01-17
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.1 (代碼重構與韌體更新修復版)
+**版本**：v3.2 (MXXXX 模組簡化版)
