@@ -265,3 +265,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
     - **Hardware Services**: `I2cOverHidService` 與 `UartOverHidService` 全面導入 `ExecuteGuardedAsync` 模式，統一處理連接檢查、Boot 模式防護與 `SemaphoreSlim` 資源鎖定，大幅減少重複代碼。
     - **Binary Optimization**: 使用 `System.Buffers.Binary.BinaryPrimitives` 與 `Span<T>` 優化位元組操作，提升效能與可讀性。
     - **Queue Management**: 統一硬體回應佇列的清理與超時處理邏輯。
+    - **WPF-HTML Sync Simplification**: 將 `M8322caViewModel` 與 `speedcurve.js` 的同步邏輯重構為**資料驅動 (Data-Driven)** 模式。
+        - **Registry Pattern**: 在 C# 中使用 `RegisterSync` 統一註冊欄位，取代手動 Switch/Dictionary。
+        - **Direct ID Matching**: HTML ID 統一對應 WPF Property Name (PascalCase)，實現 JS 端零配置綁定。
+        - **Generic JS**: `speedcurve.js` 現可自動處理任何傳入的欄位與清單更新。

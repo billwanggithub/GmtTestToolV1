@@ -17,25 +17,25 @@
             <div class="top-row">
                 <div class="header-group">
                     <span class="field-label green">Speed Curve</span>
-                    <select id="configMode" class="field-select small">
+                    <select id="Field0500" class="field-select small">
                         <option value="CCO">CCO</option>
                     </select>
                 </div>
                 <div class="header-group">
                     <span class="field-label purple">SO Type</span>
-                    <select id="soType" class="field-select small">
+                    <select id="Field0400" class="field-select small">
                         <option value="FG">FG</option>
                     </select>
                 </div>
                 <div class="header-group">
                     <span class="field-label purple">Open Loop</span>
-                    <select id="rpmSettingOpenLoopSelectedIndex" class="field-select small">
+                    <select id="RpmSettingOpenLoopSelectedIndex" class="field-select small">
                         <option value="0">Loading...</option>
                     </select>
                 </div>
                 <div class="header-group checkbox-group">
-                    <input type="checkbox" id="cursorCheck">
-                    <label for="cursorCheck">Cursor</label>
+                    <input type="checkbox" id="IsShowCursor">
+                    <label for="IsShowCursor">Cursor</label>
                 </div>
             </div>
             <div class="connection-status">
@@ -52,7 +52,7 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label green flex-1">YP2(%)</label>
-                        <select id="field0800" class="field-select flex-1">
+                        <select id="Field0800" class="field-select flex-1">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
@@ -62,7 +62,7 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label green flex-1">RP2(%)</label>
-                        <select id="field0A00" class="field-select flex-1">
+                        <select id="Field0A00" class="field-select flex-1">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
@@ -72,14 +72,14 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label purple flex-1">RP2</label>
-                        <span id="rpm2Setting" class="field-readonly flex-1">--</span>
+                        <span id="Rpm2Setting" class="field-readonly flex-1">--</span>
                     </div>
                 </div>
 
                 <!-- Close Loop Mode -->
                 <div class="field-group">
                     <label class="field-label purple">閉環轉速</label>
-                    <select id="rpmSettingCloseLoopSelectedIndex" class="field-select">
+                    <select id="Field0B02" class="field-select">
                         <option value="0">Loading...</option>
                     </select>
                 </div>
@@ -88,7 +88,7 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label purple flex-1">Min. Duty(%)</label>
-                        <select id="field0700" class="field-select flex-1">
+                        <select id="Field0700" class="field-select flex-1">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
@@ -98,7 +98,7 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label green flex-1">RP1(%)</label>
-                        <select id="field0900" class="field-select flex-1">
+                        <select id="Field0900" class="field-select flex-1">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
@@ -108,7 +108,7 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label purple flex-1">RP1</label>
-                        <span id="rpm1Setting" class="field-readonly flex-1">--</span>
+                        <span id="Rpm1Setting" class="field-readonly flex-1">--</span>
                     </div>
                 </div>
 
@@ -116,7 +116,7 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label green flex-1">XP1 Shutdown/M</label>
-                        <select id="field0806" class="field-select flex-1">
+                        <select id="Field0806" class="field-select flex-1">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
@@ -126,7 +126,7 @@
                 <div class="field-group">
                     <div class="horizontal-group">
                         <label class="field-label green flex-1">XP1 Shutdown mode(%)</label>
-                        <select id="field0604" class="field-select flex-1">
+                        <select id="Field0604" class="field-select flex-1">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
@@ -148,13 +148,13 @@
                 <div class="below-chart-controls">
                     <div class="field-group horizontal">
                         <label class="field-label green">XP1(%)</label>
-                        <select id="field0502" class="field-select small">
+                        <select id="Field0502" class="field-select small">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
                     <div class="field-group horizontal">
                         <label class="field-label green">XP2(%)</label>
-                        <select id="field0600" class="field-select small">
+                        <select id="Field0600" class="field-select small">
                             <option value="0">Loading...</option>
                         </select>
                     </div>
@@ -166,19 +166,19 @@
         <div class="bottom-panel">
             <div class="status-item">
                 <label class="status-label purple">起轉點(%)</label>
-                <span id="runStartPoint" class="status-value">--</span>
+                <span id="RunStartPoint" class="status-value">--</span>
             </div>
             <div class="status-item">
                 <label class="status-label purple">停轉點(%)</label>
-                <span id="runStopPoint" class="status-value">--</span>
+                <span id="RunStopPoint" class="status-value">--</span>
             </div>
             <div class="status-item">
                 <label class="status-label purple">Close loop → Open(%)</label>
-                <span id="close2OpenPoint" class="status-value">--</span>
+                <span id="Close2OpenPoint" class="status-value">--</span>
             </div>
             <div class="status-item">
                 <label class="status-label purple">Open loop → Close(%)</label>
-                <span id="open2ClosePoint" class="status-value">--</span>
+                <span id="Open2ClosePoint" class="status-value">--</span>
             </div>
         </div>
     </div>

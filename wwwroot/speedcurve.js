@@ -1,44 +1,13 @@
 /**
  * Speed Curve Control - JavaScript SignalR Client
  * Bidirectional sync with WPF RegisterTreeView
+ * Simplified for Direct Matching (HTML ID == WPF Property Name)
  */
 
 // SignalR Connection
 let connection = null;
 let chart = null;
 let isConnected = false;
-
-// Field mapping between HTML IDs and WPF field names
-const fieldMappings = {
-    // Editable fields (HTML → WPF sync)
-    'field0800': 'Field0800',
-    'field0A00': 'Field0A00',
-    'field0700': 'Field0700',
-    'field0900': 'Field0900',
-    'field0604': 'Field0604',
-    'field0806': 'Field0806',
-    'field0502': 'Field0502',
-    'field0600': 'Field0600',
-    'configMode': 'Field0500',
-    'soType': 'Field0400',
-    'rpmSettingOpenLoopSelectedIndex': 'RpmSettingOpenLoopSelectedIndex',
-    'cursorCheck': 'IsShowCursor',
-
-    // Readonly fields (WPF → HTML sync only)
-    'rpm2Setting': 'Rpm2Setting',
-    'rpm1Setting': 'Rpm1Setting',
-    'runStartPoint': 'RunStartPoint',
-    'runStopPoint': 'RunStopPoint',
-    'close2OpenPoint': 'Close2OpenPoint',
-    'open2ClosePoint': 'Open2ClosePoint',
-    'xp1Setting': 'Xp1Setting',
-    'xp2Setting': 'Xp2Setting',
-    'yp1Setting': 'Yp1Setting',
-    'yp2Setting': 'Yp2Setting',
-
-    // List selection
-    'rpmSettingCloseLoopSelectedIndex': 'RpmSettingCloseLoopSelectedIndex'
-};
 
 // Initialize Chart.js
 function initializeChart() {
@@ -119,26 +88,22 @@ function initializeSignalR() {
     connection.on('FullStateUpdated', (fields) => {
         console.log('[SignalR] Full state received:', fields);
 
-        // Populate dropdown lists
-        if (fields.RpmSettingCloseLoopList) populateDropdown('rpmSettingCloseLoopSelectedIndex', fields.RpmSettingCloseLoopList);
-        if (fields.RpmSettingOpenLoopList) populateDropdown('rpmSettingOpenLoopSelectedIndex', fields.RpmSettingOpenLoopList);
-        if (fields.ShutdownModeList) populateDropdown('field0806', fields.ShutdownModeList);
-        if (fields.Field0800List) populateDropdown('field0800', fields.Field0800List);
-        if (fields.Field0A00List) populateDropdown('field0A00', fields.Field0A00List);
-        if (fields.Field0900List) populateDropdown('field0900', fields.Field0900List);
-        if (fields.Field0700List) populateDropdown('field0700', fields.Field0700List);
-        if (fields.Field0502List) populateDropdown('field0502', fields.Field0502List);
-        if (fields.Field0600List) populateDropdown('field0600', fields.Field0600List);
-        if (fields.Field0500List) populateDropdown('configMode', fields.Field0500List);
-        if (fields.Field0400List) populateDropdown('soType', fields.Field0400List);
-
-        // Update values
-        for (const [fieldId, value] of Object.entries(fields)) {
-            if (fieldId.endsWith('List')) continue;
-            updateFieldValue(fieldId, value);
+        // 1. First Pass: Populate all Dropdown Lists
+        for (const [key, value] of Object.entries(fields)) {
+            if (key.endsWith('List')) {
+                // Remove "List" suffix to get the Target HTML ID
+                // e.g. "Field0800List" -> "Field0800"
+                const htmlId = key.slice(0, -4);
+                populateDropdown(htmlId, value);
+            }
         }
 
-        if (fields.ChartPoints) updateChart(fields.ChartPoints);
+        // 2. Second Pass: Update all Values
+        for (const [key, value] of Object.entries(fields)) {
+            if (!key.endsWith('List')) {
+                updateFieldValue(key, value);
+            }
+        }
     });
 
     connection.onreconnecting(() => updateConnectionStatus('connecting'));
@@ -198,27 +163,26 @@ function updateFieldValue(fieldId, value) {
         return;
     }
 
-    const htmlId = Object.keys(fieldMappings).find(key => fieldMappings[key] === fieldId);
-    if (htmlId) {
-        const element = document.getElementById(htmlId);
-        if (element) {
-            if (element.tagName === 'SELECT') {
-                element.value = value;
-                // For Mode selection, update the chart header text
-                if (htmlId === 'configMode') {
-                    const modeText = element.options[element.selectedIndex]?.text || '--';
-                    document.getElementById('currentLoopMode').innerText = modeText;
-                }
-            } else if (element.tagName === 'SPAN') {
-                element.innerText = value;
-                // Add highlight effect
-                element.classList.add('value-update');
-                setTimeout(() => element.classList.remove('value-update'), 800);
-            } else if (element.type === 'checkbox') {
-                element.checked = !!value;
-            } else {
-                element.value = value;
+    // Direct mapping: WPF Field ID == HTML Element ID
+    const element = document.getElementById(fieldId);
+    if (element) {
+        if (element.tagName === 'SELECT') {
+            element.value = value;
+            // For Mode selection, update the chart header text
+            if (fieldId === 'Field0500') { // Field0500 is ConfigMode
+                const modeText = element.options[element.selectedIndex]?.text || '--';
+                const header = document.getElementById('currentLoopMode');
+                if (header) header.innerText = modeText;
             }
+        } else if (element.tagName === 'SPAN') {
+            element.innerText = value;
+            // Add highlight effect
+            element.classList.add('value-update');
+            setTimeout(() => element.classList.remove('value-update'), 800);
+        } else if (element.type === 'checkbox') {
+            element.checked = !!value;
+        } else {
+            element.value = value;
         }
     }
 }
@@ -234,11 +198,14 @@ function populateDropdown(htmlId, items) {
             option.value = item.index;
             option.text = item.value;
         } else {
-            option.value = item;
+            option.value = item; // Fallback
             option.text = item;
         }
         select.appendChild(option);
     });
+    // Restore value if possible, checking if the old value exists in new options
+    // Otherwise the first option is selected by default which is fine, 
+    // the subsequent value update will set the correct selected option.
     if (currentVal) select.value = currentVal;
 }
 
@@ -248,12 +215,10 @@ function updateChart(points) {
     chart.update();
 }
 
-function onUserInputChange(htmlId, value) {
+function onUserInputChange(fieldId, value) {
     if (!isConnected) return;
-    const wpfFieldId = fieldMappings[htmlId];
-    if (wpfFieldId) {
-        connection.invoke('UpdateField', wpfFieldId, value).catch(console.error);
-    }
+    // Send directly using the HTML ID as the WPF Field ID
+    connection.invoke('UpdateField', fieldId, value).catch(console.error);
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -35,6 +35,11 @@
     - **FirmwareUpdateService**: 使用 `BinaryPrimitives` 與 C# Range Syntax 現代化二進位操作，並移除手動位移運算。
     - **代碼簡化**: 消除硬體服務中的重複佇列清理與超時邏輯，提升可維護性。
 
+- [x] **WPF-HTML Sync Code Simplification** (2026-01-17):
+    - **Data-Driven**: Replaced manual `switch` and dictionary mapping in `M8322caViewModel` with a registry-based system (`RegisterSync`), reducing boilerplate.
+    - **Direct ID Matching**: Standardized HTML IDs to match WPF Property Names (PascalCase) for zero-configuration binding.
+    - **Generic JS**: Refactored `speedcurve.js` to handle any field or list update dynamically without manual mapping code.
+
 - [x] **MXXXX 系列 UI 重構與 PGM 選項優化** (2026-01-17):
     - **UI 調整**: 將 PGM (Pattern/Cascadable) 選項與「Web View」按鈕從頂部工具列移至左側側邊欄 (`Left Sidebar`)，改善視覺重心並統一操作邏輯。
     - **按鈕整合**: 在側邊欄新增「RPM Plot」按鈕，支援在 Online 模式下隨時重新開啟繪圖視窗。

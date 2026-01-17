@@ -396,6 +396,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             };
         }
 
+        // Initial Setup for Web Sync
+        RegisterAllWebFields();
+
         // Check if chip is already loaded
         var currentSelectedChip = RegisterView?.SelectedChip;
         if (currentSelectedChip != null)
@@ -409,33 +412,101 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>
-    /// 根據 Web 欄位 ID 取得對應的 RegisterItemViewModel
-    /// </summary>
-    private RegisterItemViewModel? GetFieldByWebId(string fieldId)
-    {
-        return fieldId switch
-        {
-            "Field0800" => Field0800,
-            "Field0A00" => Field0A00,
-            "Field0700" => Field0700,
-            "Field0900" => Field0900,
-            "Field0604" => Field0604,
-            "Field0806" => Field0806,
-            "Field0502" => Field0502,
-            "Field0600" => Field0600,
-            "Field0500" => Field0500,
-            "Field0400" => Field0400,
-            "RpmSettingOpenLoopSelectedIndex" => null, // Special case
-            "IsShowCursor" => null, // Special case
-            _ => null
-        };
-    }
+
 
     // 防抖字典: 記錄每個欄位的最後更新時間與值
     private readonly Dictionary<string, (DateTime timestamp, object? value)> _fieldUpdateDebounce = new();
     private readonly object _fieldUpdateLock = new object();
     private const int FIELD_UPDATE_DEBOUNCE_MS = 100; // 100ms 防抖時間
+
+    private class WebFieldSyncInfo
+    {
+        public Func<object?> GetValue { get; init; }
+        public Action<object?>? SetValue { get; init; }
+        public Func<object?>? GetList { get; init; }
+    }
+
+    private readonly Dictionary<string, WebFieldSyncInfo> _webFieldMap = new();
+
+    private void RegisterSync(string webId, Func<object?> getter, Action<object?>? setter = null, Func<object?>? listGetter = null)
+    {
+        _webFieldMap[webId] = new WebFieldSyncInfo { GetValue = getter, SetValue = setter, GetList = listGetter };
+    }
+
+    private void RegisterSync(string webId, Func<RegisterItemViewModel?> itemAccessor)
+    {
+        RegisterSync(webId,
+            getter: () => itemAccessor()?.Field?.NumericValue,
+            setter: (val) =>
+            {
+                if (itemAccessor()?.Field != null && val != null && uint.TryParse(val.ToString(), out uint v))
+                    itemAccessor()!.Field!.NumericValue = v;
+            },
+            listGetter: () => itemAccessor()?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList()
+        );
+    }
+
+    private void RegisterAllWebFields()
+    {
+        // Standard Registers
+        RegisterSync(nameof(Field0800), () => Field0800);
+        RegisterSync(nameof(Field0A00), () => Field0A00);
+        RegisterSync(nameof(Field0700), () => Field0700);
+        RegisterSync(nameof(Field0900), () => Field0900);
+        RegisterSync(nameof(Field0604), () => Field0604);
+        RegisterSync(nameof(Field0806), () => Field0806);
+        RegisterSync(nameof(Field0502), () => Field0502);
+        RegisterSync(nameof(Field0600), () => Field0600);
+        RegisterSync(nameof(Field0500), () => Field0500); // ConfigMode
+        RegisterSync(nameof(Field0400), () => Field0400); // SO Type
+
+        // Output Driver fields
+        RegisterSync(nameof(Field0205), () => Field0205);
+        RegisterSync(nameof(Field0D06), () => Field0D06);
+        RegisterSync(nameof(Field0405), () => Field0405);
+        RegisterSync(nameof(Field0403), () => Field0403);
+        RegisterSync(nameof(Field0207), () => Field0207);
+        RegisterSync(nameof(Field0201), () => Field0201);
+
+        // Special List Handling for Field0B02 (RpmSettingCloseLoop)
+        RegisterSync("Field0B02",
+            getter: () => Field0B02?.Field?.NumericValue,
+            setter: (val) => { if (Field0B02?.Field != null && val != null && uint.TryParse(val.ToString(), out uint v)) Field0B02.Field.NumericValue = v; },
+            listGetter: () => RpmSettingCloseLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList()
+        );
+
+        // Properties
+        RegisterSync(nameof(RpmSettingOpenLoopSelectedIndex),
+            getter: () => RpmSettingOpenLoopSelectedIndex,
+            setter: (v) => { if (uint.TryParse(v?.ToString(), out uint i)) RpmSettingOpenLoopSelectedIndex = (int)i; },
+            listGetter: () => RpmSettingOpenLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList()
+        );
+
+        RegisterSync(nameof(IsShowCursor),
+            getter: () => IsShowCursor,
+            setter: (v) => { if (bool.TryParse(v?.ToString(), out bool b)) IsShowCursor = b; }
+        );
+
+        // Readonly Calculated Values
+        RegisterSync(nameof(Rpm1Setting), () => Rpm1Setting);
+        RegisterSync(nameof(Rpm2Setting), () => Rpm2Setting);
+        RegisterSync(nameof(Xp1Setting), () => Xp1Setting);
+        RegisterSync(nameof(Xp2Setting), () => Xp2Setting);
+        RegisterSync(nameof(Yp1Setting), () => Yp1Setting);
+        RegisterSync(nameof(Yp2Setting), () => Yp2Setting);
+        RegisterSync(nameof(RunStartPoint), () => RunStartPoint);
+        RegisterSync(nameof(RunStopPoint), () => RunStopPoint);
+        RegisterSync(nameof(Close2OpenPoint), () => Close2OpenPoint);
+        RegisterSync(nameof(Open2ClosePoint), () => Open2ClosePoint);
+        RegisterSync(nameof(FloatingPhase), () => FloatingPhase, null, () => new List<object>
+            {
+                new { index = 0, value = "7.5°" },
+                new { index = 1, value = "10°" },
+                new { index = 2, value = "15°" },
+                new { index = 3, value = "22.5°" }
+            });
+        RegisterSync(nameof(PwmFrequency), () => PwmFrequency);
+    }
 
     /// <summary>
     /// 處理從 HTML 頁面傳來的欄位更新 (擴充版 + 防抖)
@@ -472,34 +543,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 {
                     _logger.Information($"[M8322CA] 收到 Web 欄位更新: {fieldId} = {value}");
                     
-                    // 處理特殊屬性
-                    if (fieldId == "IsShowCursor")
+                    if (_webFieldMap.TryGetValue(fieldId, out var info) && info.SetValue != null)
                     {
-                        if (bool.TryParse(value?.ToString(), out bool boolValue))
-                        {
-                            IsShowCursor = boolValue;
-                        }
-                        return;
+                        info.SetValue(value);
+                        _logger.Debug($"[M8322CA] 已更新欄位 {fieldId}");
                     }
-                    
-                    if (fieldId == "RpmSettingOpenLoopSelectedIndex")
+                    else
                     {
-                        if (uint.TryParse(value?.ToString(), out uint idx))
-                        {
-                            RpmSettingOpenLoopSelectedIndex = (int)idx;
-                        }
-                        return;
-                    }
-
-                    // 處理標準欄位
-                    var field = GetFieldByWebId(fieldId);
-                    if (field?.Field != null && value != null)
-                    {
-                        if (uint.TryParse(value.ToString(), out uint numericValue))
-                        {
-                            field.Field.NumericValue = numericValue;
-                            _logger.Debug($"[M8322CA] 已更新欄位 {fieldId} = {numericValue}");
-                        }
+                        _logger.Warning($"[M8322CA] 未知或唯讀欄位: {fieldId}");
                     }
                 }
                 catch (Exception ex)
@@ -599,95 +650,20 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         {
             var now = DateTime.UtcNow;
 
-            var closeLoopList = RpmSettingCloseLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList();
-            // Speed Curve field lists
-            var field0806List = Field0806?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0800List = Field0800?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0A00List = Field0A00?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0900List = Field0900?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0700List = Field0700?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0502List = Field0502?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0600List = Field0600?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
+            var state = new Dictionary<string, object?>();
 
-            // Output Driver field lists
-            var field0205List = Field0205?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0D06List = Field0D06?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0405List = Field0405?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0403List = Field0403?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0207List = Field0207?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            var field0201List = Field0201?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList();
-            
-            // FloatingPhase composite options (7.5°, 10°, 15°, 22.5°)
-            var floatingPhaseList = new List<object> 
-            { 
-                new { index = 0, value = "7.5°" },
-                new { index = 1, value = "10°" },
-                new { index = 2, value = "15°" },
-                new { index = 3, value = "22.5°" }
-            };
-
-            var state = new Dictionary<string, object?>
+            // Iterate Map to build state automatically
+            foreach (var kvp in _webFieldMap)
             {
-                ["Field0800"] = Field0800?.Field?.NumericValue,
-                ["Field0A00"] = Field0A00?.Field?.NumericValue,
-                ["Field0700"] = Field0700?.Field?.NumericValue,
-                ["Field0900"] = Field0900?.Field?.NumericValue,
-                ["Field0604"] = Field0604?.Field?.NumericValue,
-                ["Field0806"] = Field0806?.Field?.NumericValue,
-                ["Field0502"] = Field0502?.Field?.NumericValue,
-                ["Field0600"] = Field0600?.Field?.NumericValue,
-                ["Field0500"] = Field0500?.Field?.NumericValue,
-                ["Field0400"] = Field0400?.Field?.NumericValue,
+                state[kvp.Key] = kvp.Value.GetValue();
+                var list = kvp.Value.GetList?.Invoke();
+                if (list != null)
+                {
+                    state[kvp.Key + "List"] = list;
+                }
+            }
 
-                // Output Driver field values
-                ["Field0205"] = Field0205?.Field?.NumericValue,  // Floating option [1]
-                ["Field0D06"] = Field0D06?.Field?.NumericValue,  // 驅動模式
-                ["Field0405"] = Field0405?.Field?.NumericValue,  // 轉向設置
-                ["Field0403"] = Field0403?.Field?.NumericValue,  // 續流模式
-                ["Field0207"] = Field0207?.Field?.NumericValue,  // Option Off
-                ["Field0201"] = Field0201?.Field?.NumericValue,  // 運轉開窗模式
-
-                ["Rpm1Setting"] = Rpm1Setting,
-                ["Rpm2Setting"] = Rpm2Setting,
-                ["Xp1Setting"] = Xp1Setting,
-                ["Xp2Setting"] = Xp2Setting,
-                ["Yp1Setting"] = Yp1Setting,
-                ["Yp2Setting"] = Yp2Setting,
-                ["IsShowCursor"] = IsShowCursor,
-                ["RpmSettingOpenLoopSelectedIndex"] = RpmSettingOpenLoopSelectedIndex,
-                ["RpmSettingCloseLoopSelectedIndex"] = Field0B02?.Field?.NumericValue,
-
-                // 計算狀態欄位
-                ["RunStartPoint"] = RunStartPoint,
-                ["RunStopPoint"] = RunStopPoint,
-                ["Close2OpenPoint"] = Close2OpenPoint,
-                ["Open2ClosePoint"] = Open2ClosePoint,
-                ["FloatingPhase"] = FloatingPhase,
-                ["PwmFrequency"] = PwmFrequency,
-
-                ["RpmSettingCloseLoopList"] = closeLoopList,
-                ["RpmSettingOpenLoopList"] = RpmSettingOpenLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList(),
-                ["Field0806List"] = field0806List,
-                ["Field0800List"] = field0800List,
-                ["Field0A00List"] = field0A00List,
-                ["Field0900List"] = field0900List,
-                ["Field0700List"] = field0700List,
-                ["Field0502List"] = field0502List,
-                ["Field0600List"] = field0600List,
-                ["Field0500List"] = Field0500?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
-                ["Field0400List"] = Field0400?.Field?.ItemList?.Select((item, idx) => new { index = idx, value = item?.ToString() }).ToList(),
-
-                // Output Driver field lists
-                ["Field0205List"] = field0205List,
-                ["Field0D06List"] = field0D06List,
-                ["Field0405List"] = field0405List,
-                ["Field0403List"] = field0403List,
-                ["Field0207List"] = field0207List,
-                ["Field0201List"] = field0201List,
-                ["FloatingPhaseList"] = floatingPhaseList,
-
-                ["ChartPoints"] = GetChartPoints()
-            };
+            state["ChartPoints"] = GetChartPoints();
 
             if ((now - _lastBroadcastTime).TotalMilliseconds < BROADCAST_CACHE_MS && AreDictionariesEqual(_lastBroadcastState, state))
             {

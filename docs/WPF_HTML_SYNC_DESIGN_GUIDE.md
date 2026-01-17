@@ -61,31 +61,20 @@ function onUserInputChange(htmlId, value) {
 }
 ```
 
-### Rule #2: One-to-Many Mapping (JavaScript)
-**Problem**: A single register (e.g., `Field0800`) might appear in multiple UI locations (e.g., YP2 in COO mode, YP2 in OOO mode). Updating by ID only updates one.
-**Solution**: Map logical WPF fields to *all* corresponding HTML element IDs.
-
+### Rule #2: Direct ID Matching
+**Principle**: To minimize maintenance, HTML element IDs must match WPF Property Names exactly (PascalCase).
+**Old Way**:
 ```javascript
-const fieldMappings = {
-    'coo-yp2': 'Field0800',
-    'cco-yp2': 'Field0800',
-    'ooo-yp2': 'Field0800', // One WPF field maps to multiple HTML IDs
-};
-
-function updateFieldValue(wpfFieldId, value) {
-    // Find ALL HTML IDs mapped to this WPF ID
-    const htmlIds = Object.keys(fieldMappings).filter(key => fieldMappings[key] === wpfFieldId);
-    
-    isSyncing = true;
-    try {
-        htmlIds.forEach(id => { 
-            const el = document.getElementById(id);
-            if(el) { /* update value */ }
-        });
-    } finally {
-        isSyncing = false;
-    }
-}
+const map = { 'field0800': 'Field0800' }; // Manual mapping
+```
+**New Way**:
+```html
+<!-- HTML ID matches WPF Property Name -->
+<select id="Field0800"></select> 
+```
+```javascript
+// JS uses ID directly
+function onUserInputChange(id, value) { connection.invoke('UpdateField', id, value); }
 ```
 
 ### Rule #3: Deep Content Comparison (WPF)
@@ -285,6 +274,21 @@ if (fields.Field0D06List) {
 **Impact**: Full bidirectional sync now working for all Output Driver fields.
 
 ---
+
+## 7. Simplification & Automation (2026-01-17)
+
+### Data-Driven Synchronization
+**Problem**: Manual `switch` statements and dictionary mapping in C# and JS were brittle and redundant.
+**Solution**:
+1. **Generic JS**: `speedcurve.js` does NOT contain field names. It iterates over whatever the server sends.
+2. **Registry Pattern**: `M8322caViewModel` uses `_webFieldMap` to register fields once.
+3. **Convention over Configuration**: Matching IDs (PascalCase) eliminates 90% of glue code.
+
+**New Workflow**:
+1. Add property to ViewModel: `[ObservableProperty] public int MyField;`
+2. Register in C#: `RegisterSync(nameof(MyField), () => MyField);`
+3. Add to HTML: `<input id="MyField" />`
+4. **Done.** No other changes needed.
 
 ## 7. Reference Implementation: M8322CA Output Driver
 
