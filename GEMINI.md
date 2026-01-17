@@ -236,3 +236,11 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
     - **模型強化**: 在 `RegisterValueEntry` 中新增 `Size` 屬性，確保從快照檔案計算 CRC 時與 UI 模型完全一致。
     - **驗證邏輯優化**: 載入後優先使用 UI 模型重算 CRC 並與檔案標記值比對，提高校驗準確度。
 - **效能最佳化**: 在 `PeripheralModel` 導入了 `IsSuppressingCrcUpdate` 抑制機制，於大量資料載入 (ApplySnapshot)、全域讀取 (ReadAll) 及批次重置 (Reset) 期間暫停 CRC 計算，待操作完成後執行單次全域更新，大幅提升 UI 流暢度並解決計算不同步問題。
+
+## 📋 最近更新 (Latest Updates: 2026-01-17)
+- **韌體更新架構重構與修復**:
+    - **HID 衝突預防**: 在 `UsbConnectionViewModel` 中實作了嚴格的模式檢查，當裝置為 "Boot" 模式時（PID 0x575A），**強制跳過**韌體版本查詢，防止與 `FirmwareUpdateService` 的燒錄指令發生 HID 通道衝突。
+    - **狀態隔離機制**: 引入 `_isFirmwareUpdating` 旗標，在自動更新流程中暫停所有背景版本檢查，解決了更新過程中因裝置重啟導致的對話框無限彈出問題。
+    - **智能等待邏輯**: 實作了「BOOT -> Normal」的狀態機等待邏輯。更新完成後，系統會等待最多 30 秒，直到確認裝置從 Bootloader 模式成功切換回 Normal App 模式後，才進行版本驗證，避免讀取到錯誤的 Bootloader 版本號。
+    - **手動更新流程修正**: 移除了燒錄完成後不穩定的 2 秒延遲，改為直接重啟並提示使用者手動插拔（若 USB 未自動枚舉），恢復了手動更新的穩定性。
+    - **詳細日誌診斷**: 在自動更新等待過程中新增了每 2 秒一次的狀態日誌，協助快速診斷 USB 連接與模式切換問題。

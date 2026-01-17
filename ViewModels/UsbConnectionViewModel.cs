@@ -305,27 +305,58 @@ public partial class UsbConnectionViewModel : ObservableObject
             ConnectionStatus = $"裝置已連接: {deviceName}";
         });
 
-        // 如果是 Normal 模式設備，執行自動初始化序列
-        if (deviceName == "Normal")
+        // 無論裝置名稱為何，都執行自動初始化序列
+        // 這確保了 USB 拔掉再插回時也會重新查詢韌體版本
+        _ = Task.Run(async () =>
         {
-            _ = Task.Run(async () =>
+            try
             {
-                // 步驟 1: 查詢韌體版本
-                await QueryFirmwareVersionAsync();
+                // 等待背景 HID 讀取完全啟動（重要！）
+                // 背景讀取在 UsbDeviceManager.ConnectAsync 的 OnDeviceConnected 回調中啟動
+                // 我們需要給它一點時間來初始化
+                _logger.Debug("等待背景 HID 讀取啟動...");
+                await Task.Delay(500);
 
-                // 步驟 2: 執行硬體初始化序列 (GPIO → I2C → PWM TIMER 0)
-                _logger.Information("開始執行硬體自動初始化序列...");
-                bool initSuccess = await _hardwareInitService.InitializeHardwareAsync();
-                if (initSuccess)
+                // 步驟 1: 查詢韌體版本
+                // 注意：僅在 Normal 模式下查詢版本，避免在 Boot 模式（如韌體更新中）發送額外命令干擾流程
+                if (deviceName == "Normal")
                 {
-                    _logger.Information("硬體自動初始化序列完成");
+                    _logger.Information($"裝置已連接 (Name={deviceName})，開始查詢韌體版本...");
+                    await QueryFirmwareVersionAsync();
                 }
                 else
                 {
-                    _logger.Warning("硬體自動初始化序列部分失敗");
+                    _logger.Debug($"裝置模式為 '{deviceName}'，跳過韌體版本查詢");
                 }
-            });
-        }
+
+                // 韌體版本查詢完成後，MainViewModel 會透過 PropertyChanged 事件自動觸發版本比對
+
+                // 步驟 2: 僅對 Normal 模式設備執行硬體初始化序列
+                // Boot 模式不需要初始化 GPIO/I2C/PWM
+                if (deviceName == "Normal")
+                {
+                    _logger.Information("開始執行硬體自動初始化序列...");
+                    bool initSuccess = await _hardwareInitService.InitializeHardwareAsync();
+                    if (initSuccess)
+                    {
+                        _logger.Information("硬體自動初始化序列完成");
+                    }
+                    else
+                    {
+                        _logger.Warning("硬體自動初始化序列部分失敗");
+                    }
+                }
+                else
+                {
+                    _logger.Debug($"裝置模式為 '{deviceName}'，跳過硬體初始化序列");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"裝置連接後的初始化流程發生錯誤: {ex.Message}");
+                _logger.Exception("OnDeviceConnected 初始化流程例外詳情", ex);
+            }
+        });
     }
 
     private async Task QueryFirmwareVersionAsync()
@@ -334,17 +365,33 @@ public partial class UsbConnectionViewModel : ObservableObject
         {
             _logger.Information("正在查詢韌體版本...");
             
+            // 檢查 Transport 是否已連接
+            if (!_transport.IsConnected)
+            {
+                _logger.Warning("Transport 層未連接，無法查詢韌體版本");
+                return;
+            }
+
             // 清空舊的命令回應隊列，確保讀取到的是最新的版本號
             if (_usbDeviceManager.CurrentDevice != null)
             {
+                _logger.Debug("清空 HID 報告隊列...");
                 _usbDeviceManager.CurrentDevice.ReportParser.ClearAllQueues();
             }
+            else
+            {
+                _logger.Warning("CurrentDevice 為 null，無法清空隊列");
+            }
 
+            _logger.Debug("發送 VERSION? 命令...");
             await _transport.SendCommandAsync("VERSION?\n");
             
             // 等待回應，超時時間 2 秒
+            _logger.Debug("等待韌體版本回應（超時 2 秒）...");
             using var cts = new CancellationTokenSource(2000);
             string response = await _transport.ReceiveResponseAsync(cts.Token);
+            
+            _logger.Debug($"收到韌體版本回應: '{response}'");
             
             System.Windows.Application.Current?.Dispatcher.Invoke(() =>
             {
@@ -352,9 +399,22 @@ public partial class UsbConnectionViewModel : ObservableObject
                 _logger.Notice($"成功獲取韌體版本: {FirmwareVersion}");
             });
         }
+        catch (OperationCanceledException)
+        {
+            _logger.Warning("查詢韌體版本超時（2 秒無回應）");
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                FirmwareVersion = null;
+            });
+        }
         catch (Exception ex)
         {
             _logger.Warning($"查詢韌體版本失敗: {ex.Message}");
+            _logger.Exception("QueryFirmwareVersionAsync 例外詳情", ex);
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                FirmwareVersion = null;
+            });
         }
     }
 

@@ -77,6 +77,7 @@ public partial class MainViewModel : ObservableObject
     private RpmPlotWindow? _rpmPlotWindow;
 
     private bool _isCheckingFirmware = false;
+    private bool _isFirmwareUpdating = false;  // 韌體更新中，禁用自動偵測
 
     // --- Encryption Settings (UI State) ---
     private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.XOR;
@@ -232,6 +233,29 @@ public partial class MainViewModel : ObservableObject
             else if (e.PropertyName == nameof(UsbConnectionViewModel.FirmwareVersion))
             {
                 UpdateWindowTitle();
+                
+                // 當韌體版本變更時（包含 USB 重新連接），執行版本比對檢查
+                // 但在以下情況不執行：
+                // 1. 韌體更新過程中（避免干擾更新流程）
+                // 2. 裝置處於 BOOT 模式（BOOT 模式無法查詢正常韌體版本）
+                bool isBootDevice = _usbConnectionViewModel.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
+                
+                if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion) && !_isFirmwareUpdating && !isBootDevice)
+                {
+                    _logger.Debug($"偵測到韌體版本變更: {_usbConnectionViewModel.FirmwareVersion}，執行版本比對檢查...");
+                    Application.Current.Dispatcher.InvokeAsync(async () =>
+                    {
+                        await CheckForFirmwareUpdateAsync();
+                    });
+                }
+                else if (_isFirmwareUpdating)
+                {
+                    _logger.Debug($"韌體更新中，跳過自動版本檢查（當前版本: {_usbConnectionViewModel.FirmwareVersion}）");
+                }
+                else if (isBootDevice)
+                {
+                    _logger.Debug($"偵測到 BOOT 模式裝置，跳過韌體版本檢查（BOOT 模式用於韌體更新）");
+                }
             }
         };
 
@@ -335,7 +359,17 @@ public partial class MainViewModel : ObservableObject
 
             if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
             {
-                await CheckForFirmwareUpdateAsync();
+                // 檢查是否為 BOOT 模式裝置
+                bool isBootDevice = _usbConnectionViewModel.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
+                
+                if (!isBootDevice)
+                {
+                    await CheckForFirmwareUpdateAsync();
+                }
+                else
+                {
+                    _logger.Debug("啟動時偵測到 BOOT 模式裝置，跳過韌體版本檢查");
+                }
             }
 
             _logger.Debug("Step 3: Hardware Initialization...");
@@ -769,8 +803,105 @@ public partial class MainViewModel : ObservableObject
                         FirmwareUpdateVM.FirmwarePath = firmwarePath;
                         IsFirmwareMismatch = true;
 
-                        // 自動觸發更新
+                        // 執行韌體更新
+                        _logger.Information("[MainVM] 開始執行自動韌體更新...");
+                        _isFirmwareUpdating = true;  // 設定更新中旗標，禁用自動偵測
                         await FirmwareUpdateVM.StartUpdateCommand.ExecuteAsync(null);
+
+                        // 更新完成後的處理流程
+                        if (FirmwareUpdateVM.IsUpdateSuccess)
+                        {
+                            _logger.Information("[MainVM] 韌體更新完成，等待裝置重新連接並進入 Normal 模式...");
+                            
+                            // 等待裝置重新連接並進入 Normal 模式（最多等待 30 秒）
+                            // 裝置啟動流程：斷開 → BOOT mode → Normal mode
+                            int reconnectWaitCount = 0;
+                            bool isNormalMode = false;
+                            int lastLogTime = 0;
+                            
+                            while (reconnectWaitCount < 300)  // 30 秒
+                            {
+                                await Task.Delay(100);
+                                reconnectWaitCount++;
+                                
+                                // 每 2 秒輸出一次狀態
+                                if (reconnectWaitCount % 20 == 0)
+                                {
+                                    int elapsedSeconds = reconnectWaitCount / 10;
+                                    bool isConnected = _usbConnectionViewModel.IsConnected;
+                                    string deviceName = _usbConnectionViewModel.ConnectedDeviceName ?? "未連接";
+                                    _logger.Information($"[MainVM] 等待中... ({elapsedSeconds}秒) - 連接狀態: {isConnected}, 裝置: {deviceName}");
+                                }
+                                
+                                // 檢查是否已連接且為 Normal 模式
+                                if (_usbConnectionViewModel.IsConnected)
+                                {
+                                    string deviceName = _usbConnectionViewModel.ConnectedDeviceName ?? "";
+                                    if (deviceName.Equals("Normal", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        isNormalMode = true;
+                                        _logger.Information($"[MainVM] 裝置已進入 Normal 模式！（等待時間: {reconnectWaitCount * 100}ms）");
+                                        break;
+                                    }
+                                    else if (deviceName.Equals("Boot", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        // 只在第一次偵測到 BOOT 模式時記錄
+                                        if (lastLogTime == 0 || reconnectWaitCount - lastLogTime > 20)
+                                        {
+                                            _logger.Debug($"[MainVM] 裝置在 BOOT 模式，等待切換到 Normal 模式... ({reconnectWaitCount * 100}ms)");
+                                            lastLogTime = reconnectWaitCount;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (isNormalMode)
+                            {
+                                _logger.Information("[MainVM] 裝置已進入 Normal 模式，等待韌體版本查詢...");
+                                
+                                // 等待韌體版本查詢完成（最多等待 5 秒）
+                                int versionWaitCount = 0;
+                                while (string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion) && versionWaitCount < 50)
+                                {
+                                    await Task.Delay(100);
+                                    versionWaitCount++;
+                                }
+
+                                // 驗證更新是否成功
+                                string newFw = _usbConnectionViewModel.FirmwareVersion ?? string.Empty;
+                                if (newFw == targetFw)
+                                {
+                                    _logger.Information($"[MainVM] 韌體更新成功！當前版本: {newFw}");
+                                    IsFirmwareMismatch = false;
+                                    CustomMessageBox.Show(
+                                        $"韌體更新成功！\n當前版本: {newFw}",
+                                        "更新成功", MsgBoxButton.OK, MsgBoxImage.Information);
+                                }
+                                else
+                                {
+                                    _logger.Warning($"[MainVM] 韌體版本仍不符！當前: {newFw}, 目標: {targetFw}");
+                                    CustomMessageBox.Show(
+                                        $"韌體更新後版本仍不符。\n當前版本: {newFw}\n目標版本: {targetFw}\n\n請檢查韌體檔案是否正確。",
+                                        "更新失敗", MsgBoxButton.OK, MsgBoxImage.Error);
+                                }
+                            }
+                            else
+                            {
+                                _logger.Warning("[MainVM] 裝置更新後未能進入 Normal 模式（可能卡在 BOOT 模式或未連接）");
+                                CustomMessageBox.Show(
+                                    "韌體更新完成，但裝置未能進入 Normal 模式。\n請手動重啟裝置或重新連接。",
+                                    "連接失敗", MsgBoxButton.OK, MsgBoxImage.Warning);
+                            }
+                        }
+                        else
+                        {
+                            _logger.Error("[MainVM] 韌體更新失敗");
+                            IsFirmwareMismatch = false;
+                        }
+                        
+                        // 更新流程結束，恢復自動偵測
+                        _isFirmwareUpdating = false;
+                        _logger.Debug("[MainVM] 韌體更新流程結束，恢復自動版本檢查");
                     }
                     else
                     {
@@ -788,6 +919,7 @@ public partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.Error($"FW Check Error: {ex.Message}");
+            IsFirmwareMismatch = false;
         }
         finally
         {
