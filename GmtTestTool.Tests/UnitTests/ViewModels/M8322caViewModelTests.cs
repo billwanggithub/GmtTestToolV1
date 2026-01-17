@@ -235,107 +235,136 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels
 
         #region 2. 雙向位元映射測試 (Bidirectional Bit Mapping)
 
-        [Fact(Skip = "TODO: 待 M8322TestDataBuilder 完成後啟用", DisplayName = "PwmFrequency: UI 變更應正確更新 Field0406[6] 與 Field0107[7]")]
-        public void PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits()
+        [Fact(DisplayName = "PwmFrequency: UI 變更應正確更新 Field0406[6] 與 Field0107[7]")]
+        public async Task PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits()
         {
-            // Arrange - 建立模擬欄位
-            // var field0406 = CreateMockFieldViewModel("Field0406");
-            // var field0107 = CreateMockFieldViewModel("Field0107");
+            await Task.Delay(200); // Wait for binding
+
+            // Arrange
+            _viewModel.HasFields.Should().BeTrue();
+            var field0406 = _viewModel.Field0406?.Field;
+            var field0107 = _viewModel.Field0107?.Field;
             
-            // TODO: 注入到 ViewModel
-            // _viewModel.Field0406 = field0406;
-            // _viewModel.Field0107 = field0107;
+            field0406.Should().NotBeNull("Field0406 should exist");
+            field0107.Should().NotBeNull("Field0107 should exist");
 
-            // Act - 設定 UI 值 (0-3)
-            // _viewModel.PwmFrequency = 2; // Binary: 10
+            // Act - Set UI value (0-3)
+            // Binary 10 => Bit1=1, Bit0=0. Value=2.
+            _viewModel.PwmFrequency = 2; 
 
-            // Assert - 驗證位元分配
-            // field0406.Field.NumericValue.Should().Be(1u); // Bit1
-            // field0107.Field.NumericValue.Should().Be(0u); // Bit0
+            // Assert
+            field0406!.NumericValue.Should().Be(1u); // Bit1
+            field0107!.NumericValue.Should().Be(0u); // Bit0
         }
 
-        [Fact(Skip = "TODO: 待 M8322TestDataBuilder 完成後啟用", DisplayName = "PwmFrequency: 欄位變更應正確合成 UI 值")]
-        public void PwmFrequency_WhenBitsChange_ShouldComposeUIValue()
+        [Fact(DisplayName = "PwmFrequency: 欄位變更應正確合成 UI 值")]
+        public async Task PwmFrequency_WhenBitsChange_ShouldComposeUIValue()
         {
+            await Task.Delay(200);
+
             // Arrange
-            // TODO: 設定 Field0406 = 1, Field0107 = 1
-
-            // Act - 觸發 UpdatePwmFrequency()
-            // _viewModel.UpdatePwmFrequency();
-
-            // Assert - 驗證 UI 值為 3 (Binary: 11)
-            // _viewModel.PwmFrequency.Should().Be(3);
-        }
-
-        [Fact(Skip = "TODO: 待 M8322TestDataBuilder 完成後啟用", DisplayName = "Kp: UI 變更應正確更新 Field0407[7] 與 Field0A07[7]")]
-        public void Kp_WhenSetFromUI_ShouldUpdateBothBits()
-        {
-            // Arrange
-            // TODO: 建立 Field0407, Field0A07
+            var field0406 = _viewModel.Field0406?.Field;
+            var field0107 = _viewModel.Field0107?.Field;
+            field0406.Should().NotBeNull();
+            field0107.Should().NotBeNull();
 
             // Act
-            // _viewModel.Kp = 1; // Binary: 01
-
+            // Set Bit1=1, Bit0=1 => Binary 11 => Value 3
+            field0406!.NumericValue = 1; 
+            field0107!.NumericValue = 1; 
+            
             // Assert
-            // Field0407.NumericValue.Should().Be(0u);
-            // Field0A07.NumericValue.Should().Be(1u);
+            _viewModel.PwmFrequency.Should().Be(3);
         }
 
-        [Fact(Skip = "TODO: 待 M8322TestDataBuilder 完成後啟用", DisplayName = "FloatingPhase: 雙向映射應保持一致性")]
-        public void FloatingPhase_BidirectionalMapping_ShouldBeConsistent()
+        [Fact(DisplayName = "Kp: UI 變更應正確更新 Field0407[7] 與 Field0A07[7]")]
+        public async Task Kp_WhenSetFromUI_ShouldUpdateBothBits()
         {
+            await Task.Delay(200);
+
             // Arrange
-            // TODO: 建立 Field0205[5], Field0B01[1]
-
-            // Act - UI -> Bits -> UI Round-trip
-            // _viewModel.FloatingPhase = 3;
-            // _viewModel.UpdateFloatingPhase(); // 重新從 Bits 讀取
-
-            // Assert
-            // _viewModel.FloatingPhase.Should().Be(3);
-        }
-
-        [Fact(Skip = "TODO: 待 M8322TestDataBuilder 完成後啟用", DisplayName = "AccelerationStability: 映射到 Field0F03[3] 與 Field0507[7]")]
-        public void AccelerationStability_ShouldMapToCorrectBits()
-        {
-            // Arrange
-            // TODO: 建立對應欄位
+            var field0407 = _viewModel.Field0407?.Field; // Bit1
+            var field0A07 = _viewModel.Field0A07?.Field; // Bit0
+            field0407.Should().NotBeNull("Field0407 should exist");
+            field0A07.Should().NotBeNull("Field0A07 should exist");
 
             // Act
-            // _viewModel.AccelerationStability = 2; // Binary: 10
+            // Set UI Value = 1 => Binary 01 => Bit1=0, Bit0=1.
+            _viewModel.Kp = 1; 
 
             // Assert
-            // Field0F03.NumericValue.Should().Be(1u);
-            // Field0507.NumericValue.Should().Be(0u);
+            field0407!.NumericValue.Should().Be(0u); // Bit1
+            field0A07!.NumericValue.Should().Be(1u); // Bit0
         }
 
-        [Fact(Skip = "TODO: 待 M8322TestDataBuilder 完成後啟用", DisplayName = "IpdDetectionCurrent: 映射到 Field0D03[3] 與 Field0C00[0]")]
-        public void IpdDetectionCurrent_ShouldMapToCorrectBits()
+        [Fact(DisplayName = "FloatingPhase: 雙向映射應保持一致性")]
+        public async Task FloatingPhase_BidirectionalMapping_ShouldBeConsistent()
         {
-            // Arrange
-            // TODO: 建立對應欄位
+            await Task.Delay(200);
 
-            // Act
-            // _viewModel.IpdDetectionCurrent = 1; // Binary: 01
+            // Arrange
+            _viewModel.HasFields.Should().BeTrue();
+            var field0205 = _viewModel.Field0205?.Field;
+            var field0B01 = _viewModel.Field0B01?.Field;
+            
+            field0205.Should().NotBeNull();
+            field0B01.Should().NotBeNull();
+
+            // Act - UI -> Bits (Set 3 => 11)
+            _viewModel.FloatingPhase = 3;
 
             // Assert
-            // Field0D03.NumericValue.Should().Be(0u);
-            // Field0C00.NumericValue.Should().Be(1u);
+            field0205!.NumericValue.Should().Be(1u);
+            field0B01!.NumericValue.Should().Be(1u);
+
+            // Act - Bits -> UI (Set 10 => 2) 
+            // Note: Assuming Field0205=Bit1, Field0B01=Bit0
+            field0205.NumericValue = 1;
+            field0B01.NumericValue = 0;
+            
+            // Assert
+            _viewModel.FloatingPhase.Should().Be(2);
         }
 
-        [Fact(Skip = "TODO: 待 M8322TestDataBuilder 完成後啟用", DisplayName = "IpdClLevelValue: 映射到 Field0F02[2] 與 Field0D03[3]")]
-        public void IpdClLevelValue_ShouldMapToCorrectBits()
+        [Fact(DisplayName = "AccelerationStability: 映射到 Field0F03[3] 與 Field0507[7]")]
+        public async Task AccelerationStability_ShouldMapToCorrectBits()
         {
-            // Arrange
-            // TODO: 建立對應欄位
+            await Task.Delay(200);
 
-            // Act
-            // _viewModel.IpdClLevelValue = 3; // Binary: 11
+            // Arrange
+            var field0F03 = _viewModel.Field0F03?.Field;
+            var field0507 = _viewModel.Field0507?.Field;
+            field0F03.Should().NotBeNull();
+            field0507.Should().NotBeNull();
+
+            // Act - Set UI=3 (11)
+            _viewModel.AccelerationStability = 3;
 
             // Assert
-            // Field0F02.NumericValue.Should().Be(1u);
-            // Field0D03.NumericValue.Should().Be(1u);
+            field0F03!.NumericValue.Should().Be(1u);
+            field0507!.NumericValue.Should().Be(1u);
         }
+
+        [Fact(DisplayName = "IpdDetectionCurrent: 映射到 Field0D03[3] 與 Field0C00[0]")]
+        public async Task IpdDetectionCurrent_ShouldMapToCorrectBits()
+        {
+            await Task.Delay(200);
+
+            // Arrange
+            var field0D03 = _viewModel.Field0D03?.Field;
+            var field0C00 = _viewModel.Field0C00?.Field;
+            field0D03.Should().NotBeNull();
+            field0C00.Should().NotBeNull();
+
+            // Act - Set UI=1 (01) => Bit1=0, Bit0=1
+            _viewModel.IpdDetectionCurrent = 1;
+
+            // Assert
+            field0D03!.NumericValue.Should().Be(0u);
+            field0C00!.NumericValue.Should().Be(1u);
+        }
+
+
 
         #endregion
 
