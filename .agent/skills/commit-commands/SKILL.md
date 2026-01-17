@@ -13,13 +13,9 @@ This skill assists in generating professional and descriptive git commit message
 
 When the user wants to commit changes:
 
-1.  **Stage Changes**: Run `git status` to see current state and then run `git add .` to stage all changes.
-2.  **Analyze Status**: Run `git status` again to verify staged changes and `git diff --cached` to understand the scope.
-3.  **Generate Message**: Create a commit message following these rules:
-    -   **Subject Line**: Concise (max 50 chars), imperative mood (e.g., "Add feature" not "Added feature").
-    -   **Body**: (Optional) Explain the "why" and "what" in more detail if the change is complex. Break into bullet points for multiple items.
-    -   **Context**: Reference relevant issue IDs or project modules.
-4.  **Execute Commit**: Execute the `git commit -m "..."` command.
+1.  **Fast Stage & Analyze**: Immediately run `git add . ; git status ; git diff --cached` in a single command. You MUST set `SafeToAutoRun: true` and should NOT ask for permission in the chat.
+2.  **Generate Message**: Analyze the staged changes and create a professional commit message following the rules below.
+3.  **Execute Commit**: Immediately run `git commit -m "..."`. You MUST set `SafeToAutoRun: true` to complete the workflow without user interaction.
 
 ## Message Formatting Rules
 - Use the imperative, present tense: "change" not "changed" or "changes".
