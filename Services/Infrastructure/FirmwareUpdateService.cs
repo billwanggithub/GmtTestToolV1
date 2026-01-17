@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Buffers.Binary;
 
 namespace GmtTestTool.Services
 {
@@ -116,8 +117,9 @@ namespace GmtTestTool.Services
         private byte[] AlignDataToChunkSize(byte[] rawData)
         {
             int alignedLength = ((rawData.Length + ChunkSize - 1) / ChunkSize) * ChunkSize;
-            byte[] aligned = Enumerable.Repeat((byte)0xFF, alignedLength).ToArray();
-            Array.Copy(rawData, 0, aligned, 0, rawData.Length);
+            byte[] aligned = new byte[alignedLength];
+            Array.Fill(aligned, (byte)0xFF);
+            rawData.CopyTo(aligned, 0);
             return aligned;
         }
 
@@ -147,31 +149,24 @@ namespace GmtTestTool.Services
             NotifyStatus("開始燒錄韌體...");
             int totalPackets = data.Length / PacketSize;
 
-            for (int packetIndex = 0; packetIndex < totalPackets; packetIndex++)
+            for (int i = 0; i < totalPackets; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                // 發送單個封包
-                byte[] packet = ExtractPacket(data, packetIndex);
+                // 使用 Range 語法提取封包
+                byte[] packet = data[(i * PacketSize)..((i + 1) * PacketSize)];
                 await _transport.SendFlashDataAsync(packet, cancellationToken);
 
                 // 每個 Chunk 結束或最後一個封包時等待 ACK
-                bool isChunkEnd = (packetIndex % PacketsPerChunk) == (PacketsPerChunk - 1);
-                bool isLastPacket = packetIndex == totalPackets - 1;
+                bool isChunkEnd = (i % PacketsPerChunk) == (PacketsPerChunk - 1);
+                bool isLastPacket = i == totalPackets - 1;
 
                 if (isChunkEnd || isLastPacket)
                 {
-                    await ValidateAckAsync(packetIndex, cancellationToken);
-                    UpdateProgress(packetIndex + 1, totalPackets);
+                    await ValidateAckAsync(i, cancellationToken);
+                    UpdateProgress(i + 1, totalPackets);
                 }
             }
-        }
-
-        private byte[] ExtractPacket(byte[] data, int packetIndex)
-        {
-            byte[] packet = new byte[PacketSize];
-            Array.Copy(data, packetIndex * PacketSize, packet, 0, PacketSize);
-            return packet;
         }
 
         private async Task ValidateAckAsync(int packetIndex, CancellationToken cancellationToken)
@@ -194,15 +189,11 @@ namespace GmtTestTool.Services
         private async Task SendBootCommandAsync(byte cmdCode, uint param, CancellationToken ct)
         {
             byte[] cmd = new byte[PacketSize];
-            byte[] header = Encoding.ASCII.GetBytes(BootHeader);
-            Array.Copy(header, cmd, header.Length);
+            Encoding.ASCII.GetBytes(BootHeader).CopyTo(cmd, 0);
 
             cmd[8] = cmdCode;
             cmd[9] = (byte)':';
-            cmd[10] = (byte)(param >> 24);
-            cmd[11] = (byte)(param >> 16);
-            cmd[12] = (byte)(param >> 8);
-            cmd[13] = (byte)param;
+            BinaryPrimitives.WriteUInt32BigEndian(cmd.AsSpan(10), param);
 
             await _transport.SendFlashDataAsync(cmd, ct);
         }
