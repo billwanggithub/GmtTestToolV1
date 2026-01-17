@@ -9,14 +9,17 @@ This skill assists in generating professional and descriptive git commit message
 
 ## Workflow
 
+// turbo-all
+
 When the user wants to commit changes:
 
-1.  **Analyze Changes**: Automatically run `git status` and `git diff` to understand the scope of changes.
-2.  **Generate Message**: Create a commit message following these rules:
+1.  **Stage Changes**: Run `git status` to see current state and then run `git add .` to stage all changes.
+2.  **Analyze Status**: Run `git status` again to verify staged changes and `git diff --cached` to understand the scope.
+3.  **Generate Message**: Create a commit message following these rules:
     -   **Subject Line**: Concise (max 50 chars), imperative mood (e.g., "Add feature" not "Added feature").
     -   **Body**: (Optional) Explain the "why" and "what" in more detail if the change is complex. Break into bullet points for multiple items.
     -   **Context**: Reference relevant issue IDs or project modules.
-3.  **Offer Command**: Present the `git commit -m "..."` command to the user or execute it if they approve.
+4.  **Execute Commit**: Execute the `git commit -m "..."` command.
 
 ## Message Formatting Rules
 - Use the imperative, present tense: "change" not "changed" or "changes".
