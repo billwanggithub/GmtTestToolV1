@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:GmtTestTool.Views"
              xmlns:viewmodels="clr-namespace:GmtTestTool.ViewModels"
+             xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
              mc:Ignorable="d" 
              d:DesignHeight="700" d:DesignWidth="900"
              d:DataContext="{d:DesignInstance Type=viewmodels:MxxxxApiTestViewModel}">
@@ -23,6 +24,34 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="5,0"/>
             <Setter Property="MinWidth" Value="100"/>
+        </Style>
+
+        <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="#28A745"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#218838"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="#DC3545"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C82333"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="WarningButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="#FFC107"/>
+            <Setter Property="Foreground" Value="Black"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E0A800"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
@@ -56,49 +85,73 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Mode:" Style="{StaticResource LabelStyle}"/>
-                        <ComboBox Grid.Row="0" Grid.Column="1" SelectedIndex="{Binding PgmMode}" Margin="2">
-                            <ComboBoxItem Content="Legacy (0)"/>
-                            <ComboBoxItem Content="New (1)"/>
-                            <ComboBoxItem Content="Burn Box (2)"/>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Pattern:" Style="{StaticResource LabelStyle}"/>
+                        <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding AvailablePatterns}" 
+                                  SelectedItem="{Binding PgmPattern}" Margin="2">
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="cascade">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding DataContext.PgmCascadable, RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
                         </ComboBox>
 
                         <TextBlock Grid.Row="0" Grid.Column="2" Text="Baud Rate:" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding PgmBaud}" Margin="2"/>
+                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding PgmBaud}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="High Time (ms):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PgmHigh}" Margin="2"/>
+                        <CheckBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Content="Enable Cascade" 
+                                  IsChecked="{Binding PgmCascadable}" Margin="5,2" VerticalAlignment="Center"/>
 
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Low Time (ms):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding PgmLow}" Margin="2"/>
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Retry Count:" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PgmRetry}" Margin="2"/>
-
-                        <TextBlock Grid.Row="2" Grid.Column="2" Text="RX Timeout:" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding PgmTimeout}" Margin="2"/>
-
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="PWM Freq (Hz):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PgmFreq}" Margin="2"/>
-
-                        <TextBlock Grid.Row="3" Grid.Column="2" Text="PWM Duty (%):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding PgmDuty}" Margin="2"/>
-
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="PWM Dur (ms):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding PgmDur}" Margin="2"/>
-
-                        <TextBlock Grid.Row="4" Grid.Column="2" Text="Exit On Error:" Style="{StaticResource LabelStyle}"/>
-                        <ComboBox Grid.Row="4" Grid.Column="3" SelectedIndex="{Binding PgmExitOnError}" Margin="2">
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Exit On Error:" Style="{StaticResource LabelStyle}"/>
+                        <ComboBox Grid.Row="1" Grid.Column="3" SelectedIndex="{Binding PgmExitOnError}" Margin="2">
                             <ComboBoxItem Content="No (0)"/>
                             <ComboBoxItem Content="Yes (1)"/>
                         </ComboBox>
 
-                        <StackPanel Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                            <Button Content="Enter PGM" Command="{Binding EnterPgmCommand}"/>
-                            <Button Content="Exit PGM" Command="{Binding ExitPgmCommand}"/>
-                            <Button Content="Exit &amp; Init PWM" Command="{Binding ExitModeAndInitPwmCommand}" ToolTip="Sends UART:setb:1 + A5 + PWM:init compound command"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="High Time (ms):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding PgmHigh}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Low Time (ms):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding PgmLow}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Retry Count:" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding PgmRetry}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="RX Timeout:" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding PgmTimeout}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="PWM Freq (Hz):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding PgmFreq}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
+
+                        <TextBlock Grid.Row="4" Grid.Column="2" Text="PWM Duty (%):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="4" Grid.Column="3" Text="{Binding PgmDuty}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
+
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="PWM Dur (ms):" Style="{StaticResource LabelStyle}"/>
+                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding PgmDur}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
+
+                        <StackPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Content="Enter PGM" Command="{Binding EnterPgmCommand}" Style="{StaticResource SuccessButton}"/>
+                            <Button Content="Exit PGM" Command="{Binding ExitPgmCommand}" Style="{StaticResource DangerButton}"/>
+                            <Button Content="Exit &amp; Init PWM" Command="{Binding ExitModeAndInitPwmCommand}" 
+                                    Style="{StaticResource WarningButton}"
+                                    ToolTip="Sends UART:setb:1 + A5 + PWM:init compound command"/>
                         </StackPanel>
                     </Grid>
                 </GroupBox>
@@ -118,10 +171,12 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Address (Hex):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RegAddr}" Margin="2"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RegAddr}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
 
                         <TextBlock Grid.Row="0" Grid.Column="2" Text="Data (Hex):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding RegData}" Margin="2"/>
+                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding RegData}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
 
                         <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
                             <Button Content="Read (UART)" Command="{Binding ReadRegCommand}"/>
@@ -144,7 +199,8 @@
                         <DockPanel Margin="0,0,0,10">
                             <TextBlock Text="WDT Timeout (Hex):" Style="{StaticResource LabelStyle}" DockPanel.Dock="Left"/>
                             <Button Content="Set WDT" Command="{Binding SetWdtCommand}" DockPanel.Dock="Right"/>
-                            <TextBox Text="{Binding WdtTimeout}" Margin="5,0"/>
+                            <TextBox Text="{Binding WdtTimeout}" Margin="5,0"
+                                     helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
                         </DockPanel>
                         
                         <UniformGrid Columns="2">
@@ -173,16 +229,20 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="Index:" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PwmIndex}" Margin="2"/>
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PwmIndex}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
 
                         <TextBlock Grid.Row="0" Grid.Column="2" Text="Channel:" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding PwmChannel}" Margin="2"/>
+                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding PwmChannel}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Freq (Hz):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PwmFreq}" Margin="2"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PwmFreq}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
 
                         <TextBlock Grid.Row="1" Grid.Column="2" Text="Duty (%):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding PwmDuty}" Margin="2"/>
+                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding PwmDuty}" Margin="2"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
 
                         <CheckBox Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4" Margin="5" 
                                   Content="Use Full Init Params (Channel/Freq/Duty)" IsChecked="{Binding UseFullInit}"/>
@@ -199,7 +259,8 @@
                     <DockPanel>
                         <TextBlock Text="Byte (Hex):" Style="{StaticResource LabelStyle}" DockPanel.Dock="Left"/>
                         <Button Content="Blind Write" Command="{Binding BlindWriteCommand}" DockPanel.Dock="Right"/>
-                        <TextBox Text="{Binding BlindByte}" Margin="5,0"/>
+                        <TextBox Text="{Binding BlindByte}" Margin="5,0"
+                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
                     </DockPanel>
                 </GroupBox>
             </StackPanel>

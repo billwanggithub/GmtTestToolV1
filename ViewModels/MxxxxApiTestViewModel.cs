@@ -27,16 +27,19 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private bool _useFullInit = true;
 
         // PGM Parameters
-        [ObservableProperty] private int _pgmMode = 1; // 1: New
-        [ObservableProperty] private uint _pgmBaud = 9600;
-        [ObservableProperty] private int _pgmHigh = 10;
-        [ObservableProperty] private int _pgmLow = 10;
+        [ObservableProperty] private string _pgmPattern = "modern";
+        [ObservableProperty] private bool _pgmCascadable = false;
+        [ObservableProperty] private uint _pgmBaud = 115200;
+        [ObservableProperty] private int _pgmHigh = 1;
+        [ObservableProperty] private int _pgmLow = 0;
         [ObservableProperty] private int _pgmRetry = 3;
-        [ObservableProperty] private int _pgmTimeout = 100;
+        [ObservableProperty] private int _pgmTimeout = 1000;
         [ObservableProperty] private uint _pgmFreq = 1000;
         [ObservableProperty] private int _pgmDuty = 50;
-        [ObservableProperty] private int _pgmDur = 20;
-        [ObservableProperty] private int _pgmExitOnError = 1;
+        [ObservableProperty] private int _pgmDur = 100;
+        [ObservableProperty] private int _pgmExitOnError = 0;
+
+        public string[] AvailablePatterns => new[] { "legacy", "modern", "cascade" };
 
         // Register Parameters
         [ObservableProperty] private string _regAddr = "00";
@@ -60,11 +63,19 @@ namespace GmtTestTool.ViewModels
             StatusMessage = "Entering PGM Mode...";
             try
             {
+                int modeInt = PgmPattern.ToLower() switch
+                {
+                    "legacy" => 0,
+                    "modern" => 1,
+                    "cascade" => 2,
+                    _ => 1
+                };
+
                 bool success = await _mxxxxService.EnterProgrammingModeAsync(
-                    PgmMode, PgmBaud, PgmHigh, PgmLow, PgmRetry, 
+                    modeInt, PgmBaud, PgmHigh, PgmLow, PgmRetry, 
                     PgmTimeout, PgmFreq, PgmDuty, PgmDur, PgmExitOnError);
                 
-                StatusMessage = success ? "PGM Mode Success (ACK)" : "PGM Mode Failed (NACK)";
+                StatusMessage = success ? $"PGM Mode Success (ACK) - {PgmPattern.ToUpper()}" : $"PGM Mode Failed (NACK) - {PgmPattern.ToUpper()}";
             }
             catch (Exception ex)
             {

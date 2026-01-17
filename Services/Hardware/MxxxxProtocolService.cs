@@ -77,11 +77,11 @@ namespace GmtTestTool.Services
                     _ => "modern"
                 };
 
-                string cmd = $"pgm:{modeStr}:{baud}:{high}:{low}:{retry}:{to}:{freq}:{duty}:{dur}:{exit}";
+                string cmd = $"pgm:{mode}:{baud}:{high}:{low}:{retry}:{to}:{freq}:{duty}:{dur}:{exit}";
                 string response = await SendMxxxxCommandAndReceiveResponseAsync(cmd, cancellationToken);
                 
                 bool success = response.Trim().Equals("ACK", StringComparison.OrdinalIgnoreCase);
-                _logger.Information($"進入 PGM 模式: {cmd}, 回應: {response} ({(success ? "成功" : "失敗")})");
+                _logger.Information($"MXXXX PGM Entry Pattern: {modeStr.ToUpper()} ({mode}) (Cmd: {cmd}), Response: {response} ({(success ? "Success" : "Failure")})");
                 return success;
             }
             finally
