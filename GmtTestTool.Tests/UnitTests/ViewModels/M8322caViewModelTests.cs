@@ -434,7 +434,7 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels
         public void PwmFrequency_ShouldUseGuardFlagToPreventInfiniteLoop()
         {
             // Arrange - 監控 PropertyChanged 觸發次數
-            int changeCount = 0;
+            // int changeCount = 0;
             // _viewModel.PropertyChanged += (s, e) =>
             // {
             //     if (e.PropertyName == nameof(_viewModel.PwmFrequency))

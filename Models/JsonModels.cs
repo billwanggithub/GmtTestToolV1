@@ -23,6 +23,7 @@ public class DeviceInfo
 public class ChipData
 {
     public string Name { get; set; } = string.Empty;
+    public string Tag { get; set; } = string.Empty;
     public string Protocol { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
     public string HardwareVersion { get; set; } = string.Empty;

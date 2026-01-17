@@ -29,6 +29,7 @@ public partial class ChipEditDialog : Window
 
         // 綁定屬性
         NameTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Name)));
+        TagTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Tag)));
         ProtocolTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Protocol)));
         AddressTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Address)));
         HardwareVersionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.HardwareVersion)));

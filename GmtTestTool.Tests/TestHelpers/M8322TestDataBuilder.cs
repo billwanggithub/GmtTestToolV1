@@ -1,6 +1,7 @@
 using GmtTestTool.Models;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 
 namespace GmtTestTool.Tests.TestHelpers
 {
@@ -171,7 +172,7 @@ namespace GmtTestTool.Tests.TestHelpers
                 Name = name,
                 BitOffset = startBit,
                 BitWidth = bitWidth,
-                Options = itemList?.ToArray(),
+                Options = itemList?.OfType<object>().ToArray(),
                 ItemList = itemList
             };
         }
