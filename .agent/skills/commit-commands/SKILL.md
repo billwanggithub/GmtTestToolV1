@@ -1,0 +1,25 @@
+---
+name: commit-commands
+description: Automates the creation of high-quality, context-aware git commits.
+---
+
+# Commit Commands Skill
+
+This skill assists in generating professional and descriptive git commit messages based on the current changes in the workspace.
+
+## Workflow
+
+When the user wants to commit changes:
+
+1.  **Analyze Changes**: Automatically run `git status` and `git diff` to understand the scope of changes.
+2.  **Generate Message**: Create a commit message following these rules:
+    -   **Subject Line**: Concise (max 50 chars), imperative mood (e.g., "Add feature" not "Added feature").
+    -   **Body**: (Optional) Explain the "why" and "what" in more detail if the change is complex. Break into bullet points for multiple items.
+    -   **Context**: Reference relevant issue IDs or project modules.
+3.  **Offer Command**: Present the `git commit -m "..."` command to the user or execute it if they approve.
+
+## Message Formatting Rules
+- Use the imperative, present tense: "change" not "changed" or "changes".
+- Capitalize the first letter of the subject line.
+- Do not end the subject line with a period.
+- Separate subject from body with a blank line.
