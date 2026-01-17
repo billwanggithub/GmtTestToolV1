@@ -421,7 +421,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
     private class WebFieldSyncInfo
     {
-        public Func<object?> GetValue { get; init; }
+        public required Func<object?> GetValue { get; init; }
         public Action<object?>? SetValue { get; init; }
         public Func<object?>? GetList { get; init; }
     }

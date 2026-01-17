@@ -3,6 +3,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GmtTestTool.Helpers;
 
 namespace GmtTestTool.Models;
 
@@ -135,37 +136,12 @@ public partial class FieldModel : ObservableObject
     /// <summary>格式化後的數值字串</summary>
     public string FormattedValue
     {
-        get
-        {
-            uint maxValue = (1u << BitWidth) - 1;
-            uint maskedValue = NumericValue & maxValue;
-
-            return Format switch
-            {
-                NumericFormat.Binary => Convert.ToString(maskedValue, 2).PadLeft(BitWidth, '0'),
-                NumericFormat.Hex => $"0x{maskedValue:X}",
-                NumericFormat.Decimal => maskedValue.ToString(),
-                _ => maskedValue.ToString()
-            };
-        }
+        get => ValueFormatter.Format(NumericValue, BitWidth, Format);
         set
         {
-            try
+            if (ValueFormatter.TryParse(value, BitWidth, Format, out uint result))
             {
-                uint parsedValue = Format switch
-                {
-                    NumericFormat.Binary => Convert.ToUInt32(value.Replace("0b", ""), 2),
-                    NumericFormat.Hex => Convert.ToUInt32(value.Replace("0x", "").Replace("0X", ""), 16),
-                    NumericFormat.Decimal => uint.Parse(value),
-                    _ => 0
-                };
-
-                uint maxValue = (1u << BitWidth) - 1;
-                NumericValue = parsedValue & maxValue; // 限制在位元寬度範圍內
-            }
-            catch
-            {
-                // 解析失敗時不更新
+                NumericValue = result;
             }
         }
     }
@@ -258,43 +234,12 @@ public partial class RegisterModel : ObservableObject
     /// <summary>格式化後的數值字串</summary>
     public string FormattedValue
     {
-        get
-        {
-            // 根據 Size 計算顯示位數
-            int hexDigits = (int)(Size / 4); // 十六進位每位代表 4 bits
-            int binaryDigits = (int)Size;     // 二進位直接使用 Size
-
-            // 建立遮罩，確保值不超出 Size 範圍
-            uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
-            uint maskedValue = Value & mask;
-
-            return Format switch
-            {
-                NumericFormat.Binary => Convert.ToString(maskedValue, 2).PadLeft(binaryDigits, '0'),
-                NumericFormat.Hex => $"0x{maskedValue.ToString($"X{hexDigits}")}",
-                NumericFormat.Decimal => maskedValue.ToString(),
-                _ => $"0x{maskedValue.ToString($"X{hexDigits}")}"
-            };
-        }
+        get => ValueFormatter.Format(Value, (int)Size, Format);
         set
         {
-            try
+            if (ValueFormatter.TryParse(value, (int)Size, Format, out uint result))
             {
-                uint parsedValue = Format switch
-                {
-                    NumericFormat.Binary => Convert.ToUInt32(value.Replace("0b", ""), 2),
-                    NumericFormat.Hex => Convert.ToUInt32(value.Replace("0x", "").Replace("0X", ""), 16),
-                    NumericFormat.Decimal => uint.Parse(value),
-                    _ => 0
-                };
-
-                // 套用遮罩，確保值不超出 Size 範圍
-                uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
-                Value = parsedValue & mask;
-            }
-            catch
-            {
-                // 解析失敗時不更新
+                Value = result;
             }
         }
     }
@@ -302,25 +247,12 @@ public partial class RegisterModel : ObservableObject
     /// <summary>十六進位格式的值（保留向後相容）</summary>
     public string ValueHex
     {
-        get
-        {
-            // 根據 Size 計算十六進位顯示位數
-            int hexDigits = (int)(Size / 4);
-
-            // 建立遮罩，確保值不超出 Size 範圍
-            uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
-            uint maskedValue = Value & mask;
-
-            return $"0x{maskedValue.ToString($"X{hexDigits}")}";
-        }
+        get => ValueFormatter.FormatHex(Value, (int)Size);
         set
         {
-            if (uint.TryParse(value.Replace("0x", "").Replace("0X", ""),
-                System.Globalization.NumberStyles.HexNumber, null, out uint result))
+            if (ValueFormatter.TryParseHex(value, (int)Size, out uint result))
             {
-                // 套用遮罩，確保值不超出 Size 範圍
-                uint mask = Size >= 32 ? uint.MaxValue : (1u << (int)Size) - 1;
-                Value = result & mask;
+                Value = result;
             }
         }
     }
