@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,11 +12,18 @@ namespace GmtTestTool.Services
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
         
-        // 根據 BootLoader.cs 的定義
+        // Bootloader 協定常數
         private const string BootHeader = "GMTboot:";
         private const int PacketSize = 64;
-        private const int ChunkSize = 1024; // 每 1024 bytes 需要一次 ACK
+        private const int ChunkSize = 1024;
+        private const int PacketsPerChunk = ChunkSize / PacketSize; // 16 packets = 1 chunk
         private const uint DefaultStartAddress = 0x8000;
+        
+        // 超時與重試設定
+        private const int AckTimeoutMs = 2000;
+        private const int ReconnectionMaxRetries = 10;
+        private const int ReconnectionRetryDelayMs = 1000;
+        private const int BootloaderInitialDelayMs = 2000;
 
         public event EventHandler<int>? ProgressChanged;
         public event EventHandler<string>? StatusChanged;
@@ -30,83 +38,32 @@ namespace GmtTestTool.Services
         {
             try
             {
-                if (!_transport.IsConnected)
-                {
-                    throw new InvalidOperationException("裝置未連接");
-                }
+                ValidateConnection();
 
-                // 1. 讀取並處理檔案
+                // 1. 讀取並對齊韌體資料
                 NotifyStatus($"讀取檔案: {Path.GetFileName(firmwarePath)}");
                 byte[] rawData = await File.ReadAllBytesAsync(firmwarePath, cancellationToken);
-                
-                // 補足 1024 對齊
-                int alignedLength = ((rawData.Length + ChunkSize - 1) / ChunkSize) * ChunkSize;
-                byte[] dataToShip = new byte[alignedLength];
-                for (int i = 0; i < alignedLength; i++) dataToShip[i] = 0xFF;
-                Array.Copy(rawData, 0, dataToShip, 0, rawData.Length);
+                byte[] alignedData = AlignDataToChunkSize(rawData);
 
                 // 2. 加密處理 (XOR 0xFF)
                 NotifyStatus("正在進行數據編碼...");
-                BootLoaderCodec(dataToShip);
+                ApplyXorEncryption(alignedData);
 
-                // 3. 進入 Bootloader 模式
+                // 3. 進入 Bootloader 模式並等待重新連線
                 await EnterBootloaderAsync(cancellationToken);
-                
                 NotifyStatus("正在等待裝置重新連線 (Boot Mode)...");
-                // 給予裝置重啟時間
-                await Task.Delay(2000, cancellationToken);
+                await Task.Delay(BootloaderInitialDelayMs, cancellationToken);
+                await WaitForReconnectionAsync(cancellationToken);
 
-                // 檢查是否仍在 Bootloader 模式 (此處依賴 UsbDeviceManager 自動重新連線)
-                if (!_transport.IsConnected)
-                {
-                    // 嘗試等待更長時間
-                    for(int i = 0; i < 10 && !_transport.IsConnected; i++)
-                    {
-                        await Task.Delay(1000, cancellationToken);
-                    }
-                    if (!_transport.IsConnected) throw new TimeoutException("無法切換至 Bootloader 模式或連線遺失");
-                }
-
-                // 4. 設定起始位址 (Reset Page)
+                // 4. 初始化 Flash 位址
                 NotifyStatus("初始化 Flash 位址...");
                 await SendBootCommandAsync(0x00, DefaultStartAddress, cancellationToken);
                 await Task.Delay(100, cancellationToken);
 
-                // 5. 開始寫入
-                NotifyStatus("開始燒錄韌體...");
-                int totalPackets = dataToShip.Length / PacketSize;
-                
-                for (int i = 0; i < totalPackets; i++)
-                {
-                    if (cancellationToken.IsCancellationRequested) throw new OperationCanceledException();
+                // 5. 燒錄韌體
+                await FlashFirmwareAsync(alignedData, cancellationToken);
 
-                    byte[] packet = new byte[PacketSize];
-                    Array.Copy(dataToShip, i * PacketSize, packet, 0, PacketSize);
-
-                    // 發送 64-byte 數據包
-                    await _transport.SendFlashDataAsync(packet, cancellationToken);
-
-                    // 每 16 個包 (1024 bytes) 等待一次回報並更新進度
-                    if ((i % 16) == 15 || i == totalPackets - 1)
-                    {
-                        var response = await ReceiveWithTimeoutAsync(2000, cancellationToken);
-                        string echo = Encoding.ASCII.GetString(response);
-                        if (!echo.Contains(BootHeader))
-                        {
-                            throw new Exception($"寫入校驗失敗 at packet {i}");
-                        }
-                        
-                        int progress = (int)((double)(i + 1) / totalPackets * 100);
-                        NotifyProgress(progress);
-                        NotifyStatus($"已寫入 {(i + 1) * PacketSize} bytes ({progress}%)...");
-                    }
-                }
-
-                // 6. 設定讀取保護 (可選)
-                // NotifyStatus("正在設定讀取保護...");
-                // await SendBootCommandAsync(0x08, 0, cancellationToken);
-
-                // 7. 重啟裝置
+                // 6. 重啟裝置
                 await ResetMcuAsync(cancellationToken);
 
                 NotifyStatus("韌體更新成功！");
@@ -138,19 +95,107 @@ namespace GmtTestTool.Services
             await Task.Delay(500, cancellationToken);
         }
 
+        // ==================== 私有輔助方法 ====================
+
+        private void ValidateConnection()
+        {
+            if (!_transport.IsConnected)
+            {
+                throw new InvalidOperationException("裝置未連接");
+            }
+        }
+
+        private byte[] AlignDataToChunkSize(byte[] rawData)
+        {
+            int alignedLength = ((rawData.Length + ChunkSize - 1) / ChunkSize) * ChunkSize;
+            byte[] aligned = Enumerable.Repeat((byte)0xFF, alignedLength).ToArray();
+            Array.Copy(rawData, 0, aligned, 0, rawData.Length);
+            return aligned;
+        }
+
+        private void ApplyXorEncryption(byte[] data)
+        {
+            for (int i = 0; i < data.Length; i++)
+            {
+                data[i] ^= 0xFF;
+            }
+        }
+
+        private async Task WaitForReconnectionAsync(CancellationToken cancellationToken)
+        {
+            if (_transport.IsConnected) return;
+
+            for (int retry = 0; retry < ReconnectionMaxRetries; retry++)
+            {
+                await Task.Delay(ReconnectionRetryDelayMs, cancellationToken);
+                if (_transport.IsConnected) return;
+            }
+
+            throw new TimeoutException("無法切換至 Bootloader 模式或連線遺失");
+        }
+
+        private async Task FlashFirmwareAsync(byte[] data, CancellationToken cancellationToken)
+        {
+            NotifyStatus("開始燒錄韌體...");
+            int totalPackets = data.Length / PacketSize;
+
+            for (int packetIndex = 0; packetIndex < totalPackets; packetIndex++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // 發送單個封包
+                byte[] packet = ExtractPacket(data, packetIndex);
+                await _transport.SendFlashDataAsync(packet, cancellationToken);
+
+                // 每個 Chunk 結束或最後一個封包時等待 ACK
+                bool isChunkEnd = (packetIndex % PacketsPerChunk) == (PacketsPerChunk - 1);
+                bool isLastPacket = packetIndex == totalPackets - 1;
+
+                if (isChunkEnd || isLastPacket)
+                {
+                    await ValidateAckAsync(packetIndex, cancellationToken);
+                    UpdateProgress(packetIndex + 1, totalPackets);
+                }
+            }
+        }
+
+        private byte[] ExtractPacket(byte[] data, int packetIndex)
+        {
+            byte[] packet = new byte[PacketSize];
+            Array.Copy(data, packetIndex * PacketSize, packet, 0, PacketSize);
+            return packet;
+        }
+
+        private async Task ValidateAckAsync(int packetIndex, CancellationToken cancellationToken)
+        {
+            byte[] response = await ReceiveWithTimeoutAsync(AckTimeoutMs, cancellationToken);
+            
+            if (!Encoding.ASCII.GetString(response).Contains(BootHeader))
+            {
+                throw new Exception($"寫入校驗失敗 at packet {packetIndex}");
+            }
+        }
+
+        private void UpdateProgress(int currentPacket, int totalPackets)
+        {
+            int progress = (int)((double)currentPacket / totalPackets * 100);
+            NotifyProgress(progress);
+            NotifyStatus($"已寫入 {currentPacket * PacketSize} bytes ({progress}%)...");
+        }
+
         private async Task SendBootCommandAsync(byte cmdCode, uint param, CancellationToken ct)
         {
-            byte[] cmd = Encoding.ASCII.GetBytes(BootHeader);
-            Array.Resize(ref cmd, PacketSize);
+            byte[] cmd = new byte[PacketSize];
+            byte[] header = Encoding.ASCII.GetBytes(BootHeader);
+            Array.Copy(header, cmd, header.Length);
+
             cmd[8] = cmdCode;
-            
-            // 所有指令都加上 ':' 並填入參數 (如果不需要參數則為 0)
             cmd[9] = (byte)':';
             cmd[10] = (byte)(param >> 24);
             cmd[11] = (byte)(param >> 16);
             cmd[12] = (byte)(param >> 8);
-            cmd[13] = (byte)(param >> 0);
-            
+            cmd[13] = (byte)param;
+
             await _transport.SendFlashDataAsync(cmd, ct);
         }
 
@@ -158,6 +203,7 @@ namespace GmtTestTool.Services
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(timeoutMs);
+            
             try
             {
                 return await _transport.ReceiveFlashDataAsync(cts.Token);
@@ -165,14 +211,6 @@ namespace GmtTestTool.Services
             catch (OperationCanceledException)
             {
                 throw new TimeoutException("等待裝置回應逾時 (ACK Timeout)");
-            }
-        }
-
-        private void BootLoaderCodec(byte[] data)
-        {
-            for (int i = 0; i < data.Length; i++)
-            {
-                data[i] ^= 0xFF;
             }
         }
 
