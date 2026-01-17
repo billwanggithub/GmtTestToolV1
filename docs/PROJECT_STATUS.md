@@ -30,6 +30,11 @@
 
 ### ✅ Recently Completed (最近完成)
 
+- [x] **硬體服務層與韌體更新模組重構** (2026-01-17):
+    - **Guarded Execution**: `I2cOverHidService` 與 `UartOverHidService` 全面採用 `ExecuteGuardedAsync` 模式，統一處理連線檢查、Boot 模式防護與資源鎖定。
+    - **FirmwareUpdateService**: 使用 `BinaryPrimitives` 與 C# Range Syntax 現代化二進位操作，並移除手動位移運算。
+    - **代碼簡化**: 消除硬體服務中的重複佇列清理與超時邏輯，提升可維護性。
+
 - [x] **MXXXX 系列 UI 重構與 PGM 選項優化** (2026-01-17):
     - **UI 調整**: 將 PGM (Pattern/Cascadable) 選項與「Web View」按鈕從頂部工具列移至左側側邊欄 (`Left Sidebar`)，改善視覺重心並統一操作邏輯。
     - **按鈕整合**: 在側邊欄新增「RPM Plot」按鈕，支援在 Online 模式下隨時重新開啟繪圖視窗。
@@ -68,6 +73,9 @@
 * **Speed Curve 切換機制** (2026-01-14):
     - 已從「DataTrigger 動態創建」改為「預先創建 + Visibility 切換」。
     - 注意：若未來新增第 5 個速度曲線模式，請在 Grid 中新增對應的預先創建控制項。
+
+* **硬體服務開發規範** (2026-01-17):
+    - **Guarded Execution**: 新增或修改硬體通訊服務 (`Services/Hardware/*.cs`) 時，必須使用 `ExecuteGuardedAsync` Helper 方法來確保「連線狀態檢查」、「Boot 模式防護」與「Semaphore 鎖定」的一致性。禁止手動複製貼上這些樣板代碼。
 
 ### 效能優化規範
 
