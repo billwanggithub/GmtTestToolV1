@@ -146,3 +146,15 @@ MCU 裝置有兩種運作模式，系統需根據 PID 進行區分處理：
   - **關鍵修改**: 實作 Boot 模式下的指令白名單攔截機制。
 - **`configuration/usbconfig.json`**: 
   - 定義 Normal (`0x5750`) 與 Boot (`0x575A`) 裝置的識別規則。
+
+## 🔍 5. 代碼重構筆記 (Refactoring Notes)
+針對 `FirmwareUpdateService` 與 `UsbHidTransport` 進行了現代化重構 (2026-01-17)：
+- **FirmwareUpdateService**:
+    - 使用 `System.Buffers.Binary.BinaryPrimitives` 處理 Endianness，取代手動位移運算。
+    - 使用 C# Range Syntax (`data[start..end]`) 簡化陣列切片。
+    - 使用 `Array.Fill` 現代化 API。
+- **UsbHidTransport**:
+    - 引入 `ExecuteWithTimeoutAsync` 統一處理 HID 讀寫超時。
+    - 引入 `GetDeviceOrThrow` 集中處理空值檢查。
+    - 最佳化 `IsAllowedInBootMode` 的指令比對效能。
+    - 這些重構**保留了所有 Bootloader 保護邏輯**，僅提升代碼可讀性與維護性。

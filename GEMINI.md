@@ -68,6 +68,19 @@ var data = await _hidReportParser.WaitForCommandAsync(timeout);
 // 內部實作：Semaphore.WaitAsync() -> USB Interrupt Callback -> Queue -> Semaphore.Release()
 ```
 
+### 4. 硬體服務層 Guarded Execution 模式
+為減少重複檢查連線與資源鎖定代碼，所有硬體服務 (`UartOverHidService`, `I2cOverHidService`) 應採用 **Guarded Execution** 模式：
+```csharp
+private async Task ExecuteGuardedAsync(Func<Task> action, string name)
+{
+    if (!IsConnected) throw ...;
+    if (IsBootDevice()) return; // Boot 保護
+    if (!await _lock.WaitAsync(...)) throw ...;
+    try { await action(); }
+    finally { _lock.Release(); }
+}
+```
+
 ---
 
 ## 🛠 常見開發流程 (Common Workflows)
@@ -248,3 +261,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
         - **Transport 層攔截**: 在 `UsbHidTransport` 中實作了指令白名單機制。當裝置處於 `Boot` 模式時，僅允許 `RTC`, `MEMORY` 等韌體更新指令，**自動攔截並丟棄** 所有 GPIO/UART/PWM 等應用層指令。這徹底解決了啟動時因自動初始化導致 Bootloader 狀態錯亂而無法更新的問題。
         - **啟動救援流程**: 完善了 `MainViewModel` 的啟動流程，當偵測到 Bootloader 裝置時，自動跳過硬體初始化並提示修復。
         - **直接燒錄模式**: `FirmwareUpdateService` 新增 `skipBootloaderEntry` 模式，允許對已處於 Boot 模式的裝置直接進行燒錄，無需重複進入 Bootloader 流程。
+- **針對性代碼重構 (Code Simplification)**:
+    - **Hardware Services**: `I2cOverHidService` 與 `UartOverHidService` 全面導入 `ExecuteGuardedAsync` 模式，統一處理連接檢查、Boot 模式防護與 `SemaphoreSlim` 資源鎖定，大幅減少重複代碼。
+    - **Binary Optimization**: 使用 `System.Buffers.Binary.BinaryPrimitives` 與 `Span<T>` 優化位元組操作，提升效能與可讀性。
+    - **Queue Management**: 統一硬體回應佇列的清理與超時處理邏輯。
