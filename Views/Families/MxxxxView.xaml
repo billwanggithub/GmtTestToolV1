@@ -168,37 +168,15 @@
                     </StackPanel>
                 </Button>
 
-                <!-- PGM Settings Section (Engineering/Backdoor only) -->
-                <StackPanel Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <Separator Background="#444" Margin="0,10"/>
-                    <TextBlock Text="PGM SETTINGS" Foreground="#555" FontSize="9" FontWeight="Bold" Margin="5,0,0,10"/>
-                    
-                    <TextBlock Text="Pattern" Foreground="#AAA" FontSize="11" Margin="5,0,0,5"/>
-                    <ComboBox ItemsSource="{Binding AvailablePatterns}" 
-                              SelectedItem="{Binding PgmPattern}"
-                              Width="170" Height="28" FontSize="12" Margin="5,0,0,10" HorizontalAlignment="Left">
-                        <ComboBox.ItemContainerStyle>
-                            <Style TargetType="ComboBoxItem">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding}" Value="cascade">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding DataContext.PgmCascadable, RelativeSource={RelativeSource AncestorType=ComboBox}}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ComboBox.ItemContainerStyle>
-                    </ComboBox>
-
-                    <CheckBox IsChecked="{Binding PgmCascadable}" 
-                              Content="Enable Cascade" 
-                              Foreground="#CCC" FontSize="11" Margin="5,0,0,10"/>
-                    
-                    <Border Background="#333" CornerRadius="4" Padding="10,5" Margin="0,10,0,0">
-                        <TextBlock Text="Mode override active" Foreground="#888" FontSize="10" FontStyle="Italic"/>
-                    </Border>
-                </StackPanel>
+                <!-- PGM Settings Button (Engineering/Backdoor only) -->
+                <Button Command="{Binding OpenPgmSettingsCommand}"
+                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="Gold" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="PGM Settings" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Border>
 

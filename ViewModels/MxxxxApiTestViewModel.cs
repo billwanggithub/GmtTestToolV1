@@ -19,27 +19,15 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private string _statusMessage = "Ready";
 
+        [ObservableProperty]
+        private ProgrammingModeViewModel _pgmViewModel;
+
         // PWM Parameters
         [ObservableProperty] private int _pwmIndex = 0;
         [ObservableProperty] private int _pwmChannel = 0;
         [ObservableProperty] private decimal _pwmFreq = 1000;
         [ObservableProperty] private decimal _pwmDuty = 50;
         [ObservableProperty] private bool _useFullInit = true;
-
-        // PGM Parameters
-        [ObservableProperty] private string _pgmPattern = "modern";
-        [ObservableProperty] private bool _pgmCascadable = false;
-        [ObservableProperty] private uint _pgmBaud = 115200;
-        [ObservableProperty] private int _pgmHigh = 1;
-        [ObservableProperty] private int _pgmLow = 0;
-        [ObservableProperty] private int _pgmRetry = 3;
-        [ObservableProperty] private int _pgmTimeout = 1000;
-        [ObservableProperty] private uint _pgmFreq = 1000;
-        [ObservableProperty] private int _pgmDuty = 50;
-        [ObservableProperty] private int _pgmDur = 100;
-        [ObservableProperty] private int _pgmExitOnError = 0;
-
-        public string[] AvailablePatterns => new[] { "legacy", "modern", "cascade" };
 
         // Register Parameters
         [ObservableProperty] private string _regAddr = "00";
@@ -49,81 +37,19 @@ namespace GmtTestTool.ViewModels
         // WDT
         [ObservableProperty] private string _wdtTimeout = "FF";
 
-        public MxxxxApiTestViewModel(IMxxxxProtocolService mxxxxService, IMcuService mcuService, ILogger logger)
+        public MxxxxApiTestViewModel(
+            IMxxxxProtocolService mxxxxService, 
+            IMcuService mcuService, 
+            ILogger logger,
+            ProgrammingModeViewModel pgmViewModel)
         {
             _mxxxxService = mxxxxService;
             _mcuService = mcuService;
             _logger = logger;
-        }
+            PgmViewModel = pgmViewModel;
 
-        [RelayCommand]
-        private async Task EnterPgmAsync()
-        {
-            IsBusy = true;
-            StatusMessage = "Entering PGM Mode...";
-            try
-            {
-                int modeInt = PgmPattern.ToLower() switch
-                {
-                    "legacy" => 0,
-                    "modern" => 1,
-                    "cascade" => 2,
-                    _ => 1
-                };
-
-                bool success = await _mxxxxService.EnterProgrammingModeAsync(
-                    modeInt, PgmBaud, PgmHigh, PgmLow, PgmRetry, 
-                    PgmTimeout, PgmFreq, PgmDuty, PgmDur, PgmExitOnError);
-                
-                StatusMessage = success ? $"PGM Mode Success (ACK) - {PgmPattern.ToUpper()}" : $"PGM Mode Failed (NACK) - {PgmPattern.ToUpper()}";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Error: {ex.Message}";
-                _logger.Error(StatusMessage);
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
-
-        [RelayCommand]
-        private async Task ExitPgmAsync()
-        {
-            IsBusy = true;
-            try
-            {
-                await _mxxxxService.ExitProgrammingModeAsync();
-                StatusMessage = "PGM Exit Command Sent";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Error: {ex.Message}";
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
-
-        [RelayCommand]
-        private async Task ExitModeAndInitPwmAsync()
-        {
-            IsBusy = true;
-            try
-            {
-                await _mxxxxService.ExitModeAndInitPwmAsync();
-                StatusMessage = "Exit Mode & Init PWM Command Sent";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Error: {ex.Message}";
-            }
-            finally
-            {
-                IsBusy = false;
-            }
+            // Optional: Link busy/status if needed, or let them be independent
+            // For now, let's keep them independent or have the sub-VM manage its own.
         }
 
         [RelayCommand]

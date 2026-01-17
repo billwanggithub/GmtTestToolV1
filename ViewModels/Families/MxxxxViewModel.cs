@@ -437,6 +437,30 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
+        /// <summary>
+        /// 開啟 PGM 詳細設定視窗
+        /// </summary>
+        [RelayCommand]
+        private void OpenPgmSettings()
+        {
+            var pgmWindow = _serviceProvider.GetRequiredService<Views.ProgrammingModeWindow>();
+            
+            // 同步當前佈局的 PGM 設定到視窗 ViewModel
+            pgmWindow.ViewModel.PgmPattern = this.PgmPattern;
+            pgmWindow.ViewModel.PgmCascadable = this.PgmCascadable;
+
+            // 監聽視窗關閉前的設定，以便同步回主介面
+            pgmWindow.Closed += (s, e) =>
+            {
+                this.PgmPattern = pgmWindow.ViewModel.PgmPattern;
+                this.PgmCascadable = pgmWindow.ViewModel.PgmCascadable;
+                _logger.Information($"[MxxxxViewModel] PGM settings updated from popup: {PgmPattern}, Cascade={PgmCascadable}");
+            };
+            
+            pgmWindow.Owner = App.Current.MainWindow;
+            pgmWindow.Show();
+        }
+
         #endregion
 
         // Interface Implementation

@@ -23,3 +23,4 @@ When the user wants to commit changes:
 - Capitalize the first letter of the subject line.
 - Do not end the subject line with a period.
 - Separate subject from body with a blank line.
+- 除了專業術語外，盡可能使用繁體中文

@@ -145,6 +145,8 @@ public static class ServiceCollectionExtensions
         services.AddTransient<MxxxxApiTestViewModel>(); // M8XXX API 測試 ViewModel
         services.AddTransient<MxxxxApiTestUserControl>(); // M8XXX API 測試 UserControl
         services.AddTransient<MxxxxApiTestWindow>(); // M8XXX API 測試視窗
+        services.AddTransient<ProgrammingModeWindow>(); // PGM 模式視窗
+        services.AddTransient<ProgrammingModeViewModel>(); // PGM 模式 ViewModel
         services.AddTransient<IMxxxxProtocolService, MxxxxProtocolService>(); // M8XXX 專屬協議服務
         services.AddSingleton<IMxxxxOperationService, MxxxxOperationService>(); // MXXXX 操作模式服務
 
