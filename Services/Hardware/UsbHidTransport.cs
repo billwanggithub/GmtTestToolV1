@@ -13,6 +13,7 @@ namespace GmtTestTool.Services
     {
         private readonly UsbDeviceManager _deviceManager;
         private readonly ILogger _logger;
+        private static readonly Encoding Iso88591 = Encoding.GetEncoding("ISO-8859-1");
         private bool _disposed;
 
         /// <summary>
@@ -59,15 +60,9 @@ namespace GmtTestTool.Services
         private bool IsAllowedInBootMode(string command)
         {
             if (string.IsNullOrEmpty(command)) return false;
-            
-            // 允許的韌體更新相關指令
-            if (command.StartsWith("RTC:set", StringComparison.OrdinalIgnoreCase)) return true; // Enter Bootloader (Safe to ignore if already in boot)
-            if (command.StartsWith("*RST", StringComparison.OrdinalIgnoreCase)) return true;    // Reset
-            if (command.StartsWith("MEMORY:", StringComparison.OrdinalIgnoreCase)) return true; // Flash RW
-            if (command.StartsWith("CHECKSUM:", StringComparison.OrdinalIgnoreCase)) return true; // Checksum
-            if (command.StartsWith("APP:", StringComparison.OrdinalIgnoreCase)) return true;      // App Jump (if any)
-            
-            return false;
+
+            string[] safeCommands = ["RTC:set", "*RST", "MEMORY:", "CHECKSUM:", "APP:"];
+            return safeCommands.Any(cmd => command.StartsWith(cmd, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>
@@ -77,24 +72,14 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task SendDataAsync(byte[] data, CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
-            // Boot 模式下，除非確認是安全的 RAW Data，否則攔截
-            // 由於這裡無法判斷內容，且 SendDataAsync 通常用於特殊協議，建議攔截
             if (IsBootDevice())
             {
                 _logger.Warning("[BootProtection] 裝置處於 Boot 模式，已攔截 RAW Data 發送");
                 return;
             }
 
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            // 直接調用 HidDeviceInstance.SendCommandAsync()
-            // 它會自動處理 HID 報告格式（Header=0xA1, Length, Reserved）
-            // 並使用 ISO-8859-1 編碼保留所有位元組值（0x00-0xFF）
-            var dataString = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(data);
+            var device = GetDeviceOrThrow();
+            var dataString = Iso88591.GetString(data);
             await device.SendCommandAsync(dataString, cancellationToken);
         }
 
@@ -104,16 +89,7 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task SendFlashDataAsync(byte[] data, CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
-            // SendFlashDataAsync 是韌體更新專用的，所以允許
-            // 但仍需確保裝置實例存在
-
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            await device.SendFlashDataAsync(data, cancellationToken);
+            await GetDeviceOrThrow().SendFlashDataAsync(data, cancellationToken);
         }
 
         /// <summary>
@@ -121,84 +97,26 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task<byte[]> ReceiveFlashDataAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            // 事件驅動：等待 Flash 資料到達（無 CPU 輪詢）
-            // 使用 10 秒超時作為安全措施 (Flash 操作可能較慢)
-            using var timeoutCts = new CancellationTokenSource(10000);
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-
-            try
-            {
-                byte[] data = await device.ReportParser.WaitForFlashDataAsync(linkedCts.Token);
-                return data;
-            }
-            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
-            {
-                throw new TimeoutException("等待 Flash 資料超時");
-            }
+            return await ExecuteWithTimeoutAsync(
+                token => GetDeviceOrThrow().ReportParser.WaitForFlashDataAsync(token),
+                10000, "等待 Flash 資料超時", cancellationToken);
         }
 
-        /// <summary>
-        /// 接收資料（原始位元組）
-        /// 從 I2C 資料佇列讀取（由 HidReportParser 自動解析）
-        /// 使用事件驅動等待，無 CPU 輪詢
-        /// </summary>
         public async Task<byte[]> ReceiveDataAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            // 事件驅動：等待 I2C 資料到達（無 CPU 輪詢）
-            // 使用 5 秒超時作為安全措施
-            using var timeoutCts = new CancellationTokenSource(5000);
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-
-            try
-            {
-                byte[] data = await device.ReportParser.WaitForI2cDataAsync(linkedCts.Token);
-                return data;
-            }
-            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
-            {
-                throw new TimeoutException("接收 I2C 資料逾時（5000ms）");
-            }
+            return await ExecuteWithTimeoutAsync(
+                token => GetDeviceOrThrow().ReportParser.WaitForI2cDataAsync(token),
+                5000, "接收 I2C 資料逾時", cancellationToken);
         }
 
-        /// <summary>
-        /// 接收 UART 資料（原始位元組）
-        /// 從 UART 資料佇列讀取（由 HidReportParser 自動解析）
-        /// </summary>
         public async Task<byte[]> ReceiveUartDataAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            // 事件驅動：等待 UART 資料到達（無 CPU 輪詢）
-            // 使用 5 秒超時作為安全措施
-            using var timeoutCts = new CancellationTokenSource(5000);
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-
-            try
-            {
-                byte[] data = await device.ReportParser.WaitForUartDataAsync(linkedCts.Token);
-                _logger.Debug($"從 UartDataQueue 讀取 {data.Length} 位元組");
-                return data;
-            }
-            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
-            {
-                throw new TimeoutException("接收 UART 資料逾時（5000ms）");
-            }
+            var data = await ExecuteWithTimeoutAsync(
+                token => GetDeviceOrThrow().ReportParser.WaitForUartDataAsync(token),
+                5000, "接收 UART 資料逾時", cancellationToken);
+            
+            _logger.Debug($"從 UartDataQueue 讀取 {data.Length} 位元組");
+            return data;
         }
 
         /// <summary>
@@ -207,48 +125,26 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task SendMixedDataAsync(string command, byte[] data, CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
             if (IsBootDevice() && !IsAllowedInBootMode(command))
             {
                 _logger.Warning($"[BootProtection] 裝置處於 Boot 模式，已攔截 Mixed Data 指令: {command.TrimEnd()}");
                 return;
             }
 
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            await device.SendMixedDataAsync(command, data, cancellationToken);
+            await GetDeviceOrThrow().SendMixedDataAsync(command, data, cancellationToken);
         }
 
-        /// <summary>
-        /// 發送命令字串
-        /// </summary>
         public async Task SendCommandAsync(string command, bool silent = false, CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
             if (IsBootDevice() && !IsAllowedInBootMode(command))
             {
-                if (!silent)
-                {
-                    _logger.Warning($"[BootProtection] 裝置處於 Boot 模式，已攔截指令: {command.TrimEnd()}");
-                }
+                if (!silent) _logger.Warning($"[BootProtection] 裝置處於 Boot 模式，已攔截指令: {command.TrimEnd()}");
                 return;
             }
 
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            // 使用 HidDeviceInstance 的 SendCommandAsync（已包含 HID 報告格式化）
-            await device.SendCommandAsync(command, cancellationToken);
+            await GetDeviceOrThrow().SendCommandAsync(command, cancellationToken);
             
-            if (!silent)
-            {
-                _logger.Debug($"USB HID 已發送命令：{command.TrimEnd()}");
-            }
+            if (!silent) _logger.Debug($"USB HID 已發送命令：{command.TrimEnd()}");
         }
 
         /// <summary>
@@ -258,60 +154,46 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task<string> ReceiveResponseAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
-
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
-
-            // 事件驅動：等待命令回應到達（無 CPU 輪詢）
-            // 使用 5 秒超時作為安全措施
-            using var timeoutCts = new CancellationTokenSource(5000);
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-
-            try
-            {
-                string response = await device.ReportParser.WaitForCommandAsync(linkedCts.Token);
-                _logger.Debug($"從 CommandQueue 讀取回應：{response}");
-                return response;
-            }
-            catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
-            {
-                throw new TimeoutException("接收命令回應逾時（5000ms）");
-            }
+            string response = await ExecuteWithTimeoutAsync(
+                token => GetDeviceOrThrow().ReportParser.WaitForCommandAsync(token),
+                5000, "接收命令回應逾時", cancellationToken);
+                
+            _logger.Debug($"從 CommandQueue 讀取回應：{response}");
+            return response;
         }
 
-        /// <summary>
-        /// 接收命令回應原始位元組
-        /// </summary>
         public async Task<byte[]> ReceiveCommandReportAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfNotConnected();
+            byte[] data = await ExecuteWithTimeoutAsync(
+                token => GetDeviceOrThrow().ReportParser.WaitForCommandReportAsync(token),
+                5000, "接收命令原始報告逾時", cancellationToken);
 
-            var device = _deviceManager.CurrentDevice;
-            if (device == null)
-                throw new InvalidOperationException("USB 裝置實例為 null");
+            _logger.Debug($"從 CommandDataQueue 讀取回應: {data.Length} bytes");
+            return data;
+        }
 
-            using var timeoutCts = new CancellationTokenSource(5000);
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
+        private HidDeviceInstance GetDeviceOrThrow()
+        {
+            if (!IsConnected) throw new InvalidOperationException("USB 裝置未連接");
+            return _deviceManager.CurrentDevice ?? throw new InvalidOperationException("USB 裝置實例為 null");
+        }
+
+        private async Task<T> ExecuteWithTimeoutAsync<T>(Func<CancellationToken, Task<T>> action, int timeoutMs, string timeoutMessage, CancellationToken externalToken)
+        {
+            using var timeoutCts = new CancellationTokenSource(timeoutMs);
+            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(externalToken, timeoutCts.Token);
 
             try
             {
-                byte[] data = await device.ReportParser.WaitForCommandReportAsync(linkedCts.Token);
-                _logger.Debug($"從 CommandDataQueue 讀取回應: {data.Length} bytes");
-                return data;
+                return await action(linkedCts.Token);
             }
             catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
             {
-                throw new TimeoutException("接收命令原始報告逾時（5000ms）");
+                throw new TimeoutException($"{timeoutMessage} ({timeoutMs}ms)");
             }
         }
 
-        private void ThrowIfNotConnected()
-        {
-            if (!IsConnected)
-                throw new InvalidOperationException("USB 裝置未連接");
-        }
+
 
         public void Dispose()
         {
