@@ -6,6 +6,7 @@
         {
           "name": "M8322BB",
           "protocol": "i2c",
+          "tag": "M8322BB",
           "chainId": 0,
           "address": "0xA0",
           "hardwareVersion": "BB",
@@ -1108,6 +1109,7 @@
         },
         {
           "name": "M8322BC",
+          "tag": "M8322BC",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0xA0",
@@ -2211,6 +2213,7 @@
         },
         {
           "name": "M8322CA",
+          "tag": "M8322CA",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0xA0",
@@ -3313,6 +3316,7 @@
       "chips": [
         {
           "name": "M8421AA",
+          "tag": "M8421AA",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0xA0",
@@ -4477,6 +4481,7 @@
         },
         {
           "name": "M8421BA",
+          "tag": "M8421BA",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0xA0",
@@ -5561,6 +5566,7 @@
       "chips": [
         {
           "name": "M8314AA",
+          "tag": "M8314AA",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0xA0",
@@ -6563,6 +6569,1169 @@
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 2
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "M8160",
+      "chips": [
+        {
+          "name": "M8160AA",
+          "tag ": "M8160AA",
+          "protocol": "i2c",
+          "chainId": 0,
+          "address": "0xA0",
+          "hardwareVersion": "AA",
+          "registerVersion": "0",
+          "description": "M8160AA Chip",
+          "addressSize": 8,
+          "valueSize": 8,
+          "peripherals": [
+            {
+              "name": "General",
+              "tag": "General",
+              "description": "common registers",
+              "groupName": "General",
+              "baseAddress": 0,
+              "registers": [
+                {
+                  "name": "REG00",
+                  "tag": "REG00",
+                  "displayName": "REG00",
+                  "description": "customer_code[7:0]",
+                  "addressOffset": 0,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "customer_code",
+                      "tag": "customer_code",
+                      "description": "1.customer_code",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "REG01",
+                  "tag": "REG01",
+                  "displayName": "REG01",
+                  "description": "cmd_inv, so_inv, initial_code, fan_curve[1:0], rpm_ratio[2:0]",
+                  "addressOffset": 1,
+                  "access": "read-write",
+                  "resetValue": 16,
+                  "fields": [
+                    {
+                      "name": "cmd_inv",
+                      "tag": "cmd_inv",
+                      "description": "cmd invert",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "so_inv",
+                      "tag": "so_inv",
+                      "description": "so invert",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "initial_code",
+                      "tag": "initial_code",
+                      "description": "output initial data at efuse not use",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "fan_curve",
+                      "tag": "fan_curve",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 2
+                    },
+                    {
+                      "name": "rpm_ratio",
+                      "tag": "rpm_ratio",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 3,
+                      "options": [
+                        "5",
+                        "10",
+                        "15",
+                        "20",
+                        "25",
+                        "30",
+                        "35",
+                        "40"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG02",
+                  "tag": "REG02",
+                  "displayName": "REG02",
+                  "description": "min_sd, xp1_plus[1:0], xp1[4:0]",
+                  "addressOffset": 2,
+                  "access": "read-write",
+                  "resetValue": 3,
+                  "fields": [
+                    {
+                      "name": "min_sd",
+                      "tag": "min_sd",
+                      "description": "xp1 standby or minimum",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "xp1_plus",
+                      "tag": "xp1_plus",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 2,
+                      "options": [
+                        "0%",
+                        "3.125%",
+                        "6.25%",
+                        "9.375%"
+                      ]
+                    },
+                    {
+                      "name": "xp1",
+                      "tag": "xp1",
+                      "description": "xp1 standby or minimum",
+                      "bitOffset": 0,
+                      "bitWidth": 5
+                    }
+                  ]
+                },
+                {
+                  "name": "REG03",
+                  "tag": "REG03",
+                  "displayName": "REG03",
+                  "description": "ssw[1:0], zero_sw, xp2[4:0]",
+                  "addressOffset": 3,
+                  "access": "read-write",
+                  "resetValue": 31,
+                  "fields": [
+                    {
+                      "name": "ssw",
+                      "tag": "ssw",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "方波",
+                        "22.5",
+                        "45",
+                        "sine"
+                      ]
+                    },
+                    {
+                      "name": "zero_sw",
+                      "tag": "zero_sw",
+                      "description": "cmd at 0% let output 100%",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "xp2",
+                      "tag": "xp2",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 5,
+                      "options": [
+                        "50%~100% (1.5625%",
+                        "step, 16step)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG04",
+                  "tag": "REG04",
+                  "displayName": "REG04",
+                  "description": "shutdown_sw, yp1[6:0]",
+                  "addressOffset": 4,
+                  "access": "read-write",
+                  "resetValue": 141,
+                  "fields": [
+                    {
+                      "name": "shutdown_sw",
+                      "tag": "shutdown_sw",
+                      "description": "shutdown enable at standby mode",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "yp1",
+                      "tag": "yp1",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 7,
+                      "options": [
+                        "0%~50% (0.39%",
+                        "step, 64 Step)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG05",
+                  "tag": "REG05",
+                  "displayName": "REG05",
+                  "description": "ovp_sw, yp2[6:0]",
+                  "addressOffset": 5,
+                  "access": "read-write",
+                  "resetValue": 255,
+                  "fields": [
+                    {
+                      "name": "ovp_sw",
+                      "tag": "ovp_sw",
+                      "description": "detect vcc ovp",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "yp2",
+                      "tag": "yp2",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 7,
+                      "options": [
+                        "50%~100% , (0.39%",
+                        "step, 64 Step)"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG06",
+                  "tag": "REG06",
+                  "displayName": "REG06",
+                  "description": "icmd_sw, rp1[6:0]",
+                  "addressOffset": 6,
+                  "access": "read-write",
+                  "resetValue": 64,
+                  "fields": [
+                    {
+                      "name": "icmd_sw",
+                      "tag": "icmd_sw",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "20uA",
+                        "200uA"
+                      ]
+                    },
+                    {
+                      "name": "rp1",
+                      "tag": "rp1",
+                      "description": "128 Step Speed Range 0% ~ 50%",
+                      "bitOffset": 0,
+                      "bitWidth": 7
+                    }
+                  ]
+                },
+                {
+                  "name": "REG07",
+                  "tag": "REG07",
+                  "displayName": "REG07",
+                  "description": "rp2[7:0]",
+                  "addressOffset": 7,
+                  "access": "read-write",
+                  "resetValue": 32,
+                  "fields": [
+                    {
+                      "name": "rp2",
+                      "tag": "rp2",
+                      "description": "256 Step Speed Range 50% ~ 100%",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "REG08",
+                  "tag": "REG08",
+                  "displayName": "REG08",
+                  "description": "ss_time[2:0], cl_ss_time[1:0], off_time[2:0]",
+                  "addressOffset": 8,
+                  "access": "read-write",
+                  "resetValue": 140,
+                  "fields": [
+                    {
+                      "name": "ss_time",
+                      "tag": "ss_time",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 3,
+                      "options": [
+                        "0.5",
+                        "1",
+                        "2",
+                        "4",
+                        "6",
+                        "8",
+                        "10",
+                        "12 s"
+                      ]
+                    },
+                    {
+                      "name": "cl_ss_time",
+                      "tag": "cl_ss_time",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 2,
+                      "options": [
+                        "2",
+                        "4",
+                        "6",
+                        "8 s"
+                      ]
+                    },
+                    {
+                      "name": "off_time",
+                      "tag": "off_time",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 3,
+                      "options": [
+                        "off",
+                        "2",
+                        "3",
+                        "4",
+                        "5",
+                        "6",
+                        "7",
+                        "8 s"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG09",
+                  "tag": "REG09",
+                  "displayName": "REG09",
+                  "description": "hall_inv, so_set[1:0], la[4:0]",
+                  "addressOffset": 9,
+                  "access": "read-write",
+                  "resetValue": 96,
+                  "fields": [
+                    {
+                      "name": "hall_inv",
+                      "tag": "hall_inv",
+                      "description": "invert hall signal",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "so_set",
+                      "tag": "so_set",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 2,
+                      "options": [
+                        "6pole",
+                        "8pole",
+                        "RD",
+                        "4pole"
+                      ]
+                    },
+                    {
+                      "name": "la",
+                      "tag": "la",
+                      "description": "0 ~ 45°",
+                      "bitOffset": 0,
+                      "bitWidth": 5
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0A",
+                  "tag": "REG0A",
+                  "displayName": "REG0A",
+                  "description": "auto_soft_sw, cl_final[1:0], cc_duty_sw, cl_curve_sw, cmd_clock_mode, linear_sw, full_duty_sw",
+                  "addressOffset": 10,
+                  "access": "read-write",
+                  "resetValue": 234,
+                  "fields": [
+                    {
+                      "name": "auto_soft_sw",
+                      "tag": "auto_soft_sw",
+                      "description": "auto soft",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "cl_final",
+                      "tag": "cl_final",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.8A",
+                        "2.2A",
+                        "2.6A",
+                        "3A"
+                      ]
+                    },
+                    {
+                      "name": "cc_duty_sw",
+                      "tag": "cc_duty_sw",
+                      "description": "current close loop switch",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "cl_curve_sw",
+                      "tag": "cl_curve_sw",
+                      "description": "current limit curve interpolation",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "cmd_clock_mode",
+                      "tag": "cmd_clock_mode",
+                      "description": "command clock mode",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "linear_sw",
+                      "tag": "linear_sw",
+                      "description": "non xmd & ymd",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "full_duty_sw",
+                      "tag": "full_duty_sw",
+                      "description": "full duty at startup",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0B",
+                  "tag": "REG0B",
+                  "displayName": "REG0B",
+                  "description": "close_data_sw, i_gain_lat_sw, kp[1:0], ki[2:0]",
+                  "addressOffset": 11,
+                  "access": "read-write",
+                  "resetValue": 73,
+                  "fields": [
+                    {
+                      "name": "close_data_sw",
+                      "tag": "close_data_sw",
+                      "description": "close data first at  close/open point",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "i_gain_lat_sw",
+                      "tag": "i_gain_lat_sw",
+                      "description": "anti-wirdup",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "kp",
+                      "tag": "kp",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 2,
+                      "options": [
+                        "3",
+                        "2",
+                        "1",
+                        "0"
+                      ]
+                    },
+                    {
+                      "name": "ki",
+                      "tag": "ki",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 3,
+                      "options": [
+                        "7",
+                        "6",
+                        "5",
+                        "4",
+                        "3",
+                        "2",
+                        "1",
+                        "0"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0C",
+                  "tag": "REG0C",
+                  "displayName": "REG0C",
+                  "description": "brake_ini_duty[1:0], brake_ss_time[2:0], brake_time[0], align_time[1:0]",
+                  "addressOffset": 12,
+                  "access": "read-write",
+                  "resetValue": 5,
+                  "fields": [
+                    {
+                      "name": "brake_ini_duty",
+                      "tag": "brake_ini_duty",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "10",
+                        "30",
+                        "50",
+                        "full duty"
+                      ]
+                    },
+                    {
+                      "name": "brake_ss_time",
+                      "tag": "brake_ss_time",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 3,
+                      "options": [
+                        "brake_sw",
+                        "2",
+                        "3",
+                        "4",
+                        "5",
+                        "6",
+                        "7",
+                        "8s"
+                      ]
+                    },
+                    {
+                      "name": "brake_time",
+                      "tag": "brake_time",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "2",
+                        "4 s"
+                      ]
+                    },
+                    {
+                      "name": "align_time",
+                      "tag": "align_time",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "0.2",
+                        "0.4",
+                        "0.6",
+                        "0.8 s"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0D",
+                  "tag": "REG0D",
+                  "displayName": "REG0D",
+                  "description": "duty_deb_sw, vsp_sw, cmd_init_low, cl_duty_sw, pwm_low_sw, complement_sw, off_interpolate",
+                  "addressOffset": 13,
+                  "access": "read-write",
+                  "resetValue": 128,
+                  "fields": [
+                    {
+                      "name": "duty_deb_sw",
+                      "tag": "duty_deb_sw",
+                      "description": "duty detect debounce enable",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "vsp_sw",
+                      "tag": "vsp_sw",
+                      "description": "input command read by vsp mode",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "cmd_init_low",
+                      "tag": "cmd_init_low",
+                      "description": "enable cmd initial low resistor",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "cl_duty_sw",
+                      "tag": "cl_duty_sw",
+                      "description": "cl event to reduce duty",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "pwm_low_sw",
+                      "tag": "pwm_low_sw",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "driver pwm high",
+                        "low side switch"
+                      ]
+                    },
+                    {
+                      "name": "complement_sw",
+                      "tag": "complement_sw",
+                      "description": "driver complement switch",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "off_interpolate",
+                      "tag": "off_interpolate",
+                      "description": "auto soft degree interpolate with duty",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0E",
+                  "tag": "REG0E",
+                  "displayName": "REG0E",
+                  "description": "align_sw, open_ss_sw, low_freq_rev, rev_full_duty, qs_rd_en, out_low_freq_sw, cl_startup[1:0]",
+                  "addressOffset": 14,
+                  "access": "read-write",
+                  "resetValue": 64,
+                  "fields": [
+                    {
+                      "name": "align_sw",
+                      "tag": "align_sw",
+                      "description": "startup align switch",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "open_ss_sw",
+                      "tag": "open_ss_sw",
+                      "description": "count by open loop under non-saturation",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "low_freq_rev",
+                      "tag": "low_freq_rev",
+                      "description": "cmd detect low frequency to reverse fan direction",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "rev_full_duty",
+                      "tag": "rev_full_duty",
+                      "description": "output full duty at reverse direction",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "qs_rd_en",
+                      "tag": "qs_rd_en",
+                      "description": "rd set high at quick start mode",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "out_low_freq_sw",
+                      "tag": "out_low_freq_sw",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "output clock 32k",
+                        "16k switch"
+                      ]
+                    },
+                    {
+                      "name": "cl_startup",
+                      "tag": "cl_startup",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "500mA",
+                        "700mA",
+                        "900mA",
+                        "1.2A"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "REG0F",
+                  "tag": "REG0F",
+                  "displayName": "REG0F",
+                  "description": "cl_off, ocp_off, hall_cnt_sw, olt_mode, pulse_mode_sw, pulse_auto, fr_pin_sw, fr_pulse_sw",
+                  "addressOffset": 15,
+                  "access": "read-write",
+                  "resetValue": 33,
+                  "fields": [
+                    {
+                      "name": "cl_off",
+                      "tag": "cl_off",
+                      "description": "1.cl_off",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "ocp_off",
+                      "tag": "ocp_off",
+                      "description": "2.ocp_off",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "hall_cnt_sw",
+                      "tag": "hall_cnt_sw",
+                      "description": "hall count full referece to min rpm",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "olt_mode",
+                      "tag": "olt_mode",
+                      "description": "4.olt_mode",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "pulse_mode_sw",
+                      "tag": "pulse_mode_sw",
+                      "description": "CMD pulse control",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "pulse_auto",
+                      "tag": "pulse_auto",
+                      "description": "auto start/stop under pulse mode",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "fr_pin_sw",
+                      "tag": "fr_pin_sw",
+                      "description": "enable fr pin",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "fr_pulse_sw",
+                      "tag": "fr_pulse_sw",
+                      "description": "fr use pulse to decay current",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG7E",
+                  "tag": "REG7E",
+                  "displayName": "REG7E",
+                  "description": "tm_efuse, clock_trim[5:0]",
+                  "addressOffset": 126,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "tm_efuse",
+                      "tag": "tm_efuse",
+                      "description": "for test efuse work or not",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "clock_trim",
+                      "tag": "clock_trim",
+                      "description": "+21.7% ~ -22.4%, step=0.7%",
+                      "bitOffset": 0,
+                      "bitWidth": 6
+                    }
+                  ]
+                },
+                {
+                  "name": "REG7F",
+                  "tag": "REG7F",
+                  "displayName": "REG7F",
+                  "description": "table_select, pin_current, current_trim[5:0]",
+                  "addressOffset": 127,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "table_select",
+                      "tag": "table_select",
+                      "description": "switch mode selection table",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "pin_current",
+                      "tag": "pin_current",
+                      "description": "multi function pin current switch",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "current_trim",
+                      "tag": "current_trim",
+                      "description": "+21.7% ~ -22.4%, step=0.7%",
+                      "bitOffset": 0,
+                      "bitWidth": 6
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "Backdoor",
+              "tag": "backdoor",
+              "description": "Backdoor registers",
+              "groupName": "Backdoor",
+              "baseAddress": 0,
+              "registers": [
+                {
+                  "name": "REG80",
+                  "tag": "REG80",
+                  "displayName": "REG80",
+                  "description": "Chip ID",
+                  "addressOffset": 128,
+                  "access": "read-write",
+                  "resetValue": 5,
+                  "fields": [
+                    {
+                      "name": "Chip ID",
+                      "tag": "Chip ID",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG81",
+                  "tag": "REG81",
+                  "displayName": "REG81",
+                  "description": "Version",
+                  "addressOffset": 129,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "Version",
+                      "tag": "Version",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG82",
+                  "tag": "REG82",
+                  "displayName": "REG82",
+                  "description": "TM[7:0]",
+                  "addressOffset": 130,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "TM",
+                      "tag": "TM",
+                      "description": "0]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "REG83",
+                  "tag": "REG83",
+                  "displayName": "REG83",
+                  "description": "ATPG_MODE[0]",
+                  "addressOffset": 131,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "ATPG_MODE",
+                      "tag": "ATPG_MODE",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG84",
+                  "tag": "REG84",
+                  "displayName": "REG84",
+                  "description": "PGM_Timeout",
+                  "addressOffset": 132,
+                  "access": "read-write",
+                  "resetValue": 8,
+                  "fields": [
+                    {
+                      "name": "PGM_Timeout",
+                      "tag": "PGM_Timeout",
+                      "description": "time out時間韌體可以調整，第一次預設值為1s，resolution是0.125s",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG85",
+                  "tag": "REG85",
+                  "displayName": "REG85",
+                  "description": "write enable",
+                  "addressOffset": 133,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "write enable",
+                      "tag": "write enable",
+                      "description": "write enable",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG86",
+                  "tag": "REG86",
+                  "displayName": "REG86",
+                  "description": "on line mode",
+                  "addressOffset": 134,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "on line mode",
+                      "tag": "on line mode",
+                      "description": "on line mode",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG87",
+                  "tag": "REG87",
+                  "displayName": "REG87",
+                  "description": "duty (on line)",
+                  "addressOffset": 135,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "duty (on line)",
+                      "tag": "duty (on line)",
+                      "description": "duty input under program mode",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG88",
+                  "tag": "REG88",
+                  "displayName": "REG88",
+                  "description": "rpm[7:0] (on line)",
+                  "addressOffset": 136,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "rpm (on line)",
+                      "tag": "rpm (on line)",
+                      "description": "Normalize RPM output under program mode",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "REG89",
+                  "tag": "REG89",
+                  "displayName": "REG89",
+                  "description": "rpm[15:8] (on line)",
+                  "addressOffset": 137,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "rpm (on line)",
+                      "tag": "rpm (on line)",
+                      "description": "Normalize RPM output under program mode",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "name": "REG8A",
+                  "tag": "REG8A",
+                  "displayName": "REG8A",
+                  "description": "auto_reload_off",
+                  "addressOffset": 138,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "auto_reload_off",
+                      "tag": "auto_reload_off",
+                      "description": "auto_reload_off",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG8B",
+                  "tag": "REG8B",
+                  "displayName": "REG8B",
+                  "description": "humidity[7:0]",
+                  "addressOffset": 139,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "humidity",
+                      "tag": "humidity",
+                      "description": "humidity voltage detected by adc",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "REG8C",
+                  "tag": "REG8C",
+                  "displayName": "REG8C",
+                  "description": "thermal[7:0]",
+                  "addressOffset": 140,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "thermal",
+                      "tag": "thermal",
+                      "description": "thermal voltage detected by adc",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "REG8D",
+                  "tag": "REG8D",
+                  "displayName": "REG8D",
+                  "description": "dac[7:0]",
+                  "addressOffset": 141,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "dac",
+                      "tag": "dac",
+                      "description": "dac data for test adc cmp",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "name": "REG8E",
+                  "tag": "REG8E",
+                  "displayName": "REG8E",
+                  "description": "{vcc_8v_ng, vcc_glitch, bank select[1:0],2'h0,bank reg[1:0]}",
+                  "addressOffset": 142,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "vcc_8v_ng",
+                      "tag": "vcc_8v_ng",
+                      "description": "vcc dc voltage cmp",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "vcc_glitch",
+                      "tag": "vcc_glitch",
+                      "description": "vcc has glitch under 8v at burn",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "bank select",
+                      "tag": "bank select",
+                      "description": "real efuse bank data",
+                      "bitOffset": 4,
+                      "bitWidth": 2
+                    },
+                    {
+                      "name": "bank reg",
+                      "tag": "bank reg",
+                      "description": "user want to reload efuse bank",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "name": "REG8F",
+                  "tag": "REG8F",
+                  "displayName": "REG8F",
+                  "description": "fr",
+                  "addressOffset": 143,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "fr",
+                      "tag": "fr",
+                      "description": "fr control",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "name": "REG90",
+                  "tag": "REG90",
+                  "displayName": "REG90",
+                  "description": "version_reg",
+                  "addressOffset": 144,
+                  "access": "read-write",
+                  "resetValue": 0,
+                  "fields": [
+                    {
+                      "name": "version_reg",
+                      "tag": "version_reg",
+                      "description": "record register table update",
+                      "bitOffset": 7,
+                      "bitWidth": 1
                     }
                   ]
                 }
