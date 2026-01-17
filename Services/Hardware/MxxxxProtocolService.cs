@@ -73,6 +73,7 @@ namespace GmtTestTool.Services
                 {
                     0 => "legacy",
                     1 => "modern",
+                    2 => "cascade",
                     _ => "modern"
                 };
 

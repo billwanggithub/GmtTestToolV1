@@ -55,6 +55,14 @@ public partial class ChipEditDialog : Window
             UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
         };
         PgmCascadableCheckBox.SetBinding(CheckBox.IsCheckedProperty, pgmCascadableBinding);
+
+        // 綁定 Cascade 選項的顯示/隱藏
+        CascadeItem.SetBinding(ComboBoxItem.VisibilityProperty, new Binding(nameof(ViewModel.PgmCascadable))
+        {
+            Source = ViewModel,
+            Mode = BindingMode.OneWay,
+            Converter = new BooleanToVisibilityConverter()
+        });
     }
 
     /// <summary>

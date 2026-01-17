@@ -82,6 +82,7 @@
                 <ComboBox Grid.Row="9" Grid.Column="1" x:Name="PgmPatternComboBox" Margin="0,5">
                     <ComboBoxItem Content="legacy"/>
                     <ComboBoxItem Content="modern"/>
+                    <ComboBoxItem x:Name="CascadeItem" Content="cascade"/>
                 </ComboBox>
 
                 <!-- PGM Cascadable -->

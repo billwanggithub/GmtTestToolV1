@@ -64,6 +64,38 @@ namespace GmtTestTool.ViewModels.Families
         [ObservableProperty]
         private ChipData? _selectedChip;
 
+        [ObservableProperty]
+        private string _pgmPattern = "legacy";
+
+        [ObservableProperty]
+        private bool _pgmCascadable = false;
+
+        public string[] AvailablePatterns => new[] { "legacy", "modern", "cascade" };
+
+        private bool _isSyncingPgmOptions = false;
+
+        partial void OnPgmPatternChanged(string value)
+        {
+            if (_isSyncingPgmOptions || SelectedChip == null) return;
+            if (SelectedChip.PgmOptions == null) SelectedChip.PgmOptions = new PgmOptions();
+            SelectedChip.PgmOptions.Pattern = value;
+            _logger.Debug($"PGM Pattern manually changed to: {value} for {SelectedChip.Name}");
+        }
+
+        partial void OnPgmCascadableChanged(bool value)
+        {
+            if (_isSyncingPgmOptions || SelectedChip == null) return;
+            if (SelectedChip.PgmOptions == null) SelectedChip.PgmOptions = new PgmOptions();
+            SelectedChip.PgmOptions.Cascadable = value;
+            _logger.Debug($"PGM Cascadable manually changed to: {value} for {SelectedChip.Name}");
+
+            // 如果取消勾選 Cascadable，且當前 Pattern 是 cascade，則自動切換回 modern
+            if (!value && PgmPattern == "cascade")
+            {
+                PgmPattern = "modern";
+            }
+        }
+
         /// <summary>
         /// Navigation items for the sidebar (Placeholder for future expansion)
         /// </summary>
@@ -249,6 +281,13 @@ namespace GmtTestTool.ViewModels.Families
                 await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
 
                 // 3. Set Hardware Operation Strategy
+                var pgmOptions = value.PgmOptions ?? new PgmOptions { Pattern = "legacy", Cascadable = false };
+                
+                _isSyncingPgmOptions = true;
+                PgmPattern = pgmOptions.Pattern;
+                PgmCascadable = pgmOptions.Cascadable;
+                _isSyncingPgmOptions = false;
+
                 var protocol = _serviceProvider.GetRequiredService<IMxxxxProtocolService>();
                 var strategy = new MxxxxSpecificStrategy(protocol, value, _logger);
                 _mxxxxOpService.SetStrategy(strategy);

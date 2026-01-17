@@ -290,6 +290,48 @@
                                 <Run Text="名稱：" />
                                 <Run FontWeight="Bold" Text="{Binding SelectedItem.DisplayName, Mode=OneWay}" />
                             </TextBlock>
+
+                            <!--  Chip Specific Info  -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedItem.Type}" Value="Chip">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Margin="0,5">
+                                    <Run Text="Tag：" />
+                                    <Run FontWeight="Bold" Text="{Binding SelectedItem.Chip.Tag, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Margin="0,5">
+                                    <Run Text="通訊協定：" />
+                                    <Run Text="{Binding SelectedItem.Chip.Protocol, Mode=OneWay}" />
+                                    <Run Text=" @ " />
+                                    <Run Text="{Binding SelectedItem.Chip.Address, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Margin="0,5">
+                                    <Run Text="硬體版本：" />
+                                    <Run Text="{Binding SelectedItem.Chip.HardwareVersion, Mode=OneWay}" />
+                                </TextBlock>
+                                <Border Background="#F9F9F9" Padding="8" Margin="0,10,0,0" BorderBrush="#EEE" BorderThickness="1" CornerRadius="4">
+                                    <StackPanel>
+                                        <TextBlock Text="PGM Options" FontWeight="Bold" Foreground="#333" Margin="0,0,0,5"/>
+                                        <TextBlock Margin="0,2">
+                                            <Run Text="Pattern：" />
+                                            <Run FontWeight="Bold" Foreground="DarkBlue" Text="{Binding SelectedItem.Chip.PgmOptions.Pattern, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Margin="0,2">
+                                            <Run Text="Cascadable：" />
+                                            <Run FontWeight="Bold" Text="{Binding SelectedItem.Chip.PgmOptions.Cascadable, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
                             <TextBlock Margin="0,5">
                                 <Run Text="位址資訊：" />
                                 <Run Text="{Binding SelectedItem.AddressInfo, Mode=OneWay}" />
