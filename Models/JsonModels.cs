@@ -61,7 +61,18 @@ public class ChipData
     /// </summary>
     public string? AuthResponse { get; set; }
 
+    public PgmOptions? PgmOptions { get; set; }
+
     public List<PeripheralData> Peripherals { get; set; } = new();
+}
+
+/// <summary>
+/// Programming 選項
+/// </summary>
+public class PgmOptions
+{
+    public string Pattern { get; set; } = "legacy";
+    public bool Cascadable { get; set; } = false;
 }
 
 /// <summary>

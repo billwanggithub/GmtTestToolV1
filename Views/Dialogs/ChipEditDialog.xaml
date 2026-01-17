@@ -36,6 +36,8 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <!-- 名稱 -->
@@ -74,6 +76,17 @@
                 <TextBlock Grid.Row="8" Grid.Column="0" Text="描述：" VerticalAlignment="Top" Margin="0,5"/>
                 <TextBox Grid.Row="8" Grid.Column="1" x:Name="DescriptionTextBox"
                          TextWrapping="Wrap" AcceptsReturn="True" Height="60" Margin="0,5"/>
+
+                <!-- PGM Pattern -->
+                <TextBlock Grid.Row="9" Grid.Column="0" Text="PGM Pattern：" VerticalAlignment="Center" Margin="0,5"/>
+                <ComboBox Grid.Row="9" Grid.Column="1" x:Name="PgmPatternComboBox" Margin="0,5">
+                    <ComboBoxItem Content="legacy"/>
+                    <ComboBoxItem Content="modern"/>
+                </ComboBox>
+
+                <!-- PGM Cascadable -->
+                <TextBlock Grid.Row="10" Grid.Column="0" Text="PGM Cascadable：" VerticalAlignment="Center" Margin="0,5"/>
+                <CheckBox Grid.Row="10" Grid.Column="1" x:Name="PgmCascadableCheckBox" VerticalAlignment="Center" Margin="0,5"/>
             </Grid>
         </ScrollViewer>
 

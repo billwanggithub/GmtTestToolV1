@@ -199,7 +199,6 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         }), System.Windows.Threading.DispatcherPriority.DataBind);
     }
 
-    private bool _isWebBroadcastPending = false;
     private System.Threading.Timer? _broadcastDebounceTimer;
     private readonly object _broadcastLock = new object();
 

@@ -98,10 +98,7 @@ namespace GmtTestTool.ViewModels.Families
                 UpdateModeCommands();
             };
 
-            // 初期設定策略 (預設 M8322)
-            _mxxxxOpService.SetStrategy(new M8322MockStrategy());
-
-            // 訂閱全域晶片變更事件
+            // 訂閱操作模式變更事件，以動態顯示/隱藏 Registers 按鈕
             _chipStateService.ChipChanged += OnGlobalChipChanged;
 
             // 訂閱操作模式變更事件，以動態顯示/隱藏 Registers 按鈕
@@ -250,6 +247,11 @@ namespace GmtTestTool.ViewModels.Families
                 // 2. Sync with RegisterViewViewModel (Backend Engine)
                 // Fire-and-forget to avoid UI blocking
                 await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
+
+                // 3. Set Hardware Operation Strategy
+                var protocol = _serviceProvider.GetRequiredService<IMxxxxProtocolService>();
+                var strategy = new MxxxxSpecificStrategy(protocol, value, _logger);
+                _mxxxxOpService.SetStrategy(strategy);
             }
             catch (Exception ex)
             {

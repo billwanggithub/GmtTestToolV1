@@ -37,6 +37,24 @@ public partial class ChipEditDialog : Window
         AddressSizeTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.AddressSize)));
         ValueSizeTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.ValueSize)));
         DescriptionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Description)));
+
+        // PGM Options 綁定
+        var pgmPatternBinding = new Binding(nameof(ViewModel.PgmPattern))
+        {
+            Source = ViewModel,
+            Mode = BindingMode.TwoWay,
+            UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+        };
+        PgmPatternComboBox.SelectedValuePath = "Content";
+        PgmPatternComboBox.SetBinding(ComboBox.SelectedValueProperty, pgmPatternBinding);
+
+        var pgmCascadableBinding = new Binding(nameof(ViewModel.PgmCascadable))
+        {
+            Source = ViewModel,
+            Mode = BindingMode.TwoWay,
+            UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+        };
+        PgmCascadableCheckBox.SetBinding(CheckBox.IsCheckedProperty, pgmCascadableBinding);
     }
 
     /// <summary>

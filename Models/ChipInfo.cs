@@ -51,6 +51,9 @@ public class ChipInfo
     /// <summary>預期認證回應（用於 USB HID，例如：HID_GMT）</summary>
     public string? AuthResponse { get; set; }
 
+    /// <summary>Programming 選項</summary>
+    public PgmOptions? PgmOptions { get; set; }
+
     /// <summary>顯示文字（用於 ComboBox）</summary>
     public string DisplayText => $"{Name} ({Description})";
 

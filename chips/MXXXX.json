@@ -14,6 +14,10 @@
           "description": "M8322BB",
           "addressSize": 8,
           "valueSize": 8,
+          "pgmOptions": {
+            "pattern": "legacy",
+            "cascadable": false
+          },
           "peripherals": [
             {
               "name": "General",
@@ -1118,6 +1122,10 @@
           "description": "M8322BC",
           "addressSize": 8,
           "valueSize": 8,
+          "pgmOptions": {
+            "pattern": "legacy",
+            "cascadable": false
+          },
           "peripherals": [
             {
               "name": "General",
@@ -2222,6 +2230,10 @@
           "description": "M8322CA",
           "addressSize": 8,
           "valueSize": 8,
+          "pgmOptions": {
+            "pattern": "legacy",
+            "cascadable": false
+          },
           "peripherals": [
             {
               "name": "General",
@@ -3325,6 +3337,10 @@
           "description": "M8421AA",
           "addressSize": 8,
           "valueSize": 8,
+          "pgmOptions": {
+            "pattern": "legacy",
+            "cascadable": false
+          },
           "peripherals": [
             {
               "name": "General",
@@ -4490,6 +4506,10 @@
           "description": "M8421BA",
           "addressSize": 8,
           "valueSize": 8,
+          "pgmOptions": {
+            "pattern": "legacy",
+            "cascadable": false
+          },
           "peripherals": [
             {
               "name": "General",
@@ -5575,6 +5595,10 @@
           "description": "M8314AA",
           "addressSize": 8,
           "valueSize": 8,
+          "pgmOptions": {
+            "pattern": "legacy",
+            "cascadable": false
+          },
           "peripherals": [
             {
               "name": "General",
@@ -6592,6 +6616,10 @@
           "description": "M8160AA Chip",
           "addressSize": 8,
           "valueSize": 8,
+          "pgmOptions": {
+            "pattern": "legacy",
+            "cascadable": false
+          },
           "peripherals": [
             {
               "name": "General",

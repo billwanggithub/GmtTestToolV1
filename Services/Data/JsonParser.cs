@@ -124,7 +124,8 @@ public class JsonParser
                         VendorId = chip.VendorId,
                         ProductId = chip.ProductId,
                         AuthCommand = chip.AuthCommand,
-                        AuthResponse = chip.AuthResponse
+                        AuthResponse = chip.AuthResponse,
+                        PgmOptions = chip.PgmOptions
                     });
                 }
             }
@@ -148,7 +149,8 @@ public class JsonParser
                 VendorId = singleChip.VendorId,
                 ProductId = singleChip.ProductId,
                 AuthCommand = singleChip.AuthCommand,
-                AuthResponse = singleChip.AuthResponse
+                AuthResponse = singleChip.AuthResponse,
+                PgmOptions = singleChip.PgmOptions
             });
         }
         else

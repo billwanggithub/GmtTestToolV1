@@ -20,7 +20,7 @@ The following high-level commands are used for system control and configuration:
 
 | Category | API / Method | Implementation Detail | Description |
 | :--- | :--- | :--- | :--- |
-| **PGM Control** | `EnterProgrammingModeAsync` | `M8XXX:pgm:<...>` | Enters PGM mode (legacy/new/bb). |
+| **PGM Control** | `EnterProgrammingModeAsync` | `M8XXX:pgm:<...>` | Enters PGM mode (legacy/modern). |
 | | **`ExitModeAndInitPwmAsync`** | `UART:setb:1`, `A5`, `PWM:init` | **Safety Exit**: Exits PGM and forces PWM to 0%. |
 | **Config** | `GetConfigAsync` | `M8XXX:get?:config` | Reads the current config struct from flash. |
 | | `SaveConfigAsync` | `M8XXX:set:config` | Saves the current config to flash. |

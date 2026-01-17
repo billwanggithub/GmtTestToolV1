@@ -63,6 +63,18 @@ public partial class ChipEditDialogViewModel : ObservableObject
     private uint _valueSize = 8;
 
     /// <summary>
+    /// Programming Pattern
+    /// </summary>
+    [ObservableProperty]
+    private string _pgmPattern = "legacy";
+
+    /// <summary>
+    /// Programming Cascadable
+    /// </summary>
+    [ObservableProperty]
+    private bool _pgmCascadable = false;
+
+    /// <summary>
     /// 是否為編輯模式（false 表示新增模式）
     /// </summary>
     public bool IsEditMode { get; private set; }
@@ -97,6 +109,8 @@ public partial class ChipEditDialogViewModel : ObservableObject
         Description = chip.Description;
         AddressSize = chip.AddressSize;
         ValueSize = chip.ValueSize;
+        PgmPattern = chip.PgmOptions?.Pattern ?? "legacy";
+        PgmCascadable = chip.PgmOptions?.Cascadable ?? false;
     }
 
     /// <summary>
@@ -114,5 +128,6 @@ public partial class ChipEditDialogViewModel : ObservableObject
         chip.Description = Description;
         chip.AddressSize = AddressSize;
         chip.ValueSize = ValueSize;
+        chip.PgmOptions = new PgmOptions { Pattern = PgmPattern, Cascadable = PgmCascadable };
     }
 }

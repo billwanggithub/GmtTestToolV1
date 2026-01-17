@@ -1,0 +1,15 @@
+﻿  Determining projects to restore...
+  All projects are up-to-date for restore.
+D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\ViewModels\M8322caViewModel.cs(202,18): warning CS0414: The field 'M8322caViewModel._isWebBroadcastPending' is assigned but its value is never used [D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\GmtTestTool_1rtl3vqd_wpftmp.csproj]
+D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\ViewModels\M8322caViewModel.cs(202,18): warning CS0414: The field 'M8322caViewModel._isWebBroadcastPending' is assigned but its value is never used [D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\GmtTestTool.csproj]
+  GmtTestTool -> D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\bin\Debug\net9.0-windows\GmtTestTool.dll
+  GmtTestTool.Tests -> D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\GmtTestTool.Tests\bin\Debug\net9.0-windows\GmtTestTool.Tests.dll
+
+Build succeeded.
+
+D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\ViewModels\M8322caViewModel.cs(202,18): warning CS0414: The field 'M8322caViewModel._isWebBroadcastPending' is assigned but its value is never used [D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\GmtTestTool_1rtl3vqd_wpftmp.csproj]
+D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\ViewModels\M8322caViewModel.cs(202,18): warning CS0414: The field 'M8322caViewModel._isWebBroadcastPending' is assigned but its value is never used [D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\GmtTestTool.csproj]
+    2 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:14.26

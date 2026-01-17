@@ -63,6 +63,12 @@ public partial class ChipModel : ObservableObject
     private uint _valueSize = 8;
 
     /// <summary>
+    /// Programming 選項
+    /// </summary>
+    [ObservableProperty]
+    private PgmOptions? _pgmOptions;
+
+    /// <summary>
     /// 此晶片下的所有周邊模組
     /// </summary>
     public ObservableCollection<PeripheralModel> Peripherals { get; set; } = new();

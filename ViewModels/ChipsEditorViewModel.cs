@@ -915,6 +915,7 @@ public partial class ChipsEditorViewModel : ObservableObject
                 Description = chipData.Description ?? string.Empty,
                 AddressSize = chipData.AddressSize,
                 ValueSize = chipData.ValueSize,
+                PgmOptions = chipData.PgmOptions,
                 ParentDevice = device
             };
 
@@ -1021,6 +1022,7 @@ public partial class ChipsEditorViewModel : ObservableObject
                     Description = chip.Description,
                     AddressSize = chip.AddressSize,
                     ValueSize = chip.ValueSize,
+                    PgmOptions = chip.PgmOptions,
                     Peripherals = chip.Peripherals.Select(ConvertToJsonPeripheral).ToList()
                 };
 

@@ -72,9 +72,8 @@ namespace GmtTestTool.Services
                 string modeStr = mode switch
                 {
                     0 => "legacy",
-                    1 => "new",
-                    2 => "bb",
-                    _ => "new"
+                    1 => "modern",
+                    _ => "modern"
                 };
 
                 string cmd = $"pgm:{modeStr}:{baud}:{high}:{low}:{retry}:{to}:{freq}:{duty}:{dur}:{exit}";
