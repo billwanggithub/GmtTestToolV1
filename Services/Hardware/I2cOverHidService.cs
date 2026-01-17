@@ -4,6 +4,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using System.Buffers.Binary;
+
 namespace GmtTestTool.Services
 {
     /// <summary>
@@ -548,21 +550,8 @@ namespace GmtTestTool.Services
         {
             try
             {
-                // 清空 CommandQueue 中可能遺留的舊回應（避免讀取到上次的 "FFF" 等雜訊）
-                var usbTransport = _transport as UsbHidTransport;
-                if (usbTransport?.CurrentDevice != null)
-                {
-                    int clearedCount = 0;
-                    while (usbTransport.CurrentDevice.ReportParser.CommandQueue.TryDequeue(out string? oldResponse))
-                    {
-                        clearedCount++;
-                        _logger.Debug($"清除舊的 CommandQueue 回應：{oldResponse}");
-                    }
-                    if (clearedCount > 0)
-                    {
-                        _logger.Debug($"已清除 {clearedCount} 個舊回應");
-                    }
-                }
+                // 清空 CommandQueue 中可能遺留的舊回應
+                ClearCommandQueue();
 
                 // 發送讀取命令
                 await _transport.SendCommandAsync(command);
@@ -623,21 +612,8 @@ namespace GmtTestTool.Services
         {
             try
             {
-                // 清空 CommandQueue 中可能遺留的舊回應（避免讀取到上次的 "FFF" 等雜訊）
-                var usbTransport = _transport as UsbHidTransport;
-                if (usbTransport?.CurrentDevice != null)
-                {
-                    int clearedCount = 0;
-                    while (usbTransport.CurrentDevice.ReportParser.CommandQueue.TryDequeue(out string? oldResponse))
-                    {
-                        clearedCount++;
-                        _logger.Debug($"清除舊的 CommandQueue 回應：{oldResponse}");
-                    }
-                    if (clearedCount > 0)
-                    {
-                        _logger.Debug($"已清除 {clearedCount} 個舊回應");
-                    }
-                }
+                // 清空 CommandQueue 中可能遺留的舊回應
+                ClearCommandQueue();
 
                 // 組合命令和資料
                 // 注意：根據協議，命令字串後面直接跟著 binary 資料
@@ -681,18 +657,15 @@ namespace GmtTestTool.Services
         /// </summary>
         private uint BytesToUInt(byte[] bytes)
         {
-            if (bytes == null || bytes.Length == 0)
-                return 0;
-
-            uint value = 0;
-            int count = Math.Min(bytes.Length, 4); // uint 最多 4 bytes
-
-            for (int i = 0; i < count; i++)
+            if (bytes == null || bytes.Length == 0) return 0;
+            
+            // 使用 BinaryPrimitives 處理小端序轉換，並處理非 4 bytes 的情況
+            ulong value = 0;
+            for (int i = 0; i < Math.Min(bytes.Length, 4); i++)
             {
-                value |= (uint)(bytes[i] << (i * 8));
+                value |= (ulong)bytes[i] << (i * 8);
             }
-
-            return value;
+            return (uint)value;
         }
 
         /// <summary>
@@ -701,13 +674,19 @@ namespace GmtTestTool.Services
         private byte[] UIntToBytes(uint value, int byteCount)
         {
             byte[] bytes = new byte[byteCount];
-
-            for (int i = 0; i < byteCount && i < 4; i++)
+            for (int i = 0; i < Math.Min(byteCount, 4); i++)
             {
                 bytes[i] = (byte)((value >> (i * 8)) & 0xFF);
             }
-
             return bytes;
+        }
+
+        private void ClearCommandQueue()
+        {
+            if (_transport is UsbHidTransport usb && usb.CurrentDevice != null)
+            {
+                while (usb.CurrentDevice.ReportParser.CommandQueue.TryDequeue(out _)) { }
+            }
         }
 
         /// <summary>
