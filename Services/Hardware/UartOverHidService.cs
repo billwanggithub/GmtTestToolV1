@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using System.Buffers.Binary;
 using System.Threading.Tasks;
 
 namespace GmtTestTool.Services
@@ -108,47 +109,18 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task ConfigureAsync(uint baud, int parity, int stops)
         {
-            if (!IsConnected)
+            await ExecuteGuardedAsync(async () =>
             {
-                _logger.Warning("傳輸層未連接，無法配置 UART");
-                throw new InvalidOperationException("傳輸層未連接");
-            }
-
-            if (IsBootDevice())
-            {
-                _logger.Warning("裝置處於 Boot 模式，略過 UART 配置命令");
-                return;
-            }
-
-            if (!await _operationLock.WaitAsync(5000))
-            {
-                throw new TimeoutException("取得 UART 資源鎖定超時，硬體可能正在忙碌中。");
-            }
-
-            try
-            {
-                // 更新屬性
                 BaudRate = baud;
                 Parity = parity;
                 StopBits = stops;
 
-                // 組合命令：UART:config:[baud]:[parity]:[stop]\n
                 string command = $"UART:config:{baud}:{parity}:{stops}\n";
                 _logger.Debug($"發送 UART 配置命令：{command.TrimEnd()}");
-
                 await _transport.SendCommandAsync(command);
 
                 _logger.Information($"UART 配置成功：鮑率={baud}, 校驗位={parity}, 停止位={stops}");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"配置 UART 時發生錯誤：{ex.Message}");
-                throw;
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            }, "配置 UART");
         }
 
         /// <summary>
@@ -157,47 +129,18 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task InitializeAsync(uint baud, int parity, int stops)
         {
-            if (!IsConnected)
+            await ExecuteGuardedAsync(async () =>
             {
-                _logger.Warning("傳輸層未連接，無法初始化 UART");
-                throw new InvalidOperationException("傳輸層未連接");
-            }
-
-            if (IsBootDevice())
-            {
-                _logger.Warning("裝置處於 Boot 模式，略過 UART 初始化命令");
-                return;
-            }
-
-            if (!await _operationLock.WaitAsync(5000))
-            {
-                throw new TimeoutException("取得 UART 資源鎖定超時，硬體可能正在忙碌中。");
-            }
-
-            try
-            {
-                // 更新屬性
                 BaudRate = baud;
                 Parity = parity;
                 StopBits = stops;
 
-                // 組合初始化命令
                 string initCommand = $"UART:init:{baud}:{parity}:{stops}\n";
                 _logger.Debug($"發送 UART 初始化命令：{initCommand.TrimEnd()}");
-
                 await _transport.SendCommandAsync(initCommand);
 
                 _logger.Information($"UART 初始化成功：鮑率={baud}, 校驗位={parity}, 停止位={stops}");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"初始化 UART 時發生錯誤：{ex.Message}");
-                throw;
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            }, "初始化 UART");
         }
 
         /// <summary>
@@ -206,40 +149,13 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task DeinitializeAsync()
         {
-            if (!IsConnected)
-            {
-                _logger.Warning("傳輸層未連接，無法反初始化 UART");
-                return;
-            }
-
-            if (IsBootDevice())
-            {
-                return; // Boot 模式略過
-            }
-
-            if (!await _operationLock.WaitAsync(5000))
-            {
-                _logger.Warning("取得 UART 資源鎖定超時");
-                return;
-            }
-
-            try
+            await ExecuteGuardedAsync(async () =>
             {
                 string command = "UART:deinit\n";
                 _logger.Debug("發送 UART 反初始化命令");
-
                 await _transport.SendCommandAsync(command);
-
                 _logger.Information("UART 反初始化成功");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"反初始化 UART 時發生錯誤：{ex.Message}");
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            }, "反初始化 UART", true); // suppressErrors = true for cleanup
         }
 
         /// <summary>
@@ -312,19 +228,11 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task SetPolarityAsync(int mode)
         {
-            if (!IsConnected) return;
-
-            if (!await _operationLock.WaitAsync(5000)) return;
-
-            try
+            await ExecuteGuardedAsync(async () =>
             {
                 string command = $"UART:polarity:{mode}\n";
                 await _transport.SendCommandAsync(command);
-            }
-            finally
-            {
-                _operationLock.Release();
-            }
+            }, "設定 IO 極性");
         }
 
         /// <summary>
@@ -751,47 +659,64 @@ namespace GmtTestTool.Services
         {
             try
             {
-                // 發送命令
                 await WriteByteStringAsync(hexString);
-
-                // 延遲等待回應
                 await Task.Delay(delayMs);
 
-                // 從傳輸層接收資料
-                // 注意：這裡假設傳輸層有資料佇列機制，實際實作需要根據傳輸層API調整
-                using var cts = new CancellationTokenSource(delayMs + DefaultReadTimeout); // 使用設定的超時時間
+                // 標準化接收邏輯，處理超時與類型檢查
+                using var cts = new CancellationTokenSource(delayMs + DefaultReadTimeout);
                 
-                try 
+                try
                 {
-                    Task<byte[]> dataTask;
-                    if (_transport is UsbHidTransport hidTransport)
-                    {
-                         // 如果是 HID 傳輸，明確使用 UART 資料接收方法
-                         dataTask = hidTransport.ReceiveUartDataAsync(cts.Token);
-                    }
-                    else
-                    {
-                         // 其他傳輸方式（如 CDC）直接使用標準接收
-                         dataTask = _transport.ReceiveDataAsync(cts.Token);
-                    }
-
+                    Task<byte[]> dataTask = (_transport is UsbHidTransport hidTransport) 
+                        ? hidTransport.ReceiveUartDataAsync(cts.Token) 
+                        : _transport.ReceiveDataAsync(cts.Token);
                     return await dataTask;
                 }
-                catch (OperationCanceledException)
-                {
-                    _logger.Warning("UART 查詢操作超時 (Cancelled)");
-                    return null;
-                }
-                catch (TimeoutException ex)
-                {
-                    _logger.Warning($"UART 查詢操作超時 (Transport Timeout): {ex.Message}");
-                    return null;
-                }
+                catch (OperationCanceledException) { _logger.Warning("UART 查詢操作超時 (Cancelled)"); }
+                catch (TimeoutException ex) { _logger.Warning($"UART 查詢操作超時: {ex.Message}"); }
+                return null;
             }
             catch (Exception ex)
             {
-                _logger.Error($"UART 查詢操作時發生錯誤：{ex.Message}");
+                _logger.Error($"UART 查詢操作錯誤：{ex.Message}");
                 return null;
+            }
+        }
+
+        private async Task ExecuteGuardedAsync(Func<Task> action, string operationName, bool suppressErrors = false)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接");
+                if (!suppressErrors) throw new InvalidOperationException("傳輸層未連接");
+                return;
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("Boot 模式下略過操作");
+                return;
+            }
+
+            if (!await _operationLock.WaitAsync(5000))
+            {
+                _logger.Warning($"取得 UART 資源鎖定超時 ({operationName})");
+                if (!suppressErrors) throw new TimeoutException($"取得 UART 資源鎖定超時 ({operationName})");
+                return;
+            }
+
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"{operationName} 失敗: {ex.Message}");
+                if (!suppressErrors) throw;
+            }
+            finally
+            {
+                _operationLock.Release();
             }
         }
 
