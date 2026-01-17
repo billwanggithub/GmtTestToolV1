@@ -2,37 +2,19 @@
 
 ## 已完成的修改
 
-### 1. SignalR 連接 (✅ 已添加)
-- 在 `m8322ca_interface.html` 中添加了 SignalR CDN 庫
-- 在 `m8322ca_interface.js` 中實現了完整的 SignalR 雙向同步
+### 1. SignalR 連接與基礎設施 (✅ 已優化)
+- 基於 SignalR 實現穩定的雙向同步。
+- 遵循 `isSyncing` 鎖定機制（Rule #1），預防數據回環導致的無限循環或閃爍。
 
-### 2. 欄位映射 (✅ 已完成)
-已為所有速度曲線配置（COO, CCO, OOO, COP）和輸出驅動頁面創建了完整的欄位映射：
+### 2. 資料驅動同步重構 (✅ 已完成 - Rule #7)
+- **零配置綁定**：遵循「直接 ID 匹配」（Rule #2），HTML ID 與 WPF Property Name (PascalCase) 完全一致。
+- **註冊模式**：WPF 使用 `RegisterSync` 統一管理欄位，取代破碎的 `switch` 分支。
+- **通用 JS**：`speedcurve.js` 為通用邏輯，不再包含特定晶片的硬編碼映射，完全由資料驅動。
 
-**速度曲線欄位：**
-- YP2, YP3 (Duty %)
-- RP1, RP2 (RPM %)
-- XP1, XP2, XP3 (Input %)
-- 閉環轉速、Min. Duty
-- Shutdown 模式
-- 狀態顯示（起轉點、停轉點等）
-
-**輸出驅動欄位：**
-- 開窗角度/相位
-- 調變方式 (PWM/PFM)
-- 旋轉方向 (CW/CCW)
-- 驅動頻率
-- 互補模式
-- 六步浮動
-
-### 3. 下拉選單同步 (✅ 已實現)
-JavaScript 會自動從 WPF 接收並填充以下下拉選單：
-- Config Mode (COO/CCO/OOO/COP)
-- SO Type
-- Open Loop Setting
-- 閉環轉速
-- Min. Duty
-- 所有 Field 的 ComboBox 選項
+### 3. 動態下拉選單與複合屬性 (✅ 已實現 - Rule #6)
+- **動態填充**：下拉選單選項（ListData）由 WPF 即時發送，HTML 動態生成 `<option>`。
+- **索引映射**：針對 `PwmFrequency` 等複合屬性，使用 `selectedIndex` 進行精確映射。
+- **自動監聽**：WPF 端透過 Field Watchers (Rule #5) 自動監聽暫存器變更，確保硬體讀取後即時同步至網頁。
 
 ## 測試步驟
 
