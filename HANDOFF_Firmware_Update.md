@@ -58,6 +58,16 @@ MCU 裝置有兩種運作模式，系統需根據 PID 進行區分處理：
    - 系統查詢新版本號。
    - 比對成功 → 解除 `IsFirmwareMismatch` 鎖定，恢復正常操作。
 
+### 2.3 Bootloader 救援模式 (Bootloader Rescue Mode)
+當啟動時即使未執行燒錄，裝置也可能處於 Bootloader 模式（例如先前的更新失敗）。
+1.  **偵測**: `MainViewModel.PerformStartupFlowAsync` 在啟動時偵測到 Boot 裝置。
+2.  **提示**: 彈出提示詢問使用者是否修復。
+3.  **修復**: 使用者同意後，直接開啟 `FirmwareUpdateWindow`。
+4.  **特殊流程**:
+    - 因為已在 Boot 模式，`FirmwareUpdateService` 接收參數 `skipBootloaderEntry=true`。
+    - **跳過** `RTC:set` (進入 Bootloader) 和等待重連步驟。
+    - 直接開始燒錄。
+
 ---
 
 ## 🛠 3. 關鍵修復紀錄 (Critical Fixes)
@@ -99,6 +109,25 @@ MCU 裝置有兩種運作模式，系統需根據 PID 進行區分處理：
 - **問題**: 在燒錄 100% 後加入 `Task.Delay(2000)` 導致手動更新失敗。
 - **規則**: 燒錄完成後應立即發送 Reset 命令，不需額外延遲。若 USB 未重連，提示使用者手動插拔即可。
 
+### ✅ Fix 5: Transport 層終極防禦 (Transport Layer Protection)
+這是解決「Boot 模式下收到不相關指令導致死機」的 **最核心修復**。
+- **問題**: 應用程式啟動時，會嘗試自動初始化硬體 (GPIO/UART/PWM)。若裝置處於 Boot 模式，這些指令會破壞 Bootloader 狀態。
+- **解決方案**: 在 `UsbHidTransport.SendCommandAsync` (所有 HID 通訊的必經之路) 實作白名單攔截。
+- **邏輯**:
+  ```csharp
+  if (IsBootDevice() && !IsAllowedInBootMode(command)) {
+      Logger.Warning("[BootProtection] 攔截非法指令...");
+      return; // 靜默丟棄！
+  }
+  ```
+- **白名單 (Allowed Commands)**:
+    - `RTC:set`: 進入 Bootloader
+    - `*RST`: 重啟
+    - `MEMORY:`: Flash 讀寫
+    - `CHECKSUM:`: 校驗
+    - `APP:`: 跳轉 APP
+- **效果**: 確保 Boot 裝置 **只會收到** 韌體更新相關指令，其他如 GPIO 配置、UART 設定等全被隔離，保證更新過程的絕對純淨與穩定。
+
 ---
 
 ## 📝 4. 相關檔案 (Related Files)
@@ -112,5 +141,8 @@ MCU 裝置有兩種運作模式，系統需根據 PID 進行區分處理：
 - **`Services/Infrastructure/FirmwareUpdateService.cs`**: 
   - 執行低階 HID 燒錄指令。
   - 處理進入 Bootloader 與重啟邏輯。
+- **`Services/Hardware/UsbHidTransport.cs`**:
+  - 負責 USB 通訊。
+  - **關鍵修改**: 實作 Boot 模式下的指令白名單攔截機制。
 - **`configuration/usbconfig.json`**: 
   - 定義 Normal (`0x5750`) 與 Boot (`0x575A`) 裝置的識別規則。

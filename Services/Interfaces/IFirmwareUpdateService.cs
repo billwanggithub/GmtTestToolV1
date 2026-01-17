@@ -21,7 +21,8 @@ namespace GmtTestTool.Services
         /// </summary>
         /// <param name="firmwarePath">韌體檔案路徑</param>
         /// <param name="cancellationToken">取消令牌</param>
-        Task StartUpdateAsync(string firmwarePath, CancellationToken cancellationToken = default);
+        /// <param name="skipBootloaderEntry">是否跳過進入 Bootloader 的步驟（如果已經在 Boot 模式）</param>
+        Task StartUpdateAsync(string firmwarePath, bool skipBootloaderEntry = false, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 進入 Bootloader 模式

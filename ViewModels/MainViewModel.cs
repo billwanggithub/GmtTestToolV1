@@ -357,11 +357,11 @@ public partial class MainViewModel : ObservableObject
                 waitCount++;
             }
 
+            // 檢查是否為 BOOT 模式裝置
+            bool isBootDevice = _usbConnectionViewModel.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
+
             if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion))
             {
-                // 檢查是否為 BOOT 模式裝置
-                bool isBootDevice = _usbConnectionViewModel.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
-                
                 if (!isBootDevice)
                 {
                     await CheckForFirmwareUpdateAsync();
@@ -370,6 +370,26 @@ public partial class MainViewModel : ObservableObject
                 {
                     _logger.Debug("啟動時偵測到 BOOT 模式裝置，跳過韌體版本檢查");
                 }
+            }
+            else if (isBootDevice)
+            {
+                // 特殊情況：啟動時偵測到 BOOT 模式裝置（此時 FirmwareVersion 為空，因為我們跳過了查詢）
+                // 提示使用者進行韌體更新
+                _logger.Warning("啟動時偵測到裝置處於 Bootloader 模式");
+                
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    var result = CustomMessageBox.Show(
+                        "偵測到裝置處於 Bootloader 模式。\n這可能是因為之前的韌體更新未完成或失敗。\n\n是否立即開啟韌體更新視窗進行修復？",
+                        "韌體修復", 
+                        MsgBoxButton.YesNo, 
+                        MsgBoxImage.Warning);
+
+                    if (result == MsgBoxResult.Yes)
+                    {
+                        OpenFirmwareUpdateCommand.Execute(null);
+                    }
+                });
             }
 
             _logger.Debug("Step 3: Hardware Initialization...");

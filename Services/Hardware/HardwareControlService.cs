@@ -100,7 +100,7 @@ namespace GmtTestTool.Services
             // 創建新的 USB HID 傳輸層實例 (Transient)
             var transport = new UsbHidTransport(_usbDeviceManager, _logger);
             // 創建 UART 協議層
-            return new UartOverHidService(transport, _logger);
+            return new UartOverHidService(transport, _logger, _usbDeviceManager);
         }
 
         private IHardwareInterface CreateRealI2cOverHidService(string deviceAddress)

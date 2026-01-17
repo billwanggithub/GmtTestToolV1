@@ -244,3 +244,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
     - **智能等待邏輯**: 實作了「BOOT -> Normal」的狀態機等待邏輯。更新完成後，系統會等待最多 30 秒，直到確認裝置從 Bootloader 模式成功切換回 Normal App 模式後，才進行版本驗證，避免讀取到錯誤的 Bootloader 版本號。
     - **手動更新流程修正**: 移除了燒錄完成後不穩定的 2 秒延遲，改為直接重啟並提示使用者手動插拔（若 USB 未自動枚舉），恢復了手動更新的穩定性。
     - **詳細日誌診斷**: 在自動更新等待過程中新增了每 2 秒一次的狀態日誌，協助快速診斷 USB 連接與模式切換問題。
+    - **Bootloader 救援與防護 (重大修復)**:
+        - **Transport 層攔截**: 在 `UsbHidTransport` 中實作了指令白名單機制。當裝置處於 `Boot` 模式時，僅允許 `RTC`, `MEMORY` 等韌體更新指令，**自動攔截並丟棄** 所有 GPIO/UART/PWM 等應用層指令。這徹底解決了啟動時因自動初始化導致 Bootloader 狀態錯亂而無法更新的問題。
+        - **啟動救援流程**: 完善了 `MainViewModel` 的啟動流程，當偵測到 Bootloader 裝置時，自動跳過硬體初始化並提示修復。
+        - **直接燒錄模式**: `FirmwareUpdateService` 新增 `skipBootloaderEntry` 模式，允許對已處於 Boot 模式的裝置直接進行燒錄，無需重複進入 Bootloader 流程。

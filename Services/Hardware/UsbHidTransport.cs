@@ -51,6 +51,25 @@ namespace GmtTestTool.Services
             return Task.CompletedTask;
         }
 
+        private bool IsBootDevice()
+        {
+            return _deviceManager.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
+        }
+
+        private bool IsAllowedInBootMode(string command)
+        {
+            if (string.IsNullOrEmpty(command)) return false;
+            
+            // 允許的韌體更新相關指令
+            if (command.StartsWith("RTC:set", StringComparison.OrdinalIgnoreCase)) return true; // Enter Bootloader (Safe to ignore if already in boot)
+            if (command.StartsWith("*RST", StringComparison.OrdinalIgnoreCase)) return true;    // Reset
+            if (command.StartsWith("MEMORY:", StringComparison.OrdinalIgnoreCase)) return true; // Flash RW
+            if (command.StartsWith("CHECKSUM:", StringComparison.OrdinalIgnoreCase)) return true; // Checksum
+            if (command.StartsWith("APP:", StringComparison.OrdinalIgnoreCase)) return true;      // App Jump (if any)
+            
+            return false;
+        }
+
         /// <summary>
         /// 發送資料（原始位元組）
         /// 使用與 SendCommandAsync 相同的格式封裝為 HID 報告
@@ -59,6 +78,14 @@ namespace GmtTestTool.Services
         public async Task SendDataAsync(byte[] data, CancellationToken cancellationToken = default)
         {
             ThrowIfNotConnected();
+
+            // Boot 模式下，除非確認是安全的 RAW Data，否則攔截
+            // 由於這裡無法判斷內容，且 SendDataAsync 通常用於特殊協議，建議攔截
+            if (IsBootDevice())
+            {
+                _logger.Warning("[BootProtection] 裝置處於 Boot 模式，已攔截 RAW Data 發送");
+                return;
+            }
 
             var device = _deviceManager.CurrentDevice;
             if (device == null)
@@ -78,6 +105,9 @@ namespace GmtTestTool.Services
         public async Task SendFlashDataAsync(byte[] data, CancellationToken cancellationToken = default)
         {
             ThrowIfNotConnected();
+
+            // SendFlashDataAsync 是韌體更新專用的，所以允許
+            // 但仍需確保裝置實例存在
 
             var device = _deviceManager.CurrentDevice;
             if (device == null)
@@ -179,6 +209,12 @@ namespace GmtTestTool.Services
         {
             ThrowIfNotConnected();
 
+            if (IsBootDevice() && !IsAllowedInBootMode(command))
+            {
+                _logger.Warning($"[BootProtection] 裝置處於 Boot 模式，已攔截 Mixed Data 指令: {command.TrimEnd()}");
+                return;
+            }
+
             var device = _deviceManager.CurrentDevice;
             if (device == null)
                 throw new InvalidOperationException("USB 裝置實例為 null");
@@ -192,6 +228,15 @@ namespace GmtTestTool.Services
         public async Task SendCommandAsync(string command, bool silent = false, CancellationToken cancellationToken = default)
         {
             ThrowIfNotConnected();
+
+            if (IsBootDevice() && !IsAllowedInBootMode(command))
+            {
+                if (!silent)
+                {
+                    _logger.Warning($"[BootProtection] 裝置處於 Boot 模式，已攔截指令: {command.TrimEnd()}");
+                }
+                return;
+            }
 
             var device = _deviceManager.CurrentDevice;
             if (device == null)

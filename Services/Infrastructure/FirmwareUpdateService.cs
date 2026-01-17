@@ -34,7 +34,7 @@ namespace GmtTestTool.Services
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
-        public async Task StartUpdateAsync(string firmwarePath, CancellationToken cancellationToken = default)
+        public async Task StartUpdateAsync(string firmwarePath, bool skipBootloaderEntry = false, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -49,11 +49,19 @@ namespace GmtTestTool.Services
                 NotifyStatus("正在進行數據編碼...");
                 ApplyXorEncryption(alignedData);
 
-                // 3. 進入 Bootloader 模式並等待重新連線
-                await EnterBootloaderAsync(cancellationToken);
-                NotifyStatus("正在等待裝置重新連線 (Boot Mode)...");
-                await Task.Delay(BootloaderInitialDelayMs, cancellationToken);
-                await WaitForReconnectionAsync(cancellationToken);
+                // 3. 進入 Bootloader 模式並等待重新連線 (若需要)
+                if (!skipBootloaderEntry)
+                {
+                    NotifyStatus("正在請求進入 Bootloader 模式...");
+                    await EnterBootloaderAsync(cancellationToken);
+                    NotifyStatus("正在等待裝置重新連線 (Boot Mode)...");
+                    await Task.Delay(BootloaderInitialDelayMs, cancellationToken);
+                    await WaitForReconnectionAsync(cancellationToken);
+                }
+                else
+                {
+                    NotifyStatus("已在 Bootloader 模式，跳過切換步驟...");
+                }
 
                 // 4. 初始化 Flash 位址
                 NotifyStatus("初始化 Flash 位址...");

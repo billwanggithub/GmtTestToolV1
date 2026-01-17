@@ -15,6 +15,7 @@ namespace GmtTestTool.ViewModels
         private readonly IFirmwareUpdateService _firmwareUpdateService;
         private readonly ILogger _logger;
         private readonly IOperationModeService _operationModeService;
+        private readonly UsbConnectionViewModel _usbConnectionViewModel;
         private CancellationTokenSource? _updateCts;
 
         [ObservableProperty]
@@ -42,11 +43,16 @@ namespace GmtTestTool.ViewModels
         public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode || 
                                        _operationModeService.CurrentMode == OperationMode.BackDoorMode;
 
-        public FirmwareUpdateViewModel(IFirmwareUpdateService firmwareUpdateService, ILogger logger, IOperationModeService operationModeService)
+        public FirmwareUpdateViewModel(
+            IFirmwareUpdateService firmwareUpdateService, 
+            ILogger logger, 
+            IOperationModeService operationModeService,
+            UsbConnectionViewModel usbConnectionViewModel)
         {
             _firmwareUpdateService = firmwareUpdateService ?? throw new ArgumentNullException(nameof(firmwareUpdateService));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _operationModeService = operationModeService ?? throw new ArgumentNullException(nameof(operationModeService));
+            _usbConnectionViewModel = usbConnectionViewModel ?? throw new ArgumentNullException(nameof(usbConnectionViewModel));
 
             _firmwareUpdateService.ProgressChanged += OnProgressChanged;
             _firmwareUpdateService.StatusChanged += OnStatusChanged;
@@ -115,12 +121,15 @@ namespace GmtTestTool.ViewModels
             Progress = 0;
             _updateCts = new CancellationTokenSource();
 
+            // 檢查當前是否已經在 Bootloader 模式
+            bool isBootMode = _usbConnectionViewModel.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
+
             try
             {
                 // 使用 Task.Run 確保在背景執行緒執行，避免密集運算或同步 IO 導致 UI 卡頓
                 await Task.Run(async () => 
                 {
-                    await _firmwareUpdateService.StartUpdateAsync(FirmwarePath, _updateCts.Token);
+                    await _firmwareUpdateService.StartUpdateAsync(FirmwarePath, isBootMode, _updateCts.Token);
                 }, _updateCts.Token);
 
                 IsUpdateSuccess = true;

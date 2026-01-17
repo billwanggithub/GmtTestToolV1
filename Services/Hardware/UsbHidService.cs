@@ -57,7 +57,7 @@ namespace GmtTestTool.Services
             var transport = new UsbHidTransport(deviceManager, logger);
 
             // 創建協議層（UART）
-            _uartProtocol = new UartOverHidService(transport, logger);
+            _uartProtocol = new UartOverHidService(transport, logger, deviceManager);
 
             _logger.Debug("UsbHidService 已初始化（使用分層架構：UART over USB/HID）");
         }

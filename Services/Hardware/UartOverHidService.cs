@@ -24,6 +24,7 @@ namespace GmtTestTool.Services
     {
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
+        private readonly UsbDeviceManager _usbDeviceManager;
         private readonly SemaphoreSlim _operationLock = new SemaphoreSlim(1, 1);
         private bool _disposed;
 
@@ -89,10 +90,16 @@ namespace GmtTestTool.Services
         /// </summary>
         public bool IsAutoReadEnabled { get; set; }
 
-        public UartOverHidService(ITransportLayer transport, ILogger logger)
+        public UartOverHidService(ITransportLayer transport, ILogger logger, UsbDeviceManager usbDeviceManager)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
+        }
+
+        private bool IsBootDevice()
+        {
+            return _usbDeviceManager.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
         }
 
         /// <summary>
@@ -105,6 +112,12 @@ namespace GmtTestTool.Services
             {
                 _logger.Warning("傳輸層未連接，無法配置 UART");
                 throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過 UART 配置命令");
+                return;
             }
 
             if (!await _operationLock.WaitAsync(5000))
@@ -150,6 +163,12 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過 UART 初始化命令");
+                return;
+            }
+
             if (!await _operationLock.WaitAsync(5000))
             {
                 throw new TimeoutException("取得 UART 資源鎖定超時，硬體可能正在忙碌中。");
@@ -191,6 +210,11 @@ namespace GmtTestTool.Services
             {
                 _logger.Warning("傳輸層未連接，無法反初始化 UART");
                 return;
+            }
+
+            if (IsBootDevice())
+            {
+                return; // Boot 模式略過
             }
 
             if (!await _operationLock.WaitAsync(5000))
@@ -452,6 +476,12 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException("傳輸層未連接");
             }
 
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過讀取操作");
+                return Array.Empty<uint>();
+            }
+
             if (count <= 0)
             {
                 return Array.Empty<uint>();
@@ -578,6 +608,12 @@ namespace GmtTestTool.Services
             {
                 _logger.Warning("傳輸層未連接，無法寫入多個暫存器");
                 throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過寫入操作");
+                return;
             }
 
             if (values == null || values.Length == 0)
