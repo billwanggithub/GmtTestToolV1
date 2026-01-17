@@ -82,9 +82,15 @@ namespace GmtTestTool.Services
             await _serialPort!.BaseStream.WriteAsync(data, 0, data.Length, cancellationToken);
         }
 
-        public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)
+        public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default, bool silent = false)
         {
             if (!IsConnected) throw new InvalidOperationException("串口未連線");
+            
+            if (!silent)
+            {
+                _logger.Debug($"CDC 發送命令: {command.TrimEnd()}");
+            }
+            
             byte[] data = Encoding.UTF8.GetBytes(command);
             await SendDataAsync(data, cancellationToken);
         }

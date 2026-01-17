@@ -64,7 +64,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 盲寫原始位元組
         /// </summary>
-        Task BlindWriteAsync(byte data, CancellationToken cancellationToken = default);
+        Task BlindWriteAsync(byte data, CancellationToken cancellationToken = default, bool silent = false);
 
         /// <summary>
         /// 獲取配置結構

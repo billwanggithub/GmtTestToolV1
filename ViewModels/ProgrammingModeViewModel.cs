@@ -26,6 +26,13 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private int _pgmDuty = 50;
         [ObservableProperty] private int _pgmDur = 100;
         [ObservableProperty] private int _pgmExitOnError = 0;
+        [ObservableProperty] private int _wdtIntervalMs = 500;
+        [ObservableProperty] private bool _isWdtVerbose = true; // Default to verbose
+        [ObservableProperty] private bool _isWdtRunning;
+
+        public string WdtStatusColor => IsWdtRunning ? "#DC3545" : "#6C757D"; // Running: Red, Stopped: Gray
+
+        private CancellationTokenSource? _wdtCts;
 
         public string[] AvailablePatterns => new[] { "legacy", "modern", "cascade" };
 
@@ -57,6 +64,10 @@ namespace GmtTestTool.ViewModels
                     PgmTimeout, PgmFreq, PgmDuty, PgmDur, PgmExitOnError);
                 
                 StatusMessage = success ? $"PGM Mode Success (ACK) - {PgmPattern.ToUpper()}" : $"PGM Mode Failed (NACK) - {PgmPattern.ToUpper()}";
+
+                // If success (or as requested, disable success check now for the WDT part)
+                // Start WDT task automatically after PGM entry attempt
+                await StartWdtAsync();
             }
             catch (Exception ex)
             {
@@ -72,6 +83,7 @@ namespace GmtTestTool.ViewModels
         [RelayCommand]
         private async Task ExitPgmAsync()
         {
+            StopWdt();
             IsBusy = true;
             try
             {
@@ -91,6 +103,7 @@ namespace GmtTestTool.ViewModels
         [RelayCommand]
         private async Task ExitModeAndInitPwmAsync()
         {
+            StopWdt();
             IsBusy = true;
             try
             {
@@ -105,6 +118,66 @@ namespace GmtTestTool.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        [RelayCommand]
+        private async Task ToggleWdtReset()
+        {
+            if (IsWdtRunning)
+                StopWdt();
+            else
+                await StartWdtAsync();
+        }
+
+        private async Task StartWdtAsync()
+        {
+            if (IsWdtRunning) return;
+            if (!EnsureConnected()) return;
+
+            _wdtCts = new CancellationTokenSource();
+            IsWdtRunning = true;
+            OnPropertyChanged(nameof(WdtStatusColor));
+            
+            _ = Task.Run(async () =>
+            {
+                _logger.Information($"WDT Watchdog Task Started (Interval: {WdtIntervalMs}ms)");
+                try
+                {
+                    while (!_wdtCts.Token.IsCancellationRequested)
+                    {
+                        // Send "A5" using UART over HID command
+                        // We use the silent flag to mute lower-level transport logs if requested.
+                        await _mxxxxService.BlindWriteAsync(0xA5, _wdtCts.Token, !IsWdtVerbose);
+                        
+                        if (IsWdtVerbose)
+                        {
+                            _logger.Debug($"WDT Reset (A5) sent at {DateTime.Now:HH:mm:ss.fff}");
+                        }
+                        
+                        await Task.Delay(WdtIntervalMs, _wdtCts.Token);
+                    }
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex)
+                {
+                    _logger.Error($"WDT Watchdog Task Error: {ex.Message}");
+                }
+                finally
+                {
+                    IsWdtRunning = false;
+                    OnPropertyChanged(nameof(WdtStatusColor));
+                    _logger.Information("WDT Watchdog Task Stopped");
+                }
+            });
+
+            await Task.CompletedTask;
+        }
+
+        private void StopWdt()
+        {
+            _wdtCts?.Cancel();
+            _wdtCts?.Dispose();
+            _wdtCts = null;
         }
 
         private bool EnsureConnected()

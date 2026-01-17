@@ -65,7 +65,7 @@ namespace GmtTestTool.Services
         /// </summary>
         /// <param name="command">命令字串</param>
         /// <param name="cancellationToken">取消令牌</param>
-        Task SendCommandAsync(string command, CancellationToken cancellationToken = default);
+        Task SendCommandAsync(string command, CancellationToken cancellationToken = default, bool silent = false);
 
         /// <summary>
         /// 接收回應字串（便捷方法）

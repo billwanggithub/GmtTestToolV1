@@ -49,15 +49,15 @@ namespace GmtTestTool.Services
             await _transport.DisconnectAsync(cancellationToken);
         }
 
-        private async Task SendMxxxxCommandAsync(string subCommand, CancellationToken cancellationToken = default)
+        private async Task SendMxxxxCommandAsync(string subCommand, CancellationToken cancellationToken = default, bool silent = false)
         {
             string command = $"M8XXX:{subCommand}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken, silent);
         }
 
         private async Task<string> SendMxxxxCommandAndReceiveResponseAsync(string subCommand, CancellationToken cancellationToken = default)
         {
-            await SendMxxxxCommandAsync(subCommand, cancellationToken);
+            await SendMxxxxCommandAsync(subCommand, cancellationToken: cancellationToken);
             return await _transport.ReceiveResponseAsync(cancellationToken);
         }
 
@@ -95,7 +95,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                await SendMxxxxCommandAsync("pgmexit", cancellationToken);
+                await SendMxxxxCommandAsync("pgmexit", cancellationToken: cancellationToken);
                 _logger.Information("退出 PGM 模式");
                 return "Command Sent";
             }
@@ -119,7 +119,7 @@ namespace GmtTestTool.Services
                 // 3. PWM:init:0:0:0:{freq} - 初始化 PWM 0 為 0% duty
                 string command = $"UART:setb:1\nA5\nPWM:init:0:0:0:{freq}\n";
                 
-                await _transport.SendCommandAsync(command, cancellationToken);
+                await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
                 _logger.Information($"發送退出 PGM 並初始化 PWM 指令: Freq={freq}Hz");
             }
             finally
@@ -134,7 +134,7 @@ namespace GmtTestTool.Services
             try
             {
                 string cmd = $"write:{address:X2}:{data:X2}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                await SendMxxxxCommandAsync(cmd, cancellationToken: cancellationToken);
                 _logger.Debug($"M8XXX 寫入暫存器: 0x{address:X2} = 0x{data:X2}");
             }
             finally
@@ -150,7 +150,7 @@ namespace GmtTestTool.Services
             {
                 string hex = string.Join("", data.Select(b => b.ToString("X2")));
                 string cmd = $"awrite:{address:X2}:{data.Length:X2}:{hex}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                await SendMxxxxCommandAsync(cmd, cancellationToken: cancellationToken);
                 _logger.Debug($"M8XXX 批次寫入: Addr=0x{address:X2}, Len={data.Length}");
             }
             finally
@@ -165,7 +165,7 @@ namespace GmtTestTool.Services
             try
             {
                 string cmd = $"read:{address:X2}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                await SendMxxxxCommandAsync(cmd, cancellationToken: cancellationToken);
                 _logger.Debug($"M8XXX 讀取暫存器指令已發送: 0x{address:X2}");
                 return 0;
             }
@@ -181,7 +181,7 @@ namespace GmtTestTool.Services
             try
             {
                 string cmd = $"aread:{address:X2}:{length:X2}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                await SendMxxxxCommandAsync(cmd, cancellationToken: cancellationToken);
                 _logger.Debug($"M8XXX 批次讀取指令已發送: Addr=0x{address:X2}, Len={length}");
                 return new byte[length];
             }
@@ -191,14 +191,18 @@ namespace GmtTestTool.Services
             }
         }
 
-        public async Task BlindWriteAsync(byte data, CancellationToken cancellationToken = default)
+        public async Task BlindWriteAsync(byte data, CancellationToken cancellationToken = default, bool silent = false)
         {
             await _lock.WaitAsync(cancellationToken);
             try
             {
                 string cmd = $"bwrite:{data:X2}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken);
-                _logger.Debug($"M8XXX 盲寫: 0x{data:X2}");
+                await SendMxxxxCommandAsync(cmd, cancellationToken, silent);
+                
+                if (!silent)
+                {
+                    _logger.Debug($"M8XXX 盲寫: 0x{data:X2}");
+                }
             }
             finally
             {
@@ -211,7 +215,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                await SendMxxxxCommandAsync("get?:config", cancellationToken);
+                await SendMxxxxCommandAsync("get?:config", cancellationToken: cancellationToken);
                 
                 // 根據文件，此指令會回傳 HID Report 0xA1 (二進位結構)
                 // 使用專門接收原始位元組的方法
@@ -228,7 +232,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                string response = await SendMxxxxCommandAndReceiveResponseAsync("set:config", cancellationToken);
+                string response = await SendMxxxxCommandAndReceiveResponseAsync("set:config", cancellationToken: cancellationToken);
                 bool success = response.Trim().Equals("ACK", StringComparison.OrdinalIgnoreCase);
                 _logger.Information($"儲存配置至 Flash: {(success ? "成功" : "失敗")}");
                 return success;
@@ -245,7 +249,7 @@ namespace GmtTestTool.Services
             try
             {
                 string cmd = $"wdt:set:{timeout:X2}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken);
+                await SendMxxxxCommandAsync(cmd, cancellationToken: cancellationToken);
                 _logger.Information($"設定 WDT: {timeout}");
             }
             finally
@@ -259,7 +263,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                await SendMxxxxCommandAsync("task:create", cancellationToken);
+                await SendMxxxxCommandAsync("task:create", cancellationToken: cancellationToken);
                 _logger.Information("建立 M8XXX 任務");
             }
             finally
@@ -273,7 +277,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                await SendMxxxxCommandAsync("task:delete", cancellationToken);
+                await SendMxxxxCommandAsync("task:delete", cancellationToken: cancellationToken);
                 _logger.Information("刪除 M8XXX 任務");
             }
             finally
@@ -287,7 +291,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                await SendMxxxxCommandAsync("init:task", cancellationToken);
+                await SendMxxxxCommandAsync("init:task", cancellationToken: cancellationToken);
                 _logger.Information("初始化任務組件");
             }
             finally
@@ -301,7 +305,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                await SendMxxxxCommandAsync("init:gpio", cancellationToken);
+                await SendMxxxxCommandAsync("init:gpio", cancellationToken: cancellationToken);
                 _logger.Information("初始化 GPIOs");
             }
             finally

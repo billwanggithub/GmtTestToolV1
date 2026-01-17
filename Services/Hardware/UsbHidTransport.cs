@@ -189,7 +189,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 發送命令字串
         /// </summary>
-        public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)
+        public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default, bool silent = false)
         {
             ThrowIfNotConnected();
 
@@ -199,8 +199,11 @@ namespace GmtTestTool.Services
 
             // 使用 HidDeviceInstance 的 SendCommandAsync（已包含 HID 報告格式化）
             await device.SendCommandAsync(command, cancellationToken);
-
-            _logger.Debug($"USB HID 已發送命令：{command.TrimEnd()}");
+            
+            if (!silent)
+            {
+                _logger.Debug($"USB HID 已發送命令：{command.TrimEnd()}");
+            }
         }
 
         /// <summary>
