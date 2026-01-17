@@ -74,70 +74,32 @@ namespace GmtTestTool.Views
              }
         }
 
-        private void SelectGridColor_Click(object sender, RoutedEventArgs e)
+        private void PickColor(string title, string initialColorHex, Action<string> onSelected)
         {
             if (_viewModel == null) return;
-            var dialog = new Dialogs.ColorPickerDialog(_viewModel.GridColorHex);
+            var dialog = new Dialogs.ColorPickerDialog(initialColorHex);
             dialog.Owner = Window.GetWindow(this);
             if (dialog.ShowDialog().GetValueOrDefault())
             {
-                _viewModel.GridColorHex = dialog.SelectedColorHex;
+                onSelected(dialog.SelectedColorHex);
             }
         }
 
-        private void SelectOutlineColor_Click(object sender, RoutedEventArgs e)
-        {
-            if (_viewModel == null) return;
-            var dialog = new Dialogs.ColorPickerDialog(_viewModel.OutlineColorHex);
-            dialog.Owner = Window.GetWindow(this);
-            if (dialog.ShowDialog().GetValueOrDefault())
-            {
-                _viewModel.OutlineColorHex = dialog.SelectedColorHex;
-            }
-        }
-
-        private void SelectBackgroundColor_Click(object sender, RoutedEventArgs e)
-        {
-            if (_viewModel == null) return;
-            var dialog = new Dialogs.ColorPickerDialog(_viewModel.BackgroundColorHex);
-            dialog.Owner = Window.GetWindow(this);
-            if (dialog.ShowDialog().GetValueOrDefault())
-            {
-                _viewModel.BackgroundColorHex = dialog.SelectedColorHex;
-            }
-        }
-
-        private void SelectCrosshairColor_Click(object sender, RoutedEventArgs e)
-        {
-            if (_viewModel == null) return;
-            var dialog = new Dialogs.ColorPickerDialog(_viewModel.CrosshairColorHex);
-            dialog.Owner = Window.GetWindow(this);
-            if (dialog.ShowDialog().GetValueOrDefault())
-            {
-                _viewModel.CrosshairColorHex = dialog.SelectedColorHex;
-            }
-        }
+        private void SelectGridColor_Click(object sender, RoutedEventArgs e) => PickColor("Grid Color", _viewModel?.GridColorHex ?? "#000000", hex => _viewModel!.GridColorHex = hex);
+        private void SelectOutlineColor_Click(object sender, RoutedEventArgs e) => PickColor("Outline Color", _viewModel?.OutlineColorHex ?? "#000000", hex => _viewModel!.OutlineColorHex = hex);
+        private void SelectBackgroundColor_Click(object sender, RoutedEventArgs e) => PickColor("Background Color", _viewModel?.BackgroundColorHex ?? "#FFFFFF", hex => _viewModel!.BackgroundColorHex = hex);
+        private void SelectCrosshairColor_Click(object sender, RoutedEventArgs e) => PickColor("Crosshair Color", _viewModel?.CrosshairColorHex ?? "#000000", hex => _viewModel!.CrosshairColorHex = hex);
 
         private void SelectSignalLineColor_Click(object sender, RoutedEventArgs e)
         {
             if (_viewModel?.SelectedSignal == null) return;
-            var dialog = new Dialogs.ColorPickerDialog(_viewModel.SelectedSignal.ColorHex);
-            dialog.Owner = Window.GetWindow(this);
-            if (dialog.ShowDialog().GetValueOrDefault())
-            {
-                _viewModel.SelectedSignal.ColorHex = dialog.SelectedColorHex;
-            }
+            PickColor("Line Color", _viewModel.SelectedSignal.ColorHex, hex => _viewModel.SelectedSignal.ColorHex = hex);
         }
 
         private void SelectSignalMarkerColor_Click(object sender, RoutedEventArgs e)
         {
             if (_viewModel?.SelectedSignal == null) return;
-            var dialog = new Dialogs.ColorPickerDialog(_viewModel.SelectedSignal.MarkerColorHex);
-            dialog.Owner = Window.GetWindow(this);
-            if (dialog.ShowDialog().GetValueOrDefault())
-            {
-                _viewModel.SelectedSignal.MarkerColorHex = dialog.SelectedColorHex;
-            }
+            PickColor("Marker Color", _viewModel.SelectedSignal.MarkerColorHex, hex => _viewModel.SelectedSignal.MarkerColorHex = hex);
         }
 
         private async void SaveImage_Click(object sender, RoutedEventArgs e)

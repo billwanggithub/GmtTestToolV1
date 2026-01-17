@@ -15,6 +15,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Media;
 using System.Windows;
 
 namespace GmtTestTool.ViewModels
@@ -29,6 +30,7 @@ namespace GmtTestTool.ViewModels
         private System.Windows.Threading.DispatcherTimer? _renderTimer;
         private bool _needsRefresh = false;
         private bool _needsAutoScale = false;
+        private double _dpiScale = 1.0;
 
         // Interaction State Machine
         private enum PlotInteractionMode { None, DraggingCursor, Panning, ZoomingRect }
@@ -100,41 +102,41 @@ namespace GmtTestTool.ViewModels
         private string _cursorXFormat = $"F{PlotConstants.DefaultCursorXDecimalPlaces}";
         private string _cursorYFormat = $"F{PlotConstants.DefaultCursorYDecimalPlaces}";
 
-        partial void OnCursorXDecimalPlacesChanged(int value)
+        [ObservableProperty]
+        private bool _isDecimationEnabled = false;
+
+        private void UpdateTickFormat(int value, ref string format)
         {
-            _cursorXFormat = $"F{value}";
+            format = $"F{value}";
+            _needsRefresh = true;
             RequestRefresh();
         }
 
-        partial void OnCursorYDecimalPlacesChanged(int value)
-        {
-            _cursorYFormat = $"F{value}";
-            RequestRefresh();
-        }
+        partial void OnCursorXDecimalPlacesChanged(int value) => UpdateTickFormat(value, ref _cursorXFormat);
+        partial void OnCursorYDecimalPlacesChanged(int value) => UpdateTickFormat(value, ref _cursorYFormat);
 
         partial void OnAxisXDecimalPlacesChanged(int value)
         {
             UpdateAxisTickFormat();
+            _needsRefresh = true;
             RequestRefresh();
         }
 
         partial void OnAxisYDecimalPlacesChanged(int value)
         {
             UpdateAxisTickFormat();
+            _needsRefresh = true;
             RequestRefresh();
         }
 
         partial void OnIsShowCursorChanged(bool value)
         {
             if (cursorMarker != null) cursorMarker.IsVisible = value;
-            if (cursorText != null) cursorText.IsVisible = false; // Always false, we use WPF Tooltip
-            IsCursorTooltipVisible = value; // Sync tooltip visibility
+            IsCursorTooltipVisible = value;
             ShowCrossLineCursor(value);
+            _needsRefresh = true;
             RequestRefresh();
         }
-
-        [ObservableProperty]
-        private bool _isDecimationEnabled = false;
 
         partial void OnIsDecimationEnabledChanged(bool value)
         {
@@ -373,7 +375,7 @@ namespace GmtTestTool.ViewModels
             cursorText.IsVisible = false; // Using WPF Tooltip instead
             cursorText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
             cursorText.LabelBold = true;
-            cursorText.LabelBorderColor = Colors.Black;
+            cursorText.LabelBorderColor = ScottPlot.Colors.Black;
             cursorText.Alignment = Alignment.LowerLeft;
 
             // 2. Annotation removed (moved to Toolbar)
@@ -412,7 +414,7 @@ namespace GmtTestTool.ViewModels
                 crossline.xText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
                 crossline.xText.LabelBold = true;
                 crossline.xText.IsVisible = IsShowCursor;
-                crossline.xText.LabelBorderColor = Colors.Black;
+                crossline.xText.LabelBorderColor = ScottPlot.Colors.Black;
                 crossline.xText.Alignment = Alignment.UpperCenter;
             }
         }
@@ -475,14 +477,14 @@ namespace GmtTestTool.ViewModels
 
         public void Receive(PlotMessage message)
         {
-            // PERFORMANCE: Handle Data via high-speed buffers without hitting Dispatcher
+            // High-priority data path
             if (message.Command == PlotCommandType.AddDataPoint && message.Payload is AddDataPointPayload addData)
             {
                 _dataBuffer.Enqueue(addData);
                 _needsRefresh = true;
                 return;
             }
-            
+
             if (message.Command == PlotCommandType.UpdateSignalData && message.Payload is UpdateSignalDataPayload updateData)
             {
                 _batchUpdateBuffer.Enqueue(updateData);
@@ -492,148 +494,146 @@ namespace GmtTestTool.ViewModels
 
             _logger.Information($"PlotViewModel 接收到指令: {message.Command}");
 
-            // Other control commands still use Dispatcher but are less frequent
-            App.Current.Dispatcher.InvokeAsync(async () =>
+            // Other control commands
+            App.Current.Dispatcher.InvokeAsync(async () => await HandleCommandAsync(message));
+        }
+
+        private async Task HandleCommandAsync(PlotMessage message)
+        {
+            switch (message.Command)
             {
-                switch (message.Command)
+                case PlotCommandType.AddSignal:
+                    if (message.Payload is AddSignalPayload addSignal)
+                        AddSignal(addSignal.Name, addSignal.UseRightAxis, addSignal.LogFilePath);
+                    break;
+                case PlotCommandType.DeleteSignal:
+                    if (message.Payload is string signalName)
+                        DeleteSignalByName(signalName);
+                    break;
+                case PlotCommandType.ClearAllData:
+                    ClearAllData();
+                    break;
+                case PlotCommandType.ClearSignalData:
+                    if (message.Payload is string name) ClearSignalData(name);
+                    break;
+                case PlotCommandType.ResetZoom:
+                    ResetZoom();
+                    break;
+                case PlotCommandType.SetAutoAxis:
+                    if (message.Payload is SetAutoAxisPayload autoAxis) IsAutoYAxisEnabled = autoAxis.AutoY;
+                    break;
+                case PlotCommandType.SetYAxisLimits:
+                    if (message.Payload is SetYAxisLimitsPayload limits) SetYAxisLimits(limits);
+                    break;
+                case PlotCommandType.ExportImage:
+                    if (message.Payload is ExportPayload exportImg && _plot != null)
+                        await ExportPlotImageAsync(exportImg.FilePath);
+                    break;
+                case PlotCommandType.ExportCsv:
+                    if (message.Payload is ExportPayload exportCsv)
+                        await ExportCsvAsync(exportCsv.FilePath);
+                    break;
+                case PlotCommandType.SetCursorPosition:
+                    if (message.Payload is SetCursorPositionPayload cursorPos) SetCursorPosition(cursorPos);
+                    break;
+                case PlotCommandType.SetCursorVisibility:
+                    if (message.Payload is bool isVisible) IsShowCursor = isVisible;
+                    break;
+                case PlotCommandType.SetPrecision:
+                    if (message.Payload is SetPrecisionPayload precision) SetPrecision(precision);
+                    break;
+                case PlotCommandType.SetSignalVisibility:
+                    if (message.Payload is SetSignalPropertyPayload sigVis) SetSignalVisibility(sigVis);
+                    break;
+                case PlotCommandType.SetSignalColor:
+                    if (message.Payload is SetSignalPropertyPayload sigColor) SetSignalColor(sigColor);
+                    break;
+            }
+        }
+
+        private void DeleteSignalByName(string name)
+        {
+            var signal = Signals.FirstOrDefault(s => s.Name == name);
+            if (signal != null) DeleteSignal(signal);
+        }
+
+        private void ClearSignalData(string name)
+        {
+            var signal = Signals.FirstOrDefault(s => s.Name == name);
+            if (signal != null)
+            {
+                lock (signal.SyncLock)
                 {
-                    case PlotCommandType.AddSignal:
-                        if (message.Payload is AddSignalPayload addSignal)
-                            AddSignal(addSignal.Name, addSignal.UseRightAxis, addSignal.LogFilePath);
-                        break;
-                    case PlotCommandType.DeleteSignal:
-                        if (message.Payload is string signalName)
-                        {
-                            var signal = Signals.FirstOrDefault(s => s.Name == signalName);
-                            if (signal != null) DeleteSignal(signal);
-                        }
-                        break;
-                    case PlotCommandType.UpdateSignalData:
-                        if (message.Payload is UpdateSignalDataPayload updateData)
-                            UpdateSignalData(updateData.SignalName, updateData.Data);
-                        break;
-                    case PlotCommandType.ClearAllData:
-                        DeleteAllSignals();
-                        break;
-                    case PlotCommandType.ClearSignalData:
-                        if (message.Payload is string name)
-                        {
-                            var signal = Signals.FirstOrDefault(s => s.Name == name);
-                            if (signal != null)
-                            {
-                                lock (signal.SyncLock)
-                                {
-                                    signal.RawData.Clear();
-                                    signal.DisplayData.Clear();
-                                }
-                                _logger.Information($"PlotViewModel 清除訊號數據: {name}");
-                                _needsRefresh = true;
-                                UpdateTotalPointCount();
-                            }
-                        }
-                        break;
-                    case PlotCommandType.ResetZoom:
-                        ResetZoom();
-                        break;
-                    case PlotCommandType.SetAutoAxis:
-                        if (message.Payload is SetAutoAxisPayload autoAxis)
-                        {
-                            IsAutoYAxisEnabled = autoAxis.AutoY;
-                        }
-                        break;
-                    case PlotCommandType.SetYAxisLimits:
-                        if (message.Payload is SetYAxisLimitsPayload limits)
-                        {
-                            if (limits.LeftMin.HasValue) LeftYAxisMin = limits.LeftMin.Value;
-                            if (limits.LeftMax.HasValue) LeftYAxisMax = limits.LeftMax.Value;
-                            if (limits.RightMin.HasValue) RightYAxisMin = limits.RightMin.Value;
-                            if (limits.RightMax.HasValue) RightYAxisMax = limits.RightMax.Value;
-                            UpdateAxisLimits();
-                        }
-                        break;
-                    case PlotCommandType.ExportImage:
-                        if (message.Payload is ExportPayload exportImg)
-                        {
-                            if (_plot != null) await ExportPlotImageAsync(exportImg.FilePath);
-                        }
-                        break;
-                    case PlotCommandType.ExportCsv:
-                        if (message.Payload is ExportPayload exportCsv)
-                            await ExportCsvAsync(exportCsv.FilePath);
-                        break;
-                    
-                    // New API Handlers
-                    case PlotCommandType.SetCursorPosition:
-                        if (message.Payload is SetCursorPositionPayload cursorPos)
-                        {
-                            if (cursorPos.CursorIndex >= 0 && cursorPos.CursorIndex < crosslines.Length)
-                            {
-                                IsShowCursor = true; // Auto-show if moving
-                                var cl = crosslines[cursorPos.CursorIndex];
-                                // Update Vertical Line
-                                if (cl.vLine != null) cl.vLine.X = cursorPos.X;
-                                
-                                // Snap to data if possible
-                                if (SelectedSignal != null)
-                                {
-                                    var nearest = GetNearestPoint(SelectedSignal, new Coordinates(cursorPos.X, 0));
-                                    if (nearest.HasValue && nearest.Value.IsReal)
-                                    {
-                                        UpdateCrossLinesPosition(cl, nearest.Value);
-                                    }
-                                    else
-                                    {
-                                        // Fallback if no data or signal
-                                        if (cl.vLine != null) cl.vLine.X = cursorPos.X;
-                                        // Assume Y=0 if no data
-                                        if (cl.hLine != null) cl.hLine.Y = 0; 
-                                    }
-                                }
-                                UpdateCrossLineText();
-                                RequestRefresh();
-                            }
-                        }
-                        break;
-                    case PlotCommandType.SetCursorVisibility:
-                        if (message.Payload is bool isVisible)
-                        {
-                            IsShowCursor = isVisible;
-                        }
-                        break;
-                    case PlotCommandType.SetPrecision:
-                        if (message.Payload is SetPrecisionPayload precision)
-                        {
-                            if (precision.AxisX >= 0) AxisXDecimalPlaces = precision.AxisX;
-                            if (precision.AxisY >= 0) AxisYDecimalPlaces = precision.AxisY;
-                            if (precision.CursorX >= 0) CursorXDecimalPlaces = precision.CursorX;
-                            if (precision.CursorY >= 0) CursorYDecimalPlaces = precision.CursorY;
-                        }
-                        break;
-                    case PlotCommandType.SetSignalVisibility:
-                        if (message.Payload is SetSignalPropertyPayload sigVis)
-                        {
-                            var signal = Signals.FirstOrDefault(s => s.Name == sigVis.SignalName);
-                            if (signal != null && sigVis.Value is bool v)
-                            {
-                                signal.IsVisible = v;
-                                _needsRefresh = true;
-                                _needsAutoScale = true;
-                            }
-                        }
-                        break;
-                    case PlotCommandType.SetSignalColor:
-                        if (message.Payload is SetSignalPropertyPayload sigColor)
-                        {
-                            var signal = Signals.FirstOrDefault(s => s.Name == sigColor.SignalName);
-                            if (signal != null && sigColor.Value is string hex)
-                            {
-                                try { signal.Color = Color.FromHex(hex); } catch { }
-                                _needsRefresh = true;
-                            }
-                        }
-                        break;
+                    signal.RawData.Clear();
+                    signal.DisplayData.Clear();
                 }
-            });
+                _logger.Information($"PlotViewModel 清除訊號數據: {name}");
+                _needsRefresh = true;
+                UpdateTotalPointCount();
+            }
+        }
+
+        private void SetYAxisLimits(SetYAxisLimitsPayload limits)
+        {
+            if (limits.LeftMin.HasValue) LeftYAxisMin = limits.LeftMin.Value;
+            if (limits.LeftMax.HasValue) LeftYAxisMax = limits.LeftMax.Value;
+            if (limits.RightMin.HasValue) RightYAxisMin = limits.RightMin.Value;
+            if (limits.RightMax.HasValue) RightYAxisMax = limits.RightMax.Value;
+            UpdateAxisLimits();
+        }
+
+        private void SetCursorPosition(SetCursorPositionPayload cursorPos)
+        {
+            if (cursorPos.CursorIndex < 0 || cursorPos.CursorIndex >= crosslines.Length) return;
+
+            IsShowCursor = true;
+            var cl = crosslines[cursorPos.CursorIndex];
+            if (cl.vLine != null) cl.vLine.X = cursorPos.X;
+
+            if (SelectedSignal != null)
+            {
+                var nearest = GetNearestPoint(SelectedSignal, new Coordinates(cursorPos.X, 0));
+                if (nearest.HasValue && nearest.Value.IsReal)
+                {
+                    UpdateCrossLinesPosition(cl, nearest.Value);
+                }
+                else
+                {
+                    if (cl.vLine != null) cl.vLine.X = cursorPos.X;
+                    if (cl.hLine != null) cl.hLine.Y = 0;
+                }
+            }
+            UpdateCrossLineText();
+            RequestRefresh();
+        }
+
+        private void SetPrecision(SetPrecisionPayload precision)
+        {
+            if (precision.AxisX >= 0) AxisXDecimalPlaces = precision.AxisX;
+            if (precision.AxisY >= 0) AxisYDecimalPlaces = precision.AxisY;
+            if (precision.CursorX >= 0) CursorXDecimalPlaces = precision.CursorX;
+            if (precision.CursorY >= 0) CursorYDecimalPlaces = precision.CursorY;
+        }
+
+        private void SetSignalVisibility(SetSignalPropertyPayload sigVis)
+        {
+            var signal = Signals.FirstOrDefault(s => s.Name == sigVis.SignalName);
+            if (signal != null && sigVis.Value is bool v)
+            {
+                signal.IsVisible = v;
+                _needsRefresh = true;
+                _needsAutoScale = true;
+            }
+        }
+
+        private void SetSignalColor(SetSignalPropertyPayload sigColor)
+        {
+            var signal = Signals.FirstOrDefault(s => s.Name == sigColor.SignalName);
+            if (signal != null && sigColor.Value is string hex)
+            {
+                try { signal.Color = ScottPlot.Color.FromHex(hex); } catch { }
+                _needsRefresh = true;
+            }
         }
 
         private void SetupPlot()
@@ -642,8 +642,8 @@ namespace GmtTestTool.ViewModels
 
             // Initialize zoom rectangle for visual feedback
             _zoomRect = _plot.Add.Rectangle(0, 0, 0, 0);
-            _zoomRect.FillColor = Colors.Blue.WithAlpha(0.2);
-            _zoomRect.LineColor = Colors.Blue.WithAlpha(0.5);
+            _zoomRect.FillColor = ScottPlot.Colors.Blue.WithAlpha(0.2);
+                _zoomRect.LineColor = ScottPlot.Colors.Blue.WithAlpha(0.5);
             _zoomRect.IsVisible = false;
 
             UpdateCrosshairStyle();
@@ -670,38 +670,17 @@ namespace GmtTestTool.ViewModels
         {
             if (_plot == null) return;
 
-            // Apply to Bottom Axis (X)
             var xFormat = $"F{AxisXDecimalPlaces}";
-            // ScottPlot 5 Tick Generator customization
-            // We need to set a custom Label Formatter.
-            // Assuming we are using NumericAutomatic (default)
-            // But we can just set ManualTickGenerator or update existing if possible.
-            // Or easier: Standard Numeric format string is not directly exposed as property in all Generators.
-            // We can assign a lambda to manual formatting if needed, or if NumericAutomatic supports it.
-            // Let's try replacing the TickGenerator with a new one that has the correct formatting if simple property isn't available.
-            // Actually, ScottPlot 5.0.x might allow `Axes.Bottom.TickGenerator = new NumericAutomatic { LabelFormatter = ... }`
-            
-            // For now, let's use a lambda formatter approach if possible or assume standard numeric.
-            // Checking ScottPlot 5 docs pattern:
-            
-            // X Axis
-            if (_plot.Axes.Bottom.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic xTickGen)
-            {
-                xTickGen.LabelFormatter = (value) => value.ToString(xFormat);
-            }
-
-            // Y Axes (Left and Right)
             var yFormat = $"F{AxisYDecimalPlaces}";
-            
+
+            if (_plot.Axes.Bottom.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic xTickGen)
+                xTickGen.LabelFormatter = (value) => value.ToString(xFormat);
+
             if (_plot.Axes.Left.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic leftTickGen)
-            {
                 leftTickGen.LabelFormatter = (value) => value.ToString(yFormat);
-            }
 
             if (_plot.Axes.Right.TickGenerator is ScottPlot.TickGenerators.NumericAutomatic rightTickGen)
-            {
                 rightTickGen.LabelFormatter = (value) => value.ToString(yFormat);
-            }
         }
 
         private void UpdateCrosshairStyle()
@@ -722,7 +701,7 @@ namespace GmtTestTool.ViewModels
             if (_plot == null) return;
             try
             {
-                var color = Color.FromHex(GridColorHex);
+                ScottPlot.Color color = ScottPlot.Color.FromHex(GridColorHex);
                 _plot.Grid.MajorLineColor = color;
                 _plot.Grid.IsVisible = IsGridVisible;
                 if (IsGridVisible)
@@ -744,7 +723,7 @@ namespace GmtTestTool.ViewModels
             if (_plot == null) return;
             try
             {
-                var outlineColor = Color.FromHex(OutlineColorHex);
+                ScottPlot.Color outlineColor = ScottPlot.Color.FromHex(OutlineColorHex);
                 
                 // Bottom and Top are always outline color
                 ApplyColorToAxis(_plot.Axes.Bottom, outlineColor);
@@ -766,7 +745,7 @@ namespace GmtTestTool.ViewModels
             catch { }
         }
 
-        private void ApplyColorToAxis(IAxis axis, Color color)
+        private void ApplyColorToAxis(IAxis axis, ScottPlot.Color color)
         {
             try
             {
@@ -787,7 +766,7 @@ namespace GmtTestTool.ViewModels
             if (_plot == null) return;
             try
             {
-                var color = Color.FromHex(BackgroundColorHex);
+                ScottPlot.Color color = ScottPlot.Color.FromHex(BackgroundColorHex);
                 _plot.FigureBackground.Color = color;
                 _plot.DataBackground.Color = color;
                 RequestRefresh();
@@ -809,7 +788,7 @@ namespace GmtTestTool.ViewModels
             // Avoid duplicate signals
             if (Signals.Any(s => s.Name == name)) return;
 
-            var color = Colors.Category10[Signals.Count % 10]; 
+            var color = ScottPlot.Colors.Category10[Signals.Count % 10]; 
             var signal = new PlotSignal(name, color, useRightAxis, logFilePath);
             
             signal.PropertyChanged += OnSignalChanged;
@@ -1003,17 +982,13 @@ namespace GmtTestTool.ViewModels
 
         private void UpdateTotalPointCount()
         {
-            int sum = 0;
-            var summary = new StringBuilder("Points: ");
-            foreach(var s in Signals)
-            {
-                int count = s.RawData.Count;
-                s.PointCount = count;
-                sum += count;
-                summary.Append($"{s.Name}:{count}  ");
-            }
-            CurrentDisplayPoints = sum;
-            PointCountSummary = summary.ToString().Trim();
+            var summary = string.Join("  ", Signals.Select(s => {
+                s.PointCount = s.RawData.Count;
+                return $"{s.Name}:{s.PointCount}";
+            }));
+            
+            CurrentDisplayPoints = Signals.Sum(s => s.PointCount);
+            PointCountSummary = $"Points: {summary}";
         }
 
         private void RequestRefresh()
@@ -1085,163 +1060,268 @@ namespace GmtTestTool.ViewModels
         {
             if (_plot == null) return;
 
+            var dpi = VisualTreeHelper.GetDpi(plotControl);
+            _dpiScale = dpi.DpiScaleX;
+
             var pos = e.GetPosition(plotControl);
-            float x = (float)pos.X;
-            float y = (float)pos.Y;
-            _mouseDownPixel = new Pixel(x, y);
+            _mouseDownPixel = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
+
+            // 1. Double Click Detection
+            if (HandleDoubleClick(e)) return;
+
+            // 2. Cursor Dragging
+            if (HandleCursorDragStart(e, pos, plotControl)) return;
+
+            // 3. Pan or Zoom
+            HandleInteractionStart(e, pos, plotControl);
+        }
+
+        private bool HandleDoubleClick(System.Windows.Input.MouseButtonEventArgs e)
+        {
             var now = DateTime.Now;
-
-            // 1. Double Click Detection (Auto Scale)
-            if (e.ButtonState == System.Windows.Input.MouseButtonState.Pressed)
+            if (e.ButtonState == System.Windows.Input.MouseButtonState.Pressed &&
+                (now - lastClickTime).TotalMilliseconds <= PlotConstants.CursorDoubleClickThresholdMs && 
+                lastClickButton == e.ChangedButton)
             {
-                if ((now - lastClickTime).TotalMilliseconds <= PlotConstants.CursorDoubleClickThresholdMs && lastClickButton == e.ChangedButton)
-                {
-                    _plot.Axes.AutoScale();
-                    RequestRefresh();
-                    lastClickTime = DateTime.MinValue;
-                    lastClickButton = null;
-                    return;
-                }
-                lastClickTime = now;
-                lastClickButton = e.ChangedButton;
+                _plot?.Axes.AutoScale();
+                RequestRefresh();
+                lastClickTime = DateTime.MinValue;
+                lastClickButton = null;
+                return true;
             }
+            lastClickTime = now;
+            lastClickButton = e.ChangedButton;
+            return false;
+        }
 
-            // 2. Priority 1: Line Dragging Detection (Magnetic Snap) - 僅限左鍵
-            if (IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Left)
+        private bool HandleCursorDragStart(System.Windows.Input.MouseButtonEventArgs e, Point pos, FrameworkElement plotControl)
+        {
+            var xAxis = SelectedSignal?.Scatter?.Axes.XAxis ?? _plot!.Axes.Bottom;
+            var mousePhysical = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
+            var lineUnderMouse = GetLineUnderMouse((float)mousePhysical.X, (float)mousePhysical.Y);
+            if (lineUnderMouse == null) return false;
+
+            _interactionMode = PlotInteractionMode.DraggingCursor;
+            PlottableBeingDragged = lineUnderMouse;
+            
+            if (lineUnderMouse is VerticalLine vLine)
             {
-                var lineUnderMouse = GetLineUnderMouse(x, y);
-                if (lineUnderMouse is not null)
-                {
-                    _interactionMode = PlotInteractionMode.DraggingCursor;
-                    PlottableBeingDragged = lineUnderMouse;
-                    
-                    // 立即將選中的游標移動到滑鼠點擊的位置 (Snap to click)
-                    if (lineUnderMouse is VerticalLine vLine)
-                    {
-                        vLine.X = _plot.GetCoordinates(new Pixel(x, y)).X;
-                        vLineBeingDragged = vLine;
-                        for(int i=0; i<crosslines.Length; i++)
-                        {
-                            if (crosslines[i].vLine == vLine) { crosslineIndex = i; break; }
-                        }
-                        
-                        // 更新顯示
-                        RequestRefresh();
-                    }
-                    
-                    plotControl.CaptureMouse();
-                    e.Handled = true;
-                    return;
-                }
+                vLine.X = _plot!.GetCoordinates(mousePhysical, xAxis, _plot.Axes.Left).X;
+                vLineBeingDragged = vLine;
+                crosslineIndex = Array.FindIndex(crosslines, c => c.vLine == vLine);
+                RequestRefresh();
             }
+            
+            plotControl.CaptureMouse();
+            e.Handled = true;
+            return true;
+        }
 
-            // 3. Priority 2: Pan / Zoom Rect
-            // 如果顯示游標，上面的邏輯已經處理了左鍵點擊；若未開啟游標，才進入平移邏輯
-            if (e.ChangedButton == System.Windows.Input.MouseButton.Left)
+        private void HandleInteractionStart(System.Windows.Input.MouseButtonEventArgs e, Point pos, FrameworkElement plotControl)
+        {
+            var mousePhysical = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
+
+            // Interaction logic:
+            //   Cursor ON:  Right = Pan, Left = ZoomRect (if not dragging)
+            //   Cursor OFF: Left = Pan,  Right = ZoomRect
+            
+            bool isZoomMode = (!IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Right) ||
+                             (IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Left);
+
+            bool isPanMode = (!IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Left) ||
+                            (IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Right);
+
+            if (isZoomMode)
             {
-                if (IsShowCursor) return; // 雙重保護，左鍵此時由游標捕捉邏輯接管
-
+                _interactionMode = PlotInteractionMode.ZoomingRect;
+                zoomStartPixel = mousePhysical;
+                var xAxis = _plot!.Axes.Bottom;
+                var yAxis = _plot.Axes.Left;
+                zoomStartCoords = _plot.GetCoordinates(zoomStartPixel, xAxis, yAxis);
+            }
+            else if (isPanMode)
+            {
                 _interactionMode = PlotInteractionMode.Panning;
-                panStartPixel = new Pixel(pos.X, pos.Y);
-                panStartCoords = _plot.GetCoordinates(panStartPixel);
+                panStartPixel = mousePhysical;
+                panStartCoords = _plot!.GetCoordinates(panStartPixel);
                 var limits = _plot.Axes.GetLimits();
                 origXmin = limits.Left;
                 origXmax = limits.Right;
                 origYmin = limits.Bottom;
                 origYmax = limits.Top;
-                plotControl.CaptureMouse();
             }
-            else if (e.ChangedButton == System.Windows.Input.MouseButton.Right)
-            {
-                // 當游標開啟時，右鍵改為平移功能
-                if (IsShowCursor)
-                {
-                    _interactionMode = PlotInteractionMode.Panning;
-                    panStartPixel = new Pixel(pos.X, pos.Y);
-                    panStartCoords = _plot.GetCoordinates(panStartPixel);
-                    var limits = _plot.Axes.GetLimits();
-                    origXmin = limits.Left;
-                    origXmax = limits.Right;
-                    origYmin = limits.Bottom;
-                    origYmax = limits.Top;
-                }
-                else
-                {
-                    // 游標關閉時，右鍵保留框選縮放
-                    _interactionMode = PlotInteractionMode.ZoomingRect;
-                    zoomStartPixel = new Pixel(pos.X, pos.Y);
-                    zoomStartCoords = _plot.GetCoordinates(zoomStartPixel);
-                }
-                plotControl.CaptureMouse();
-            }
+            
+            plotControl.CaptureMouse();
+            e.Handled = true;
         }
 
         public void OnChartMouseMove(object sender, System.Windows.Input.MouseEventArgs e, FrameworkElement plotControl)
         {
             if (_plot == null) return;
+            var dpi = VisualTreeHelper.GetDpi(plotControl);
+            _dpiScale = dpi.DpiScaleX;
+
             var pos = e.GetPosition(plotControl);
-            Pixel mousePixel = new Pixel(pos.X, pos.Y);
-            Coordinates mouseLocation = _plot.GetCoordinates(mousePixel);
+            var mousePhysical = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
+            
+            // 1. Primary coordinates for Panning / ZoomRect (Global)
+            var primaryCoords = _plot.GetCoordinates(mousePhysical);
 
-            // ALWAYS update hover tracking if no active interaction is happening
+            // 2. Signal-specific coordinates for Cursor tracking (Local to Signal)
+            var sigX = SelectedSignal?.Scatter?.Axes.XAxis ?? _plot.Axes.Bottom;
+            var sigY = SelectedSignal?.Scatter?.Axes.YAxis ?? _plot.Axes.Left;
+            var signalCoords = _plot.GetCoordinates(mousePhysical, sigX, sigY);
+
             if (_interactionMode == PlotInteractionMode.None && IsShowCursor && SelectedSignal != null)
-            {
-                UpdateHoverCursor(mouseLocation);
-            }
+                UpdateHoverCursor(signalCoords);
 
-            // Switch behavior based on active state
             switch (_interactionMode)
             {
                 case PlotInteractionMode.DraggingCursor:
-                    if (PlottableBeingDragged is VerticalLine vLine && crosslineIndex >= 0 && _plot != null)
-                    {
-                        DataPoint dp = new DataPoint(mouseLocation, 0);
-                        if (SelectedSignal != null)
-                        {
-                            var nearest = GetNearestPoint(SelectedSignal, mouseLocation);
-                            if (nearest.HasValue) dp = nearest.Value;
-                        }
-                        UpdateCrossLinesPosition(crosslines[crosslineIndex], dp);
-                        UpdateCrossLineText();
-
-                        // Unified update for Tooltip and Status Bar
-                        UpdateCursorDetails(dp);
-
-                        RequestRefresh();
-                        e.Handled = true; // 攔截事件
-                    }
+                    HandleCursorDragging(signalCoords);
                     break;
-
                 case PlotInteractionMode.Panning:
-                    double dx = mouseLocation.X - panStartCoords.X;
-                    double dy = mouseLocation.Y - panStartCoords.Y;
-                    _plot.Axes.SetLimits(origXmin - dx, origXmax - dx, origYmin - dy, origYmax - dy);
-                    RequestRefresh();
-                    break;
-
-                case PlotInteractionMode.ZoomingRect:
-                    if (_zoomRect != null)
+                    HandlePanning(primaryCoords);
+                    // Ensure tooltip moves with the plot while panning
+                    if (IsShowCursor && SelectedSignal != null)
                     {
-                        Coordinates endCoords = _plot.GetCoordinates(mousePixel);
-                        double xmin = Math.Min(zoomStartCoords.X, endCoords.X);
-                        double xmax = Math.Max(zoomStartCoords.X, endCoords.X);
-                        double ymin = Math.Min(zoomStartCoords.Y, endCoords.Y);
-                        double ymax = Math.Max(zoomStartCoords.Y, endCoords.Y);
-                        
-                        _zoomRect.X1 = xmin;
-                        _zoomRect.X2 = xmax;
-                        _zoomRect.Y1 = ymin;
-                        _zoomRect.Y2 = ymax;
-                        _zoomRect.IsVisible = true;
-                        RequestRefresh();
+                        var nearest = GetNearestPoint(SelectedSignal, signalCoords);
+                        if (nearest.HasValue) UpdateCursorDetails(nearest.Value);
+                        else IsCursorTooltipVisible = false;
                     }
                     break;
+                case PlotInteractionMode.ZoomingRect:
+                    HandleZoomingRect(mousePhysical);
+                    break;
+            }
+        }
+
+        private void HandleCursorDragging(Coordinates mouseLocation)
+        {
+            if (PlottableBeingDragged is not VerticalLine || crosslineIndex < 0) return;
+
+            var dp = new DataPoint(mouseLocation, 0);
+            if (SelectedSignal != null)
+            {
+                var nearest = GetNearestPoint(SelectedSignal, mouseLocation);
+                if (nearest.HasValue) dp = nearest.Value;
+            }
+            
+            UpdateCrossLinesPosition(crosslines[crosslineIndex], dp);
+            UpdateCrossLineText();
+            UpdateCursorDetails(dp);
+            RequestRefresh();
+        }
+
+        private void HandlePanning(Coordinates mouseLocation)
+        {
+            double dx = mouseLocation.X - panStartCoords.X;
+            double dy = mouseLocation.Y - panStartCoords.Y;
+            _plot!.Axes.SetLimits(origXmin - dx, origXmax - dx, origYmin - dy, origYmax - dy);
+            RequestRefresh();
+        }
+
+        private void HandleZoomingRect(Pixel mousePixel)
+        {
+            if (_zoomRect == null) return;
+            var endCoords = _plot!.GetCoordinates(mousePixel);
+            _zoomRect.X1 = Math.Min(zoomStartCoords.X, endCoords.X);
+            _zoomRect.X2 = Math.Max(zoomStartCoords.X, endCoords.X);
+            _zoomRect.Y1 = Math.Min(zoomStartCoords.Y, endCoords.Y);
+            _zoomRect.Y2 = Math.Max(zoomStartCoords.Y, endCoords.Y);
+            _zoomRect.IsVisible = true;
+            RequestRefresh();
+        }
+
+        public void OnChartMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e, FrameworkElement plotControl)
+        {
+            if (_plot == null) return;
+
+            var pos = e.GetPosition(plotControl);
+            var mousePhysical = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
+            bool isClick = Math.Abs(mousePhysical.X - _mouseDownPixel.X) < 5 && Math.Abs(mousePhysical.Y - _mouseDownPixel.Y) < 5;
+
+            if (_interactionMode == PlotInteractionMode.ZoomingRect)
+                ApplyZoomRect(mousePhysical);
+
+            if (_interactionMode is PlotInteractionMode.Panning or PlotInteractionMode.DraggingCursor)
+                plotControl.ReleaseMouseCapture();
+
+            bool shouldHandle = !(e.ChangedButton == System.Windows.Input.MouseButton.Right && isClick);
+
+            _interactionMode = PlotInteractionMode.None;
+            PlottableBeingDragged = null;
+            vLineBeingDragged = null;
+            crosslineIndex = -1;
+
+            RequestRefresh();
+            if (shouldHandle) e.Handled = true;
+        }
+
+        private void ApplyZoomRect(Pixel mousePixel)
+        {
+            if (_zoomRect != null) _zoomRect.IsVisible = false;
+
+            var endCoords = _plot!.GetCoordinates(mousePixel);
+            double xmin = Math.Min(zoomStartCoords.X, endCoords.X);
+            double xmax = Math.Max(zoomStartCoords.X, endCoords.X);
+            double ymin = Math.Min(zoomStartCoords.Y, endCoords.Y);
+            double ymax = Math.Max(zoomStartCoords.Y, endCoords.Y);
+
+            if (Math.Abs(xmax - xmin) > 1e-6 && Math.Abs(ymax - ymin) > 1e-6)
+            {
+                _plot.Axes.SetLimits(xmin, xmax, ymin, ymax);
+                if (IsAutoYAxisEnabled)
+                {
+                    IsAutoYAxisEnabled = false;
+                    _logger.Information("框選縮放：已自動關閉 Y 軸自動對齊模式");
+                }
+            }
+        }
+
+        public void OnChartMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e, FrameworkElement plotControl)
+        {
+            if (_plot == null) return;
+
+            var dpi = VisualTreeHelper.GetDpi(plotControl);
+            _dpiScale = dpi.DpiScaleX;
+
+            double zoomFactor = e.Delta > 0 ? PlotConstants.CursorZoomFactorIn : PlotConstants.CursorZoomFactorOut;
+            var pos = e.GetPosition(plotControl);
+            var mousePhysical = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
+            bool isCtrlPressed = System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control);
+
+            if (!isCtrlPressed) ZoomHorizontal(mousePhysical, zoomFactor);
+            else ZoomVertical(mousePhysical, zoomFactor);
+
+            RequestRefresh();
+        }
+
+        private void ZoomHorizontal(Pixel pixel, double factor)
+        {
+            var axis = _plot!.Axes.Bottom;
+            double mouseX = _plot.GetCoordinates(pixel, axis, _plot.Axes.Left).X;
+            _plot.Axes.SetLimitsX(mouseX - (mouseX - axis.Min) * factor, mouseX + (axis.Max - mouseX) * factor, axis);
+        }
+
+        private void ZoomVertical(Pixel pixel, double factor)
+        {
+            foreach (var axis in new [] { _plot!.Axes.Left, _plot.Axes.Right })
+            {
+                double mouseY = _plot.GetCoordinates(pixel, _plot.Axes.Bottom, axis).Y;
+                _plot.Axes.SetLimitsY(mouseY - (mouseY - axis.Min) * factor, mouseY + (axis.Max - mouseY) * factor, axis);
+            }
+
+            if (IsAutoYAxisEnabled)
+            {
+                IsAutoYAxisEnabled = false;
+                _logger.Information("垂直手動縮放：已自動關閉 Y 軸自動對齊模式");
             }
         }
 
         private void UpdateHoverCursor(Coordinates mouseLocation)
         {
-            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || cursorMarker == null || cursorText == null || _plot == null)
+            if (SelectedSignal == null || SelectedSignal.DisplayData.Count == 0 || cursorMarker == null || _plot == null)
             {
                 IsCursorTooltipVisible = false;
                 return;
@@ -1261,139 +1341,43 @@ namespace GmtTestTool.ViewModels
 
         private void UpdateCursorDetails(DataPoint dp)
         {
-            if (_plot == null || cursorMarker == null || cursorText == null) return;
+            if (_plot == null || cursorMarker == null) return;
 
-            // 1. Update ScottPlot Marker (Visual reference on signal)
+            // 1. Update Marker (Visual on plot)
+            // Fix: Move marker to the correct Y-Axis for the selected signal
+            if (SelectedSignal != null)
+            {
+                cursorMarker.Axes.YAxis = SelectedSignal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
+            }
             cursorMarker.Location = new Coordinates(dp.X, dp.Y);
-            cursorMarker.Color = SelectedSignal?.Color ?? Colors.Yellow;
-            
-            // 2. Hide original ScottPlot text to avoid duplication with WPF Tooltip
-            cursorText.IsVisible = false; 
+            cursorMarker.Color = SelectedSignal?.Color ?? ScottPlot.Colors.Yellow;
 
-            // 3. Update WPF Tooltip Properties
-            string coordText = string.Format($"{{0:{_cursorXFormat}}}, {{1:{_cursorYFormat}}}", dp.X, dp.Y);
-            CursorTooltipText = coordText;
+            // 2. Update Tooltip Content & Position
+            CursorTooltipText = string.Format($"{{0:{_cursorXFormat}}}, {{1:{_cursorYFormat}}}", dp.X, dp.Y);
             
-            Pixel pixel = _plot.GetPixel(new Coordinates(dp.X, dp.Y));
-            CursorTooltipX = pixel.X + 10;
-            CursorTooltipY = pixel.Y + 10;
+            // Fix: Re-calculate pixel position using current axes and limits
+            var xAxis = SelectedSignal?.Scatter?.Axes.XAxis ?? _plot.Axes.Bottom;
+            var yAxis = SelectedSignal?.Scatter?.Axes.YAxis ?? _plot.Axes.Left;
+            var pixel = _plot.GetPixel(new Coordinates(dp.X, dp.Y), xAxis, yAxis);
+            
+            // Convert physical pixels to logical pixels for WPF Canvas
+            CursorTooltipX = (pixel.X / _dpiScale) + 10;
+            CursorTooltipY = (pixel.Y / _dpiScale) + 10;
             IsCursorTooltipVisible = IsShowCursor;
 
-            // 4. Update Status Bar Texts
+            // 3. Update Status Texts
             CursorStatusText = $"Cursor: {dp.X.ToString(_cursorXFormat)}, {dp.Y.ToString(_cursorYFormat)}";
 
-            if (crosslines[0].point != null && crosslines[1].point != null)
+            var cp0 = crosslines[0].point;
+            var cp1 = crosslines[1].point;
+            if (cp0.HasValue && cp1.HasValue)
             {
-                double dx = crosslines[1].point!.Value.X - crosslines[0].point!.Value.X;
-                double dy = crosslines[1].point!.Value.Y - crosslines[0].point!.Value.Y;
-                MeasurementStatusText = $"C0: ({crosslines[0].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[0].point!.Value.Y.ToString(_cursorYFormat)})  " +
-                                        $"C1: ({crosslines[1].point!.Value.X.ToString(_cursorXFormat)}, {crosslines[1].point!.Value.Y.ToString(_cursorYFormat)})  " +
-                                        $"\u0394X: {dx.ToString(_cursorXFormat)}  \u0394Y: {dy.ToString(_cursorYFormat)}";
+                var p0 = cp0.Value;
+                var p1 = cp1.Value;
+                MeasurementStatusText = $"C0: ({p0.X.ToString(_cursorXFormat)}, {p0.Y.ToString(_cursorYFormat)})  " +
+                                        $"C1: ({p1.X.ToString(_cursorXFormat)}, {p1.Y.ToString(_cursorYFormat)})  " +
+                                        $"\u0394X: {(p1.X - p0.X).ToString(_cursorXFormat)}  \u0394Y: {(p1.Y - p0.Y).ToString(_cursorYFormat)}";
             }
-        }
-
-        public void OnChartMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e, FrameworkElement plotControl)
-        {
-             if (_plot == null) return;
-
-             var pos = e.GetPosition(plotControl);
-             Pixel mouseUpPixel = new Pixel(pos.X, pos.Y);
-             double dx_px = Math.Abs(mouseUpPixel.X - _mouseDownPixel.X);
-             double dy_px = Math.Abs(mouseUpPixel.Y - _mouseDownPixel.Y);
-             bool isClick = (dx_px < 5 && dy_px < 5);
-
-             if (_interactionMode == PlotInteractionMode.ZoomingRect)
-             {
-                 if (_zoomRect != null) _zoomRect.IsVisible = false;
-
-                 Coordinates endCoords = _plot.GetCoordinates(mouseUpPixel);
-                 double xmin = Math.Min(zoomStartCoords.X, endCoords.X);
-                 double xmax = Math.Max(zoomStartCoords.X, endCoords.X);
-                 double ymin = Math.Min(zoomStartCoords.Y, endCoords.Y);
-                 double ymax = Math.Max(zoomStartCoords.Y, endCoords.Y);
-
-                 if (Math.Abs(xmax - xmin) > 1e-6 && Math.Abs(ymax - ymin) > 1e-6)
-                 {
-                     _plot.Axes.SetLimits(xmin, xmax, ymin, ymax);
-                     if (IsAutoYAxisEnabled)
-                     {
-                         IsAutoYAxisEnabled = false;
-                         _logger.Information("框選縮放：已自動關閉 Y 軸自動對齊模式");
-                     }
-                 }
-             }
-
-             if (_interactionMode == PlotInteractionMode.Panning || _interactionMode == PlotInteractionMode.DraggingCursor)
-             {
-                 plotControl.ReleaseMouseCapture();
-             }
-
-             // 如果是右鍵單擊 (且非拖曳中)，我們不設定 Handled = true，讓 ContextMenu 彈出
-             bool shouldHandle = true;
-             if (e.ChangedButton == System.Windows.Input.MouseButton.Right && isClick)
-             {
-                 shouldHandle = false;
-             }
-
-             // Reset everything
-             _interactionMode = PlotInteractionMode.None;
-             PlottableBeingDragged = null;
-             vLineBeingDragged = null;
-             crosslineIndex = -1;
-
-             RequestRefresh();
-             if (shouldHandle) e.Handled = true;
-        }
-
-        public void OnChartMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e, FrameworkElement plotControl)
-        {
-            if (_plot == null) return;
-
-            double zoomFactor = e.Delta > 0 ? PlotConstants.CursorZoomFactorIn : PlotConstants.CursorZoomFactorOut;
-            var pos = e.GetPosition(plotControl);
-            Pixel mousePixel = new Pixel(pos.X, pos.Y);
-            
-            bool isCtrlPressed = System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control);
-
-            if (!isCtrlPressed)
-            {
-                // 水平縮放 (X Axis)
-                var xAxis = _plot.Axes.Bottom;
-                double mouseX = _plot.GetCoordinates(mousePixel, xAxis, _plot.Axes.Left).X;
-                double xMin = xAxis.Min;
-                double xMax = xAxis.Max;
-                
-                double newXMin = mouseX - (mouseX - xMin) * zoomFactor;
-                double newXMax = mouseX + (xMax - mouseX) * zoomFactor;
-                
-                _plot.Axes.SetLimitsX(newXMin, newXMax, xAxis);
-            }
-            else
-            {
-                // 垂直縮放 (Y Axes)
-                // 我們對所有 Y 軸 (左軸與右軸) 分別進行縮放，以保持各自的比例
-                var yAxes = new ScottPlot.IYAxis[] { _plot.Axes.Left, _plot.Axes.Right };
-                foreach (var yAxis in yAxes)
-                {
-                    double mouseY = _plot.GetCoordinates(mousePixel, _plot.Axes.Bottom, yAxis).Y;
-                    double yMin = yAxis.Min;
-                    double yMax = yAxis.Max;
-                    
-                    double newYMin = mouseY - (mouseY - yMin) * zoomFactor;
-                    double newYMax = mouseY + (yMax - mouseY) * zoomFactor;
-                    
-                    _plot.Axes.SetLimitsY(newYMin, newYMax, yAxis);
-                }
-                
-                // 如果開啟了自動縮放，垂直手動縮放後應關閉自動縮放，否則下一幀會被自動對齊邏輯覆蓋
-                if (IsAutoYAxisEnabled)
-                {
-                    IsAutoYAxisEnabled = false;
-                    _logger.Information("垂直手動縮放：已自動關閉 Y 軸自動對齊模式");
-                }
-            }
-
-            RequestRefresh();
         }
 
         private AxisLine? GetLineUnderMouse(float x, float y)
@@ -1433,26 +1417,24 @@ namespace GmtTestTool.ViewModels
 
         private DataPoint? GetNearestPoint(PlotSignal signal, Coordinates mouseLocation)
         {
-             // Simple implementation
-             if (signal.DisplayData.Count == 0) return null;
-             
-             // Find point with minimal X distance
-             // Optimization: Binary search if sorted.
-             // Fallback: Linear search
-             
-             DataPoint bestPoint = DataPoint.None;
-             double minDiff = double.MaxValue;
-             
-             foreach(var pt in signal.DisplayData)
-             {
-                 double diff = Math.Abs(pt.X - mouseLocation.X);
-                 if (diff < minDiff)
-                 {
-                     minDiff = diff;
-                     bestPoint = new DataPoint(new Coordinates(pt.X, pt.Y), 0);
-                 }
-             }
-             return bestPoint;
+            lock (signal.SyncLock)
+            {
+                if (signal.DisplayData.Count == 0) return null;
+                
+                Coordinates bestPt = signal.DisplayData[0];
+                double minDiff = double.MaxValue;
+                
+                foreach (var pt in signal.DisplayData)
+                {
+                    double diff = Math.Abs(pt.X - mouseLocation.X);
+                    if (diff < minDiff)
+                    {
+                        minDiff = diff;
+                        bestPt = pt;
+                    }
+                }
+                return new DataPoint(bestPt, 0);
+            }
         }
 
         private void UpdateCrossLinesPosition(CrosslineModel crossline, DataPoint dp)
@@ -1461,6 +1443,13 @@ namespace GmtTestTool.ViewModels
             {
                 crossline.vLine.X = dp.X;
                 crossline.hLine.Y = dp.Y;
+
+                // Fix: Ensure the horizontal crosshair line uses the correct Y-axis for the current signal
+                if (SelectedSignal != null && crossline.hLine != null && _plot != null)
+                {
+                    crossline.hLine.Axes.YAxis = SelectedSignal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
+                }
+
                 crossline.point = dp;
             }
         }

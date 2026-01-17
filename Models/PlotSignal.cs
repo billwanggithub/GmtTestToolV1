@@ -35,29 +35,13 @@ namespace GmtTestTool.Models
         public string ColorHex
         {
             get => Color.ToString();
-            set
-            {
-                try
-                {
-                    Color = Color.FromHex(value);
-                    OnPropertyChanged(nameof(ColorHex));
-                }
-                catch { }
-            }
+            set { try { Color = Color.FromHex(value); } catch { } }
         }
 
         public string MarkerColorHex
         {
             get => MarkerColor.ToString();
-            set
-            {
-                try
-                {
-                    MarkerColor = Color.FromHex(value);
-                    OnPropertyChanged(nameof(MarkerColorHex));
-                }
-                catch { }
-            }
+            set { try { MarkerColor = Color.FromHex(value); } catch { } }
         }
 
         [ObservableProperty]
