@@ -43,82 +43,42 @@ namespace GmtTestTool.ViewModels
         }
 
         [RelayCommand]
-        private async Task EnterPgmAsync()
+        private Task EnterPgmAsync() => RunAsync(async () =>
         {
-            if (!EnsureConnected()) return;
-
-            IsBusy = true;
             StatusMessage = "Entering PGM Mode...";
-            try
+            
+            int modeInt = PgmPattern.ToLower() switch
             {
-                int modeInt = PgmPattern.ToLower() switch
-                {
-                    "legacy" => 0,
-                    "modern" => 1,
-                    "cascade" => 2,
-                    _ => 1
-                };
+                "legacy" => 0,
+                "modern" => 1,
+                "cascade" => 2,
+                _ => 1
+            };
 
-                bool success = await _mxxxxService.EnterProgrammingModeAsync(
-                    modeInt, PgmBaud, PgmHigh, PgmLow, PgmRetry, 
-                    PgmTimeout, PgmFreq, PgmDuty, PgmDur, PgmExitOnError);
-                
-                StatusMessage = success ? $"PGM Mode Success (ACK) - {PgmPattern.ToUpper()}" : $"PGM Mode Failed (NACK) - {PgmPattern.ToUpper()}";
+            bool success = await _mxxxxService.EnterProgrammingModeAsync(
+                modeInt, PgmBaud, PgmHigh, PgmLow, PgmRetry, 
+                PgmTimeout, PgmFreq, PgmDuty, PgmDur, PgmExitOnError);
+            
+            StatusMessage = success ? $"PGM Mode Success (ACK) - {PgmPattern.ToUpper()}" : $"PGM Mode Failed (NACK) - {PgmPattern.ToUpper()}";
 
-                // If success (or as requested, disable success check now for the WDT part)
-                // Start WDT task automatically after PGM entry attempt
-                await StartWdtAsync();
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Error: {ex.Message}";
-                _logger.Error(StatusMessage);
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
+            await StartWdtAsync();
+        });
 
         [RelayCommand]
-        private async Task ExitPgmAsync()
+        private Task ExitPgmAsync() => RunAsync(async () =>
         {
             StopWdt();
-            IsBusy = true;
-            try
-            {
-                await _mxxxxService.ExitProgrammingModeAsync();
-                StatusMessage = "PGM Exit Command Sent";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Error: {ex.Message}";
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
+            await _mxxxxService.ExitProgrammingModeAsync();
+            StatusMessage = "PGM Exit Command Sent";
+        });
 
         [RelayCommand]
-        private async Task ExitModeAndInitPwmAsync()
+        private Task ExitModeAndInitPwmAsync() => RunAsync(async () =>
         {
             StopWdt();
-            IsBusy = true;
-            try
-            {
-                await _mxxxxService.ExitModeAndInitPwmAsync();
-                StatusMessage = "Exit Mode & Init PWM Command Sent";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Error: {ex.Message}";
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
+            await _mxxxxService.ExitModeAndInitPwmAsync();
+            StatusMessage = "Exit Mode & Init PWM Command Sent";
+        });
 
         [RelayCommand]
         private async Task ToggleWdtReset()
@@ -131,8 +91,7 @@ namespace GmtTestTool.ViewModels
 
         private async Task StartWdtAsync()
         {
-            if (IsWdtRunning) return;
-            if (!EnsureConnected()) return;
+            if (IsWdtRunning || !EnsureConnected()) return;
 
             _wdtCts = new CancellationTokenSource();
             IsWdtRunning = true;
@@ -140,21 +99,18 @@ namespace GmtTestTool.ViewModels
             
             _ = Task.Run(async () =>
             {
+                var token = _wdtCts.Token;
                 _logger.Information($"WDT Watchdog Task Started (Interval: {WdtIntervalMs}ms)");
                 try
                 {
-                    while (!_wdtCts.Token.IsCancellationRequested)
+                    while (!token.IsCancellationRequested)
                     {
-                        // Send "A5" using UART over HID command
-                        // We use the silent flag to mute lower-level transport logs if requested.
-                        await _mxxxxService.BlindWriteAsync(0xA5, _wdtCts.Token, !IsWdtVerbose);
+                        await _mxxxxService.BlindWriteAsync(0xA5, token, !IsWdtVerbose);
                         
                         if (IsWdtVerbose)
-                        {
                             _logger.Debug($"WDT Reset (A5) sent at {DateTime.Now:HH:mm:ss.fff}");
-                        }
                         
-                        await Task.Delay(WdtIntervalMs, _wdtCts.Token);
+                        await Task.Delay(WdtIntervalMs, token);
                     }
                 }
                 catch (OperationCanceledException) { }
@@ -182,13 +138,30 @@ namespace GmtTestTool.ViewModels
 
         private bool EnsureConnected()
         {
-            if (!_mxxxxService.IsConnected)
+            if (_mxxxxService.IsConnected) return true;
+
+            StatusMessage = "Error: HID Device not connected!";
+            CustomMessageBox.Show("HID Device not connected! Please connect and try again.", "Connection Error", MsgBoxButton.OK, MsgBoxImage.Warning);
+            return false;
+        }
+
+        private async Task RunAsync(Func<Task> action)
+        {
+            if (!EnsureConnected()) return;
+            IsBusy = true;
+            try
             {
-                StatusMessage = "Error: HID Device not connected!";
-                CustomMessageBox.Show("HID Device not connected! Please connect and try again.", "Connection Error", MsgBoxButton.OK, MsgBoxImage.Warning);
-                return false;
+                await action();
             }
-            return true;
+            catch (Exception ex)
+            {
+                StatusMessage = $"Error: {ex.Message}";
+                _logger.Error(StatusMessage);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
         }
     }
 }

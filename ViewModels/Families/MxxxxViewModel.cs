@@ -239,7 +239,6 @@ namespace GmtTestTool.ViewModels.Families
         {
             if (value == null)
             {
-                // Clear current view
                 if (CurrentChip is IDisposable d) d.Dispose();
                 CurrentChip = null;
                 return;
@@ -248,45 +247,20 @@ namespace GmtTestTool.ViewModels.Families
             try
             {
                 _logger.Information($"Switching to chip: {value.Name}");
-
-                // 0. Notify global service
                 _chipStateService.SelectChip(value.Name, this);
 
-                // 1. Switch Content View (SpecificChipViewModel)
-                if (CurrentChip is IDisposable disposable)
-                {
-                    disposable.Dispose();
-                }
+                if (CurrentChip is IDisposable disposable) disposable.Dispose();
 
-                // Resolve Specific ViewModel using DI or Generic Fallback
-                CurrentChip = value.Name.ToUpper() switch
-                {
-                    "M8322BB" => _serviceProvider.GetRequiredService<M8322bbViewModel>(),
-                    "M8322BC" => _serviceProvider.GetRequiredService<M8322bcViewModel>(),
-                    "M8322CA" => _serviceProvider.GetRequiredService<M8322caViewModel>(),
-                    "M8421AA" => _serviceProvider.GetRequiredService<M8421aaViewModel>(),
-                    "M8421BA" => _serviceProvider.GetRequiredService<M8421baViewModel>(),
-                    "M8314AA" => _serviceProvider.GetRequiredService<M8314aaViewModel>(),
-                    _ => new Chips.GenericSpecificChipViewModel(value.Name, _registerViewViewModel)
-                };
+                CurrentChip = ResolveSpecificViewModel(value.Name);
 
-                // 1.1 Inject RegisterView to the specific ViewModel if it inherits from the base
                 if (CurrentChip is Base.SpecificChipViewModelBase baseVm)
                 {
                     baseVm.RegisterView = _registerViewViewModel;
                 }
 
-                // 2. Sync with RegisterViewViewModel (Backend Engine)
-                // Fire-and-forget to avoid UI blocking
                 await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
 
-                // 3. Set Hardware Operation Strategy
-                var pgmOptions = value.PgmOptions ?? new PgmOptions { Pattern = "legacy", Cascadable = false };
-                
-                _isSyncingPgmOptions = true;
-                PgmPattern = pgmOptions.Pattern;
-                PgmCascadable = pgmOptions.Cascadable;
-                _isSyncingPgmOptions = false;
+                SyncPgmOptions(value);
 
                 var protocol = _serviceProvider.GetRequiredService<IMxxxxProtocolService>();
                 var strategy = new MxxxxSpecificStrategy(protocol, value, _logger);
@@ -295,6 +269,35 @@ namespace GmtTestTool.ViewModels.Families
             catch (Exception ex)
             {
                 _logger.Error($"Failed to switch chip: {ex.Message}");
+            }
+        }
+
+        private ISpecificChipViewModel ResolveSpecificViewModel(string chipName)
+        {
+            return chipName.ToUpper() switch
+            {
+                "M8322BB" => _serviceProvider.GetRequiredService<M8322bbViewModel>(),
+                "M8322BC" => _serviceProvider.GetRequiredService<M8322bcViewModel>(),
+                "M8322CA" => _serviceProvider.GetRequiredService<M8322caViewModel>(),
+                "M8421AA" => _serviceProvider.GetRequiredService<M8421aaViewModel>(),
+                "M8421BA" => _serviceProvider.GetRequiredService<M8421baViewModel>(),
+                "M8314AA" => _serviceProvider.GetRequiredService<M8314aaViewModel>(),
+                _ => new Chips.GenericSpecificChipViewModel(chipName, _registerViewViewModel)
+            };
+        }
+
+        private void SyncPgmOptions(ChipData chip)
+        {
+            var pgmOptions = chip.PgmOptions ?? new PgmOptions { Pattern = "legacy", Cascadable = false };
+            _isSyncingPgmOptions = true;
+            try
+            {
+                PgmPattern = pgmOptions.Pattern;
+                PgmCascadable = pgmOptions.Cascadable;
+            }
+            finally
+            {
+                _isSyncingPgmOptions = false;
             }
         }
 
@@ -331,40 +334,34 @@ namespace GmtTestTool.ViewModels.Families
         #region MXXXX Operation Modes
 
         [RelayCommand(CanExecute = nameof(CanEnterMxxxxProgramming))]
-        private async Task EnterMxxxxProgramming()
-        {
-            IsMxxxxOpSwitching = true;
-            UpdateModeCommands();
-            await _mxxxxOpService.SetModeAsync(MxxxxOperationMode.Programming);
-            IsMxxxxOpSwitching = false;
-            UpdateModeCommands();
-        }
+        private Task EnterMxxxxProgramming() => HandleModeSwitchAsync(MxxxxOperationMode.Programming);
 
         private bool CanEnterMxxxxProgramming() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Programming;
 
         [RelayCommand(CanExecute = nameof(CanEnterMxxxxOnline))]
-        private async Task EnterMxxxxOnline()
-        {
-            IsMxxxxOpSwitching = true;
-            UpdateModeCommands();
-            await _mxxxxOpService.SetModeAsync(MxxxxOperationMode.Online);
-            IsMxxxxOpSwitching = false;
-            UpdateModeCommands();
-        }
+        private Task EnterMxxxxOnline() => HandleModeSwitchAsync(MxxxxOperationMode.Online);
 
         private bool CanEnterMxxxxOnline() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Online;
 
         [RelayCommand(CanExecute = nameof(CanExitMxxxxMode))]
-        private async Task ExitMxxxxMode()
+        private Task ExitMxxxxMode() => HandleModeSwitchAsync(MxxxxOperationMode.Exit);
+
+        private bool CanExitMxxxxMode() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Exit;
+
+        private async Task HandleModeSwitchAsync(MxxxxOperationMode targetMode)
         {
             IsMxxxxOpSwitching = true;
             UpdateModeCommands();
-            await _mxxxxOpService.SetModeAsync(MxxxxOperationMode.Exit);
-            IsMxxxxOpSwitching = false;
-            UpdateModeCommands();
+            try
+            {
+                await _mxxxxOpService.SetModeAsync(targetMode);
+            }
+            finally
+            {
+                IsMxxxxOpSwitching = false;
+                UpdateModeCommands();
+            }
         }
-
-        private bool CanExitMxxxxMode() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Exit;
 
         private void UpdateModeCommands()
         {

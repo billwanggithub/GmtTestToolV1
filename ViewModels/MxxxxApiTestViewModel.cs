@@ -53,151 +53,108 @@ namespace GmtTestTool.ViewModels
         }
 
         [RelayCommand]
-        private async Task WriteRegAsync()
+        private Task WriteRegAsync() => RunAsync(async () =>
         {
-            try
-            {
-                byte addr = Convert.ToByte(RegAddr, 16);
-                byte data = Convert.ToByte(RegData, 16);
-                await _mxxxxService.WriteByteAsync(addr, data);
-                StatusMessage = $"Write 0x{addr:X2} = 0x{data:X2} sent";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Write Error: {ex.Message}";
-            }
-        }
+            byte addr = Convert.ToByte(RegAddr, 16);
+            byte data = Convert.ToByte(RegData, 16);
+            await _mxxxxService.WriteByteAsync(addr, data);
+            StatusMessage = $"Write 0x{addr:X2} = 0x{data:X2} sent";
+        });
 
         [RelayCommand]
-        private async Task ReadRegAsync()
+        private Task ReadRegAsync() => RunAsync(async () =>
         {
-            try
-            {
-                byte addr = Convert.ToByte(RegAddr, 16);
-                await _mxxxxService.ReadByteAsync(addr);
-                StatusMessage = $"Read 0x{addr:X2} command sent (Check Console for value)";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Read Error: {ex.Message}";
-            }
-        }
+            byte addr = Convert.ToByte(RegAddr, 16);
+            await _mxxxxService.ReadByteAsync(addr);
+            StatusMessage = $"Read 0x{addr:X2} command sent (Check Console for value)";
+        });
 
         [RelayCommand]
-        private async Task BlindWriteAsync()
+        private Task BlindWriteAsync() => RunAsync(async () =>
         {
-            try
-            {
-                byte data = Convert.ToByte(BlindByte, 16);
-                await _mxxxxService.BlindWriteAsync(data);
-                StatusMessage = $"Blind Write 0x{data:X2} sent";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"Blind Write Error: {ex.Message}";
-            }
-        }
+            byte data = Convert.ToByte(BlindByte, 16);
+            await _mxxxxService.BlindWriteAsync(data);
+            StatusMessage = $"Blind Write 0x{data:X2} sent";
+        });
 
         [RelayCommand]
-        private async Task GetConfigAsync()
+        private Task GetConfigAsync() => RunAsync(async () =>
         {
+            var data = await _mxxxxService.GetConfigAsync();
+            StatusMessage = $"Config received: {data.Length} bytes. Check logs for details.";
+            _logger.Information($"Received config data: {BitConverter.ToString(data)}");
+        });
+
+        [RelayCommand]
+        private Task SaveConfigAsync() => RunAsync(async () =>
+        {
+            bool success = await _mxxxxService.SaveConfigAsync();
+            StatusMessage = success ? "Save Config Success (ACK)" : "Save Config Failed (NACK)";
+        });
+
+        [RelayCommand]
+        private Task SetWdtAsync() => RunAsync(async () =>
+        {
+            int timeout = Convert.ToInt32(WdtTimeout, 16);
+            await _mxxxxService.SetWatchdogTimerAsync(timeout);
+            StatusMessage = $"WDT set to 0x{timeout:X2}";
+        });
+
+        [RelayCommand]
+        private Task CreateTaskAsync() => RunAsync(() => _mxxxxService.CreateTaskAsync());
+
+        [RelayCommand]
+        private Task DeleteTaskAsync() => RunAsync(() => _mxxxxService.DeleteTaskAsync());
+
+        [RelayCommand]
+        private Task InitTaskAsync() => RunAsync(() => _mxxxxService.InitializeTaskAsync());
+
+        [RelayCommand]
+        private Task InitGpioAsync() => RunAsync(() => _mxxxxService.InitializeGpioAsync());
+
+        [RelayCommand]
+        private Task InitPwmAsync() => RunAsync(async () =>
+        {
+            if (UseFullInit)
+            {
+                await _mcuService.InitPwmAsync(PwmIndex, PwmChannel, PwmFreq, PwmDuty);
+                StatusMessage = $"PWM:init:{PwmIndex}:{PwmChannel}:{PwmDuty}:{PwmFreq} sent";
+            }
+            else
+            {
+                await _mcuService.InitPwmAsync(PwmIndex);
+                StatusMessage = $"PWM:init:{PwmIndex} sent (Default)";
+            }
+        });
+
+        [RelayCommand]
+        private Task SetPwmAsync() => RunAsync(async () =>
+        {
+            await _mcuService.SetPwmAsync(PwmIndex, 0, PwmFreq, PwmDuty);
+            StatusMessage = $"PWM:set:{PwmIndex}:{PwmDuty}:{PwmFreq} sent";
+        });
+
+        private async Task RunAsync(Func<Task> action)
+        {
+            if (!_mxxxxService.IsConnected)
+            {
+                StatusMessage = "Error: HID Device not connected!";
+                return;
+            }
+
             IsBusy = true;
             try
             {
-                var data = await _mxxxxService.GetConfigAsync();
-                StatusMessage = $"Config received: {data.Length} bytes. Check logs for details.";
-                _logger.Information($"Received config data: {BitConverter.ToString(data)}");
+                await action();
             }
             catch (Exception ex)
             {
-                StatusMessage = $"GetConfig Error: {ex.Message}";
+                StatusMessage = $"Error: {ex.Message}";
+                _logger.Error(StatusMessage);
             }
             finally
             {
                 IsBusy = false;
-            }
-        }
-
-        [RelayCommand]
-        private async Task SaveConfigAsync()
-        {
-            IsBusy = true;
-            try
-            {
-                bool success = await _mxxxxService.SaveConfigAsync();
-                StatusMessage = success ? "Save Config Success (ACK)" : "Save Config Failed (NACK)";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"SaveConfig Error: {ex.Message}";
-            }
-            finally
-            {
-                IsBusy = false;
-            }
-        }
-
-        [RelayCommand]
-        private async Task SetWdtAsync()
-        {
-            try
-            {
-                int timeout = Convert.ToInt32(WdtTimeout, 16);
-                await _mxxxxService.SetWatchdogTimerAsync(timeout);
-                StatusMessage = $"WDT set to 0x{timeout:X2}";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"WDT Error: {ex.Message}";
-            }
-        }
-
-        [RelayCommand]
-        private async Task CreateTaskAsync() => await _mxxxxService.CreateTaskAsync();
-
-        [RelayCommand]
-        private async Task DeleteTaskAsync() => await _mxxxxService.DeleteTaskAsync();
-
-        [RelayCommand]
-        private async Task InitTaskAsync() => await _mxxxxService.InitializeTaskAsync();
-
-        [RelayCommand]
-        private async Task InitGpioAsync() => await _mxxxxService.InitializeGpioAsync();
-
-        [RelayCommand]
-        private async Task InitPwmAsync()
-        {
-            try
-            {
-                if (UseFullInit)
-                {
-                    await _mcuService.InitPwmAsync(PwmIndex, PwmChannel, PwmFreq, PwmDuty);
-                    StatusMessage = $"PWM:init:{PwmIndex}:{PwmChannel}:{PwmDuty}:{PwmFreq} sent";
-                }
-                else
-                {
-                    await _mcuService.InitPwmAsync(PwmIndex);
-                    StatusMessage = $"PWM:init:{PwmIndex} sent (Default)";
-                }
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"PWM Init Error: {ex.Message}";
-            }
-        }
-
-        [RelayCommand]
-        private async Task SetPwmAsync()
-        {
-            try
-            {
-                // SetPwm uses Channel=0 internally as the command format is PWM:set:index:duty:freq
-                await _mcuService.SetPwmAsync(PwmIndex, 0, PwmFreq, PwmDuty);
-                StatusMessage = $"PWM:set:{PwmIndex}:{PwmDuty}:{PwmFreq} sent";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"PWM Set Error: {ex.Message}";
             }
         }
     }
