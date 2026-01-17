@@ -49,10 +49,10 @@ namespace GmtTestTool.Services
             await _transport.DisconnectAsync(cancellationToken);
         }
 
-        private async Task SendMxxxxCommandAsync(string subCommand, CancellationToken cancellationToken = default, bool silent = false)
+        private async Task SendMxxxxCommandAsync(string subCommand, bool silent = false, CancellationToken cancellationToken = default)
         {
             string command = $"M8XXX:{subCommand}\n";
-            await _transport.SendCommandAsync(command, cancellationToken, silent);
+            await _transport.SendCommandAsync(command, silent, cancellationToken);
         }
 
         private async Task<string> SendMxxxxCommandAndReceiveResponseAsync(string subCommand, CancellationToken cancellationToken = default)
@@ -197,7 +197,7 @@ namespace GmtTestTool.Services
             try
             {
                 string cmd = $"bwrite:{data:X2}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken, silent);
+                await SendMxxxxCommandAsync(cmd, silent, cancellationToken);
                 
                 if (!silent)
                 {

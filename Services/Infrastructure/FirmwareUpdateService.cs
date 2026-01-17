@@ -125,8 +125,8 @@ namespace GmtTestTool.Services
             if (!_transport.IsConnected) return;
 
             NotifyStatus("正在請求進入 Bootloader 模式...");
-            await _transport.SendCommandAsync("RTC:set:0:424CA5A5\n", cancellationToken);
-            await _transport.SendCommandAsync("*RST\n", cancellationToken);
+            await _transport.SendCommandAsync("RTC:set:0:424CA5A5\n", cancellationToken: cancellationToken);
+            await _transport.SendCommandAsync("*RST\n", cancellationToken: cancellationToken);
         }
 
         public async Task ResetMcuAsync(CancellationToken cancellationToken = default)

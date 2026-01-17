@@ -156,14 +156,14 @@ namespace GmtTestTool.Services
         {
             string command = $"GPIO:set:{port}:{pin}:{value}\n";
             _logger.Debug($"Sending GPIO Set: {command.Trim()}");
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
         public async Task<bool?> ReadGpioPinAsync(int port, int pin, CancellationToken cancellationToken = default)
         {
             // 注意：命令必須是 "GPIO:get?:" (帶問號) 才會有回應
             string command = $"GPIO:get?:{port}:{pin}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
 
             string response = await _transport.ReceiveResponseAsync(cancellationToken);
             _logger.Debug($"GPIO Read Response: '{response}'");
@@ -182,44 +182,44 @@ namespace GmtTestTool.Services
         {
             // GPIO:mode1:[port]:[pin]:[mode]:[state]
             string command = $"GPIO:mode1:{port}:{pin}:{mode}:{initialState}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
         public async Task TriggerPulseAsync(int port, int pin, int durationMs, CancellationToken cancellationToken = default)
         {
             string command = $"GPIO:pulse:{port}:{pin}:{durationMs}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
         public async Task InitPwmAsync(int index, int channel, decimal frequency, decimal duty, CancellationToken cancellationToken = default)
         {
             // 格式: PWM:init:[index]:[ch]:[duty]:[frequency]\n
             string command = $"PWM:init:{index}:{channel}:{duty}:{frequency}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
         public async Task InitPwmAsync(int index, CancellationToken cancellationToken = default)
         {
             // 格式: PWM:init:[index]\n (使用預設值)
             string command = $"PWM:init:{index}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
         public async Task SetPwmAsync(int index, int channel, decimal frequency, decimal duty, CancellationToken cancellationToken = default)
         {
             string command = $"PWM:set:{index}:{duty}:{frequency}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
         public async Task SetRelayAsync(bool enable, CancellationToken cancellationToken = default)
         {
             string command = $"RELAY:set:{(enable ? 1 : 0)}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
         public async Task ResetAsync(CancellationToken cancellationToken = default)
         {
-            await _transport.SendCommandAsync("*RST\n", cancellationToken);
+            await _transport.SendCommandAsync("*RST\n", cancellationToken: cancellationToken);
         }
 
         public async Task WriteMcuBufferAsync(byte[] data, uint startAddress, CancellationToken cancellationToken = default)
@@ -231,7 +231,7 @@ namespace GmtTestTool.Services
         public async Task<byte[]> ReadFlashAsync(uint address, int length, CancellationToken cancellationToken = default)
         {
             string command = $"MEMORY:get?:{address}:{length}\n";
-            await _transport.SendCommandAsync(command, cancellationToken);
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
             return await _transport.ReceiveDataAsync(cancellationToken);
         }
 

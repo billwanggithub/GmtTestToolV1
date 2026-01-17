@@ -189,7 +189,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 發送命令字串
         /// </summary>
-        public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default, bool silent = false)
+        public async Task SendCommandAsync(string command, bool silent = false, CancellationToken cancellationToken = default)
         {
             ThrowIfNotConnected();
 

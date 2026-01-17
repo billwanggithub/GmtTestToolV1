@@ -82,7 +82,7 @@ namespace GmtTestTool.Services
             await _serialPort!.BaseStream.WriteAsync(data, 0, data.Length, cancellationToken);
         }
 
-        public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default, bool silent = false)
+        public async Task SendCommandAsync(string command, bool silent = false, CancellationToken cancellationToken = default)
         {
             if (!IsConnected) throw new InvalidOperationException("串口未連線");
             
