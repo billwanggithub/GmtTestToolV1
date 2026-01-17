@@ -128,9 +128,12 @@
                     {
                       "name": "xp1",
                       "tag": "xp1",
-                      "description": "xp1 standby or minimum",
+                      "description": "0 ~ 50% (1.5625%/step, 32step)",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{i * 1.5625:0.####}%\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -166,13 +169,12 @@
                     {
                       "name": "xp2",
                       "tag": "xp2",
-                      "description": "",
+                      "description": "50%~100% (1.5625%/step, 32step)",
                       "bitOffset": 0,
                       "bitWidth": 5,
-                      "options": [
-                        "50%~100% (1.5625%",
-                        "step, 16step)"
-                      ]
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{50 + i * 1.5625:0.####}%\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -195,13 +197,12 @@
                     {
                       "name": "yp1",
                       "tag": "yp1",
-                      "description": "",
+                      "description": "0%~50% (0.39%/step, 128step)",
                       "bitOffset": 0,
                       "bitWidth": 7,
-                      "options": [
-                        "0%~50% (0.39%",
-                        "step, 64 Step)"
-                      ]
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 128).Select(i => (object?)$\"{i * 0.390625:0.####}%\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -224,13 +225,12 @@
                     {
                       "name": "yp2",
                       "tag": "yp2",
-                      "description": "",
+                      "description": "50%~100% (0.39%/step, 128step)",
                       "bitOffset": 0,
                       "bitWidth": 7,
-                      "options": [
-                        "50%~100% , (0.39%",
-                        "step, 64 Step)"
-                      ]
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 128).Select(i => (object?)$\"{50 + i * 0.390625:0.####}%\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -259,7 +259,10 @@
                       "tag": "rp1",
                       "description": "128 Step Speed Range 0% ~ 50%",
                       "bitOffset": 0,
-                      "bitWidth": 7
+                      "bitWidth": 7,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 128).Select(i => (object?)$\"{i * 0.390625:0.####}%\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -277,7 +280,10 @@
                       "tag": "rp2",
                       "description": "256 Step Speed Range 50% ~ 100%",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{50 + i * 0.1953125:0.####}%\").ToList()"
+                      }
                     }
                   ]
                 },

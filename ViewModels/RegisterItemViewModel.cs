@@ -83,7 +83,22 @@ namespace GmtTestTool.ViewModels;
     public string AddressInfo { get; set; } = string.Empty;
 
     /// <summary>當前值（十六進位字串）</summary>
-    public string ValueHex { get; set; } = string.Empty;
+    private string _valueHex = string.Empty;
+    /// <summary>當前值（十六進位字串）</summary>
+    public string ValueHex 
+    { 
+        get => _valueHex;
+        set
+        {
+            if (SetProperty(ref _valueHex, value))
+            {
+                if (Type == ItemType.Register && Register != null)
+                {
+                    Register.ValueHex = value;
+                }
+            }
+        }
+    }
 
     /// <summary>子項目集合</summary>
     public ObservableCollection<RegisterItemViewModel> Children { get; set; } = new();
@@ -293,7 +308,8 @@ namespace GmtTestTool.ViewModels;
             if (e.PropertyName == nameof(RegisterModel.ValueHex))
             {
                 viewModel.ValueHex = register.ValueHex;
-                viewModel.OnPropertyChanged(nameof(ValueHex));
+                // Setter handles PropertyChanged
+                // viewModel.OnPropertyChanged(nameof(ValueHex));
             }
         };
 
