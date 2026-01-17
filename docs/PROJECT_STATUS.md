@@ -30,6 +30,10 @@
 
 ### ✅ Recently Completed (最近完成)
 
+- [x] **Register Data Structure Code Simplification** (2026-01-17):
+    - **ValueFormatter**: Introduced a centralized helper for numeric formatting and parsing, eliminating duplication in `RegisterModel`.
+    - **Build Stability**: Fixed `CS8618` warning in `M8322caViewModel` ensuring cleaner builds.
+
 - [x] **硬體服務層與韌體更新模組重構** (2026-01-17):
     - **Guarded Execution**: `I2cOverHidService` 與 `UartOverHidService` 全面採用 `ExecuteGuardedAsync` 模式，統一處理連線檢查、Boot 模式防護與資源鎖定。
     - **FirmwareUpdateService**: 使用 `BinaryPrimitives` 與 C# Range Syntax 現代化二進位操作，並移除手動位移運算。

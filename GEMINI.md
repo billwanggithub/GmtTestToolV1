@@ -269,3 +269,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
         - **Registry Pattern**: 在 C# 中使用 `RegisterSync` 統一註冊欄位，取代手動 Switch/Dictionary。
         - **Direct ID Matching**: HTML ID 統一對應 WPF Property Name (PascalCase)，實現 JS 端零配置綁定。
         - **Generic JS**: `speedcurve.js` 現可自動處理任何傳入的欄位與清單更新。
+- **針對性代碼重構 II (Refactoring II)**:
+    - **ValueFormatter**: 新增 `Helpers/ValueFormatter.cs` 統一處理二進位、十六進位與十進位的格式化與解析邏輯，包含位寬遮罩 (BitWidth Masking) 處理。
+    - **RegisterModel**: 移除了 `RegisterModel` 與 `FieldModel` 中約 60 行重複的格式化 switch 代碼，改用 `ValueFormatter`，提升維護性與一致性。
+    - **Build Fix**: 修復 `M8322caViewModel` 中 `WebFieldSyncInfo` 的 `CS8618` 警告 (新增 `required` 修飾詞)。
