@@ -22,6 +22,7 @@ This skill will help you generate:
 ## Steps
 
 ### 1. Create Chip JSON Definition
+If the chip is already exist, you can skip this step.
 Create `chips/<ChipName>.json` with the basic structure:
 ```json
 {
@@ -53,6 +54,7 @@ Create `Views/<ChipName>View.xaml`.
 - Add the `WebView2` control (if using embedded browser) or a button to launch external browser.
 
 ### 4. Create HTML/JS Interface
+- read docs\WPF_HTML_SYNC_DESIGN_GUIDE.md first.
 - **HTML**: Copy the structure from `M8322CA_SYNC_TEST.md` (or existing html) but strip chip-specific fields.
 - **JS**: Copy `m8322ca_interface_new.js` but:
     - Clear `fieldMappings`.
