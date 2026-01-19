@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using GmtTestTool.ViewModels.Base;
+using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.ViewModels.Chips
 {
@@ -8,12 +9,9 @@ namespace GmtTestTool.ViewModels.Chips
         [ObservableProperty]
         private string _internalChipName = string.Empty;
 
-        [ObservableProperty]
-        private RegisterViewViewModel? _registerView;
-
         public override string ChipName => InternalChipName;
 
-        public GenericSpecificChipViewModel(string chipName, RegisterViewViewModel registerView)
+        public GenericSpecificChipViewModel(string chipName, IRegisterViewViewModel registerView)
         {
             InternalChipName = chipName;
             RegisterView = registerView;

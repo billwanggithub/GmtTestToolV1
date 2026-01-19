@@ -2,7 +2,7 @@
   "firmwareVersion": "26010200",
   "chipFamily": "GXXXX",
   "chipName": "",
-  "_multiChipView": {
+  "multiChipView": {
     "enabled": true,
     "chipNames": [
       "G8202L",

@@ -257,7 +257,7 @@ namespace GmtTestTool.ViewModels.Families
         /// <summary>
         /// 載入多晶片視圖
         /// </summary>
-        private void LoadMultiChipView(List<string> chipNames)
+        private async void LoadMultiChipView(List<string> chipNames)
         {
             MultiChipTabs.Clear();
 
@@ -270,10 +270,17 @@ namespace GmtTestTool.ViewModels.Families
                 {
                     var viewModel = ResolveSpecificViewModel(chipName);
                     
-                    // 設定 RegisterView
+                    // --- 關鍵修改: 為每個 Tab 建立獨立的 RegisterViewViewModel ---
+                    var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+                    independentRegisterView.SetIndependentMode(true);
+                    
+                    // 預先載入該晶片的定義
+                    await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
+
+                    // 將獨立的 RegisterView 指派給該晶片的 ViewModel
                     if (viewModel is SpecificChipViewModelBase baseVm)
                     {
-                        baseVm.RegisterView = _registerViewViewModel;
+                        baseVm.RegisterView = independentRegisterView;
                     }
                     
                     var tabItem = new MultiChipTabItem
@@ -281,10 +288,11 @@ namespace GmtTestTool.ViewModels.Families
                         ChipName = chipName,
                         ChipData = chipData,
                         ViewModel = viewModel
+                        // RegisterSnapshot 不再需要，因為每個 Tab 都有活體的 ViewModel 保存狀態
                     };
                     MultiChipTabs.Add(tabItem);
                     
-                    _logger.Information($"[MultiChipView] Loaded chip: {chipName}");
+                    _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}");
                 }
                 else
                 {
@@ -294,7 +302,6 @@ namespace GmtTestTool.ViewModels.Families
 
             _logger.Information($"[MultiChipView] Loaded {MultiChipTabs.Count} chips in multi-chip view mode");
             
-            // 載入第一個晶片的定義
             if (MultiChipTabs.Count > 0)
             {
                 SelectedTabIndex = 0;
@@ -304,85 +311,8 @@ namespace GmtTestTool.ViewModels.Families
         [ObservableProperty]
         private int _selectedTabIndex = -1;
         
-        private int _previousTabIndex = -1;
-        
-        /// <summary>
-        /// 當選中的 Tab 變更時,保存前一個 Tab 的數值並載入新 Tab 的晶片定義
-        /// </summary>
-        partial void OnSelectedTabIndexChanged(int value)
-        {
-            if (value >= 0 && value < MultiChipTabs.Count)
-            {
-                // 1. 保存前一個 Tab 的暫存器數值
-                if (_previousTabIndex >= 0 && _previousTabIndex < MultiChipTabs.Count)
-                {
-                    var previousTab = MultiChipTabs[_previousTabIndex];
-                    previousTab.RegisterSnapshot = CreateSnapshotForTab(previousTab);
-                    _logger.Debug($"[MultiChipView] Saved snapshot for: {previousTab.ChipName}");
-                }
-                
-                // 2. 載入新 Tab 的晶片定義並套用快照
-                var tabItem = MultiChipTabs[value];
-                _logger.Information($"[MultiChipView] Switching to tab: {tabItem.ChipName}");
-                _ = LoadChipWithSnapshotAsync(tabItem);
-                
-                _previousTabIndex = value;
-            }
-        }
-        
-        /// <summary>
-        /// 為指定的 Tab 建立暫存器快照
-        /// </summary>
-        private ChipSnapshotModel CreateSnapshotForTab(MultiChipTabItem tabItem)
-        {
-            var registers = _registerViewViewModel.RegisterTree
-                .SelectMany(p => p.Children)
-                .Where(r => r.Type == RegisterItemViewModel.ItemType.Register && r.Register != null)
-                .Select(r => new RegisterValueEntry
-                {
-                    Name = r.DisplayName,
-                    Address = GetRegisterAbsoluteAddress(r),
-                    Value = r.Register!.Value,
-                    Size = r.Register!.Size
-                })
-                .ToList();
-            
-            return new ChipSnapshotModel
-            {
-                ChipTag = tabItem.ChipName,
-                ChipName = tabItem.ChipName,
-                Registers = registers,
-                Timestamp = DateTime.Now
-            };
-        }
-        
-        /// <summary>
-        /// 載入晶片定義並套用快照 (若存在)
-        /// </summary>
-        private async Task LoadChipWithSnapshotAsync(MultiChipTabItem tabItem)
-        {
-            // 載入晶片定義
-            await _registerViewViewModel.SelectChipByNameAsync(tabItem.ChipName, FamilyName);
-            
-            // 若該晶片有快照,則套用
-            if (tabItem.RegisterSnapshot != null)
-            {
-                _registerViewViewModel.ApplySnapshotData(tabItem.RegisterSnapshot);
-                _logger.Debug($"[MultiChipView] Restored snapshot for: {tabItem.ChipName}");
-            }
-        }
-        
-        /// <summary>
-        /// 取得暫存器的絕對位址
-        /// </summary>
-        private uint GetRegisterAbsoluteAddress(RegisterItemViewModel item)
-        {
-            if (item.Register == null) return 0;
-            
-            var peripheral = item.Peripheral ?? item.Parent?.Peripheral;
-            uint baseAddr = peripheral?.BaseAddress ?? 0;
-            return baseAddr + item.Register.AddressOffset;
-        }
+        // _previousTabIndex, OnSelectedTabIndexChanged, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress 
+        // 皆不再需要，因為現在是多實例並存，切換 Tab 只是切換顯示，不需要重新載入或保存快照
     }
 
     /// <summary>
@@ -393,10 +323,5 @@ namespace GmtTestTool.ViewModels.Families
         public string ChipName { get; set; } = string.Empty;
         public ChipData? ChipData { get; set; }
         public ISpecificChipViewModel ViewModel { get; set; } = null!;
-        
-        /// <summary>
-        /// 該晶片的暫存器快照 (用於保存數值)
-        /// </summary>
-        public ChipSnapshotModel? RegisterSnapshot { get; set; }
     }
 }
