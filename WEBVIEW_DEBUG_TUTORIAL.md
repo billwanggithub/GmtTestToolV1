@@ -189,3 +189,10 @@ Open `report.html` in any browser. You will see:
 * Pass/Fail status for each test function.
 * Duration of each test.
 * Detailed error logs (Traceback) if a test fails.
+
+> **Note:** By default, **Passed** tests are collapsed. To view the captured screenshot:
+>
+> 1. Open `report.html`.
+> 2. Ensure the "Passed" checkbox is selected in the summary header.
+> 3. **Click on the row** for `test_screenshot_capture`.
+> 4. You will see the image displayed under the **Extra** or log section.
