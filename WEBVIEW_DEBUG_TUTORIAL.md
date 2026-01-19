@@ -101,7 +101,7 @@ For a professional workflow, use `pytest`. This allows you to organize tests, ru
 
 ### Step 1: Create a Test File
 
-Create a file named `test_m8322_webview.py`:
+Create a file named `tests_e2e/test_m8322_webview.py`:
 
 ```python
 import pytest
@@ -176,7 +176,7 @@ def test_screenshot_capture(webview_page: Page, extras):
 Run the following command in your terminal:
 
 ```bash
-pytest test_m8322_webview.py --html=report.html --self-contained-html
+pytest tests_e2e/test_m8322_webview.py --html=tests_e2e/report.html --self-contained-html
 ```
 
 * **--html=report.html**: Generates the HTML file.
