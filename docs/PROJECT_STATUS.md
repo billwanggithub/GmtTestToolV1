@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-17 21:15
-> **Current Phase:** UI Refinement & Multi-Chip Integration
+> **Last Updated:** 2026-01-19 19:30
+> **Current Phase:** Multi-Chip Family Expansion & UI Optimization
 
 ## 🛠 Technical Context (Environment)
 
@@ -29,6 +29,35 @@
 - [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+- [x] **GXXXX 晶片系列支援與多晶片視圖實作** (2026-01-19):
+    - **新增晶片支援**: 完成 G8202L 和 G8202P 晶片整合，建立 `GxxxxViewModel`, `G8202lViewModel`, `G8202pViewModel` 與 `GxxxxView`。
+    - **多晶片視圖**: 實作可同時顯示多個晶片的 UI 架構，支援晶片間快速切換。
+    - **暫存器值保留**: 切換晶片時保留暫存器數值，避免數據遺失。
+    - **Open Register 優化**: 在多晶片模式下優化 Register View 開啟行為與 UI 佈局。
+    - **UI 修復**: 修復 Multi-Chip Register View 載入問題，新增 `BoolToGridLengthConverter` 改善佈局控制。
+
+- [x] **M8160AA 晶片支援整合** (2026-01-19):
+    - **架構擴充**: 建立 `M8160ViewModelBase` 與 `M8160aaViewModel`，並整合至 MXXXX 系列視圖。
+    - **DI 註冊**: 完成服務容器註冊與路由更新。
+
+- [x] **PWM Test 模組重構** (2026-01-19):
+    - **資料驅動設計**: 重構 PWM Test UI 與邏輯，採用資料驅動預設值機制。
+    - **配置優化**: 更新 `pwmconfig.json` 結構，提升可維護性。
+
+- [x] **Plot 模組功能增強** (2026-01-19):
+    - **Rectangle Zoom**: 新增矩形框選縮放功能，支援精確區域放大。
+    - **互動設計指南**: 建立 `plot_interaction_design_guide.md`，文件化繪圖互動規範。
+
+- [x] **UI 佈局與工具列優化** (2026-01-19):
+    - **主介面佈局**: 優化主視窗佈局與韌體更新邏輯流程。
+    - **工具列重構**: 重構主視窗工具列，新增 `IChipFamilyViewModel` 介面統一晶片系列操作。
+    - **權限控管**: 優化 MXXXX 與 M8322CA 介面配置及權限控管機制。
+    - **綁定修復**: 修復 `ExtendedAttributes` 綁定問題。
+
+- [x] **開發者文件擴充** (2026-01-19):
+    - **晶片新增指南**: 建立 `ADD_NEW_CHIP_INSTRUCTION.md`，提供完整的晶片添加流程說明。
+    - **AI 技能定義**: 更新 `.agent/skills/add-new-chip/SKILL.md`，強化 AI 輔助開發能力。
 
 - [x] **MXXXX Programming Module Code Simplification** (2026-01-17):
     - **Boilerplate Reduction**: Introduced `RunAsync` and `HandleModeSwitchAsync` helpers to unify busy/status/error handling across MXXXX ViewModels.
@@ -72,6 +101,16 @@
 ## 📝 Handoff Notes (交接筆記)
 
 ### 重要架構決策
+
+* **GXXXX 多晶片視圖架構** (2026-01-19):
+    - **ViewModel 層級化**: GXXXX 系列採用基礎 `GxxxxViewModel` 管理多晶片切換，子類別 (`G8202lViewModel`, `G8202pViewModel`) 僅負責晶片特定邏輯。
+    - **暫存器值保留機制**: 使用 `SystemSettings` 持久化當前選中晶片，切換時保留各晶片的暫存器數值狀態。
+    - **Open Register 行為**: 多晶片模式下，Register View 會根據當前選中晶片自動調整視圖，支援獨立的暫存器操作。
+    - **UI 佈局控制**: 使用 `BoolToGridLengthConverter` 實現條件式佈局，確保單晶片與多晶片模式的 UI 自適應。
+
+* **IChipFamilyViewModel 介面統一** (2026-01-19):
+    - 新增 `IChipFamilyViewModel` 介面，統一各晶片系列 ViewModel 的操作契約。
+    - 主視窗工具列現在透過此介面動態綁定，消除了晶片系列特定的 UI 邏輯。
 
 * **RunAsync Pattern for Commands** (2026-01-17):
     - Introduced a generic `RunAsync` helper in MXXXX ViewModels to unify `IsBusy` management, status messaging, and exception logging. Use this pattern for all new hardware commands.

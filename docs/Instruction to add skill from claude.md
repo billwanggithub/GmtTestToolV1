@@ -1,4 +1,4 @@
-這裡是 claude code 官方的 skill，請幫我新增skill到專案
+這裡是 claude code 官方的 skill，請幫我新增或修改skill到專案
 
 code-review
 
@@ -12,4 +12,4 @@ frontend-design
 
 rust-analyzer-lsp
 
-https://github.com/anthropics/claude-plugins-official/tree/main/plugins
+<https://github.com/anthropics/claude-plugins-official/tree/main/plugins>

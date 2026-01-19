@@ -42,6 +42,7 @@ dotnet run
 - **企業視覺識別**：主視窗整合企業 Logo，採用專業的工業級 UI 設計
 - **多種數值格式**：支援 Hex、Decimal、Binary、Octal 格式即時切換
 - **標籤欄位監控**：支援透過 Tag 系統篩選和監控特定欄位群組
+- **多晶片視圖**：GXXXX 系列支援同時顯示多個晶片，並在切換時保留暫存器數值
 
 ### 2. 智慧啟動流程
 
@@ -64,11 +65,13 @@ dotnet run
 
 - **即時監控**：支援 30 FPS 渲染節流，在大數據量下保持流暢
 - **雙游標系統**：支援座標量測、Delta 計算與高精度數值顯示
+- **矩形框選縮放 (Rectangle Zoom)**：支援精確區域放大，快速聚焦關注數據範圍
 - **磁吸式互動 UX**：
   - **游標開啟時**：左鍵點擊自動捕捉最近的游標並跟隨拖曳（200px 半徑）；右鍵定義為平移
   - **游標關閉時**：恢復為傳統的左鍵平移與右鍵框選縮放
 - **數據一致性**：實施 `SyncLock` 保護，確保背景匯出與前端繪圖不會發生線程衝突
 - **速度曲線優化**：採用預先創建 + Visibility 切換策略，切換延遲從 2-5 秒降至 <100ms
+- **互動設計文件**：完整的繪圖互動設計指南（參見 `docs/plot_interaction_design_guide.md`）
 
 ### 5. 硬體通訊架構
 
@@ -218,6 +221,8 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 - **值變更高亮**：`REGISTER_COLOR_HIGHLIGHTING.md`
 - **設計時預覽**：`DESIGN_TIME_DATA.md`
 - **速度曲線優化**：`docs/M8322CA_SpeedCurve_UI_Update_Report.md`
+- **繪圖互動設計**：`docs/plot_interaction_design_guide.md`
+- **新增晶片流程**：`docs/ADD_NEW_CHIP_INSTRUCTION.md`
 
 ## 🛠️ 開發工具
 
@@ -270,6 +275,6 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-17
+**最後更新**：2026-01-19
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.2 (MXXXX 模組簡化版)
+**版本**：v3.3 (多晶片系列擴充版)

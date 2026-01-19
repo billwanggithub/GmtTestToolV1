@@ -99,7 +99,9 @@
       "Bash(D:githubMotor_Test_APPGmtTestToolV1convert_output_v3.txt)",
       "WebFetch(domain:code.claude.com)",
       "Bash(git commit:*)",
-      "Bash(NUL)"
+      "Bash(NUL)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)"
     ],
     "deny": [],
     "ask": []
