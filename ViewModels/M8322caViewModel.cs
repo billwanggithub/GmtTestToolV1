@@ -23,7 +23,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private readonly ILogger _logger;
     private readonly IOperationModeService _operationModeService;
     private readonly IMessenger _messenger;
-    private readonly GmtTestTool.Services.Infrastructure.ISpeedCurveWebService _speedCurveWebService;
+    private readonly GmtTestTool.Services.Infrastructure.IWebViewMessagingService _speedCurveWebService;
     private bool _isDisposed = false;
     private bool _isInitialLoading = false;
     private string? _lastBoundChip = null;
@@ -210,7 +210,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// </summary>
     public void ThrottleBroadcastFullStateToWeb()
     {
-        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
+        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.IsWebViewReady) return;
 
         lock (_broadcastLock)
         {
@@ -220,7 +220,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // 設定新的計時器,200ms 後執行 (合併所有在此期間的請求)
             _broadcastDebounceTimer = new System.Threading.Timer(_ =>
             {
-                if (!_isDisposed && _speedCurveWebService.HasClients)
+                if (!_isDisposed && _speedCurveWebService.IsWebViewReady)
                 {
                     Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
                     {
@@ -334,7 +334,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                            IRegisterViewViewModel registerViewViewModel,
                            IMessenger messenger,
                            IOperationModeService operationModeService,
-                           GmtTestTool.Services.Infrastructure.ISpeedCurveWebService speedCurveWebService)
+                           GmtTestTool.Services.Infrastructure.IWebViewMessagingService speedCurveWebService)
     {
         _logger = logger;
         RegisterView = registerViewViewModel;
@@ -647,7 +647,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
     public void BroadcastFullStateToWeb()
     {
-        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.HasClients) return;
+        if (_isDisposed || _speedCurveWebService == null || !_speedCurveWebService.IsWebViewReady) return;
 
         try
         {

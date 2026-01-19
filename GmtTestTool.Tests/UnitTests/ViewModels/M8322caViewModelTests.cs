@@ -38,7 +38,7 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels
         private readonly Mock<IRegisterViewViewModel> _mockRegisterView;
         private readonly Mock<IMessenger> _mockMessenger;
         private readonly Mock<IOperationModeService> _mockOperationModeService;
-        private readonly Mock<ISpeedCurveWebService> _mockSpeedCurveWebService;
+        private readonly Mock<IWebViewMessagingService> _mockSpeedCurveWebService;
         private readonly M8322caViewModel _viewModel;
 
         public M8322caViewModelTests(ITestOutputHelper output)
@@ -64,7 +64,7 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels
             _mockRegisterView = new Mock<IRegisterViewViewModel>();
             _mockMessenger = new Mock<IMessenger>();
             _mockOperationModeService = new Mock<IOperationModeService>();
-            _mockSpeedCurveWebService = new Mock<ISpeedCurveWebService>();
+            _mockSpeedCurveWebService = new Mock<IWebViewMessagingService>();
 
             // 1. 建立測試資料 (ChipModel)
             var chipModel = M8322TestDataBuilder.CreateMinimalM8322ChipModel();

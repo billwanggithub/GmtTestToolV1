@@ -233,12 +233,7 @@ namespace GmtTestTool
                     }
                 }
 
-                // 3. 停止 SpeedCurve Web Server (Kestrel)
-                if (ServiceProvider != null)
-                {
-                    var speedCurveService = ServiceProvider.GetService<GmtTestTool.Services.Infrastructure.ISpeedCurveWebService>();
-                    speedCurveService?.Dispose();
-                }
+
 
                 // 4. 恢復系統休眠設定
                 if (ServiceProvider != null)

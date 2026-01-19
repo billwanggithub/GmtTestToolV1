@@ -1,10 +1,9 @@
 /**
- * M8322CA Interface - JavaScript SignalR Client
+ * M8322CA Interface - WebView2 Native Messaging Client
  * Bidirectional sync with WPF Application
  */
 
-// SignalR Connection
-let connection = null;
+// Connection Status
 let isConnected = false;
 
 // Field mapping between HTML IDs and WPF field names
@@ -106,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initializeSpeedCurveProfiles();
     initializePlots();
     initializeEventListeners();
-    initializeSignalR();
+    initializeNativeMessaging();
 });
 
 // Tab Management
@@ -400,209 +399,72 @@ function addFieldChangeListeners() {
 }
 
 /**
- * Initialize SignalR connection
+ * Initialize WebView2 Native Messaging
  */
-function initializeSignalR() {
-    updateConnectionStatus('connecting');
+function initializeNativeMessaging() {
+    console.log('[WebView] Initializing Native Messaging...');
 
-    connection = new signalR.HubConnectionBuilder()
-        .withUrl('/speedcurvehub')
-        .withAutomaticReconnect()
-        .build();
+    // Check if running inside WebView2
+    if (window.chrome && window.chrome.webview) {
+        // Add message listener
+        window.chrome.webview.addEventListener('message', event => {
+            const message = event.data;
+            try {
+                // If message is a string, parse it? 
+                // Currently C# calls PostWebMessageAsJson, so it arrives as an object.
+                var payload = message;
 
-    // Handle field updates from WPF
-    connection.on('FieldUpdated', (fieldId, value) => {
-        console.log(`[SignalR] Field updated: ${fieldId} = ${value}`);
-        updateFieldValue(fieldId, value);
-    });
-
-    // Handle full state sync
-    connection.on('FullStateUpdated', (fields) => {
-        console.log('[SignalR] Full state received:', fields);
-
-        // Populate dropdown lists for all speed curve fields
-
-        // YP2 (%) - Field0800 - All profiles
-        if (fields.Field0800List) {
-            populateDropdown('coo-yp2', fields.Field0800List);
-            populateDropdown('cco-yp2', fields.Field0800List);
-            populateDropdown('ooo-yp2', fields.Field0800List);
-            populateDropdown('cop-yp2', fields.Field0800List);
-        }
-
-        // XP1 (%) - Field0502 - All profiles
-        if (fields.Field0502List) {
-            populateDropdown('coo-xp1', fields.Field0502List);
-            populateDropdown('cco-xp1', fields.Field0502List);
-            populateDropdown('ooo-xp1', fields.Field0502List);
-            populateDropdown('cop-xp1', fields.Field0502List);
-        }
-
-        // XP2 (%) - Field0600 - All profiles
-        if (fields.Field0600List) {
-            populateDropdown('coo-xp2', fields.Field0600List);
-            populateDropdown('cco-xp2', fields.Field0600List);
-            populateDropdown('ooo-xp2', fields.Field0600List);
-            populateDropdown('cop-xp2', fields.Field0600List);
-        }
-
-        // RP1 (%) - Field0900 - COO, CCO, COP profiles (NOT OOO)
-        // OOO XP3 also uses Field0900
-        if (fields.Field0900List) {
-            populateDropdown('coo-rp1-field', fields.Field0900List);
-            populateDropdown('cco-rp1-field', fields.Field0900List);
-            populateDropdown('cop-rp1-field', fields.Field0900List);
-            populateDropdown('ooo-xp3', fields.Field0900List);
-        }
-
-        // RP2 (%) - Field0A00 - CCO, COP profiles
-        // YP3 (%) - Field0A00 - OOO profile
-        if (fields.Field0A00List) {
-            populateDropdown('cco-rp2-field', fields.Field0A00List);
-            populateDropdown('cop-rp2-field', fields.Field0A00List);
-            populateDropdown('ooo-yp3', fields.Field0A00List);
-        }
-
-        // YP1 (%) - Field0700 - OOO profile only
-        // Min. Duty also uses Field0700
-        if (fields.Field0700List) {
-            populateDropdown('ooo-yp1', fields.Field0700List);
-            populateDropdown('coo-min-duty', fields.Field0700List);
-            populateDropdown('cco-min-duty', fields.Field0700List);
-            populateDropdown('cop-min-duty', fields.Field0700List);
-        }
-
-        // Close Loop Speed - COO, CCO, COP profiles (NOT OOO)
-        if (fields.RpmSettingCloseLoopList) {
-            populateDropdown('coo-close-loop-speed', fields.RpmSettingCloseLoopList);
-            populateDropdown('cco-close-loop-speed', fields.RpmSettingCloseLoopList);
-            populateDropdown('cop-close-loop-speed', fields.RpmSettingCloseLoopList);
-        }
-
-        // Open Loop Setting - Header control
-        if (fields.RpmSettingOpenLoopList) {
-            populateDropdown('openLoopSetting', fields.RpmSettingOpenLoopList);
-        }
-
-        // Config Mode and SO Type - Header controls
-        if (fields.Field0500List) populateDropdown('configMode', fields.Field0500List);
-        if (fields.Field0400List) populateDropdown('soType', fields.Field0400List);
-
-        // XP1 Shutdown/M - Field0604
-        if (fields.Field0604List) {
-            populateDropdown('coo-xp1-shutdown', fields.Field0604List);
-            populateDropdown('cco-xp1-shutdown', fields.Field0604List);
-            populateDropdown('ooo-xp1-shutdown', fields.Field0604List);
-            populateDropdown('cop-xp1-shutdown', fields.Field0604List);
-        }
-
-        // Output Driver dropdown population
-        if (fields.Field0205List) populateDropdown('floating-degree', fields.Field0205List);
-        if (fields.FloatingPhaseList) populateDropdown('floating-phase', fields.FloatingPhaseList);
-        if (fields.Field0D06List) populateDropdown('modulation-bit', fields.Field0D06List);
-        if (fields.Field0405List) populateDropdown('direction-bit', fields.Field0405List);
-        // PwmFrequency is a composite property, keep hardcoded options or add backend list if needed
-        if (fields.Field0403List) populateDropdown('complementary-bit', fields.Field0403List);
-        if (fields.Field0207List) populateDropdown('option-off-bit', fields.Field0207List);
-        if (fields.Field0201List) populateDropdown('six-floating-bit', fields.Field0201List);
-
-        // Update values
-        isSyncing = true;
-        try {
-            for (const [fieldId, value] of Object.entries(fields)) {
-                if (fieldId.endsWith('List')) continue;
-
-                // Find HTML element(s) for this WPF field
-                const htmlIds = reverseFieldMappings[fieldId];
-                if (htmlIds) {
-                    htmlIds.forEach(htmlId => {
-                        const element = document.getElementById(htmlId);
-                        if (element) {
-                            if (element.tagName === 'SELECT') {
-                                // Special handling for composite properties that use index
-                                if (fieldId === 'PwmFrequency' || fieldId === 'FloatingPhase') {
-                                    if (element.selectedIndex !== value) {
-                                        element.selectedIndex = value;
-                                    }
-                                } else {
-                                    // Normal select: match by value
-                                    if (String(element.value) !== String(value)) {
-                                        element.value = value;
-                                        // Trigger change for configMode to refresh profile display
-                                        if (htmlId === 'configMode') {
-                                            element.dispatchEvent(new Event('change'));
-                                        }
-                                    }
-                                }
-                            } else if (element.type === 'checkbox') {
-                                element.checked = !!value;
-                            } else {
-                                element.value = value;
-                            }
-                        }
-                    });
+                if (payload.type === 'FieldUpdated') {
+                    console.log(`[WebView] Field updated: ${payload.fieldId} = ${payload.value}`);
+                    updateFieldValue(payload.fieldId, payload.value);
+                } else if (payload.type === 'FullStateUpdated') {
+                    console.log('[WebView] Full state received');
+                    handleFullStateUpdate(payload.fields);
                 }
+            } catch (err) {
+                console.error('[WebView] Error handling message:', err);
             }
-        } finally {
-            isSyncing = false;
-        }
+        });
 
-        // 重要：在所有資料載入後，顯式觸發一次佈局重新渲染
-        setTimeout(() => {
-            const configMode = document.getElementById('configMode');
-            if (configMode) {
-                configMode.dispatchEvent(new Event('change'));
-            }
-            if (fields.ChartPoints) updateChart(fields.ChartPoints);
-        }, 100);
-    });
-
-    connection.onreconnecting(() => updateConnectionStatus('connecting'));
-    connection.onreconnected(() => {
+        isConnected = true;
         updateConnectionStatus('connected');
-        requestFullState();
-    });
-    connection.onclose(() => updateConnectionStatus('disconnected'));
 
-    startConnection();
-}
-
-async function startConnection() {
-    try {
-        await connection.start();
-        updateConnectionStatus('connected');
+        // Initial sync request
         requestFullState();
-    } catch (err) {
-        console.error('[SignalR] Connection failed:', err);
+    } else {
+        console.warn('[WebView] window.chrome.webview not found. Running in browser mode? Native sync disabled.');
         updateConnectionStatus('disconnected');
-        setTimeout(startConnection, 5000);
     }
 }
 
-async function requestFullState() {
-    if (connection && connection.state === signalR.HubConnectionState.Connected) {
-        try {
-            await connection.invoke('RequestFullState');
-        } catch (err) {
-            console.error('[SignalR] Request failed:', err);
-        }
+function sendMessageToHost(type, additionalPayload = {}) {
+    if (window.chrome && window.chrome.webview) {
+        // Construct payload
+        const payload = {
+            type: type,
+            ...additionalPayload
+        };
+        // Post message to WPF
+        window.chrome.webview.postMessage(payload);
+    } else {
+        console.warn('[WebView] message not sent (no bridge):', type);
     }
+}
+
+function requestFullState() {
+    sendMessageToHost('requestFullState');
 }
 
 function updateConnectionStatus(status) {
-    // Update UI to show connection status
-    console.log(`[SignalR] Status: ${status}`);
-    isConnected = (status === 'connected');
-
-    // You can add a visual indicator here if needed
+    console.log(`[WebView] Status: ${status}`);
     const refreshBtn = document.getElementById('refreshBtn');
     if (refreshBtn) {
-        if (isConnected) {
+        if (status === 'connected') {
             refreshBtn.disabled = false;
             refreshBtn.textContent = '讀取所有欄位';
         } else {
             refreshBtn.disabled = true;
-            refreshBtn.textContent = status === 'connecting' ? '連接中...' : '未連接';
+            refreshBtn.textContent = status === 'connecting' ? '連接中...' : '未連接 (獨立模式)';
         }
     }
 }
@@ -638,13 +500,122 @@ function updateChart(points) {
     redrawActivePlot();
 }
 
+function updateFieldValue(fieldId, value) {
+    // Find HTML element(s) for this WPF field
+    const htmlIds = reverseFieldMappings[fieldId];
+    if (htmlIds) {
+        htmlIds.forEach(htmlId => {
+            const element = document.getElementById(htmlId);
+            if (element) {
+                isSyncing = true;
+                try {
+                    if (element.tagName === 'SELECT') {
+                        // Special handling for composite properties
+                        if (fieldId === 'PwmFrequency' || fieldId === 'FloatingPhase') {
+                            if (element.selectedIndex !== value) {
+                                element.selectedIndex = value;
+                            }
+                        } else {
+                            if (String(element.value) !== String(value)) {
+                                element.value = value;
+                                if (htmlId === 'configMode') {
+                                    element.dispatchEvent(new Event('change'));
+                                }
+                            }
+                        }
+                    } else if (element.type === 'checkbox') {
+                        element.checked = !!value;
+                    } else {
+                        element.value = value;
+                    }
+                } finally {
+                    isSyncing = false;
+                }
+            }
+        });
+    }
+}
+
+function handleFullStateUpdate(fields) {
+    // Populate dropdown lists for all speed curve fields
+    // (Logic extracted from original initializeSignalR)
+
+    // YP2 - Field0800
+    if (fields.Field0800List) {
+        ['coo-yp2', 'cco-yp2', 'ooo-yp2', 'cop-yp2'].forEach(id => populateDropdown(id, fields.Field0800List));
+    }
+    // XP1 - Field0502
+    if (fields.Field0502List) {
+        ['coo-xp1', 'cco-xp1', 'ooo-xp1', 'cop-xp1'].forEach(id => populateDropdown(id, fields.Field0502List));
+    }
+    // XP2 - Field0600
+    if (fields.Field0600List) {
+        ['coo-xp2', 'cco-xp2', 'ooo-xp2', 'cop-xp2'].forEach(id => populateDropdown(id, fields.Field0600List));
+    }
+    // RP1 - Field0900 (includes ooo-xp3)
+    if (fields.Field0900List) {
+        ['coo-rp1-field', 'cco-rp1-field', 'cop-rp1-field', 'ooo-xp3'].forEach(id => populateDropdown(id, fields.Field0900List));
+    }
+    // RP2 - Field0A00 (includes ooo-yp3)
+    if (fields.Field0A00List) {
+        ['cco-rp2-field', 'cop-rp2-field', 'ooo-yp3'].forEach(id => populateDropdown(id, fields.Field0A00List));
+    }
+    // YP1 - Field0700 (includes min-duty)
+    if (fields.Field0700List) {
+        ['ooo-yp1', 'coo-min-duty', 'cco-min-duty', 'cop-min-duty'].forEach(id => populateDropdown(id, fields.Field0700List));
+    }
+    // Close Loop Speed
+    if (fields.RpmSettingCloseLoopList) {
+        ['coo-close-loop-speed', 'cco-close-loop-speed', 'cop-close-loop-speed'].forEach(id => populateDropdown(id, fields.RpmSettingCloseLoopList));
+    }
+    // Open Loop Setting
+    if (fields.RpmSettingOpenLoopList) {
+        populateDropdown('openLoopSetting', fields.RpmSettingOpenLoopList);
+    }
+    // Config Mode / SO Type
+    if (fields.Field0500List) populateDropdown('configMode', fields.Field0500List);
+    if (fields.Field0400List) populateDropdown('soType', fields.Field0400List);
+
+    // XP1 Shutdown - Field0604
+    if (fields.Field0604List) {
+        ['coo-xp1-shutdown', 'cco-xp1-shutdown', 'ooo-xp1-shutdown', 'cop-xp1-shutdown'].forEach(id => populateDropdown(id, fields.Field0604List));
+    }
+
+    // Output Driver
+    if (fields.Field0205List) populateDropdown('floating-degree', fields.Field0205List);
+    if (fields.FloatingPhaseList) populateDropdown('floating-phase', fields.FloatingPhaseList);
+    if (fields.Field0D06List) populateDropdown('modulation-bit', fields.Field0D06List);
+    if (fields.Field0405List) populateDropdown('direction-bit', fields.Field0405List);
+    if (fields.Field0403List) populateDropdown('complementary-bit', fields.Field0403List);
+    if (fields.Field0207List) populateDropdown('option-off-bit', fields.Field0207List);
+    if (fields.Field0201List) populateDropdown('six-floating-bit', fields.Field0201List);
+
+    // Update values
+    isSyncing = true;
+    try {
+        for (const [fieldId, value] of Object.entries(fields)) {
+            if (fieldId.endsWith('List')) continue;
+            updateFieldValue(fieldId, value);
+        }
+    } finally {
+        isSyncing = false;
+    }
+
+    // Trigger explicit redraw
+    setTimeout(() => {
+        const configMode = document.getElementById('configMode');
+        if (configMode) configMode.dispatchEvent(new Event('change'));
+        if (fields.ChartPoints) updateChart(fields.ChartPoints);
+    }, 100);
+}
+
 function onUserInputChange(htmlId, value) {
-    if (!isConnected || isSyncing) return;
+    if (isSyncing) return;
 
     const wpfFieldId = fieldMappings[htmlId];
     if (wpfFieldId) {
-        console.log(`[SignalR] Sending update: ${wpfFieldId} = ${value}`);
-        connection.invoke('UpdateField', wpfFieldId, value).catch(console.error);
+        console.log(`[WebView] Sending update: ${wpfFieldId} = ${value}`);
+        sendMessageToHost('updateField', { fieldId: wpfFieldId, value: value });
     }
 }
 

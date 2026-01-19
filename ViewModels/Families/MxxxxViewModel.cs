@@ -27,7 +27,7 @@ namespace GmtTestTool.ViewModels.Families
         private readonly IMxxxxOperationService _mxxxxOpService;
         private readonly ILogger _logger;
         private readonly IChipStateService _chipStateService;
-        private readonly GmtTestTool.Services.Infrastructure.ISpeedCurveWebService _speedCurveWebService;
+
 
         public string FamilyName => "MXXXX";
 
@@ -111,7 +111,7 @@ namespace GmtTestTool.ViewModels.Families
             IOperationModeService operationModeService,
             IMxxxxOperationService mxxxxOpService,
             IChipStateService chipStateService,
-            GmtTestTool.Services.Infrastructure.ISpeedCurveWebService speedCurveWebService,
+
             ILogger logger)
         {
             _serviceProvider = serviceProvider;
@@ -120,7 +120,7 @@ namespace GmtTestTool.ViewModels.Families
             _operationModeService = operationModeService;
             _mxxxxOpService = mxxxxOpService;
             _chipStateService = chipStateService;
-            _speedCurveWebService = speedCurveWebService;
+
             _logger = logger;
 
             // 訂閱 MXXXX 模式變更事件
@@ -439,21 +439,39 @@ namespace GmtTestTool.ViewModels.Families
         /// 開啟 Speed Curve Web View (SignalR 雙向同步)
         /// </summary>
         [RelayCommand]
-        private async Task OpenSpeedCurveWebView()
+        private void OpenSpeedCurveWebView()
         {
             try
             {
-                if (!_speedCurveWebService.IsRunning)
-                {
-                    _logger.Information("[MxxxxViewModel] 正在啟動 SpeedCurve Web 伺服器...");
-                    await _speedCurveWebService.StartAsync(5050);
-                }
+                var messagingService = _serviceProvider.GetRequiredService<GmtTestTool.Services.Infrastructure.IWebViewMessagingService>();
                 
-                _speedCurveWebService.OpenInBrowser();
+                // Construct path to HTML file in wwwroot
+                string appDir = AppDomain.CurrentDomain.BaseDirectory;
+                string htmlPath = System.IO.Path.Combine(appDir, "wwwroot", "m8322ca_interface_new.html");
+                
+                if (!System.IO.File.Exists(htmlPath))
+                {
+                    _logger.Error($"[MxxxxViewModel] HTML file not found: {htmlPath}");
+                    return;
+                }
+
+                string url = new Uri(htmlPath).AbsoluteUri;
+                
+                // Open window on UI thread
+                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                {
+                    var webWindow = new Views.Windows.WebBrowserWindow(url, messagingService)
+                    {
+                        Owner = System.Windows.Application.Current.MainWindow
+                    };
+                    webWindow.Show();
+                });
+                
+                _logger.Information($"[MxxxxViewModel] Opened WebView for: {url}");
             }
             catch (Exception ex)
             {
-                _logger.Error($"[MxxxxViewModel] 開啟 Web View 失敗: {ex.Message}");
+                _logger.Error($"[MxxxxViewModel] Failed to open WebView: {ex.Message}");
             }
         }
 
