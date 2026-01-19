@@ -23,6 +23,9 @@
         <DataTemplate DataType="{x:Type vmFamilies:MxxxxViewModel}">
             <viewFamilies:MxxxxView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vmFamilies:GxxxxViewModel}">
+            <viewFamilies:GxxxxView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vmFamilies:GenericChipFamilyViewModel}">
             <viewFamilies:GenericChipFamilyView />
         </DataTemplate>

@@ -331,12 +331,8 @@ public partial class MainViewModel : ObservableObject
             }
             else if (string.Equals(chipFamily, "GXXXX", StringComparison.OrdinalIgnoreCase))
             {
-                // Placeholder for GXXXX - Using Generic or specific if implemented later
-                // For now, map to Generic to allow basic JSON loading
-                var genericVM = _serviceProvider.GetRequiredService<GenericChipFamilyViewModel>();
-                genericVM.FamilyName = "GXXXX";
-                genericVM.Initialize();
-                CurrentFamilyViewModel = genericVM;
+                // Load GXXXX Family Controller
+                CurrentFamilyViewModel = _serviceProvider.GetRequiredService<GxxxxViewModel>();
             }
             else
             {

@@ -155,6 +155,11 @@ public static class ServiceCollectionExtensions
         // MxxxxViewModel 取代舊的 M8322ViewModel
         services.AddTransient<ViewModels.Families.MxxxxViewModel>();
         
+        // 註冊 G-Series ViewModels
+        services.AddTransient<ViewModels.Families.GxxxxViewModel>();
+        services.AddTransient<ViewModels.G8202lViewModel>();
+        services.AddTransient<ViewModels.G8202pViewModel>();
+        
         services.AddTransient<ViewModels.Families.GenericChipFamilyViewModel>();
         services.AddTransient<ViewModels.Chips.GenericSpecificChipViewModel>();
 
