@@ -282,6 +282,7 @@ namespace GmtTestTool.ViewModels.Families
                 "M8421AA" => _serviceProvider.GetRequiredService<M8421aaViewModel>(),
                 "M8421BA" => _serviceProvider.GetRequiredService<M8421baViewModel>(),
                 "M8314AA" => _serviceProvider.GetRequiredService<M8314aaViewModel>(),
+                "M8160AA" => _serviceProvider.GetRequiredService<M8160aaViewModel>(),
                 _ => new Chips.GenericSpecificChipViewModel(chipName, _registerViewViewModel)
             };
         }

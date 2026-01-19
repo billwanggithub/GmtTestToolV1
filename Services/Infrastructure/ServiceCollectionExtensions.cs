@@ -136,6 +136,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<M8421aaViewModel>(); // M8421AA 專用 ViewModel
         services.AddTransient<M8421baViewModel>(); // M8421BA 專用 ViewModel
         services.AddTransient<M8314aaViewModel>(); // M8314AA 專用 ViewModel
+        services.AddTransient<M8160aaViewModel>(); // M8160AA 專用 ViewModel
         services.AddTransient<UartHidApiTestViewModel>(); // UART HID API 測試 ViewModel
         services.AddTransient<M8322caTestWindow>(); // M8322CA 專用測試視窗
         services.AddTransient<UartHidApiTestWindow>(); // UART HID API 測試視窗

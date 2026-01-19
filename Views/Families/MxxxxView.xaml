@@ -34,6 +34,9 @@
         <DataTemplate DataType="{x:Type vm:M8314aaViewModel}">
             <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:M8160aaViewModel}">
+            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+        </DataTemplate>
 
         <!-- Generic View Mapping -->
         <DataTemplate DataType="{x:Type chips:GenericSpecificChipViewModel}">
