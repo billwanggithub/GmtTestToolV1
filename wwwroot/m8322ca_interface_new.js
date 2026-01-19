@@ -16,7 +16,7 @@ const fieldMappings = {
 
     // COO Profile
     'coo-yp2': 'Field0800',
-    'coo-close-loop-speed': 'RpmSettingCloseLoopSelectedIndex',
+    'coo-close-loop-speed': 'Field0B02',
     'coo-min-duty': 'Field0700',
     'coo-rp1-field': 'Field0900',
     'coo-rp1-rpm': 'Rpm1Setting',
@@ -33,7 +33,7 @@ const fieldMappings = {
     'cco-yp2': 'Field0800',
     'cco-rp2-field': 'Field0A00',
     'cco-rp2-rpm': 'Rpm2Setting',
-    'cco-close-loop-speed': 'RpmSettingCloseLoopSelectedIndex',
+    'cco-close-loop-speed': 'Field0B02',
     'cco-min-duty': 'Field0700',
     'cco-rp1-field': 'Field0900',
     'cco-rp1-rpm': 'Rpm1Setting',
@@ -66,7 +66,7 @@ const fieldMappings = {
     'cop-rpm-limit-latch': 'Field0104',
     'cop-rp2-field': 'Field0A00',
     'cop-rp2-rpm': 'Rpm2Setting',
-    'cop-close-loop-speed': 'RpmSettingCloseLoopSelectedIndex',
+    'cop-close-loop-speed': 'Field0B02',
     'cop-min-duty': 'Field0700',
     'cop-rp1-field': 'Field0900',
     'cop-rp1-rpm': 'Rpm1Setting',
@@ -510,8 +510,9 @@ function updateFieldValue(fieldId, value) {
                 isSyncing = true;
                 try {
                     if (element.tagName === 'SELECT') {
-                        // Special handling for composite properties
-                        if (fieldId === 'PwmFrequency' || fieldId === 'FloatingPhase') {
+                        // Special handling for composite properties and RpmSettings
+                        if (fieldId === 'PwmFrequency' || fieldId === 'FloatingPhase' ||
+                            fieldId === 'Field0B02' || fieldId === 'RpmSettingOpenLoopSelectedIndex') {
                             if (element.selectedIndex !== value) {
                                 element.selectedIndex = value;
                             }
@@ -565,12 +566,12 @@ function handleFullStateUpdate(fields) {
         ['ooo-yp1', 'coo-min-duty', 'cco-min-duty', 'cop-min-duty'].forEach(id => populateDropdown(id, fields.Field0700List));
     }
     // Close Loop Speed
-    if (fields.RpmSettingCloseLoopList) {
-        ['coo-close-loop-speed', 'cco-close-loop-speed', 'cop-close-loop-speed'].forEach(id => populateDropdown(id, fields.RpmSettingCloseLoopList));
+    if (fields.Field0B02List) {
+        ['coo-close-loop-speed', 'cco-close-loop-speed', 'cop-close-loop-speed'].forEach(id => populateDropdown(id, fields.Field0B02List));
     }
     // Open Loop Setting
-    if (fields.RpmSettingOpenLoopList) {
-        populateDropdown('openLoopSetting', fields.RpmSettingOpenLoopList);
+    if (fields.RpmSettingOpenLoopSelectedIndexList) {
+        populateDropdown('openLoopSetting', fields.RpmSettingOpenLoopSelectedIndexList);
     }
     // Config Mode / SO Type
     if (fields.Field0500List) populateDropdown('configMode', fields.Field0500List);
