@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-19 19:30
-> **Current Phase:** Multi-Chip Family Expansion & UI Optimization
+> **Last Updated:** 2026-01-20 01:03
+> **Current Phase:** WebView2 Integration & Automated Testing
 
 ## 🛠 Technical Context (Environment)
 
@@ -18,83 +18,89 @@
 
 ### 🔄 In Progress (正在進行)
 
-- [ ] **M8322CA UI 微調**: 檢查紫色標籤在 different system scaling 下的對齊情況。
-- [ ] 韌體更新實測與時序微調 (待硬體回饋)
-- [ ] 暫存器自動化驗證腳本開發
-- [ ] **I2C/UART 多封包快取優化**: 提升大數據量傳輸效率。
+* [ ] **M8322CA UI 微調**: 檢查紫色標籤在 different system scaling 下的對齊情況。
+* [ ] 韌體更新實測與時序微調 (待硬體回饋)
+* [ ] 暫存器自動化驗證腳本開發
+* [ ] **I2C/UART 多封包快取優化**: 提升大數據量傳輸效率。
 
 ### ⏳ Pending (待辦)
 
-- [ ] 補齊更多單元測試 (擴展至 Communication Layer)
-- [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
+* [ ] 補齊更多單元測試 (擴展至 Communication Layer)
+* [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
 
-- [x] **GXXXX 晶片系列支援與多晶片視圖實作** (2026-01-19):
-    - **新增晶片支援**: 完成 G8202L 和 G8202P 晶片整合，建立 `GxxxxViewModel`, `G8202lViewModel`, `G8202pViewModel` 與 `GxxxxView`。
-    - **多晶片視圖**: 實作可同時顯示多個晶片的 UI 架構，支援晶片間快速切換。
-    - **暫存器值保留**: 切換晶片時保留暫存器數值，避免數據遺失。
-    - **Open Register 優化**: 在多晶片模式下優化 Register View 開啟行為與 UI 佈局。
-    - **UI 修復**: 修復 Multi-Chip Register View 載入問題，新增 `BoolToGridLengthConverter` 改善佈局控制。
+* [x] **WebView2 Automation & Debugging** (2026-01-20):
+  * **測試自動化**: 整合 `Playwright` 與 `pytest`，建立針對嵌入式 WebView 的自動化測試流程，包含報告生成與截圖功能。
+  * **同步修復**: 解決了下拉選單非同步填充的時間差問題，並修復了不同 Profile 切換時的圖表殘留 (Ghost Chart) 與 ID 錯置 Bug。
+  * **偵錯指南**: 建立 `WEBVIEW_DEBUG_TUTORIAL.md`，標準化 WebView 的遠端偵錯步驟。
 
-- [x] **M8160AA 晶片支援整合** (2026-01-19):
-    - **架構擴充**: 建立 `M8160ViewModelBase` 與 `M8160aaViewModel`，並整合至 MXXXX 系列視圖。
-    - **DI 註冊**: 完成服務容器註冊與路由更新。
+* [x] **GXXXX 晶片系列支援與多晶片視圖實作** (2026-01-19):
+  * **新增晶片支援**: 完成 G8202L 和 G8202P 晶片整合，建立 `GxxxxViewModel`, `G8202lViewModel`, `G8202pViewModel` 與 `GxxxxView`。
+  * **多晶片視圖**: 實作可同時顯示多個晶片的 UI 架構，支援晶片間快速切換。
+  * **暫存器值保留**: 切換晶片時保留暫存器數值，避免數據遺失。
+  * **Open Register 優化**: 在多晶片模式下優化 Register View 開啟行為與 UI 佈局。
+  * **UI 修復**: 修復 Multi-Chip Register View 載入問題，新增 `BoolToGridLengthConverter` 改善佈局控制。
 
-- [x] **PWM Test 模組重構** (2026-01-19):
-    - **資料驅動設計**: 重構 PWM Test UI 與邏輯，採用資料驅動預設值機制。
-    - **配置優化**: 更新 `pwmconfig.json` 結構，提升可維護性。
+* [x] **M8160AA 晶片支援整合** (2026-01-19):
+  * **架構擴充**: 建立 `M8160ViewModelBase` 與 `M8160aaViewModel`，並整合至 MXXXX 系列視圖。
+  * **DI 註冊**: 完成服務容器註冊與路由更新。
 
-- [x] **Plot 模組功能增強** (2026-01-19):
-    - **Rectangle Zoom**: 新增矩形框選縮放功能，支援精確區域放大。
-    - **互動設計指南**: 建立 `plot_interaction_design_guide.md`，文件化繪圖互動規範。
+* [x] **PWM Test 模組重構** (2026-01-19):
+  * **資料驅動設計**: 重構 PWM Test UI 與邏輯，採用資料驅動預設值機制。
+  * **配置優化**: 更新 `pwmconfig.json` 結構，提升可維護性。
 
-- [x] **UI 佈局與工具列優化** (2026-01-19):
-    - **主介面佈局**: 優化主視窗佈局與韌體更新邏輯流程。
-    - **工具列重構**: 重構主視窗工具列，新增 `IChipFamilyViewModel` 介面統一晶片系列操作。
-    - **權限控管**: 優化 MXXXX 與 M8322CA 介面配置及權限控管機制。
-    - **綁定修復**: 修復 `ExtendedAttributes` 綁定問題。
+* [x] **Plot 模組功能增強** (2026-01-19):
+  * **Rectangle Zoom**: 新增矩形框選縮放功能，支援精確區域放大。
+  * **互動設計指南**: 建立 `plot_interaction_design_guide.md`，文件化繪圖互動規範。
 
-- [x] **開發者文件擴充** (2026-01-19):
-    - **晶片新增指南**: 建立 `ADD_NEW_CHIP_INSTRUCTION.md`，提供完整的晶片添加流程說明。
-    - **AI 技能定義**: 更新 `.agent/skills/add-new-chip/SKILL.md`，強化 AI 輔助開發能力。
+* [x] **UI 佈局與工具列優化** (2026-01-19):
+  * **主介面佈局**: 優化主視窗佈局與韌體更新邏輯流程。
+  * **工具列重構**: 重構主視窗工具列，新增 `IChipFamilyViewModel` 介面統一晶片系列操作。
+  * **權限控管**: 優化 MXXXX 與 M8322CA 介面配置及權限控管機制。
+  * **綁定修復**: 修復 `ExtendedAttributes` 綁定問題。
 
-- [x] **MXXXX Programming Module Code Simplification** (2026-01-17):
-    - **Boilerplate Reduction**: Introduced `RunAsync` and `HandleModeSwitchAsync` helpers to unify busy/status/error handling across MXXXX ViewModels.
-    - **Architecture**: Refactored `MxxxxViewModel` and `ProgrammingModeViewModel` to be more data-driven and cohesive.
+* [x] **開發者文件擴充** (2026-01-19):
+  * **晶片新增指南**: 建立 `ADD_NEW_CHIP_INSTRUCTION.md`，提供完整的晶片添加流程說明。
+  * **AI 技能定義**: 更新 `.agent/skills/add-new-chip/SKILL.md`，強化 AI 輔助開發能力。
 
-- [x] **Register Data Structure Code Simplification** (2026-01-17):
-    - **ValueFormatter**: Introduced a centralized helper for numeric formatting and parsing, eliminating duplication in `RegisterModel`.
-    - **Build Stability**: Fixed `CS8618` warning in `M8322caViewModel` ensuring cleaner builds.
+* [x] **MXXXX Programming Module Code Simplification** (2026-01-17):
+  * **Boilerplate Reduction**: Introduced `RunAsync` and `HandleModeSwitchAsync` helpers to unify busy/status/error handling across MXXXX ViewModels.
+  * **Architecture**: Refactored `MxxxxViewModel` and `ProgrammingModeViewModel` to be more data-driven and cohesive.
 
-- [x] **硬體服務層與韌體更新模組重構** (2026-01-17):
-    - **Guarded Execution**: `I2cOverHidService` 與 `UartOverHidService` 全面採用 `ExecuteGuardedAsync` 模式，統一處理連線檢查、Boot 模式防護與資源鎖定。
-    - **FirmwareUpdateService**: 使用 `BinaryPrimitives` 與 C# Range Syntax 現代化二進位操作，並移除手動位移運算。
-    - **代碼簡化**: 消除硬體服務中的重複佇列清理與超時邏輯，提升可維護性。
+* [x] **Register Data Structure Code Simplification** (2026-01-17):
+  * **ValueFormatter**: Introduced a centralized helper for numeric formatting and parsing, eliminating duplication in `RegisterModel`.
+  * **Build Stability**: Fixed `CS8618` warning in `M8322caViewModel` ensuring cleaner builds.
 
-- [x] **WPF-HTML Sync Code Simplification** (2026-01-17):
-    - **Data-Driven**: Replaced manual `switch` and dictionary mapping in `M8322caViewModel` with a registry-based system (`RegisterSync`), reducing boilerplate.
-    - **Direct ID Matching**: Standardized HTML IDs to match WPF Property Names (PascalCase) for zero-configuration binding.
-    - **Generic JS**: Refactored `speedcurve.js` to handle any field or list update dynamically without manual mapping code.
+* [x] **硬體服務層與韌體更新模組重構** (2026-01-17):
+  * **Guarded Execution**: `I2cOverHidService` 與 `UartOverHidService` 全面採用 `ExecuteGuardedAsync` 模式，統一處理連線檢查、Boot 模式防護與資源鎖定。
+  * **FirmwareUpdateService**: 使用 `BinaryPrimitives` 與 C# Range Syntax 現代化二進位操作，並移除手動位移運算。
+  * **代碼簡化**: 消除硬體服務中的重複佇列清理與超時邏輯，提升可維護性。
 
-- [x] **MXXXX 系列 UI 重構與 PGM 選項優化** (2026-01-17):
-    - **UI 調整**: 將 PGM (Pattern/Cascadable) 選項與「Web View」按鈕從頂部工具列移至左側側邊欄 (`Left Sidebar`)，改善視覺重心並統一操作邏輯。
-    - **按鈕整合**: 在側邊欄新增「RPM Plot」按鈕，支援在 Online 模式下隨時重新開啟繪圖視窗。
+* [x] **WPF-HTML Sync Code Simplification** (2026-01-17):
+  * **Data-Driven**: Replaced manual `switch` and dictionary mapping in `M8322caViewModel` with a registry-based system (`RegisterSync`), reducing boilerplate.
+  * **Direct ID Matching**: Standardized HTML IDs to match WPF Property Names (PascalCase) for zero-configuration binding.
+  * **Generic JS**: Refactored `speedcurve.js` to handle any field or list update dynamically without manual mapping code.
 
-- [x] **M8160 晶片定義整合與 Tag 屬性實作** (2026-01-17):
-    - **定義合併**: 完成 `M8160.json` 與全域 `MXXXX.json` 的合併，實現單一入口管理 MXXXX 系列所有晶片.
-    - **編輯器擴充**: 在 `ChipEditDialog` 中新增 `Tag` 屬性編輯功能，確保晶片中繼資料完整性.
-    - **模型清理**: 移除了無效的 `IpdClLevelValue` 欄位與相關邏輯（確認不符合硬體定義）.
+* [x] **MXXXX 系列 UI 重構與 PGM 選項優化** (2026-01-17):
+  * **UI 調整**: 將 PGM (Pattern/Cascadable) 選項與「Web View」按鈕從頂部工具列移至左側側邊欄 (`Left Sidebar`)，改善視覺重心並統一操作邏輯。
+  * **按鈕整合**: 在側邊欄新增「RPM Plot」按鈕，支援在 Online 模式下隨時重新開啟繪圖視窗。
 
-- [x] **RPM Plot 視窗重構 (ScottPlot 5)** (2026-01-15):
-    - **架構升級**: 實作 `RpmPlotWindow`，使用與 Plot Module 一致的 `PlotViewModel` 架構，取代舊版 `PlotTestViewModel`。
-    - **自動化註冊**: 進入 Online 模式時透過 `MxxxxOperationService` 自動向繪圖引擎註冊 "RPM" 訊號，支援即時數據流顯示。
+* [x] **M8160 晶片定義整合與 Tag 屬性實作** (2026-01-17):
+  * **定義合併**: 完成 `M8160.json` 與全域 `MXXXX.json` 的合併，實現單一入口管理 MXXXX 系列所有晶片.
+  * **編輯器擴充**: 在 `ChipEditDialog` 中新增 `Tag` 屬性編輯功能，確保晶片中繼資料完整性.
+  * **模型清理**: 移除了無效的 `IpdClLevelValue` 欄位與相關邏輯（確認不符合硬體定義）.
 
-- [x] **HTML Speed Curve 同步與 OOO 佈局修正** (2026-01-16):
-    - **同步增效**: `speedcurve.js` 新增支援 `configMode`、`soType` 等標頭控制項的雙向同步.
-    - **佈局校正**: 修正 HTML 端 OOO (Out of Operating) 模式的欄位順序 (YP3-YP1, XP1-XP3) 與選項內容，使其與 WPF 介面 1:1 對應.
+* [x] **RPM Plot 視窗重構 (ScottPlot 5)** (2026-01-15):
+  * **架構升級**: 實作 `RpmPlotWindow`，使用與 Plot Module 一致的 `PlotViewModel` 架構，取代舊版 `PlotTestViewModel`。
+  * **自動化註冊**: 進入 Online 模式時透過 `MxxxxOperationService` 自動向繪圖引擎註冊 "RPM" 訊號，支援即時數據流顯示。
+
+* [x] **HTML Speed Curve 同步與 OOO 佈局修正** (2026-01-16):
+  * **同步增效**: `speedcurve.js` 新增支援 `configMode`、`soType` 等標頭控制項的雙向同步.
+  * **佈局校正**: 修正 HTML 端 OOO (Out of Operating) 模式的欄位順序 (YP3-YP1, XP1-XP3) 與選項內容，使其與 WPF 介面 1:1 對應.
 
 ## 🚧 Current Obstacles / Known Issues (卡點)
+
 * **UsbCdcTransport** 目前尚未支援 `SendMixedDataAsync` (暫不影響目前 HID 主流操作)。
 * **HTML Web View 離線問題**: 部分環境下 SignalR 可能因 CDN 或防火牆導致鏡像頁面連線失敗 (詳見 `HANDOFF_SpeedCurve_Debug.md`)。
 
@@ -103,30 +109,30 @@
 ### 重要架構決策
 
 * **GXXXX 多晶片視圖架構** (2026-01-19):
-    - **ViewModel 層級化**: GXXXX 系列採用基礎 `GxxxxViewModel` 管理多晶片切換，子類別 (`G8202lViewModel`, `G8202pViewModel`) 僅負責晶片特定邏輯。
-    - **暫存器值保留機制**: 使用 `SystemSettings` 持久化當前選中晶片，切換時保留各晶片的暫存器數值狀態。
-    - **Open Register 行為**: 多晶片模式下，Register View 會根據當前選中晶片自動調整視圖，支援獨立的暫存器操作。
-    - **UI 佈局控制**: 使用 `BoolToGridLengthConverter` 實現條件式佈局，確保單晶片與多晶片模式的 UI 自適應。
+  * **ViewModel 層級化**: GXXXX 系列採用基礎 `GxxxxViewModel` 管理多晶片切換，子類別 (`G8202lViewModel`, `G8202pViewModel`) 僅負責晶片特定邏輯。
+  * **暫存器值保留機制**: 使用 `SystemSettings` 持久化當前選中晶片，切換時保留各晶片的暫存器數值狀態。
+  * **Open Register 行為**: 多晶片模式下，Register View 會根據當前選中晶片自動調整視圖，支援獨立的暫存器操作。
+  * **UI 佈局控制**: 使用 `BoolToGridLengthConverter` 實現條件式佈局，確保單晶片與多晶片模式的 UI 自適應。
 
 * **IChipFamilyViewModel 介面統一** (2026-01-19):
-    - 新增 `IChipFamilyViewModel` 介面，統一各晶片系列 ViewModel 的操作契約。
-    - 主視窗工具列現在透過此介面動態綁定，消除了晶片系列特定的 UI 邏輯。
+  * 新增 `IChipFamilyViewModel` 介面，統一各晶片系列 ViewModel 的操作契約。
+  * 主視窗工具列現在透過此介面動態綁定，消除了晶片系列特定的 UI 邏輯。
 
 * **RunAsync Pattern for Commands** (2026-01-17):
-    - Introduced a generic `RunAsync` helper in MXXXX ViewModels to unify `IsBusy` management, status messaging, and exception logging. Use this pattern for all new hardware commands.
+  * Introduced a generic `RunAsync` helper in MXXXX ViewModels to unify `IsBusy` management, status messaging, and exception logging. Use this pattern for all new hardware commands.
 
 * **Sidebar 為主的操作邏輯** (2026-01-17):
-    - PGM 與 繪圖按鈕已統一至左側側邊欄。若未來新增 MXXXX 系列功能，請優先考慮放置於側邊欄而非頂部工具列.
+  * PGM 與 繪圖按鈕已統一至左側側邊欄。若未來新增 MXXXX 系列功能，請優先考慮放置於側邊欄而非頂部工具列.
 
 * **RPM Plot 整合**:
-    - `RpmPlotWindow` 依賴 `IPlotService`。當 `MxxxxViewModel` 關閉時，必須確保呼叫 `StopOperation()` 以釋放訊號訂閱，避免記憶體洩漏.
+  * `RpmPlotWindow` 依賴 `IPlotService`。當 `MxxxxViewModel` 關閉時，必須確保呼叫 `StopOperation()` 以釋放訊號訂閱，避免記憶體洩漏.
 
 * **Speed Curve 切換機制** (2026-01-14):
-    - 已從「DataTrigger 動態創建」改為「預先創建 + Visibility 切換」。
-    - 注意：若未來新增第 5 個速度曲線模式，請在 Grid 中新增對應的預先創建控制項.
+  * 已從「DataTrigger 動態創建」改為「預先創建 + Visibility 切換」。
+  * 注意：若未來新增第 5 個速度曲線模式，請在 Grid 中新增對應的預先創建控制項.
 
 * **硬體服務開發規範** (2026-01-17):
-    - **Guarded Execution**: 新增或修改硬體通訊服務 (`Services/Hardware/*.cs`) 時，必須使用 `ExecuteGuardedAsync` Helper 方法來確保「連線狀態檢查」、「Boot 模式防護」與「Semaphore 鎖定」的一致性。禁止手動複製貼上這些樣板代碼.
+  * **Guarded Execution**: 新增或修改硬體通訊服務 (`Services/Hardware/*.cs`) 時，必須使用 `ExecuteGuardedAsync` Helper 方法來確保「連線狀態檢查」、「Boot 模式防護」與「Semaphore 鎖定」的一致性。禁止手動複製貼上這些樣板代碼.
 
 ### 效能優化規範
 

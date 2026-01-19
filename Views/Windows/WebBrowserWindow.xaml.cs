@@ -41,7 +41,7 @@ namespace GmtTestTool.Views.Windows
 #if DEBUG
                  if (string.IsNullOrEmpty(debugPort))
                  {
-                     // envOptions.AdditionalBrowserArguments = "--remote-debugging-port=9222"; 
+                      envOptions.AdditionalBrowserArguments = "--remote-debugging-port=9222"; 
                      // Uncomment above to enable by default in Debug
                  }
 #endif

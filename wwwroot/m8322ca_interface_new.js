@@ -156,6 +156,9 @@ function initializeSpeedCurveProfiles() {
                     break;
             }
 
+            // Reset points to allow default profile points to be used if no new data from WPF yet
+            window.currentChartPoints = [];
+
             // Redraw the active plot
             redrawActivePlot();
 

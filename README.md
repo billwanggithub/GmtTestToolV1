@@ -115,6 +115,7 @@ Low-level (HidDeviceInstance, SerialPort)
 - **智慧型檔名命名規則**：根據操作模式自動建議檔名
 - **I2C 測試視窗**：獨立的 I2C 讀寫測試工具，與暫存器視圖參數同步
 - **控制台視窗**：即時顯示 Serilog 日誌訊息
+- **WebView 自動化測試**：基於 Playwright + Pytest 的嵌入式 Web UI 自動化測試方案 (詳見 `WEBVIEW_DEBUG_TUTORIAL.md`)
 
 ## 🏗️ 架構特色
 
@@ -192,6 +193,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 ```
 
 **效能改善**：
+
 - 切換時間：2-5秒 → <100ms（**95%+ 改善**）
 - CPU 使用率：80-100% → <5%（**95% 改善**）
 - 權衡：首次載入 +2秒，記憶體 +4-6MB
@@ -256,6 +258,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 ### 常見問題
 
 **Q: 如何刪除意外產生的 NUL 檔案？**
+
 ```
 /delete-reserved-files
 ```
@@ -275,6 +278,6 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-19
+**最後更新**：2026-01-20
 **維護團隊**：Motor Test APP Development Team
 **版本**：v3.3 (多晶片系列擴充版)
