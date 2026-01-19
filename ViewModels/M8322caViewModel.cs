@@ -349,7 +349,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         _speedCurveWebService.OnFullStateRequested += BroadcastFullStateToWeb;
 
         // 初始化暫存器檢視引擎，載入 M8322CA 定義 (MXXXX 系列)
-        _ = RegisterView.SelectChipByNameAsync("M8322CA", "MXXXX");
+        // SelectChipByNameAsync is handled by MxxxxViewModel or RegisterView Initialize. 
+        // Calling it here creates a race condition/loop.
+        // _ = RegisterView.SelectChipByNameAsync("M8322CA", "MXXXX");
 
         // 監聽晶片載入訊息
         _messenger.Register<ChipLoadedMessage>(this, (r, m) =>

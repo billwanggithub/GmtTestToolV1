@@ -5,7 +5,8 @@
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     xmlns:views="clr-namespace:GmtTestTool.Views.Chips"
-    xmlns:vmChips="clr-namespace:GmtTestTool.ViewModels.Chips">
+    xmlns:vmChips="clr-namespace:GmtTestTool.ViewModels.Chips"
+    xmlns:allViews="clr-namespace:GmtTestTool.Views">
 
     <Application.Resources>
         <ResourceDictionary>
@@ -18,6 +19,10 @@
 
             <DataTemplate DataType="{x:Type vmChips:GenericSpecificChipViewModel}">
                 <views:GenericSpecificChipView />
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type viewModels:M8322caViewModel}">
+                <allViews:M8322caUserControl />
             </DataTemplate>
 
             <DataTemplate DataType="{x:Type viewModels:RegisterViewViewModel}">
