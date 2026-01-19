@@ -37,7 +37,7 @@ namespace GmtTestTool.Models
         /// 預設：[10, 20, 30, 40, 50, 60, 70, 80, 90]
         /// </summary>
         [JsonProperty("presetDuties", ObjectCreationHandling = ObjectCreationHandling.Replace)]
-        public List<double> PresetDuties { get; set; } = new List<double> { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
+        public List<double> PresetDuties { get; set; } = new List<double>();
 
         /// <summary>
         /// 頻率步進大小 (Hz)
@@ -52,7 +52,7 @@ namespace GmtTestTool.Models
         /// 預設：[100, 1000, 5000, 10000, 250000]
         /// </summary>
         [JsonProperty("presetFrequencies", ObjectCreationHandling = ObjectCreationHandling.Replace)]
-        public List<double> PresetFrequencies { get; set; } = new List<double> { 100, 1000, 5000, 10000, 250000 };
+        public List<double> PresetFrequencies { get; set; } = new List<double>();
 
         /// <summary>
         /// 從 JSON 檔案載入配置
@@ -73,14 +73,14 @@ namespace GmtTestTool.Models
                 // 確保列表不為空
                 if (config != null)
                 {
-                    if (config.PresetDuties == null || config.PresetDuties.Count == 0)
+                    if (config.PresetDuties == null)
                     {
-                        config.PresetDuties = new List<double> { 10, 20, 30, 40, 50, 60, 70, 80, 90 };
+                        config.PresetDuties = new List<double>();
                     }
 
-                    if (config.PresetFrequencies == null || config.PresetFrequencies.Count == 0)
+                    if (config.PresetFrequencies == null)
                     {
-                        config.PresetFrequencies = new List<double> { 100, 1000, 5000, 10000, 250000 };
+                        config.PresetFrequencies = new List<double>();
                     }
                 }
 

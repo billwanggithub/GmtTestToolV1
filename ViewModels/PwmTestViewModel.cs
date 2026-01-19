@@ -42,6 +42,7 @@ namespace GmtTestTool.ViewModels
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
         private readonly IPwmService? _pwmService;
+        private readonly IOperationModeService _operationModeService; // New Service
         private readonly string _configPath;
         private PwmConfig _pwmConfig;
         private bool _isInitializing = true; // 標記是否正在初始化（避免載入時觸發自動保存）
@@ -50,6 +51,11 @@ namespace GmtTestTool.ViewModels
         {
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _operationModeService = serviceProvider.GetRequiredService<IOperationModeService>(); // Resolve Service
+
+            // 訂閱操作模式變更
+            _operationModeService.PropertyChanged += OnOperationModeChanged;
+
 
             // 設定檔路徑
             _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "pwmconfig.json");
@@ -131,6 +137,36 @@ namespace GmtTestTool.ViewModels
             _isInitializing = false;
 
             _logger.Information("PWM 測試視圖已初始化");
+
+            // 初始化時設定視圖模式
+            if (!IsEngineeringOrBackdoor)
+            {
+                IsSimpleView = true;
+            }
+            else
+            {
+                IsSimpleView = false;
+            }
+        }
+
+        private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+            {
+                OnPropertyChanged(nameof(IsEngineeringOrBackdoor));
+                
+                // 自動切換視圖模式
+                if (!IsEngineeringOrBackdoor)
+                {
+                    // User Mode -> Simple View
+                    IsSimpleView = true;
+                }
+                else
+                {
+                    // Non-User Mode -> Full View (Default)
+                    IsSimpleView = false;
+                }
+            }
         }
 
         /// <summary>
@@ -375,6 +411,16 @@ namespace GmtTestTool.ViewModels
         /// </summary>
         [ObservableProperty]
         private int _pwmSteps;
+
+        /// <summary>
+        /// 是否為簡易模式 (隱藏非核心設定)
+        /// </summary>
+        [ObservableProperty]
+        private bool _isSimpleView = false;
+
+        public bool IsEngineeringOrBackdoor => 
+            _operationModeService.CurrentMode == OperationMode.EngineeringMode || 
+            _operationModeService.CurrentMode == OperationMode.BackDoorMode;
 
         #endregion
 
@@ -674,6 +720,11 @@ namespace GmtTestTool.ViewModels
             if (_usbDeviceManager != null)
             {
                 _usbDeviceManager.DeviceConnected -= OnUsbDeviceConnected;
+            }
+
+            if (_operationModeService != null)
+            {
+                _operationModeService.PropertyChanged -= OnOperationModeChanged;
             }
         }
 
