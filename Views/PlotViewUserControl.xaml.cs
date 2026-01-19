@@ -26,6 +26,12 @@ namespace GmtTestTool.Views
 
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
+            // Unsubscribe from old ViewModel
+            if (e.OldValue is PlotViewModel oldVm)
+            {
+                oldVm.CursorModeChanged -= OnCursorModeChanged;
+            }
+
             if (e.NewValue is PlotViewModel vm)
             {
                 _viewModel = vm;
@@ -33,7 +39,25 @@ namespace GmtTestTool.Views
                 {
                     Dispatcher.Invoke(() => WpfPlot1.Refresh());
                 });
+
+                // Subscribe to cursor mode changes
+                _viewModel.CursorModeChanged += OnCursorModeChanged;
+
+                // Set initial state
+                UpdateUserInputProcessor(_viewModel.IsShowCursor);
             }
+        }
+
+        private void OnCursorModeChanged(object? sender, bool isShowCursor)
+        {
+            UpdateUserInputProcessor(isShowCursor);
+        }
+
+        private void UpdateUserInputProcessor(bool isShowCursor)
+        {
+            // Always disable ScottPlot's UserInputProcessor to prevent conflicts
+            // We handle all mouse interactions manually (pan, zoom, cursor)
+            WpfPlot1.UserInputProcessor.Disable();
         }
 
         private void WpfPlot1_MouseDown(object sender, MouseButtonEventArgs e)
@@ -71,6 +95,9 @@ namespace GmtTestTool.Views
              if (_viewModel != null)
              {
                  _viewModel.OnChartMouseWheel(sender, e, WpfPlot1);
+                 // Always handle the event to prevent ScottPlot's UserInputProcessor from intercepting it
+                 // This ensures our custom zoom logic (horizontal/intelligent vertical) always works
+                 e.Handled = true;
              }
         }
 

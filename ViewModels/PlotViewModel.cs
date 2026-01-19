@@ -60,10 +60,12 @@ namespace GmtTestTool.ViewModels
         private Coordinates panStartCoords;
         private double origXmin, origXmax, origYmin, origYmax;
         
-        // Zoom Rect variables
-        private Pixel zoomStartPixel;
-        private Coordinates zoomStartCoords;
+        // Zoom rectangle variables
+        private Pixel _zoomStartPixel;
+        private Coordinates _zoomStartCoords;
         private ScottPlot.Plottables.Rectangle? _zoomRect;
+        
+
 
         [ObservableProperty]
         private string _cursorStatusText = "";
@@ -129,6 +131,9 @@ namespace GmtTestTool.ViewModels
             RequestRefresh();
         }
 
+        // Event to notify View layer when cursor mode changes
+        public event EventHandler<bool>? CursorModeChanged;
+
         partial void OnIsShowCursorChanged(bool value)
         {
             if (cursorMarker != null) cursorMarker.IsVisible = value;
@@ -136,6 +141,9 @@ namespace GmtTestTool.ViewModels
             ShowCrossLineCursor(value);
             _needsRefresh = true;
             RequestRefresh();
+            
+            // Notify View to update UserInputProcessor state
+            CursorModeChanged?.Invoke(this, value);
         }
 
         partial void OnIsDecimationEnabledChanged(bool value)
@@ -640,10 +648,11 @@ namespace GmtTestTool.ViewModels
         {
             if (_plot == null) return;
 
-            // Initialize zoom rectangle for visual feedback
+            // Initialize zoom rectangle for box zoom feature
             _zoomRect = _plot.Add.Rectangle(0, 0, 0, 0);
             _zoomRect.FillColor = ScottPlot.Colors.Blue.WithAlpha(0.2);
-                _zoomRect.LineColor = ScottPlot.Colors.Blue.WithAlpha(0.5);
+            _zoomRect.LineColor = ScottPlot.Colors.Blue.WithAlpha(0.5);
+            _zoomRect.LineWidth = 2;
             _zoomRect.IsVisible = false;
 
             UpdateCrosshairStyle();
@@ -1120,40 +1129,99 @@ namespace GmtTestTool.ViewModels
         private void HandleInteractionStart(System.Windows.Input.MouseButtonEventArgs e, Point pos, FrameworkElement plotControl)
         {
             var mousePhysical = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
-
-            // Interaction logic:
-            //   Cursor ON:  Right = Pan, Left = ZoomRect (if not dragging)
-            //   Cursor OFF: Left = Pan,  Right = ZoomRect
             
-            bool isZoomMode = (!IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Right) ||
-                             (IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Left);
-
-            bool isPanMode = (!IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Left) ||
-                            (IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Right);
-
-            if (isZoomMode)
+            // Rectangle zoom logic (non-cursor mode only):
+            // - Non-cursor mode: Right mouse button for rectangle zoom
+            bool shouldZoomRect = !IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Right;
+            
+            if (shouldZoomRect)
             {
                 _interactionMode = PlotInteractionMode.ZoomingRect;
-                zoomStartPixel = mousePhysical;
-                var xAxis = _plot!.Axes.Bottom;
-                var yAxis = _plot.Axes.Left;
-                zoomStartCoords = _plot.GetCoordinates(zoomStartPixel, xAxis, yAxis);
+                _zoomStartPixel = mousePhysical;
+                _zoomStartCoords = _plot!.GetCoordinates(_zoomStartPixel);
+                plotControl.CaptureMouse();
+                e.Handled = true;
+                return;
             }
-            else if (isPanMode)
-            {
-                _interactionMode = PlotInteractionMode.Panning;
-                panStartPixel = mousePhysical;
-                panStartCoords = _plot!.GetCoordinates(panStartPixel);
-                var limits = _plot.Axes.GetLimits();
-                origXmin = limits.Left;
-                origXmax = limits.Right;
-                origYmin = limits.Bottom;
-                origYmax = limits.Top;
-            }
+            
+            // Panning logic based on mode:
+            // - Non-cursor mode: Left mouse button for panning
+            // - Cursor mode: Right mouse button for panning (left is for cursor operations)
+            bool shouldPan = (!IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Left) ||
+                            (IsShowCursor && e.ChangedButton == System.Windows.Input.MouseButton.Right);
+            
+            if (!shouldPan)
+                return;
+            
+            _interactionMode = PlotInteractionMode.Panning;
+            panStartPixel = mousePhysical;
+            panStartCoords = _plot!.GetCoordinates(panStartPixel);
+            var limits = _plot.Axes.GetLimits();
+            origXmin = limits.Left;
+            origXmax = limits.Right;
+            origYmin = limits.Bottom;
+            origYmax = limits.Top;
             
             plotControl.CaptureMouse();
             e.Handled = true;
         }
+
+        private void HandleZoomingRect(Pixel mousePixel)
+        {
+            if (_zoomRect == null || _plot == null) return;
+            
+            var endCoords = _plot.GetCoordinates(mousePixel);
+            
+            // Update rectangle bounds
+            _zoomRect.X1 = Math.Min(_zoomStartCoords.X, endCoords.X);
+            _zoomRect.X2 = Math.Max(_zoomStartCoords.X, endCoords.X);
+            _zoomRect.Y1 = Math.Min(_zoomStartCoords.Y, endCoords.Y);
+            _zoomRect.Y2 = Math.Max(_zoomStartCoords.Y, endCoords.Y);
+            _zoomRect.IsVisible = true;
+            
+            RequestRefresh();
+        }
+
+        private void ApplyZoomRect(Pixel mousePixel)
+        {
+            if (_plot == null) return;
+            
+            // Hide the rectangle
+            if (_zoomRect != null)
+                _zoomRect.IsVisible = false;
+            
+            var endCoords = _plot.GetCoordinates(mousePixel);
+            double xmin = Math.Min(_zoomStartCoords.X, endCoords.X);
+            double xmax = Math.Max(_zoomStartCoords.X, endCoords.X);
+            double ymin = Math.Min(_zoomStartCoords.Y, endCoords.Y);
+            double ymax = Math.Max(_zoomStartCoords.Y, endCoords.Y);
+            
+            // Only apply zoom if the rectangle is large enough (avoid accidental clicks)
+            double xRange = Math.Abs(xmax - xmin);
+            double yRange = Math.Abs(ymax - ymin);
+            
+            if (xRange > 1e-6 && yRange > 1e-6)
+            {
+                _plot.Axes.SetLimits(xmin, xmax, ymin, ymax);
+                
+                // Disable auto Y-axis and save the new ranges
+                if (IsAutoYAxisEnabled)
+                {
+                    IsAutoYAxisEnabled = false;
+                    _logger.Information("選框縮放：已自動關閉 Y 軸自動對齊模式");
+                }
+                
+                // Update axis range properties
+                LeftYAxisMin = ymin;
+                LeftYAxisMax = ymax;
+                RightYAxisMin = ymin;
+                RightYAxisMax = ymax;
+                
+                RequestRefresh();
+            }
+        }
+
+
 
         public void OnChartMouseMove(object sender, System.Windows.Input.MouseEventArgs e, FrameworkElement plotControl)
         {
@@ -1221,18 +1289,6 @@ namespace GmtTestTool.ViewModels
             RequestRefresh();
         }
 
-        private void HandleZoomingRect(Pixel mousePixel)
-        {
-            if (_zoomRect == null) return;
-            var endCoords = _plot!.GetCoordinates(mousePixel);
-            _zoomRect.X1 = Math.Min(zoomStartCoords.X, endCoords.X);
-            _zoomRect.X2 = Math.Max(zoomStartCoords.X, endCoords.X);
-            _zoomRect.Y1 = Math.Min(zoomStartCoords.Y, endCoords.Y);
-            _zoomRect.Y2 = Math.Max(zoomStartCoords.Y, endCoords.Y);
-            _zoomRect.IsVisible = true;
-            RequestRefresh();
-        }
-
         public void OnChartMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e, FrameworkElement plotControl)
         {
             if (_plot == null) return;
@@ -1241,11 +1297,17 @@ namespace GmtTestTool.ViewModels
             var mousePhysical = new Pixel(pos.X * _dpiScale, pos.Y * _dpiScale);
             bool isClick = Math.Abs(mousePhysical.X - _mouseDownPixel.X) < 5 && Math.Abs(mousePhysical.Y - _mouseDownPixel.Y) < 5;
 
-            if (_interactionMode == PlotInteractionMode.ZoomingRect)
-                ApplyZoomRect(mousePhysical);
 
-            if (_interactionMode is PlotInteractionMode.Panning or PlotInteractionMode.DraggingCursor)
+
+            if (_interactionMode == PlotInteractionMode.ZoomingRect)
+            {
+                ApplyZoomRect(mousePhysical);
                 plotControl.ReleaseMouseCapture();
+            }
+            else if (_interactionMode is PlotInteractionMode.Panning or PlotInteractionMode.DraggingCursor)
+            {
+                plotControl.ReleaseMouseCapture();
+            }
 
             bool shouldHandle = !(e.ChangedButton == System.Windows.Input.MouseButton.Right && isClick);
 
@@ -1258,26 +1320,7 @@ namespace GmtTestTool.ViewModels
             if (shouldHandle) e.Handled = true;
         }
 
-        private void ApplyZoomRect(Pixel mousePixel)
-        {
-            if (_zoomRect != null) _zoomRect.IsVisible = false;
 
-            var endCoords = _plot!.GetCoordinates(mousePixel);
-            double xmin = Math.Min(zoomStartCoords.X, endCoords.X);
-            double xmax = Math.Max(zoomStartCoords.X, endCoords.X);
-            double ymin = Math.Min(zoomStartCoords.Y, endCoords.Y);
-            double ymax = Math.Max(zoomStartCoords.Y, endCoords.Y);
-
-            if (Math.Abs(xmax - xmin) > 1e-6 && Math.Abs(ymax - ymin) > 1e-6)
-            {
-                _plot.Axes.SetLimits(xmin, xmax, ymin, ymax);
-                if (IsAutoYAxisEnabled)
-                {
-                    IsAutoYAxisEnabled = false;
-                    _logger.Information("框選縮放：已自動關閉 Y 軸自動對齊模式");
-                }
-            }
-        }
 
         public void OnChartMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e, FrameworkElement plotControl)
         {
@@ -1295,6 +1338,7 @@ namespace GmtTestTool.ViewModels
             else ZoomVertical(mousePhysical, zoomFactor);
 
             RequestRefresh();
+            e.Handled = true; // Prevent ScottPlot from processing this event
         }
 
         private void ZoomHorizontal(Pixel pixel, double factor)
@@ -1306,16 +1350,93 @@ namespace GmtTestTool.ViewModels
 
         private void ZoomVertical(Pixel pixel, double factor)
         {
-            foreach (var axis in new [] { _plot!.Axes.Left, _plot.Axes.Right })
-            {
-                double mouseY = _plot.GetCoordinates(pixel, _plot.Axes.Bottom, axis).Y;
-                _plot.Axes.SetLimitsY(mouseY - (mouseY - axis.Min) * factor, mouseY + (axis.Max - mouseY) * factor, axis);
-            }
-
+            // Disable auto Y-axis first to ensure stable axis limits during zoom calculation
             if (IsAutoYAxisEnabled)
             {
                 IsAutoYAxisEnabled = false;
                 _logger.Information("垂直手動縮放：已自動關閉 Y 軸自動對齊模式");
+                
+                // CRITICAL: When auto Y-axis was enabled, axis.Min/Max don't reflect actual displayed ranges
+                // We need to calculate the actual ranges from visible signals
+                var visibleSignals = Signals.Where(s => s.IsVisible && s.Scatter != null && s.DisplayData.Count > 0).ToList();
+                
+                if (visibleSignals.Any())
+                {
+                    // Calculate actual left axis range
+                    var leftSignals = visibleSignals.Where(s => !s.UseRightAxis).ToList();
+                    if (leftSignals.Any())
+                    {
+                        double leftMin = double.MaxValue;
+                        double leftMax = double.MinValue;
+                        foreach (var signal in leftSignals)
+                        {
+                            foreach (var coord in signal.DisplayData)
+                            {
+                                if (coord.Y < leftMin) leftMin = coord.Y;
+                                if (coord.Y > leftMax) leftMax = coord.Y;
+                            }
+                        }
+                        LeftYAxisMin = leftMin;
+                        LeftYAxisMax = leftMax;
+                    }
+                    
+                    // Calculate actual right axis range
+                    var rightSignals = visibleSignals.Where(s => s.UseRightAxis).ToList();
+                    if (rightSignals.Any())
+                    {
+                        double rightMin = double.MaxValue;
+                        double rightMax = double.MinValue;
+                        foreach (var signal in rightSignals)
+                        {
+                            foreach (var coord in signal.DisplayData)
+                            {
+                                if (coord.Y < rightMin) rightMin = coord.Y;
+                                if (coord.Y > rightMax) rightMax = coord.Y;
+                            }
+                        }
+                        RightYAxisMin = rightMin;
+                        RightYAxisMax = rightMax;
+                    }
+                }
+            }
+
+            // Determine which axis to zoom based on selected signal or mouse position
+            IYAxis targetAxis;
+            bool isRightAxis;
+            if (SelectedSignal != null)
+            {
+                // Zoom only the selected signal's Y-axis
+                isRightAxis = SelectedSignal.UseRightAxis;
+                targetAxis = isRightAxis ? _plot!.Axes.Right : _plot!.Axes.Left;
+            }
+            else
+            {
+                // No signal selected, use mouse position to determine which axis to zoom
+                // If mouse is on the right half of the plot, zoom the right axis
+                var plotWidth = _plot!.Axes.Bottom.Max - _plot.Axes.Bottom.Min;
+                var mouseX = _plot.GetCoordinates(pixel).X;
+                var plotCenter = _plot.Axes.Bottom.Min + plotWidth / 2;
+                
+                isRightAxis = mouseX > plotCenter;
+                targetAxis = isRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
+            }
+
+            double mouseY = _plot.GetCoordinates(pixel, _plot.Axes.Bottom, targetAxis).Y;
+            double newMin = mouseY - (mouseY - targetAxis.Min) * factor;
+            double newMax = mouseY + (targetAxis.Max - mouseY) * factor;
+            
+            _plot.Axes.SetLimitsY(newMin, newMax, targetAxis);
+            
+            // Update the corresponding property to persist the zoom
+            if (isRightAxis)
+            {
+                RightYAxisMin = newMin;
+                RightYAxisMax = newMax;
+            }
+            else
+            {
+                LeftYAxisMin = newMin;
+                LeftYAxisMax = newMax;
             }
         }
 

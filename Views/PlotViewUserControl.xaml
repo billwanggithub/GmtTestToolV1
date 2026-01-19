@@ -397,17 +397,17 @@
                         <Separator />
                         <MenuItem Header="清除所有資料 (Clear All Data)" Command="{Binding ClearAllDataCommand}"/>
                         <Separator />
-                        <MenuItem Header="導覽說明 (Navigation Help)" IsEnabled="False" FontWeight="Bold"/>
+                        <MenuItem Header="📖 互動說明 (Interaction Guide)" IsEnabled="False" FontWeight="Bold"/>
                         <Separator />
                         
                         <!-- 動態導覽說明：根據游標狀態切換 -->
                         <MenuItem IsEnabled="False">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
-                                    <Setter Property="Header" Value="左鍵拖曳 (Left Drag): 平移 (Pan)"/>
+                                    <Setter Property="Header" Value="🖱️ 左鍵拖曳 (L-Drag): 平移 (Pan)"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsShowCursor}" Value="True">
-                                            <Setter Property="Header" Value="左鍵點擊 (Left Click): 磁吸拖曳游標"/>
+                                            <Setter Property="Header" Value="🖱️ 左鍵 (L-Click): 選取/游標 (Select/Cursor)"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -417,19 +417,21 @@
                         <MenuItem IsEnabled="False">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
-                                    <Setter Property="Header" Value="右鍵拖曳 (Right Drag): 框選縮放 (Zoom)"/>
+                                    <Setter Property="Header" Value="🖱️ 右鍵拖曳 (R-Drag): 選框放大 (Box Zoom)"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsShowCursor}" Value="True">
-                                            <Setter Property="Header" Value="右鍵拖曳 (Right Drag): 平移 (Pan)"/>
+                                            <Setter Property="Header" Value="🖱️ 右鍵拖曳 (R-Drag): 平移 (Pan)"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </MenuItem.Style>
                         </MenuItem>
 
-                        <MenuItem Header="滾輪 (Scroll): 水平縮放" IsEnabled="False"/>
-                        <MenuItem Header="Ctrl + 滾輪: 垂直縮放" IsEnabled="False"/>
-                        <MenuItem Header="雙擊左鍵 (Double Click): 全景恢復" IsEnabled="False"/>
+                        <MenuItem Header="🔄 滾輪 (Scroll): 水平縮放 (Horiz. Zoom)" IsEnabled="False"/>
+                        <MenuItem Header="🔄 Ctrl+滾輪: 智慧垂直縮放 (Smart V-Zoom)*" IsEnabled="False"/>
+                        <MenuItem Header="   *有選中訊號→縮放該軸 (Active Signal Axis)" IsEnabled="False" FontSize="10" Foreground="#888"/>
+                        <MenuItem Header="   *無選中訊號→依滑鼠位置 (Mouse Position)" IsEnabled="False" FontSize="10" Foreground="#888"/>
+                        <MenuItem Header="🖱️ 雙擊 (Double Click): 全景恢復 (Fit All)" IsEnabled="False"/>
                         <Separator />
                         <MenuItem Header="全景恢復 (Fit All)" Command="{Binding ResetZoomCommand}"/>
                     </ContextMenu>
