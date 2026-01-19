@@ -211,13 +211,40 @@ namespace GmtTestTool.ViewModels.Families
         }
         
         [CommunityToolkit.Mvvm.Input.RelayCommand]
-        private void OpenRegister()
+        private async Task OpenRegister()
         {
-            var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
-            if (registerViewWindow != null)
+            if (IsMultiChipMode)
             {
-                registerViewWindow.Show();
-                registerViewWindow.Activate();
+                // 多晶片模式:為每個晶片開啟獨立的暫存器視圖視窗
+                var settings = Models.SystemSettings.Load();
+                if (settings.MultiChipView?.ChipNames != null)
+                {
+                    foreach (var chipName in settings.MultiChipView.ChipNames)
+                    {
+                        // 載入晶片定義
+                        await _registerViewViewModel.SelectChipByNameAsync(chipName, FamilyName);
+                        
+                        // 開啟暫存器視圖視窗
+                        var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
+                        if (registerViewWindow != null)
+                        {
+                            registerViewWindow.Title = $"Register View - {chipName}";
+                            registerViewWindow.Show();
+                        }
+                        
+                        _logger.Information($"[MultiChipView] Opened register window for: {chipName}");
+                    }
+                }
+            }
+            else
+            {
+                // 單一晶片模式:開啟一個暫存器視圖視窗
+                var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
+                if (registerViewWindow != null)
+                {
+                    registerViewWindow.Show();
+                    registerViewWindow.Activate();
+                }
             }
         }
 

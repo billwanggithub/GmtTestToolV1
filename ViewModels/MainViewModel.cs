@@ -504,6 +504,10 @@ public partial class MainViewModel : ObservableObject
             // 如果是工程或後門模式，始終顯示
             if (IsBackDoorOrEngineeringMode) return true;
             
+            // 如果是 GXXXX 系列且為多晶片模式,則隱藏
+            if (CurrentFamilyViewModel is Families.GxxxxViewModel gxxxxVm && gxxxxVm.IsMultiChipMode)
+                return false;
+            
             // 如果是 MXXXX 系列且為使用者模式，則隱藏
             return CurrentFamilyViewModel?.FamilyName != "MXXXX";
         }
