@@ -41,8 +41,18 @@ public partial class MainViewModel : ObservableObject
     private bool _isBusy;
 
     // --- Content / Navigation ---
-    [ObservableProperty]
     private Interfaces.IChipFamilyViewModel? _currentFamilyViewModel;
+    public Interfaces.IChipFamilyViewModel? CurrentFamilyViewModel
+    {
+        get => _currentFamilyViewModel;
+        set
+        {
+            if (SetProperty(ref _currentFamilyViewModel, value))
+            {
+                OnPropertyChanged(nameof(IsChipSelectionVisible));
+            }
+        }
+    }
 
     // --- Modes ---
     [ObservableProperty]
@@ -208,6 +218,8 @@ public partial class MainViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(OperationModeStatusText));
                 OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
+                OnPropertyChanged(nameof(IsEngineeringMode));
+                OnPropertyChanged(nameof(IsChipSelectionVisible));
 
                 if (_operationModeService.CurrentMode == OperationMode.UserMode)
                 {
@@ -487,6 +499,18 @@ public partial class MainViewModel : ObservableObject
 
     public string OperationModeStatusText => _operationModeService.ModeStatusText;
     public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
+    public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
+
+    public bool IsChipSelectionVisible
+    {
+        get
+        {
+            // 如果是工程或後門模式，始終顯示
+            if (IsBackDoorOrEngineeringMode) return true;
+            // 如果是 MXXXX 系列且為使用者模式，則隱藏
+            return CurrentFamilyViewModel?.FamilyName != "MXXXX";
+        }
+    }
 
     public bool UsbIsConnected => _usbConnectionViewModel.IsConnected;
     public string UsbConnectionStatusText => _usbConnectionViewModel.IsConnected

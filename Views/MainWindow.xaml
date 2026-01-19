@@ -70,7 +70,7 @@
             </DockPanel.ContextMenu>
 
             <!--  Top Area: Menu & Logo  -->
-            <DockPanel Background="#F8F8F8" DockPanel.Dock="Top">
+            <DockPanel Background="#F8F8F8" DockPanel.Dock="Top" LastChildFill="False">
                 <Image
                     Height="40"
                     Margin="10,0"
@@ -101,51 +101,96 @@
                             </MenuItem>
                         </MenuItem>
                         <Separator />
-                        <MenuItem
-                            Header="Prevent Sleep Mode"
-                            IsCheckable="True"
-                            IsChecked="{Binding PreventSleepMode}" />
+                        <MenuItem Command="{Binding CurrentFamilyViewModel.SaveSnapshotCommand}" Header="儲存配置(_S)...">
+                            <MenuItem.Icon>
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Command="{Binding CurrentFamilyViewModel.LoadSnapshotCommand}" Header="載入配置(_L)...">
+                            <MenuItem.Icon>
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                     </MenuItem>
 
                     <MenuItem Header="Tools">
-                        <MenuItem Header="View &amp; Edit">
+                        <MenuItem Header="View &amp; Edit" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="Register View" />
                             <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="Chips Editor" />
                         </MenuItem>
-                        <Separator />
-                        <MenuItem Header="Communication">
-                            <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB Connection" />
+                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <MenuItem Header="Communication" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <MenuItem Command="{Binding OpenUsbConnectionCommand}" Header="USB Connection" 
+                                      Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                             <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C Test" />
                             <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART Test (HID)" />
-                            <MenuItem Command="{Binding OpenUartHidApiTestCommand}" Header="UART HID API Test" />
-                            <MenuItem Command="{Binding OpenMxxxxApiTestCommand}" Header="M8XXX API Test" />
                             <MenuItem Command="{Binding OpenUartCdcCommand}" Header="UART Test (CDC)" />
-                            <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID Test" />
+                            <MenuItem Command="{Binding OpenHidTestCommand}" Header="HID Test" 
+                                      Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </MenuItem>
-                        <Separator />
-                        <MenuItem Header="Hardware Test">
+                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <MenuItem Header="Peripheral" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM Test" />
                             <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO Test" />
-                            <MenuItem Command="{Binding OpenM8322caTestCommand}" Header="M8322CA Specific Test" />
                         </MenuItem>
-                        <Separator />
-                        <MenuItem Header="System">
+                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <MenuItem Header="Test" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem Command="{Binding OpenPlotTestCommand}" Header="Plot Test" />
-                            <MenuItem Command="{Binding OpenFirmwareUpdateCommand}" Header="Firmware Update" />
+                            <MenuItem Command="{Binding OpenM8322caTestCommand}" Header="M8322CA Specific Test" Visibility="Collapsed" />
+                            <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <MenuItem 
+                                Header="API Test"
+                                Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <MenuItem Command="{Binding OpenUartHidApiTestCommand}" Header="UART HID API Test" />
+                                <MenuItem Command="{Binding OpenMxxxxApiTestCommand}" Header="M8XXX API Test" />
+                            </MenuItem>
+                        </MenuItem>
+                        <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <MenuItem Header="System">
+                            <MenuItem
+                                Header="Settings"
+                                IsCheckable="False">
+                                <MenuItem.Icon>
+                                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" />
+                                </MenuItem.Icon>
+                                <MenuItem
+                                    Header="Prevent Sleep Mode"
+                                    IsCheckable="True"
+                                    IsChecked="{Binding PreventSleepMode}">
+                                    <MenuItem.Icon>
+                                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE945;" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </MenuItem>
                             <Separator />
                             <MenuItem Command="{Binding OpenConsoleCommand}" Header="Console(_C)" />
                         </MenuItem>
                     </MenuItem>
+
+
                 </Menu>
+
+                <!--  Firmware Button (Orange, Prominent)  -->
+                <Button Margin="10,5" Padding="12,6" Background="#FF9800" Foreground="White"
+                        BorderThickness="0"
+                        Command="{Binding OpenFirmwareUpdateCommand}" 
+                        ToolTip="Firmware Update"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Margin="0,0,6,0" FontFamily="Segoe MDL2 Assets" FontSize="16" Text="&#xE895;" />
+                        <TextBlock FontSize="13" FontWeight="SemiBold" Text="Firmware" />
+                    </StackPanel>
+                </Button>
             </DockPanel>
 
-            <!--  Secondary Toolbar: Chip Selection, CRC, Actions  -->
+            <!--  Secondary Toolbar: Chip, Registers, CRC  -->
             <Border Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" DockPanel.Dock="Top" Padding="10,5">
                 <DockPanel LastChildFill="False">
-                    <!--  Left: Chip Selection & CRC  -->
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!--  Left: Chip Selection  -->
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                         <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Foreground="#666" Text="Chip:" />
-                        <ComboBox Width="150" Height="26" Margin="0,0,10,0" VerticalContentAlignment="Center"
+                        <ComboBox Width="150" Height="28" Margin="0,0,10,0" VerticalContentAlignment="Center"
                                   ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
                                   SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
                             <ComboBox.ItemTemplate>
@@ -154,46 +199,38 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
-
-                        <!--  CRC Displays  -->
-                        <StackPanel Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Margin="0,0,5,0" Background="#888" CornerRadius="4" Padding="8,2"
-                                    Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"
-                                           Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
-                            </Border>
-                            <Border Background="{StaticResource PrimaryBrush}" CornerRadius="4" Padding="8,2"
-                                    Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"
-                                           Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
-                            </Border>
-                        </StackPanel>
                     </StackPanel>
 
-                    <!--  Right: Save/Load & Registers Button  -->
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent"
-                                Command="{Binding CurrentFamilyViewModel.SaveSnapshotCommand}" ToolTip="Save Register Config">
+                    <!--  Center: Registers Button (Blue, Prominent)  -->
+                    <Button Padding="14,6" Background="{StaticResource PrimaryBrush}" Foreground="White"
+                            BorderThickness="0"
+                            Command="{Binding OpenRegisterViewCommand}"
+                            ToolTip="Open Register View"
+                            Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Margin="0,0,6,0" FontFamily="Segoe MDL2 Assets" FontSize="15" Text="&#xE8A7;" />
+                            <TextBlock FontSize="13" FontWeight="SemiBold" Text="Registers" />
+                        </StackPanel>
+                    </Button>
+
+                    <!--  Right: CRC Displays  -->
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Margin="0,0,5,0" Background="#888" CornerRadius="4" Padding="10,4"
+                                Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Margin="0,0,5,0" FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" />
-                                <TextBlock Text="儲存配置" />
+                                <TextBlock Margin="0,0,5,0" FontSize="11" FontWeight="SemiBold" Foreground="White" Text="FILE:" />
+                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"
+                                           Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
                             </StackPanel>
-                        </Button>
-                        <Button Margin="0,0,15,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent"
-                                Command="{Binding CurrentFamilyViewModel.LoadSnapshotCommand}" ToolTip="Load Register Config">
+                        </Border>
+                        <Border Background="{StaticResource PrimaryBrush}" CornerRadius="4" Padding="10,4"
+                                Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Margin="0,0,5,0" FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" />
-                                <TextBlock Text="載入配置" />
+                                <TextBlock Margin="0,0,5,0" FontSize="11" FontWeight="SemiBold" Foreground="White" Text="REG:" />
+                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"
+                                           Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
                             </StackPanel>
-                        </Button>
-                        <Button Padding="10,4" Background="{StaticResource PrimaryBrush}" Foreground="White"
-                                Command="{Binding OpenRegisterViewCommand}" 
-                                Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Margin="0,0,5,0" FontFamily="Segoe MDL2 Assets" Text="&#xE8A7;" />
-                                <TextBlock Text="Registers" />
-                            </StackPanel>
-                        </Button>
+                        </Border>
                     </StackPanel>
                 </DockPanel>
             </Border>
