@@ -42,6 +42,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
     private RegisterAccessDemoWindow? _accessDemoWindow; // 程式化存取示範視窗
     private RegisterTestWindow? _registerTestWindow; // 暫存器測試視窗
+    private bool _disableGlobalSync = false; // 禁用全域晶片同步（用於多視窗模式）
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
     private System.Threading.CancellationTokenSource? _loadingCts; // 用於取消之前的載入任務
 
@@ -90,7 +91,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     private void OnGlobalChipChanged(string? chipName, object sender)
     {
-        if (sender == this || chipName == null) return;
+        if (sender == this || chipName == null || _disableGlobalSync) return;
 
         // 在 AvailableChips 中尋找匹配的晶片
         var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
@@ -138,6 +139,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>是否顯示視圖（成功載入檔案後顯示）</summary>
     [ObservableProperty]
     private bool _isViewVisible = false;
+
+    /// <summary>是否顯示右側資訊面板</summary>
+    [ObservableProperty]
+    private bool _isShowInfoPanel = false;
 
     /// <summary>是否啟用欄位連動計算邏輯 (預設開啟)</summary>
     [ObservableProperty]
@@ -375,6 +380,15 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             _logger.Warning($"無法載入系統設定：{ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// 設定為獨立模式（用於多視窗場景，禁用全域晶片同步）
+    /// </summary>
+    public void SetIndependentMode(bool independent = true)
+    {
+        _disableGlobalSync = independent;
+        _logger.Debug($"RegisterViewViewModel 獨立模式: {independent}");
     }
 
     /// <summary>
@@ -1118,7 +1132,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     partial void OnSelectedChipChanged(ChipInfo? value)
     {
         // 0. 同步到全域晶片狀態服務 (確保其他 ComboBox 聯動)
-        if (value != null)
+        // 若禁用全域同步，則不廣播晶片變更
+        if (value != null && !_disableGlobalSync)
         {
             _chipStateService.SelectChip(value.Name, this);
         }

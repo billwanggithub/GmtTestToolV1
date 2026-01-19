@@ -6,7 +6,7 @@
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="暫存器檢視器"
-    Width="1200"
+    Width="600"
     Height="800"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">

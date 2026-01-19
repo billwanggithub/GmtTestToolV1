@@ -88,8 +88,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<GmtTestTool.Services.Infrastructure.ISpeedCurveWebService, GmtTestTool.Services.Infrastructure.SpeedCurveWebService>();
 
         // 註冊 ViewModels（Singleton - UI 組件唯一）
-        services.AddSingleton<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel
-        services.AddSingleton<IRegisterViewViewModel>(sp => sp.GetRequiredService<RegisterViewViewModel>());
+        services.AddTransient<RegisterViewViewModel>();  // 暫存器檢視器 ViewModel (Transient for multi-window support)
         services.AddSingleton<ConsoleViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<ChipsEditorViewModel>();

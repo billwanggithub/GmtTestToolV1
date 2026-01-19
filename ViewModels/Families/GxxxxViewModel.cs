@@ -221,18 +221,24 @@ namespace GmtTestTool.ViewModels.Families
                 {
                     foreach (var chipName in settings.MultiChipView.ChipNames)
                     {
-                        // 載入晶片定義
-                        await _registerViewViewModel.SelectChipByNameAsync(chipName, FamilyName);
+                        // 為每個視窗建立獨立的 RegisterViewViewModel 實例
+                        var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
                         
-                        // 開啟暫存器視圖視窗
-                        var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
-                        if (registerViewWindow != null)
-                        {
-                            registerViewWindow.Title = $"Register View - {chipName}";
-                            registerViewWindow.Show();
-                        }
+                        // 啟用獨立模式，禁用全域晶片同步
+                        viewModel.SetIndependentMode(true);
+                        
+                        // 先載入晶片定義到 ViewModel
+                        await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+                        
+                        // 建立視窗（不傳入晶片名稱，因為已經載入）
+                        var registerViewWindow = new Views.RegisterViewWindow(viewModel);
+                        registerViewWindow.Title = $"Register View - {chipName}";
+                        registerViewWindow.Show();
                         
                         _logger.Information($"[MultiChipView] Opened register window for: {chipName}");
+                        
+                        // 添加短暫延遲以確保視窗完全顯示
+                        await System.Threading.Tasks.Task.Delay(200);
                     }
                 }
             }

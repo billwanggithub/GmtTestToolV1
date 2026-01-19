@@ -8,10 +8,12 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="clr-namespace:GmtTestTool.Models"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
+    xmlns:converters="clr-namespace:GmtTestTool.Converters"
     x:Name="self"
     mc:Ignorable="d">
 
     <UserControl.Resources>
+        <converters:BoolToGridLengthConverter x:Key="BoolToGridLengthConverter" />
         <!--  Binding Proxy for ContextMenu  -->
         <helpers:BindingProxy x:Key="BindingProxy" Data="{Binding}" />
 
@@ -208,6 +210,11 @@
                     IsCheckable="True"
                     IsChecked="{Binding AutoVerify}"
                     IsEnabled="{Binding AutoWrite}" />
+                <Separator />
+                <MenuItem
+                    Header="顯示資訊面板(_I)"
+                    IsCheckable="True"
+                    IsChecked="{Binding IsShowInfoPanel}" />
             </ContextMenu>
         </DockPanel.ContextMenu>
         <!--  選單列  -->
@@ -233,7 +240,8 @@
                     IsCheckable="True"
                     IsChecked="{Binding IsLinkageEnabled}"
                     ToolTip="開啟後，修改暫存器會自動連動更新相關的 RPM 列表與 Speed Curve 圖表" />
-                <MenuItem Command="{Binding RefreshCommand}" Header="重新整理(_R)" />
+                <MenuItem Header="重新整理(_R)" Command="{Binding RefreshCommand}" />
+                <MenuItem Header="顯示資訊面板(_I)" IsCheckable="True" IsChecked="{Binding IsShowInfoPanel}" />
                 <Separator />
                 <!--  批次重置暫存器  -->
                 <MenuItem StaysOpenOnClick="True">
@@ -514,11 +522,11 @@
         <!--  主要內容區域  -->
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="*" MinWidth="300" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="{Binding IsShowInfoPanel, Converter={StaticResource BoolToGridLengthConverter}, ConverterParameter=250}" MinWidth="0" />
             </Grid.ColumnDefinitions>
 
-            <!--  TreeView 暫存器列表  -->
             <Border
                 Grid.Column="0"
                 Background="{StaticResource SurfaceBrush}"
@@ -543,7 +551,7 @@
                         <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
                             <ContentControl Content="{Binding}">
                                 <ContentControl.Style>
-                                    <Style TargetType="ContentControl">
+                                     <Style TargetType="ContentControl">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Type}" Value="Peripheral">
                                                 <Setter Property="ContentTemplate" Value="{StaticResource PeripheralNodeTemplate}" />
@@ -563,15 +571,24 @@
                 </TreeView>
             </Border>
 
+            <!--  Grid Splitter  -->
+            <GridSplitter
+                Grid.Column="1"
+                Width="4"
+                HorizontalAlignment="Stretch"
+                Background="Transparent"
+                Visibility="{Binding IsShowInfoPanel, Converter={StaticResource BoolToVisibilityConverter}}" />
+
             <!--  右側資訊面板  -->
             <Border
-                Grid.Column="1"
+                Grid.Column="2"
                 Margin="8,0,0,0"
                 Padding="16"
                 Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1"
-                CornerRadius="4">
+                CornerRadius="4"
+                Visibility="{Binding IsShowInfoPanel, Converter={StaticResource BoolToVisibilityConverter}}">
                 <Border.Effect>
                     <DropShadowEffect
                         BlurRadius="8"
