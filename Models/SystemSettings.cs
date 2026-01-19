@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
 
@@ -15,6 +16,11 @@ namespace GmtTestTool.Models
         public bool PreventSleepMode { get; set; } = true;
         public MxxxxSettings Mxxxx { get; set; } = new();
         public int CheckAppUpdate { get; set; } = 0;
+
+        /// <summary>
+        /// 多晶片視圖設定 (null 表示單一晶片模式)
+        /// </summary>
+        public MultiChipViewSettings? MultiChipView { get; set; } = null;
 
         public static SystemSettings Load(string? filePath = null)
         {
@@ -56,5 +62,21 @@ namespace GmtTestTool.Models
     {
         public int Cascade { get; set; } = 0;
         public int Factory { get; set; } = 0;
+    }
+
+    /// <summary>
+    /// 多晶片視圖設定
+    /// </summary>
+    public class MultiChipViewSettings
+    {
+        /// <summary>
+        /// 是否啟用多晶片視圖
+        /// </summary>
+        public bool Enabled { get; set; } = false;
+
+        /// <summary>
+        /// 要顯示的晶片列表 (例如 ["G8202L", "G8202P"])
+        /// </summary>
+        public List<string> ChipNames { get; set; } = new();
     }
 }

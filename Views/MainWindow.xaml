@@ -227,6 +227,7 @@
                             Height="28"
                             Margin="0,0,10,0"
                             VerticalContentAlignment="Center"
+                            IsEnabled="{Binding IsChipSelectionEnabled}"
                             ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
                             SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
                             <ComboBox.ItemTemplate>

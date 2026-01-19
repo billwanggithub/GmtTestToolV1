@@ -39,6 +39,16 @@
                 
                 <Button Command="{Binding ShowSelectionDialogCommand}" 
                         Background="Transparent" BorderBrush="#444" Margin="0,0,0,10" Padding="12,8" HorizontalContentAlignment="Left">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Visibility" Value="Visible"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMultiChipMode}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
                      <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE8F4;" FontFamily="Segoe MDL2 Assets" Foreground="White" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
                         <TextBlock Text="Select Chip" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
@@ -46,22 +56,82 @@
                 </Button>
 
                 <TextBlock Text="TOOLS" Foreground="#555" FontSize="9" FontWeight="Bold" Margin="5,15,0,8"/>
-                <!-- Add G-Series specific tools here if any -->
+                
+                <!-- Open Register Button (Only in Multi-Chip Mode) -->
+                <Button Command="{Binding OpenRegisterCommand}" 
+                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,10" Padding="12,8" HorizontalContentAlignment="Left">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMultiChipMode}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A7;" FontFamily="Segoe MDL2 Assets" Foreground="White" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Open Register" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
         </Border>
 
         <!-- Main Content Area -->
         <Grid>
-            <ContentControl Content="{Binding CurrentChip}" Margin="0" />
+            <!-- Single Chip Mode -->
+            <ContentControl Content="{Binding CurrentChip}" Margin="0">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMultiChipMode}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
 
-            <!-- Placeholder when no chip is selected -->
+            <!-- Multi-Chip Mode (TabControl) -->
+            <TabControl ItemsSource="{Binding MultiChipTabs}" 
+                        SelectedIndex="{Binding SelectedTabIndex}"
+                        Margin="0">
+                <TabControl.Style>
+                    <Style TargetType="TabControl">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMultiChipMode}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TabControl.Style>
+                <TabControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding ChipName}" FontSize="14" Padding="10,5"/>
+                    </DataTemplate>
+                </TabControl.ItemTemplate>
+                <TabControl.ContentTemplate>
+                    <DataTemplate>
+                        <ContentControl Content="{Binding ViewModel}" Margin="0"/>
+                    </DataTemplate>
+                </TabControl.ContentTemplate>
+            </TabControl>
+
+            <!-- Placeholder when no chip is selected (Single Chip Mode Only) -->
             <Border Background="#F9F9F9" Visibility="Collapsed">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding SelectedChip}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding SelectedChip}" Value="{x:Null}"/>
+                                    <Condition Binding="{Binding IsMultiChipMode}" Value="False"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </MultiDataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
