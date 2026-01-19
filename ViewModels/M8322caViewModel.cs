@@ -276,7 +276,6 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
-    [ObservableProperty] private int? _rpmSettingOpenLoopSelectedIndex;
 
     [ObservableProperty] private bool _isEditMode;
 
@@ -478,7 +477,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         // Properties
         RegisterSync(nameof(RpmSettingOpenLoopSelectedIndex),
             getter: () => RpmSettingOpenLoopSelectedIndex,
-            setter: (v) => { if (uint.TryParse(v?.ToString(), out uint i)) RpmSettingOpenLoopSelectedIndex = (int)i; },
+            setter: (v) => { if (uint.TryParse(v?.ToString(), out uint i)) RpmSettingOpenLoopSelectedIndex = i; },
             listGetter: () => RpmSettingOpenLoop?.Select(x => new { index = x.Index, value = x.Value }).ToList()
         );
 

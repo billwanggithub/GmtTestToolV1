@@ -11,8 +11,8 @@ namespace GmtTestTool.ViewModels.Base
     /// </summary>
     public abstract partial class M8322ViewModelBase : SpecificChipViewModelBase
     {
-        [ObservableProperty] private object? _rpmSettingOpenLoopSelectedIndex;
-        [ObservableProperty] private object? _rpmSettingCloseLoopSelectedIndex;
+        [ObservableProperty] private uint? _rpmSettingOpenLoopSelectedIndex;
+        [ObservableProperty] private uint? _rpmSettingCloseLoopSelectedIndex;
 
         public override IDictionary<string, string> GetExtendedAttributeDefinitions()
         {
@@ -26,8 +26,14 @@ namespace GmtTestTool.ViewModels.Base
         public override IDictionary<string, object?> GetExtendedAttributes()
         {
             var attributes = base.GetExtendedAttributes();
-            attributes["RpmSettingOpenLoopSelectedIndex"] = RpmSettingOpenLoopSelectedIndex;
-            attributes["RpmSettingCloseLoopSelectedIndex"] = RpmSettingCloseLoopSelectedIndex;
+            
+            // Diagnostic logging
+            var openLoopValue = RpmSettingOpenLoopSelectedIndex;
+            var closeLoopValue = RpmSettingCloseLoopSelectedIndex;
+            System.Diagnostics.Debug.WriteLine($"[M8322ViewModelBase] GetExtendedAttributes: OpenLoop={openLoopValue}, CloseLoop={closeLoopValue}");
+            
+            attributes["RpmSettingOpenLoopSelectedIndex"] = openLoopValue;
+            attributes["RpmSettingCloseLoopSelectedIndex"] = closeLoopValue;
             return attributes;
         }
 
@@ -37,12 +43,12 @@ namespace GmtTestTool.ViewModels.Base
 
             if (attributes.TryGetValue("RpmSettingOpenLoopSelectedIndex", out var openLoop) && openLoop != null)
             {
-                RpmSettingOpenLoopSelectedIndex = Convert.ToInt32(openLoop);
+                RpmSettingOpenLoopSelectedIndex = Convert.ToUInt32(openLoop);
             }
 
             if (attributes.TryGetValue("RpmSettingCloseLoopSelectedIndex", out var closeLoop) && closeLoop != null)
             {
-                RpmSettingCloseLoopSelectedIndex = Convert.ToInt32(closeLoop);
+                RpmSettingCloseLoopSelectedIndex = Convert.ToUInt32(closeLoop);
             }
         }
     }

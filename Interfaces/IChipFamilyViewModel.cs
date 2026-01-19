@@ -1,3 +1,8 @@
+using CommunityToolkit.Mvvm.Input;
+using GmtTestTool.Models;
+using GmtTestTool.ViewModels;
+using System.Collections.ObjectModel;
+
 namespace GmtTestTool.Interfaces
 {
     /// <summary>
@@ -15,6 +20,41 @@ namespace GmtTestTool.Interfaces
         /// Gets the current specific chip ViewModel.
         /// </summary>
         ISpecificChipViewModel? CurrentChip { get; }
+
+        /// <summary>
+        /// Gets the collection of available chips in this family.
+        /// </summary>
+        ObservableCollection<ChipData> AvailableChips { get; }
+
+        /// <summary>
+        /// Gets or sets the currently selected chip.
+        /// </summary>
+        ChipData? SelectedChip { get; set; }
+
+        /// <summary>
+        /// Gets the RegisterViewViewModel for accessing CRC and other register states.
+        /// </summary>
+        RegisterViewViewModel RegisterView { get; }
+
+        /// <summary>
+        /// Gets whether the operation mode is BackDoor or Engineering (non-UserMode).
+        /// </summary>
+        bool IsBackDoorOrEngineeringMode { get; }
+
+        /// <summary>
+        /// Command to save register configuration snapshot.
+        /// </summary>
+        IAsyncRelayCommand SaveSnapshotCommand { get; }
+
+        /// <summary>
+        /// Command to load register configuration snapshot.
+        /// </summary>
+        IAsyncRelayCommand LoadSnapshotCommand { get; }
+
+        /// <summary>
+        /// Command to open the Register View window.
+        /// </summary>
+        IRelayCommand OpenRegisterViewCommand { get; }
 
         /// <summary>
         /// Selects a specific chip within the family asynchronously.

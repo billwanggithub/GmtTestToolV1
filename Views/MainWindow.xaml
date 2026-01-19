@@ -139,6 +139,65 @@
                 </Menu>
             </DockPanel>
 
+            <!--  Secondary Toolbar: Chip Selection, CRC, Actions  -->
+            <Border Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" DockPanel.Dock="Top" Padding="10,5">
+                <DockPanel LastChildFill="False">
+                    <!--  Left: Chip Selection & CRC  -->
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Foreground="#666" Text="Chip:" />
+                        <ComboBox Width="150" Height="26" Margin="0,0,10,0" VerticalContentAlignment="Center"
+                                  ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
+                                  SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontWeight="Medium" Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <!--  CRC Displays  -->
+                        <StackPanel Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Margin="0,0,5,0" Background="#888" CornerRadius="4" Padding="8,2"
+                                    Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
+                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"
+                                           Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
+                            </Border>
+                            <Border Background="{StaticResource PrimaryBrush}" CornerRadius="4" Padding="8,2"
+                                    Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
+                                <TextBlock FontSize="11" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"
+                                           Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!--  Right: Save/Load & Registers Button  -->
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Margin="0,0,5,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent"
+                                Command="{Binding CurrentFamilyViewModel.SaveSnapshotCommand}" ToolTip="Save Register Config">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Margin="0,0,5,0" FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" />
+                                <TextBlock Text="儲存配置" />
+                            </StackPanel>
+                        </Button>
+                        <Button Margin="0,0,15,0" Padding="8,4" Background="Transparent" BorderBrush="Transparent"
+                                Command="{Binding CurrentFamilyViewModel.LoadSnapshotCommand}" ToolTip="Load Register Config">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Margin="0,0,5,0" FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" />
+                                <TextBlock Text="載入配置" />
+                            </StackPanel>
+                        </Button>
+                        <Button Padding="10,4" Background="{StaticResource PrimaryBrush}" Foreground="White"
+                                Command="{Binding OpenRegisterViewCommand}" 
+                                Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Margin="0,0,5,0" FontFamily="Segoe MDL2 Assets" Text="&#xE8A7;" />
+                                <TextBlock Text="Registers" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <!--  Bottom Area: Status Bar  -->
             <StatusBar Background="#F0F0F0" DockPanel.Dock="Bottom">
                 <StatusBarItem>
