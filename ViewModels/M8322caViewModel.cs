@@ -30,6 +30,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private System.Threading.CancellationTokenSource? _bindingCts;
 
     public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
+    public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
+    public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
 
     [ObservableProperty] private RegisterItemViewModel? _field0006;
     [ObservableProperty] private RegisterItemViewModel? _field0104;
@@ -683,6 +685,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
         {
             OnPropertyChanged(nameof(IsUserMode));
+            OnPropertyChanged(nameof(IsEngineeringMode));
+            OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
         }
     }
 

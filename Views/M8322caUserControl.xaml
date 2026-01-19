@@ -123,49 +123,8 @@
     <DockPanel Background="#F5F5F5"
             LastChildFill="True">
         <!-- Top Toolbar -->
-        <Border DockPanel.Dock="Top"
-                Background="White"
-                BorderBrush="#DDD"
-                BorderThickness="0,0,0,1"
-                Padding="10,5">
-            <DockPanel>
-                <StackPanel Orientation="Horizontal"
-                        VerticalAlignment="Center">
-                    <TextBlock Text="M8322CA 晶片配置"
-                            FontSize="18"
-                            FontWeight="Bold"
-                            Foreground="#333"
-                            VerticalAlignment="Center"
-                            Margin="5,0,20,0"/>
-                    <Button Command="{Binding RefreshAllCommand}"
-                            Width="120"
-                            Height="30"
-                            IsEnabled="{Binding IsRefreshing, Converter={StaticResource InverseBooleanConverter}}">
-                        <Button.Style>
-                            <Style TargetType="Button"
-                                    BasedOn="{StaticResource NodeModernButtonStyle}">
-                                <Setter Property="Content"
-                                        Value="讀取所有欄位"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsRefreshing}"
-                                            Value="True">
-                                        <Setter Property="Content"
-                                                Value="正在讀取..."/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                </StackPanel>
-                <TextBlock Text="* 所有變更將自動同步至硬體"
-                        DockPanel.Dock="Right"
-                        VerticalAlignment="Center"
-                        Foreground="#888"
-                        FontSize="11"
-                        FontStyle="Italic"
-                        Margin="10,0"/>
-            </DockPanel>
-        </Border>
+        <!-- Removed legacy top toolbar as requested -->
+
 
         <TabControl Background="#F5F5F5"
                 TabStripPlacement="Left"
@@ -465,7 +424,8 @@
 
             <!-- Tab 4: Register View -->
             <TabItem Header="暫存器 (Registers)"
-                    FontSize="14">
+                    FontSize="14"
+                    Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                 <ContentControl Content="{Binding RegisterView}" />
             </TabItem>
         </TabControl>

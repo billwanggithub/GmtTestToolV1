@@ -102,6 +102,7 @@ namespace GmtTestTool.ViewModels.Families
         public ObservableCollection<string> NavigationItems { get; } = new();
 
         public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
+        public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
 
         public MxxxxViewModel(
             IServiceProvider serviceProvider,
@@ -156,6 +157,7 @@ namespace GmtTestTool.ViewModels.Families
             if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
             {
                 OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
+                OnPropertyChanged(nameof(IsEngineeringMode));
             }
         }
 
@@ -410,6 +412,26 @@ namespace GmtTestTool.ViewModels.Families
             if (mainVm.OpenRpmPlotCommand.CanExecute(null))
             {
                 mainVm.OpenRpmPlotCommand.Execute(null);
+            }
+        }
+
+        [RelayCommand]
+        private void OpenPwmTest()
+        {
+            var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
+            if (mainVm.OpenPwmTestCommand.CanExecute(null))
+            {
+                mainVm.OpenPwmTestCommand.Execute(null);
+            }
+        }
+
+        [RelayCommand]
+        private void OpenGpioTest()
+        {
+            var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
+            if (mainVm.OpenGpioTestCommand.CanExecute(null))
+            {
+                mainVm.OpenGpioTestCommand.Execute(null);
             }
         }
 
