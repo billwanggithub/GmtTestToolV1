@@ -1,190 +1,139 @@
 # AGENTS.md - Development Guidelines for GmtTestTool
 
-This file provides comprehensive development guidelines for the GmtTestTool WPF application. It includes build commands, testing procedures, and coding standards to ensure consistency across the codebase.
+快速參考指南,用於 GmtTestTool WPF 應用程式的開發。
 
 ## Build, Lint, and Test Commands
 
 ### Build Commands
 ```bash
-# Restore NuGet packages
+# 建置與執行
 dotnet restore
-
-# Build the project (Release configuration)
 dotnet build --configuration Release
-
-# Build with detailed output
-dotnet build /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary
-
-# Run the application
 dotnet run
 
-# Publish for deployment
+# 建置時啟用完整路徑
+dotnet build /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary
+
+# 發布部署
 dotnet publish --configuration Release --runtime win-x64 --self-contained
 ```
 
 ### Test Commands
-**Note**: This project does not currently have unit tests configured. The "test" files in the codebase are UI test views for manual testing, not automated unit tests.
-
-If you need to add unit testing in the future:
 ```bash
-# Add xUnit test project (when implementing unit tests)
-dotnet new xunit -n GmtTestTool.Tests
-dotnet add GmtTestTool.Tests/GmtTestTool.csproj reference GmtTestTool.csproj
-
-# Run tests (once implemented)
+# 執行所有測試
 dotnet test
 
-# Run tests with coverage (requires coverlet)
+# 執行單一測試類別
+dotnet test --filter "FullyQualifiedName~GmtTestTool.Tests.UnitTests.ViewModels.M8322caViewModelTests"
+
+# 執行單一測試方法
+dotnet test --filter "FullyQualifiedName=GmtTestTool.Tests.UnitTests.ViewModels.M8322caViewModelTests.PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits"
+
+# 執行測試並產生覆蓋率報告
 dotnet test --collect:"XPlat Code Coverage"
+
+# 執行測試並輸出詳細記錄
+dotnet test --logger "console;verbosity=detailed"
 ```
 
-### Lint and Code Analysis
-**Note**: No linting tools are currently configured. For code quality:
+**測試框架**: xUnit + Moq + FluentAssertions  
+**手動測試視圖**: `RegisterTestView`, `I2cTestView`, `UartTestView`, `PwmTestView`, `GpioTestView`
 
+### Code Analysis
 ```bash
-# Enable .NET analyzers (add to .csproj)
-dotnet add package Microsoft.CodeAnalysis.NetAnalyzers
-
-# Run code analysis
 dotnet build /p:RunAnalyzersDuringBuild=true
-
-# Use Roslynator for additional analysis
-dotnet add package Roslynator.Analyzers
+dotnet build /warnaserror
 ```
-
-### Single Test Execution
-Since unit tests are not currently implemented, manual testing is performed through the UI test views:
-
-- `RegisterTestView` - Manual register testing interface
-- `I2cTestView` - I2C communication testing
-- `UartTestView` - UART communication testing
-- `PwmTestView` - PWM functionality testing
-- `GpioTestView` - GPIO testing
 
 ## Code Style Guidelines
 
-### 1. MVVM Architecture with Source Generators
+### 1. MVVM with Source Generators (MANDATORY)
 
-#### ViewModel Property Definition (MANDATORY)
-Use CommunityToolkit.Mvvm source generators instead of manual implementations:
-
+**ViewModels** 必須使用 `CommunityToolkit.Mvvm` Source Generators:
 ```csharp
-// ✅ CORRECT: Use source generators
+// ✅ CORRECT
 [ObservableProperty]
 private string _name;
 
-// ❌ WRONG: Manual implementation
-private string _name;
-public string Name
-{
-    get => _name;
-    set => SetProperty(ref _name, value);
-}
-```
-
-#### Command Definition (MANDATORY)
-```csharp
-// ✅ CORRECT: Use source generators
 [RelayCommand]
-private async Task LoadData()
-{
-    // Implementation
-}
+private async Task LoadData() { }
 
-// ✅ With conditions
-[RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
-private async Task ReadRegister()
-{
-    // Implementation
-}
-private bool CanExecuteHardwareCommands() => IsConnected;
-
-// ❌ WRONG: Manual implementation
-public ICommand LoadDataCommand { get; }
-public MainViewModel()
-{
-    LoadDataCommand = new RelayCommand(LoadData);
-}
+[RelayCommand(CanExecute = nameof(CanExecute))]
+private async Task Execute() { }
+private bool CanExecute() => IsConnected;
 ```
 
-#### Requirements
-- ViewModels MUST be `partial class`
-- Private fields use camelCase with underscore prefix: `_fieldName`
-- Generated properties are PascalCase: `FieldName`
-- Property change hooks: `partial void OnPropertyChanged(Type value)`
+**要求**: 
+- ViewModels 必須是 `partial class`
+- Private fields: `_camelCase`
+- Generated properties: `PascalCase`
 
-### 2. Dependency Injection (DI)
+### 2. Dependency Injection (MANDATORY)
 
-#### Constructor Injection (MANDATORY)
-All services MUST be injected via constructor:
-
+**所有依賴項**必須透過建構子注入:
 ```csharp
 // ✅ CORRECT
-public class MyViewModel : ObservableObject
+public MyViewModel(ILogger logger, IHardwareInterface hardware)
 {
-    private readonly ILogger _logger;
-    private readonly IHardwareInterface _hardware;
-
-    public MyViewModel(ILogger logger, IHardwareInterface hardware)
-    {
-        _logger = logger;
-        _hardware = hardware;
-    }
-}
-
-// ❌ WRONG: Service location or manual instantiation
-public class MyViewModel : ObservableObject
-{
-    private readonly ILogger _logger = ServiceLocator.Get<ILogger>();
+    _logger = logger;
+    _hardware = hardware;
 }
 ```
 
-#### Service Registration
-Services are registered in `ServiceCollectionExtensions.AddApplicationServices()` with appropriate lifetimes:
+**Service Lifetimes**:
 - **Singleton**: `ILogger`, `MainViewModel`, `I2cConfigService`
 - **Transient**: Windows, child views
 
-### 3. XAML Layout Guidelines
+### 3. XAML Best Practices
 
-#### Layout Principles
+**TextBox Binding** - 使用 `UpdateSourceTrigger=LostFocus`:
 ```xml
-<!-- ✅ CORRECT: Use DockPanel for block division -->
-<DockPanel>
-    <Menu DockPanel.Dock="Top"/>
-    <StatusBar DockPanel.Dock="Bottom"/>
-    <ContentControl DockPanel.Dock="Left" Width="200"/>
-    <ContentControl/> <!-- Main content fills automatically -->
-</DockPanel>
-
-<!-- ⚠️ AVOID: Grid nesting > 3 levels -->
-```
-
-#### TextBox Binding (MANDATORY)
-```xml
-<!-- ✅ CORRECT: Use LostFocus for updates -->
+<!-- ✅ CORRECT -->
 <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}"/>
-
-<!-- ❌ WRONG: Default updates on every keystroke -->
-<TextBox Text="{Binding Value}"/>
-
-<!-- ⚠️ EXCEPTION: Real-time validation requires PropertyChanged -->
-<TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"/>
-<!-- Must document the reason for real-time updates -->
 ```
 
-#### Enter Key Behavior
+**Layout**:
+- 使用 `DockPanel` 進行主要區塊劃分
+- `Grid` 巢狀最多 3 層
+- 優先使用 `StaticResource`
+
+**Performance - Heavy Controls** (預先創建 + Visibility 切換):
+```xml
+<Grid>
+    <HeavyControl Visibility="{Binding Mode, Converter={...}, ConverterParameter=0}"/>
+    <HeavyControl2 Visibility="{Binding Mode, Converter={...}, ConverterParameter=1}"/>
+</Grid>
+```
+
+### 4. Asynchronous Programming
+
+**I/O Operations** - 必須使用 `async/await`:
 ```csharp
-private void TextBox_KeyDown(object sender, KeyEventArgs e)
+// ✅ CORRECT
+[RelayCommand]
+private async Task ReadRegister()
 {
-    if (e.Key == Key.Enter && sender is TextBox textBox)
-    {
-        textBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-        e.Handled = true;
-    }
+    var result = await _hardwareService.ReadRegisterAsync(address);
 }
 ```
 
-### 4. Error Handling Standards
+**ScottPlot Refresh** - 必須非同步且使用 Background priority:
+```csharp
+Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
+```
+
+### 5. Hardware Communication
+
+**HID Reading** - 禁止使用輪詢迴圈,使用事件驅動:
+```csharp
+// ✅ CORRECT
+var data = await _hidReportParser.WaitForCommandAsync(timeout);
+
+// ❌ WRONG
+while (true) { Thread.Sleep(10); }
+```
+
+### 6. Error Handling
 
 ```csharp
 [RelayCommand]
@@ -192,299 +141,79 @@ private async Task SaveData()
 {
     try
     {
-        // Business logic
         await _service.SaveAsync(data);
     }
     catch (ValidationException ex)
     {
-        // User errors: show message, don't log
         await _dialogService.ShowErrorAsync(ex.Message);
     }
     catch (Exception ex)
     {
-        // System errors: log and show generic message
         _logger.Error(ex, "儲存資料時發生錯誤");
-        await _dialogService.ShowErrorAsync("儲存失敗，請稍後再試");
+        await _dialogService.ShowErrorAsync("儲存失敗,請稍後再試");
     }
 }
 ```
 
-### 5. Window Management
+### 7. Naming Conventions
 
-#### Child Window Management (MANDATORY)
-**IMPORTANT**: Child windows MUST NOT set Owner property.
+**C#**:
+- Namespaces: `GmtTestTool.{Area}.{SubArea}`
+- Classes/Methods/Properties: `PascalCase`
+- Private fields: `_camelCase`
+- Parameters: `camelCase`
 
-```csharp
-// ❌ WRONG: Setting Owner causes layering issues
-_childWindow.Owner = Application.Current.MainWindow;
+**Files**:
+- ViewModels: `{Feature}ViewModel.cs`
+- Views: `{Feature}Window.xaml` / `{Feature}UserControl.xaml`
+- Services: `{Feature}Service.cs`
+- Interfaces: `I{Feature}Service.cs`
 
-// ✅ CORRECT: No Owner, rely on explicit cleanup
-_childWindow = _serviceProvider.GetRequiredService<ChildWindow>();
-_childWindow.Closed += (s, e) => { _childWindow = null; };
-_childWindow.Show();
-```
+### 8. Comments and Documentation
 
-#### MainWindow Closing Handler
-```csharp
-private void MainWindow_Closing(object? sender, CancelEventArgs e)
-{
-    if (DataContext is MainViewModel viewModel)
-    {
-        viewModel.CloseAllChildWindows();
-    }
-}
-```
+- **Code Comments**: 繁體中文
+- **XML Documentation**: 繁體中文
+- **Commit Messages**: English (conventional commits)
 
-### 6. Asynchronous Programming
-
-#### I/O Operations (MANDATORY)
-All I/O operations MUST use `async/await`:
-
-```csharp
-// ✅ CORRECT
-[RelayCommand]
-private async Task ReadRegister()
-{
-    var result = await _hardwareService.ReadRegisterAsync(address);
-    Value = result;
-}
-
-// ❌ WRONG: Blocking calls
-[RelayCommand]
-private void ReadRegister()
-{
-    var result = _hardwareService.ReadRegister(address); // Blocks UI
-    Value = result;
-}
-```
-
-#### ScottPlot Refreshing (MANDATORY)
-Plot updates MUST be asynchronous with Background priority:
-
-```csharp
-// ✅ CORRECT
-Dispatcher.BeginInvoke(() => Plot.Refresh(),
-    DispatcherPriority.Background);
-
-// ❌ WRONG: Synchronous refresh blocks UI
-Plot.Refresh();
-```
-
-### 7. Hardware Communication Patterns
-
-#### HID Reading (MANDATORY)
-**PROHIBITED**: Polling loops for HID queue reading.
-
-```csharp
-// ❌ WRONG: CPU-wasting polling
-while (true)
-{
-    if (queue.TryDequeue(out var data))
-    {
-        // Process
-    }
-    Thread.Sleep(10); // Wastes CPU
-}
-
-// ✅ CORRECT: Event-driven with SemaphoreSlim
-var data = await _hidReportParser.WaitForCommandAsync(timeout);
-```
-
-### 8. Naming Conventions
-
-#### C# Code
-- **Namespaces**: `GmtTestTool.{Area}.{SubArea}`
-- **Classes**: PascalCase (`MainViewModel`, `HardwareService`)
-- **Methods**: PascalCase (`LoadDataAsync`, `ValidateInput`)
-- **Properties**: PascalCase (`IsConnected`, `CurrentValue`)
-- **Private Fields**: camelCase with underscore (`_logger`, `_serviceProvider`)
-- **Parameters**: camelCase (`deviceAddress`, `timeoutMs`)
-- **Constants**: PascalCase (`MaxRetryCount`, `DefaultTimeout`)
-
-#### XAML
-- **Control Names**: PascalCase with type suffix (`MainGrid`, `StatusTextBlock`)
-- **Resource Keys**: PascalCase (`PrimaryButtonStyle`, `ErrorTextBrush`)
-
-#### Files and Folders
-- **ViewModels**: `{Feature}ViewModel.cs`
-- **Views**: `{Feature}Window.xaml`, `{Feature}UserControl.xaml`
-- **Services**: `{Feature}Service.cs`
-- **Interfaces**: `I{Feature}Service.cs`
-- **Models**: `{Entity}Model.cs`
-
-### 9. Comments and Documentation
-
-#### Language Requirements
-- **Code Comments**: Traditional Chinese (繁體中文)
-- **XML Documentation**: Traditional Chinese
-- **Commit Messages**: English (following conventional commits)
-
-#### Comment Standards
 ```csharp
 /// <summary>
 /// 取得硬體連線狀態
-/// 檢查 USB 裝置是否已正確連接並初始化
 /// </summary>
-/// <returns>連線狀態</returns>
-public bool GetConnectionStatus()
-{
-    // 檢查 USB 裝置是否存在
-    if (_usbDevice == null)
-        return false;
-
-    // 驗證裝置回應
-    return ValidateDeviceResponse();
-}
+public bool GetConnectionStatus() { }
 ```
 
-### 10. Performance Considerations
+### 9. Window Management
 
-#### Heavy Control Optimization
-Prefer pre-creation + Visibility switching over dynamic creation:
+**Child Windows** - 禁止設定 `Owner` property:
+```csharp
+// ✅ CORRECT
+_childWindow = _serviceProvider.GetRequiredService<ChildWindow>();
+_childWindow.Closed += (s, e) => { _childWindow = null; };
+_childWindow.Show();
 
-```xml
-<!-- ✅ CORRECT: Pre-create + Visibility toggle -->
-<Grid>
-    <HeavyControl Visibility="{Binding Mode,
-        Converter={StaticResource NumericEqualityToVisibilityConverter},
-        ConverterParameter=0}"/>
-    <HeavyControl2 Visibility="{Binding Mode,
-        Converter={StaticResource NumericEqualityToVisibilityConverter},
-        ConverterParameter=1}"/>
-</Grid>
-
-<!-- ❌ WRONG: Dynamic creation causes UI freeze -->
-<ContentControl>
-    <ContentControl.Style>
-        <Style TargetType="ContentControl">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Mode}" Value="0">
-                    <Setter Property="Content">
-                        <Setter.Value>
-                            <HeavyControl/> <!-- Recreates every switch -->
-                        </Setter.Value>
-                    </Setter>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </ContentControl.Style>
-</ContentControl>
+// ❌ WRONG
+_childWindow.Owner = Application.Current.MainWindow;
 ```
 
-#### Grid Nesting Limit
-- **Maximum**: 3 levels of nested Grid controls
-- **Rationale**: Deeper nesting impacts layout performance
+### 10. Testing
 
-#### Resource References
-- **Preferred**: `StaticResource` for better performance
-- **DynamicResource**: Only when runtime theme switching is required
+**Framework**: xUnit + Moq + FluentAssertions
 
-### 11. Design-Time Data Support
+**Test Naming**: `{Method}_{Scenario}_{ExpectedBehavior}`
 
 ```csharp
-// ViewModel constructor
-public MyViewModel()
+[Fact(DisplayName = "PwmFrequency: UI 變更應正確更新欄位")]
+public async Task PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits()
 {
-    if (DesignerProperties.GetIsInDesignMode(new DependencyObject()))
-    {
-        // Provide sample data for designer preview
-        Items.Add(new Item { Name = "預覽項目" });
-    }
-}
-```
-
-```xml
-<!-- XAML -->
-<UserControl d:DataContext="{d:DesignInstance Type=local:MyViewModel}">
-```
-
-### 12. Logging Standards
-
-#### Log Levels
-- **Information**: User actions, state changes, successful operations
-- **Warning**: Recoverable issues, deprecated features
-- **Error**: System failures, exceptions (with full context)
-- **Debug**: Development-only diagnostic information
-
-#### Structured Logging
-```csharp
-_logger.Information("Register read completed - Address: {Address}, Value: {Value}",
-    address, value);
-
-_logger.Error(ex, "Hardware communication failed - Device: {DeviceId}, Operation: {Operation}",
-    deviceId, operation);
-```
-
-### 13. File Organization
-
-#### Project Structure
-```
-GmtTestTool/
-├── Models/              # Data models (inherit ObservableObject)
-├── ViewModels/          # MVVM ViewModels (use Source Generators)
-├── Views/               # WPF views (Windows + UserControls)
-├── Services/            # Business logic and hardware communication
-├── Converters/          # WPF value converters
-├── Helpers/             # Utility classes
-├── Resources/           # XAML resource dictionaries
-├── chips/               # Chip definition JSON files
-└── docs/                # Technical documentation
-```
-
-#### Embedded Resources
-- JSON chip definitions: Place in `chips/` folder
-- Add to `.csproj`: `<EmbeddedResource Include="chips\YourChip.json" />`
-- Runtime override: Place files in `bin/Debug/net9.0-windows/chips/`
-
-### 14. Security Best Practices
-
-#### Secrets Management
-- **NEVER** commit secrets, keys, or credentials to repository
-- **NEVER** log sensitive information (passwords, keys, personal data)
-- Use secure storage for sensitive configuration (Windows Credential Manager, Azure Key Vault)
-
-#### Input Validation
-```csharp
-public async Task WriteRegister(byte address, uint value)
-{
-    // Validate inputs
-    if (address > MaxAddress)
-        throw new ArgumentOutOfRangeException(nameof(address));
-
-    if (value > MaxValue)
-        throw new ArgumentOutOfRangeException(nameof(value));
-
-    await _hardware.WriteRegisterAsync(address, value);
-}
-```
-
-### 15. Cross-View Synchronization
-
-#### Service-Mediated Communication
-Use services for cross-view data synchronization:
-
-```csharp
-// Subscribe to change events
-_i2cConfigService.ConfigChanged += OnI2cConfigChanged;
-
-// Update parameters (avoid circular notifications)
-private void OnPropertyChanged()
-{
-    if (!_isUpdatingFromService)
-    {
-        _i2cConfigService.UpdateClock(value, sender: this);
-    }
-}
-
-// Handle external changes
-private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
-{
-    if (sender != this) // Avoid self-update
-    {
-        _isUpdatingFromService = true;
-        Clock = e.NewValue;
-        _isUpdatingFromService = false;
-    }
+    // Arrange
+    await Task.Delay(200);
+    
+    // Act
+    _viewModel.PwmFrequency = 2;
+    
+    // Assert
+    field0406.NumericValue.Should().Be(1u);
+    field0107.NumericValue.Should().Be(0u);
 }
 ```
 
@@ -504,45 +233,21 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 5. **DO NOT** set `Owner` property
 6. Add cleanup logic in `MainViewModel.CloseAllChildWindows()` if needed
 
-### Finding and Monitoring Specific Fields
-```csharp
-// 1. Find tagged fields
-var fields = RegisterLookupHelper.FindFieldViewModelsByTag(tree, "MotorControl");
+## Quality Assurance Checklist
 
-// 2. Use TaggedFieldsViewModel for monitoring
-var taggedVM = new TaggedFieldsViewModel(logger);
-taggedVM.LoadFields(registerTree, new[] { "MotorControl", "Status" });
-
-// 3. Register change actions
-taggedVM.RegisterAction("MotorControl", field => {
-    _logger.Information($"{field.Name} = {field.NumericValue}");
-});
-```
-
-## Quality Assurance
-
-### Code Review Checklist
-- [ ] Uses source generators for ViewModel properties and commands
+- [ ] Uses source generators for ViewModels (`[ObservableProperty]`, `[RelayCommand]`)
 - [ ] Constructor injection for all dependencies
 - [ ] Async/await for all I/O operations
 - [ ] Proper error handling with try-catch
-- [ ] Chinese comments and documentation
-- [ ] No Owner property on child windows
+- [ ] 繁體中文 comments and documentation
+- [ ] No `Owner` property on child windows
 - [ ] Event-driven HID reading (no polling)
-- [ ] Design-time data support
-- [ ] Performance optimizations applied
-
-### Testing Checklist
-- [ ] Manual UI testing through test views
-- [ ] Hardware communication verification
-- [ ] Cross-view data synchronization
-- [ ] Error handling validation
-- [ ] Performance testing for UI responsiveness
+- [ ] TextBox with `UpdateSourceTrigger=LostFocus`
+- [ ] Performance optimizations (pre-create + Visibility for heavy controls)
 
 ## References
 
 - **Project Overview**: `README.md`
-- **Project Status**: `docs/PROJECT_STATUS.md`
 - **Architecture**: `WPF_DI_DataContext綁定機制.md`
 - **MVVM Migration**: `CommunityToolkit_重構說明.md`
 - **USB Communication**: `USB_HID自動偵測與讀寫流程.md`
@@ -550,6 +255,5 @@ taggedVM.RegisterAction("MotorControl", field => {
 
 ---
 
-**Last Updated**: 2026-01-15
-**Maintainer**: Development Team</content>
-<parameter name="filePath">D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\AGENTS.md
+**Last Updated**: 2026-01-20
+**Maintainer**: Development Team
