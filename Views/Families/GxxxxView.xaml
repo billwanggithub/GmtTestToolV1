@@ -16,36 +16,12 @@
         <!-- Map Specific Chip ViewModels to generic Register View -->
         <DataTemplate DataType="{x:Type vm:G8202lViewModel}">
             <TabControl TabStripPlacement="Left" Background="White">
-                <TabItem Header="Test" Width="80" Height="40">
-                    <Grid Background="#FCFCFC">
-                        <StackPanel Margin="20">
-                            <GroupBox Header="Backdoor" BorderBrush="#AAA" BorderThickness="1" Padding="10" HorizontalAlignment="Left" Width="250">
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                        <TextBlock Text="Status: " VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                        <Border CornerRadius="4" Padding="8,2" Background="{Binding BackDoorStatusColor}" MinWidth="80">
-                                            <TextBlock Text="{Binding BackDoorStatus}" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center"/>
-                                        </Border>
-                                    </StackPanel>
-                                    
-                                    <Button Command="{Binding EnterBackDoorCommand}" Content="Enter" Margin="0,5" Padding="10,5"/>
-                                    <Button Command="{Binding ExitBackDoorCommand}" Content="Exit" Margin="0,5" Padding="10,5"/>
-                                </StackPanel>
-                            </GroupBox>
-                        </StackPanel>
-                    </Grid>
-                </TabItem>
                 <TabItem Header="Register" Width="80" Height="40">
                     <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
                 </TabItem>
                 <TabItem Header="Pattern" Width="80" Height="40">
                     <views:PatternGeneratorView DataContext="{Binding PatternGenerator}" />
                 </TabItem>
-            </TabControl>
-        </DataTemplate>
-        
-        <DataTemplate DataType="{x:Type vm:G8202pViewModel}">
-            <TabControl TabStripPlacement="Left" Background="White">
                 <TabItem Header="Test" Width="80" Height="40">
                     <Grid Background="#FCFCFC">
                         <StackPanel Margin="20">
@@ -65,8 +41,32 @@
                         </StackPanel>
                     </Grid>
                 </TabItem>
+            </TabControl>
+        </DataTemplate>
+        
+        <DataTemplate DataType="{x:Type vm:G8202pViewModel}">
+            <TabControl TabStripPlacement="Left" Background="White">
                 <TabItem Header="Register" Width="80" Height="40">
                     <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+                </TabItem>
+                <TabItem Header="Test" Width="80" Height="40">
+                    <Grid Background="#FCFCFC">
+                        <StackPanel Margin="20">
+                            <GroupBox Header="Backdoor" BorderBrush="#AAA" BorderThickness="1" Padding="10" HorizontalAlignment="Left" Width="250">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBlock Text="Status: " VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                        <Border CornerRadius="4" Padding="8,2" Background="{Binding BackDoorStatusColor}" MinWidth="80">
+                                            <TextBlock Text="{Binding BackDoorStatus}" Foreground="White" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                    
+                                    <Button Command="{Binding EnterBackDoorCommand}" Content="Enter" Margin="0,5" Padding="10,5"/>
+                                    <Button Command="{Binding ExitBackDoorCommand}" Content="Exit" Margin="0,5" Padding="10,5"/>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </Grid>
                 </TabItem>
             </TabControl>
         </DataTemplate>

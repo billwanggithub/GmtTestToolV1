@@ -73,17 +73,17 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Left Column: Basic Parameters + Timing Parameters -->
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0" Grid.IsSharedSizeScope="True">
                         
                         <!-- Basic Parameters -->
-                        <GroupBox Header="基本參數" BorderBrush="#AAA" BorderThickness="1" Padding="10" Margin="0,0,0,15">
+                        <GroupBox Header="基本參數" BorderBrush="#AAA" BorderThickness="1" Padding="10" Margin="0,0,0,12">
                             <StackPanel>
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Mode" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Mode" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <ComboBox Grid.Column="1" 
                                               ItemsSource="{Binding ModeList}" 
                                               SelectedItem="{Binding ConfigData.Mode}"
@@ -92,10 +92,10 @@
 
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="GCLK 頻率 (Hz)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="GCLK 頻率 (Hz)" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.Frequency, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightBlue" 
@@ -105,10 +105,10 @@
 
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="GCLK1 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="GCLK1 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.Gclk1Duty, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightBlue" 
@@ -118,10 +118,10 @@
 
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="GCLK2 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="GCLK2 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.Gclk2Duty, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightBlue" 
@@ -131,10 +131,10 @@
 
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="GCLK2 相位 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="GCLK2 相位 (%)" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.Gclk2Phase, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightBlue" 
@@ -144,10 +144,10 @@
 
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="SPV 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="SPV 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.SpvDuty, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightBlue" 
@@ -162,11 +162,11 @@
                             <StackPanel>
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Frame Length" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Frame Length" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.FrameLength, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightYellow"
@@ -177,11 +177,11 @@
 
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Total Lines" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Total Lines" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.TotalLineCount, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightYellow"
@@ -192,11 +192,11 @@
 
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
+                                        <ColumnDefinition Width="70"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="Active Count" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Active Count" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
                                     <TextBox Grid.Column="1" 
                                              Text="{Binding ConfigData.ActiveCount, UpdateSourceTrigger=LostFocus}" 
                                              Background="LightYellow"
@@ -211,250 +211,272 @@
                     <!-- Right Column: Offset Parameters -->
                     <StackPanel Grid.Column="1" Margin="0,0,0,0">
                 <GroupBox Header="Offset 參數" BorderBrush="#AAA" BorderThickness="1" Padding="10">
-                    <StackPanel>
-                        <!-- Offset Parameters with Microsecond Display -->
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="VGH1 Offset" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Vgh1Offset, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Vgh1Offset"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                    <!-- Offset Parameters: 兩欄佈局 -->
+                    <Grid HorizontalAlignment="Left" Grid.IsSharedSizeScope="True">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <!-- 左欄 -->
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <!-- GCLK1 Delay -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetLeftLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="GCLK1 Delay" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Gclk1Delay, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Gclk1Delay"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="VGH2 Offset" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Vgh2Offset, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Vgh2Offset"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- GCLK2 Delay -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetLeftLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="GCLK2 Delay" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Gclk2Delay, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Gclk2Delay"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="GCLK1 Delay" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Gclk1Delay, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Gclk1Delay"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- SPV1 Offset -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetLeftLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="SPV1 Offset" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Spv1Offset, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Spv1Offset"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="GCLK2 Delay" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Gclk2Delay, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Gclk2Delay"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- SPV2 Offset -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetLeftLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="SPV2 Offset" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Spv2Offset, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Spv2Offset"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="SPV1 Offset" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Spv1Offset, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Spv1Offset"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- XON1 Delay -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetLeftLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="XON1 Delay" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Xon1Delay, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Xon1Delay"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="SPV2 Offset" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Spv2Offset, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Spv2Offset"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- XON2 Delay -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetLeftLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="XON2 Delay" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Xon2Delay, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Xon2Delay"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+                        
+                        <!-- 右欄 -->
+                        <StackPanel Grid.Column="1" Margin="0,0,0,0">
+                            <!-- VGH1 Offset -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetRightLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="VGH1 Offset" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Vgh1Offset, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Vgh1Offset"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="RSTI1 Offset" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Rsti1Offset, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Rsti1Offset"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- VGH2 Offset -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetRightLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="VGH2 Offset" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Vgh2Offset, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Vgh2Offset"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="RSTI2 Offset" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Rsti2Offset, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Rsti2Offset"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- RSTI1 Offset -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetRightLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="RSTI1 Offset" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Rsti1Offset, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Rsti1Offset"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="End Delay" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.EndDelayOffset, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.EndDelayOffset"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
+                            <!-- RSTI2 Offset -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetRightLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="RSTI2 Offset" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.Rsti2Offset, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.Rsti2Offset"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="XON1 Delay" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Xon1Delay, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Xon1Delay"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
-
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="XON2 Delay" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Xon2Delay, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightCyan"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10">
-                                <TextBlock.Text>
-                                    <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
-                                        <Binding Path="ConfigData.Xon2Delay"/>
-                                        <Binding Path="GclkPeriodUs"/>
-                                    </MultiBinding>
-                                </TextBlock.Text>
-                            </TextBlock>
-                        </Grid>
-                    </StackPanel>
+                            <!-- End Delay -->
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="OffsetRightLabel"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="End Delay" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,5,0"/>
+                                <TextBox Grid.Column="1" 
+                                         Text="{Binding ConfigData.EndDelayOffset, UpdateSourceTrigger=LostFocus}" 
+                                         Background="LightCyan"
+                                         TextAlignment="Right"
+                                         Margin="5,0,5,0"/>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="Gray" FontSize="10" Margin="0,0,0,0">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource UIntToDecimalWithScalingMultiConverter}">
+                                            <Binding Path="ConfigData.EndDelayOffset"/>
+                                            <Binding Path="GclkPeriodUs"/>
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
                 </GroupBox>
                     </StackPanel>
                 </Grid>
