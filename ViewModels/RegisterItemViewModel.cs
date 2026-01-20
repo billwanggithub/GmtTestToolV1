@@ -62,8 +62,11 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isValueChanged = false;
 
-    /// <summary>之前的值（用於比較）</summary>
+    /// <summary>之前的值（用於日誌比較）</summary>
     private uint _previousValue;
+
+    /// <summary>參考值（用於顏色標記，通常是初始值或存檔值）</summary>
+    private uint _referenceValue;
 
     // CRC 前次值 (用於 Peripheral)
     private ushort _previousCrc;
@@ -146,6 +149,12 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     public Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? WriteRegisterAction { get; set; }
 
     /// <summary>
+    /// 使用者變更數值時的回調（用於自動寫入）
+    /// 由 RegisterViewViewModel 提供，確保生命週期與 ViewModel 一致
+    /// </summary>
+    public Action<PeripheralModel, RegisterModel>? OnValueChangedByUserAction { get; set; }
+
+    /// <summary>
     /// 讀取暫存器命令（僅用於 Register 類型）
     /// </summary>
     [RelayCommand]
@@ -189,6 +198,7 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
         if (Register != null)
         {
             _previousValue = Register.Value;
+            _referenceValue = Register.Value;
             IsValueChanged = false;
             Register.ValueColor = "Black";
         }
@@ -201,7 +211,7 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     {
         if (Register != null)
         {
-            IsValueChanged = (Register.Value != _previousValue);
+            IsValueChanged = (Register.Value != _referenceValue);
             Register.ValueColor = IsValueChanged ? "Red" : "Black";
         }
     }
@@ -227,7 +237,8 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     /// </summary>
     public static RegisterItemViewModel FromPeripheral(PeripheralModel peripheral, uint addressSize, ILogger logger,
         Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? readRegisterAction = null,
-        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null)
+        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null,
+        Action<PeripheralModel, RegisterModel>? onValueChangedByUserAction = null)
     {
         var viewModel = new RegisterItemViewModel
         {
@@ -244,7 +255,7 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
         {
             // 設置反向引用
             register.ParentPeripheral = peripheral;
-            var registerViewModel = FromRegister(register, peripheral.BaseAddress, addressSize, logger, readRegisterAction, writeRegisterAction);
+            var registerViewModel = FromRegister(register, peripheral.BaseAddress, addressSize, logger, readRegisterAction, writeRegisterAction, onValueChangedByUserAction);
             registerViewModel.Parent = viewModel;
             viewModel.Children.Add(registerViewModel);
         }
@@ -288,7 +299,8 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     /// </summary>
     public static RegisterItemViewModel FromRegister(RegisterModel register, uint baseAddress, uint addressSize, ILogger logger,
         Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? readRegisterAction = null,
-        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null)
+        Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null,
+        Action<PeripheralModel, RegisterModel>? onValueChangedByUserAction = null)
     {
         string addressFormat = GetHexFormat(addressSize);
         uint address = baseAddress + register.AddressOffset;
@@ -303,9 +315,12 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
             Register = register,
             ReadRegisterAction = readRegisterAction,
             WriteRegisterAction = writeRegisterAction,
+            OnValueChangedByUserAction = onValueChangedByUserAction,
             _logger = logger,
             // 儲存初始化時的值作為 previousValue
-            _previousValue = register.Value
+            _previousValue = register.Value,
+            // 同時設定參考值
+            _referenceValue = register.Value
         };
 
         // 建立 Field 子項目
@@ -329,6 +344,7 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     {
         if (_isSubscribed || Register == null) return;
         Register.PropertyChanged += OnRegisterPropertyChanged;
+        Register.ValueChangedByUser += OnRegisterValueChangedByUser;
         _isSubscribed = true;
     }
 
@@ -336,7 +352,16 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     {
         if (!_isSubscribed || Register == null) return;
         Register.PropertyChanged -= OnRegisterPropertyChanged;
+        Register.ValueChangedByUser -= OnRegisterValueChangedByUser;
         _isSubscribed = false;
+    }
+
+    private void OnRegisterValueChangedByUser(object? sender, uint newValue)
+    {
+        if (Register != null && Register.ParentPeripheral != null)
+        {
+            OnValueChangedByUserAction?.Invoke(Register.ParentPeripheral, Register);
+        }
     }
 
     private void OnRegisterPropertyChanged(object? sender, PropertyChangedEventArgs e)

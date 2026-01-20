@@ -1725,7 +1725,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 foreach (var peripheral in peripherals)
                 {
                     // 這裡執行耗時的物件建立與欄位解析
-                    tempTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger, ReadSingleRegister, WriteSingleRegister));
+                    tempTree.Add(RegisterItemViewModel.FromPeripheral(peripheral, addressSize, _logger, ReadSingleRegister, WriteSingleRegister, OnRegisterValueChanged));
                 }
                 return tempTree;
             }, token);
@@ -1750,7 +1750,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             _logger.Debug($"暫存器樹狀結構建立完成，共 {RegisterTree.Count} 個周邊模組");
 
             // 訂閱所有 Register 的值變更事件（用於自動寫入）
-            SubscribeToRegisterChanges();
+            // SubscribeToRegisterChanges(); // 已改用 RegisterItemViewModel 的回調機制，避免 Memory Leak
 
             // 套用全域格式到所有欄位
             UpdateAllFieldsFormat(GlobalFormat);
@@ -3185,14 +3185,27 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>
     /// 訂閱所有 Register 的值變更事件
     /// </summary>
+    /// <summary>
+    /// 訂閱暫存器變更事件 (改由 RegisterItemViewModel 內部處理，此處僅訂閱 Peripheral CRC)
+    /// </summary>
     private void SubscribeToRegisterChanges()
     {
+        if (RegisterTree == null) return;
+
         foreach (var peripheralItem in RegisterTree)
         {
             if (peripheralItem.Peripheral == null)
                 continue;
 
             // 訂閱 Peripheral 的 PropertyChanged 以更新全域 CRC
+            // 注意：此處可能仍有 Leak 風險，如果 RegisterViewViewModel 不釋放。
+            // 但 PeripheralModel 是長生命週期，RegisterViewViewModel 是短生命週期。
+            // RegisterItemViewModel 已經處理了大部分。
+            // 這裡直接訂閱 PeripheralModel，需要確保 RegisterViewViewModel 銷毀時取消訂閱。
+            // 由於目前 RegisterViewViewModel 沒有 Dispose 機制，這部分仍需改進。
+            // 但目前的重點是解決 AutoWrite 的重複觸發和 Rx 的 Leak。
+            
+            // 暫時保留 CRC 更新邏輯，但建議未來將 CRC 監聽也移入 RegisterItemViewModel
             peripheralItem.Peripheral.PropertyChanged += (sender, e) =>
             {
                 if (e.PropertyName == nameof(PeripheralModel.Crc))
@@ -3200,18 +3213,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     UpdateChipCrc();
                 }
             };
-
-            foreach (var registerItem in peripheralItem.Children)
-            {
-                if (registerItem.Register == null)
-                    continue;
-
-                // 訂閱 Register 的 ValueChangedByUser 事件（只有使用者修改時才觸發）
-                registerItem.Register.ValueChangedByUser += (sender, newValue) =>
-                {
-                    OnRegisterValueChanged(peripheralItem.Peripheral, registerItem.Register);
-                };
-            }
         }
     }
 

@@ -336,8 +336,4 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 
 - [x] **Register View Synchronization (Multi-Chip Mode)** (2026-01-20):
   - **Shared Model Cache**: Introduced `ChipModelCacheService` (Singleton) to cache `PeripheralModel` and `RegisterModel` instances by chip name.
-    - **Purpose**: Ensures that multiple views (Main Window Tab + Pop-out Window) for the same chip share the **same data instances**. Changes in one window are instantly reflected in others without complex event coupling.
-  - **Memory Management**: Refactored `RegisterItemViewModel` to implement `IDisposable`.
-    - **Leak Prevention**: Since Models are now long-lived (Cached), ViewModels must explicitly unsubscribe from Model events (`PropertyChanged`) when the view is closed or cleared.
-    - **Pattern**: `RegisterViewViewModel.ClearRegisterTree()` triggers `Dispose()` on all tree items before reloading.
-  - **UI Independence**: By sharing Data Models but keeping ViewModels separate, we achieved **Data Synchronization** with **UI Independence** (independent scrolling, filtering, and selection).
+    - Fixed CCO profile dropdown synchronization (using incorrect element IDs).
