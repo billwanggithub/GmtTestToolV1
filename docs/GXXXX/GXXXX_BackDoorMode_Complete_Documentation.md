@@ -99,10 +99,30 @@ async Task<string> ExitBackDoorModeAsync()
 | **G8202L** | 0x80: 0x0A<br/>0x81: 0xCE | 0x80: 0x00<br/>0x81: 0x00 (可選) | 0x80, 0x81, 0x83 | ❌ 固定 Device | ✅ HV_SEL_Pin | ✅ 0x83 讀寫驗證 (僅進入) |
 
 **I2C 地址常量**：
-- G8200 一般模式：`GlobalConstants.g8200DeviceAddress`
-- G8200 後門模式：`GlobalConstants.g8200BackdoorAddress`
-- G8202P：`GlobalConstants.g8202pDeviceAddress`
-- G8202L：`GlobalConstants.g8202lDeviceAddress`
+- G8200 一般模式：`GlobalConstants.g8200DeviceAddress` = **0x48**
+- G8200 後門模式：`GlobalConstants.g8200BackdoorAddress` = **0x72**
+- G8202P：`GlobalConstants.g8202pDeviceAddress` = **0x48**
+- G8202L：`GlobalConstants.g8202lDeviceAddress` = **0x72**
+
+**I2C 地址對照表**：
+
+| 芯片型號 | 模式 | 常量名稱 | 地址 (7-bit) | 地址 (8-bit 寫) | 地址 (8-bit 讀) |
+|---------|------|---------|-------------|----------------|----------------|
+| **G8200** | 一般模式 | `g8200DeviceAddress` | **0x48** | 0x90 | 0x91 |
+| **G8200** | 後門模式 | `g8200BackdoorAddress` | **0x72** | 0xE4 | 0xE5 |
+| **G8202P** | 固定地址 | `g8202pDeviceAddress` | **0x48** | 0x90 | 0x91 |
+| **G8202L** | 固定地址 | `g8202lDeviceAddress` | **0x72** | 0xE4 | 0xE5 |
+
+**地址格式說明**：
+- **7-bit 地址**：I2C 標準 7 位地址格式（0x00-0x7F）
+- **8-bit 寫地址**：7-bit 地址左移 1 位 + 0（寫操作）= `(address << 1) | 0`
+- **8-bit 讀地址**：7-bit 地址左移 1 位 + 1（讀操作）= `(address << 1) | 1`
+
+**注意事項**：
+- G8200 和 G8202P 使用相同的一般模式地址（0x48）
+- G8200 後門模式和 G8202L 使用相同的地址（0x72）
+- 在同一 I2C 總線上，需要避免地址衝突
+- 代碼中使用 `(byte)(StaticProperty.I2cAddress << 1)` 進行地址轉換
 
 ---
 
@@ -113,8 +133,8 @@ async Task<string> ExitBackDoorModeAsync()
 #### G8200 進入後門模式流程
 
 **I2C 地址切換**：
-- 一般模式地址：`GlobalConstants.g8200DeviceAddress`
-- 後門模式地址：`GlobalConstants.g8200BackdoorAddress`
+- 一般模式地址：`GlobalConstants.g8200DeviceAddress` = **0x48** (寫: 0x90, 讀: 0x91)
+- 後門模式地址：`GlobalConstants.g8200BackdoorAddress` = **0x72** (寫: 0xE4, 讀: 0xE5)
 
 **流程說明**：
 
@@ -509,7 +529,7 @@ flowchart TD
 #### G8202P 進入後門模式流程
 
 **I2C 地址**：
-- 固定使用：`GlobalConstants.g8202pDeviceAddress`
+- 固定使用：`GlobalConstants.g8202pDeviceAddress` = **0x48** (寫: 0x90, 讀: 0x91)
 - 無地址切換，通過寄存器序列控制模式
 
 **流程說明**：
@@ -753,7 +773,7 @@ flowchart TD
 #### G8202L 進入後門模式流程
 
 **I2C 地址**：
-- 固定使用：`GlobalConstants.g8202lDeviceAddress`
+- 固定使用：`GlobalConstants.g8202lDeviceAddress` = **0x72** (寫: 0xE4, 讀: 0xE5)
 
 **特殊要求**：
 - 需要啟用 **HV (高壓) 模式** 才能訪問後門寄存器
