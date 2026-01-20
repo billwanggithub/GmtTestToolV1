@@ -147,6 +147,61 @@
                                 </Style>
                             </MenuItem.Style>
                         </MenuItem>
+                        <Separator />
+                        <!--  Global Tools (Merged)  -->
+                        <MenuItem Command="{Binding Data.ResetColorCommand, Source={StaticResource BindingProxy}}" Header="重置顏色" />
+                        <MenuItem Header="數值格式">
+                            <MenuItem
+                                Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
+                                CommandParameter="0"
+                                Header="Binary"
+                                IsCheckable="True"
+                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}" />
+                            <MenuItem
+                                Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
+                                CommandParameter="1"
+                                Header="Hex"
+                                IsCheckable="True"
+                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}" />
+                            <MenuItem
+                                Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
+                                CommandParameter="2"
+                                Header="Decimal"
+                                IsCheckable="True"
+                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}" />
+                        </MenuItem>
+                        <MenuItem
+                            Header="周邊顯示(_P)"
+                            ItemsSource="{Binding Data.RegisterTree, Source={StaticResource BindingProxy}}"
+                            Visibility="{Binding Data.IsBackDoorOrEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <MenuItem.ItemContainerStyle>
+                                <Style TargetType="MenuItem">
+                                    <Setter Property="Header" Value="{Binding DisplayName}" />
+                                    <Setter Property="IsCheckable" Value="True" />
+                                    <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
+                                    <Setter Property="StaysOpenOnClick" Value="True" />
+                                </Style>
+                            </MenuItem.ItemContainerStyle>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem
+                            Header="允許編輯唯讀暫存器(_E)"
+                            IsCheckable="True"
+                            IsChecked="{Binding Data.AllowEditReadOnly, Source={StaticResource BindingProxy}}" />
+                        <MenuItem
+                            Header="自動寫入(_W)"
+                            IsCheckable="True"
+                            IsChecked="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}" />
+                        <MenuItem
+                            Header="自動驗證(_V)"
+                            IsCheckable="True"
+                            IsChecked="{Binding Data.AutoVerify, Source={StaticResource BindingProxy}}"
+                            IsEnabled="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}" />
+                        <Separator />
+                        <MenuItem
+                            Header="顯示資訊面板(_I)"
+                            IsCheckable="True"
+                            IsChecked="{Binding Data.IsShowInfoPanel, Source={StaticResource BindingProxy}}" />
                     </ContextMenu>
                 </Setter.Value>
             </Setter>
