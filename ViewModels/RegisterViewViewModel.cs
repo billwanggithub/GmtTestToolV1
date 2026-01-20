@@ -2262,13 +2262,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         try
         {
             // 決定要讀取的周邊範圍
+            var currentPeripheral = GetCurrentPeripheralNode();
             IEnumerable<RegisterItemViewModel> peripheralsToProcess;
             string progressTitle;
 
-            if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
+            if (currentPeripheral != null)
             {
-                peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
-                progressTitle = $"正在讀取 {SelectedTreeItem.DisplayName}...";
+                peripheralsToProcess = new List<RegisterItemViewModel> { currentPeripheral };
+                progressTitle = $"正在讀取 {currentPeripheral.DisplayName}...";
             }
             else
             {
@@ -2284,7 +2285,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             progressWindow.Show();
 
             StatusMessage = progressTitle;
-            _logger.Information($"開始非同步讀取暫存器，目標: {(SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral ? SelectedTreeItem.DisplayName : "所有可見周邊")}");
+            _logger.Information($"開始非同步讀取暫存器，目標: {(currentPeripheral != null ? currentPeripheral.DisplayName : "所有可見周邊")}");
 
             // 暫時抑制所有 Peripheral 的 CRC 更新
             foreach (var pNode in RegisterTree)
@@ -2474,10 +2475,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                         {
         
                             IEnumerable<RegisterItemViewModel> peripheralsToProcess;
-        
+                    var currentPeripheral = GetCurrentPeripheralNode();
                 
-                    if (SelectedTreeItem?.Type == RegisterItemViewModel.ItemType.Peripheral)
-                        peripheralsToProcess = new List<RegisterItemViewModel> { SelectedTreeItem };
+                    if (currentPeripheral != null)
+                        peripheralsToProcess = new List<RegisterItemViewModel> { currentPeripheral };
                     else
                         peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
         
@@ -2854,6 +2855,21 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     }
                 }
             }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 取得目前選中項目所屬的 Peripheral 節點
+    /// </summary>
+    private RegisterItemViewModel? GetCurrentPeripheralNode()
+    {
+        var current = SelectedTreeItem;
+        while (current != null)
+        {
+            if (current.Type == RegisterItemViewModel.ItemType.Peripheral)
+                return current;
+            current = current.Parent;
         }
         return null;
     }
