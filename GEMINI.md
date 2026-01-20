@@ -334,6 +334,8 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
     - Fixed "Ghost Chart" issue where the old profile points persisted after switching modes by clearing `window.currentChartPoints` in JS.
     - Fixed CCO profile dropdown synchronization (using incorrect element IDs).
 
-- [x] **Register View Synchronization (Multi-Chip Mode)** (2026-01-20):
-  - **Shared Model Cache**: Introduced `ChipModelCacheService` (Singleton) to cache `PeripheralModel` and `RegisterModel` instances by chip name.
-    - Fixed CCO profile dropdown synchronization (using incorrect element IDs).
+- [x] **Register View UX Enhancements** (2026-01-20):
+  - **Context-Aware Batch Operations**: Refactored `ReadAll` and `WriteAll` to target only the currently selected peripheral (or the peripheral containing the selected register/field).
+  - **Deselect All**: Added "Deselect All" to context menus to clear tree selection, enabling global chip selection and reset logic.
+  - **Log Precision**: Batch operation logs now display the specific peripheral name for improved diagnostics.
+  - **Reliable Selection Sync**: Fixed synchronization issues where clearing selection in the UI didn't update the underlying ViewModel.

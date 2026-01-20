@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-20 01:03
+> **Last Updated:** 2026-01-20 18:55
 > **Current Phase:** WebView2 Integration & Automated Testing
 
 ## 🛠 Technical Context (Environment)
@@ -29,6 +29,11 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Register View UX Enhancements** (2026-01-20):
+  * **Context-Aware Batch Operations**: 重構了 `ReadAll` 與 `WriteAll` 指令，使其具備「上下文感知」能力。當使用者選中特定周邊、暫存器或欄位時，批次操作將僅套用於該周邊模組，大幅提升效率。
+  * **Deselect All 功能**: 在右鍵選單中新增「取消選取」項，支援快速清除 TreeView 選取狀態並回復全域操作範圍。
+  * **日誌精確化**: 批次操作日誌現在會顯示具體的目標周邊名稱。
 
 * [x] **Register View Synchronization (Multi-Chip Mode)** (2026-01-20):
   * **Shared Model Cache**: 引入 `ChipModelCacheService` (Singleton)，確保同一晶片的多個視圖 (如 Main Window Tab + Pop-out Window) 共享同一個 `PeripheralModel` 實例，實現即時同步。
