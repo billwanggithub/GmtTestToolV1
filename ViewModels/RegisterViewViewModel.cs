@@ -210,7 +210,25 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private bool _isLoading = false;
 
     /// <summary>當前使用的協議（顯示用）</summary>
-    public string CurrentProtocol => _currentProtocol.ToDisplayString();
+    public string CurrentProtocol
+    {
+        get
+        {
+            var protocolStr = _currentProtocol.ToDisplayString();
+            if (_currentProtocol == ProtocolType.I2C)
+            {
+                if (Is8BitAddress)
+                {
+                    return $"{protocolStr} (0x{I2cDeviceAddress:X2} [8-bit])";
+                }
+                else
+                {
+                    return $"{protocolStr} (0x{(I2cDeviceAddress >> 1):X2} [7-bit])";
+                }
+            }
+            return protocolStr;
+        }
+    }
 
     /// <summary>使用 Mock 服務（測試模式）</summary>
     [ObservableProperty]
@@ -257,6 +275,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>I2C 設備地址（7 位元地址，最高位為 R/W）</summary>
     [ObservableProperty]
     private byte _i2cDeviceAddress = 0xA0;
+
+    /// <summary>是否顯示為 8 位元位址模式</summary>
+    [ObservableProperty]
+    private bool _is8BitAddress = true;
+
 
     /// <summary>UART 讀取指令間隔延遲（毫秒）</summary>
     [ObservableProperty]
@@ -476,6 +499,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             I2cAddressSize = i2cConfig.AddressSize;
             I2cValueSize = i2cConfig.ValueSize;
             I2cDeviceAddress = i2cConfig.DeviceAddress;
+            Is8BitAddress = i2cConfig.Is8BitAddress;
 
             _isUpdatingFromService = false;
 
@@ -659,6 +683,20 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             _ = _i2cConfigService.UpdateDeviceAddressAsync(value, this);
         }
+
+        OnPropertyChanged(nameof(CurrentProtocol));
+    }
+
+    /// <summary>I2C 地址模式變更時</summary>
+    partial void OnIs8BitAddressChanged(bool value)
+    {
+        // 更新共享配置服務（避免循環通知）
+        if (!_isUpdatingFromService)
+        {
+            _ = _i2cConfigService.UpdateIs8BitAddressAsync(value, this);
+        }
+
+        OnPropertyChanged(nameof(CurrentProtocol));
     }
 
     /// <summary>當選中的樹狀項目變更時</summary>
@@ -792,13 +830,16 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>
     /// 當 I2C 配置服務的配置變更時（實現與 I2C Test View 的雙向同步）
     /// </summary>
+
     private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
     {
         // 如果是獨立模式，忽略全域 I2C 配置變更
         if (_isIndependentMode) return;
 
-        // 從其他 ViewModel 收到配置變更通知，更新本地屬性
         _isUpdatingFromService = true;
+
+        if (e.Config.Is8BitAddress != Is8BitAddress)
+            Is8BitAddress = e.Config.Is8BitAddress;
 
         I2cBytesPerPage = e.Config.BytesPerPage;
         I2cReadDelay = e.Config.ReadDelay;
@@ -813,6 +854,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         // 同步到硬體服務
         SyncSettingsToHardwareService();
+
+        OnPropertyChanged(nameof(CurrentProtocol));
 
         _logger.Debug($"已同步 I2C 配置變更（來源: {sender?.GetType().Name ?? "Unknown"}，變更屬性: {e.ChangedProperty}）");
     }
@@ -1765,6 +1808,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     if (deviceAddress.HasValue) I2cDeviceAddress = deviceAddress.Value;
                     I2cAddressSize = SelectedChip.AddressSize;
                     I2cValueSize = SelectedChip.ValueSize;
+                    Is8BitAddress = SelectedChip.Is8BitAddress;
                     
                     // 手動同步到硬體服務
                     SyncSettingsToHardwareService();
