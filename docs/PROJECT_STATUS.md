@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-20 18:55
+> **Last Updated:** 2026-01-20 19:30
 > **Current Phase:** WebView2 Integration & Automated Testing
 
 ## 🛠 Technical Context (Environment)
@@ -29,6 +29,12 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Register Snapshot & Firmware Save Fix** (2026-01-20):
+  * **Firmware Version Fix**: 修復了存檔時韌體版本可能為 "Unknown" 的問題。現在系統會在存檔前檢查，若為 Unknown 且硬體已連線，則即時觸發手動刷新以獲取正確版本。
+  * **GXXXX 家族相容性**: 自動隱藏並禁用 GXXXX 系列的快照加密選項。存檔時跳過加密詢問，強制以純文字儲存，確保符合硬體特性。
+  * **Backdoor 存檔詢問**: 在非 User Mode 下儲存快照時，新增詢問對話框，允許開發者選擇是否包含 Backdoor 暫存器數值（預設為否）。
+  * **API 介面公開**: 公開了底層通訊與主控層的韌體查詢介面，支援跨模組的手動連線狀態同步。
 
 * [x] **Register View UX Enhancements** (2026-01-20):
   * **Context-Aware Batch Operations**: 重構了 `ReadAll` 與 `WriteAll` 指令，使其具備「上下文感知」能力。當使用者選中特定周邊、暫存器或欄位時，批次操作將僅套用於該周邊模組，大幅提升效率。

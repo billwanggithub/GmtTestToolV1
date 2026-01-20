@@ -326,6 +326,11 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 
 ## 📋 最近更新 (Latest Updates: 2026-01-20)
 
+- **暫存器存檔邏輯優化**:
+  - 修復了存檔時韌體版本顯示為 "Unknown" 的 Bug。透過公開 `UsbConnectionViewModel` 與 `MainViewModel` 的韌體查詢 API，在存檔前自動檢查並嘗試重新獲取版本號，確保快照 Metadata 的準確性。
+  - **GXXXX 家族相容性**: 實作了針對 GXXXX 系列的特殊處理邏輯，包含自動隱藏加密 UI 與強制純文字存檔，確保不因加密問題導致存檔異常。
+  - **Backdoor 儲存控制**: 在非 User Mode 下儲存配置時，新增「是否包含 Backdoor 暫存器」的互動詢問，預設為排除以保護硬體關鍵數據，但保留開發便利性。
+
 - [x] **WebView2 Automation & Debugging** (2026-01-20):
   - **Automated Testing**: Integrated `Playwright` and `pytest` for robust WebView UI testing. Created `test_m8322_webview.py` covering title verification, mode switching, data entry, and screenshot reporting.
   - **Debugging Guide**: Created `WEBVIEW_DEBUG_TUTORIAL.md` detailing the setup for remote debugging and generating HTML test reports.

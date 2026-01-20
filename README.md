@@ -20,7 +20,7 @@ dotnet run
 ### 技術堆疊
 
 | 項目 | 技術 | 版本 |
-|-----|------|------|
+| :--- | :--- | :--- |
 | **框架** | .NET | 9.0 Windows |
 | **UI** | WPF | - |
 | **MVVM** | CommunityToolkit.Mvvm | 8.4.0 |
@@ -77,7 +77,7 @@ dotnet run
 
 #### 分層設計
 
-```
+```text
 Application Layer (ViewModel)
     ↓
 IHardwareInterface (ReadRegister/WriteRegister)
@@ -259,7 +259,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 **Q: 如何刪除意外產生的 NUL 檔案？**
 
-```
+```powershell
 /delete-reserved-files
 ```
 
@@ -278,6 +278,6 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-20 19:00
+**最後更新**：2026-01-20 19:30
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.4 (暫存器視圖 UX 優化版)
+**版本**：v3.5 (存檔邏輯與 GXXXX 相容性優化版)
