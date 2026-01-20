@@ -265,6 +265,18 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 
 ---
 
+### 10. 暫存器視圖多視窗同步 (Register View Multi-Window Synchronization)
+
+- **架構問題**: 為支援獨立視窗開啟 (`RegisterViewViewModel` 為 `Transient`)，原本每個視窗會建立獨立的 `RegisterModel`，導致數據不同步。
+- **解決方案 (Shared Model Cache)**: 引入 `ChipModelCacheService` (Singleton)。
+  - **Single Source of Truth**: 所有視窗請求同一晶片數據時，皆回傳**同一個** `PeripheralModel` 快取實例。
+  - **資料同步**: 因共享底層 Model，任一視窗修改 `Model.Register.Value`，其他視窗透過 `PropertyChanged` 自動更新。
+- **記憶體管理 (Vital)**:
+  - **IDisposable**: `RegisterItemViewModel` 實作了 `IDisposable`。
+  - **防止洩漏**: Model 為長生命週期物件 (Cached)，ViewModel 為短生命週期 (Transient)。ViewModel 必須在銷毀時 (`ClearRegisterTree`) 明確**取消訂閱** Model 事件，否則會導致 Memory Leak。
+
+---
+
 ## 📋 最近更新 (Latest Updates: 2026-01-13)
 
 - **暫存器快照規範實作**:
@@ -291,7 +303,9 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
   - **Bootloader 救援與防護 (重大修復)**:
     - **Transport 層攔截**: 在 `UsbHidTransport` 中實作了指令白名單機制。當裝置處於 `Boot` 模式時，僅允許 `RTC`, `MEMORY` 等韌體更新指令，**自動攔截並丟棄** 所有 GPIO/UART/PWM 等應用層指令。這徹底解決了啟動時因自動初始化導致 Bootloader 狀態錯亂而無法更新的問題。
     - **啟動救援流程**: 完善了 `MainViewModel` 的啟動流程，當偵測到 Bootloader 裝置時，自動跳過硬體初始化並提示修復。
-    - **直接燒錄模式**: `FirmwareUpdateService` 新增 `skipBootloaderEntry` 模式，允許對已處於 Boot 模式的裝置直接進行燒錄，無需重複進入### ✅ Recently Completed (最近完成)
+    - **直接燒錄模式**: `FirmwareUpdateService` 新增 `skipBootloaderEntry` 模式，允許對已處於 Boot 模式的裝置直接進行燒錄，無需重複進入
+
+### ✅ Recently Completed (最近完成)
 
 - [x] **MXXXX Programming Module Code Simplification** (2026-01-17):
   - **Boilerplate Reduction**: Introduced `RunAsync` and `HandleModeSwitchAsync` helpers to unify busy/status/error handling across MXXXX ViewModels.
@@ -310,6 +324,8 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
   - **RunAsync Pattern**: 導入 `RunAsync` 輔助方法統一處理 `IsBusy`、狀態訊息與異常日誌，減少了約 30% 的重複指令代碼。
   - **邏輯整合**: 整合了模式切換 (`HandleModeSwitchAsync`) 與晶片解析邏輯，提升代碼可讀性與維護性。
 
+## 📋 最近更新 (Latest Updates: 2026-01-20)
+
 - [x] **WebView2 Automation & Debugging** (2026-01-20):
   - **Automated Testing**: Integrated `Playwright` and `pytest` for robust WebView UI testing. Created `test_m8322_webview.py` covering title verification, mode switching, data entry, and screenshot reporting.
   - **Debugging Guide**: Created `WEBVIEW_DEBUG_TUTORIAL.md` detailing the setup for remote debugging and generating HTML test reports.
@@ -317,3 +333,11 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
     - Fixed asynchronous dropdown population issues by implementing strict wait logic in tests.
     - Fixed "Ghost Chart" issue where the old profile points persisted after switching modes by clearing `window.currentChartPoints` in JS.
     - Fixed CCO profile dropdown synchronization (using incorrect element IDs).
+
+- [x] **Register View Synchronization (Multi-Chip Mode)** (2026-01-20):
+  - **Shared Model Cache**: Introduced `ChipModelCacheService` (Singleton) to cache `PeripheralModel` and `RegisterModel` instances by chip name.
+    - **Purpose**: Ensures that multiple views (Main Window Tab + Pop-out Window) for the same chip share the **same data instances**. Changes in one window are instantly reflected in others without complex event coupling.
+  - **Memory Management**: Refactored `RegisterItemViewModel` to implement `IDisposable`.
+    - **Leak Prevention**: Since Models are now long-lived (Cached), ViewModels must explicitly unsubscribe from Model events (`PropertyChanged`) when the view is closed or cleared.
+    - **Pattern**: `RegisterViewViewModel.ClearRegisterTree()` triggers `Dispose()` on all tree items before reloading.
+  - **UI Independence**: By sharing Data Models but keeping ViewModels separate, we achieved **Data Synchronization** with **UI Independence** (independent scrolling, filtering, and selection).

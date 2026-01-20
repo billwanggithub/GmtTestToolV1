@@ -30,6 +30,11 @@
 
 ### ✅ Recently Completed (最近完成)
 
+* [x] **Register View Synchronization (Multi-Chip Mode)** (2026-01-20):
+  * **Shared Model Cache**: 引入 `ChipModelCacheService` (Singleton)，確保同一晶片的多個視圖 (如 Main Window Tab + Pop-out Window) 共享同一個 `PeripheralModel` 實例，實現即時同步。
+  * **UI 獨立性**: 視圖共享數據但保持 UI 狀態 (滾動、篩選) 獨立。
+  * **記憶體管理**: `RegisterItemViewModel` 實作 `IDisposable` 並改良事件訂閱機制，配合 `ClearRegisterTree` 確保視窗關閉時正確釋放資源，防止記憶體洩漏。
+
 * [x] **WebView2 Automation & Debugging** (2026-01-20):
   * **測試自動化**: 整合 `Playwright` 與 `pytest`，建立針對嵌入式 WebView 的自動化測試流程，包含報告生成與截圖功能。
   * **同步修復**: 解決了下拉選單非同步填充的時間差問題，並修復了不同 Profile 切換時的圖表殘留 (Ghost Chart) 與 ID 錯置 Bug。
@@ -107,6 +112,10 @@
 ## 📝 Handoff Notes (交接筆記)
 
 ### 重要架構決策
+
+* **Register View Synchronization (Shared Cache)** (2026-01-20):
+  * **ChipModelCacheService**: 暫存器數據模型 (`PeripheralModel`) 改為 Single Source of Truth。多視窗模式下，不再為每個視窗建立新的 Model，而是從 Cache 獲取共享實例。
+  * **Memory Safety**: `RegisterItemViewModel` 現在是 `IDisposable`。任何自行建立 `RegisterViewViewModel` 的元件，必須負責在銷毀時呼叫 `ClearRegisterTree()` 或確保 ViewModel 被正確 Dispose。
 
 * **GXXXX 多晶片視圖架構** (2026-01-19):
   * **ViewModel 層級化**: GXXXX 系列採用基礎 `GxxxxViewModel` 管理多晶片切換，子類別 (`G8202lViewModel`, `G8202pViewModel`) 僅負責晶片特定邏輯。
