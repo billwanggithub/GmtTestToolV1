@@ -150,6 +150,7 @@
                         <Separator />
                         <!--  Global Tools (Merged)  -->
                         <MenuItem Command="{Binding Data.ResetColorCommand, Source={StaticResource BindingProxy}}" Header="重置顏色" />
+                        <MenuItem Command="{Binding Data.DeselectAllCommand, Source={StaticResource BindingProxy}}" Header="取消選取" />
                         <MenuItem Header="數值格式">
                             <MenuItem
                                 Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
@@ -218,6 +219,7 @@
         <DockPanel.ContextMenu>
             <ContextMenu>
                 <MenuItem Command="{Binding ResetColorCommand}" Header="重置顏色" />
+                <MenuItem Command="{Binding DeselectAllCommand}" Header="取消選取" />
                 <MenuItem Header="數值格式">
                     <MenuItem
                         Command="{Binding SetGlobalFormatCommand}"

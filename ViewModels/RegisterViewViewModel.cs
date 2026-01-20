@@ -3465,4 +3465,16 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             _taggedFieldsDemoWindow.Activate();
         }
     }
+    /// <summary>
+    /// 取消選取所有暫存器節點
+    /// </summary>
+    [RelayCommand]
+    private void DeselectAll()
+    {
+        if (SelectedTreeItem != null)
+        {
+            SelectedTreeItem.IsSelected = false;
+        }
+        SelectedTreeItem = null;
+    }
 }
