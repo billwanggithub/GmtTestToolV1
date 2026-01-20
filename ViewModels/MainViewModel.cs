@@ -47,10 +47,33 @@ public partial class MainViewModel : ObservableObject
         get => _currentFamilyViewModel;
         set
         {
+            if (_currentFamilyViewModel == value) return;
+
+            // Unsubscribe from old
+            if (_currentFamilyViewModel != null)
+            {
+                _currentFamilyViewModel.PropertyChanged -= OnFamilyPropertyChanged;
+            }
+
             if (SetProperty(ref _currentFamilyViewModel, value))
             {
+                // Subscribe to new
+                if (_currentFamilyViewModel != null)
+                {
+                    _currentFamilyViewModel.PropertyChanged += OnFamilyPropertyChanged;
+                }
+
                 OnPropertyChanged(nameof(IsChipSelectionVisible));
+                OnPropertyChanged(nameof(RegisterView)); // Notify that RegisterView has changed
             }
+        }
+    }
+
+    private void OnFamilyPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Interfaces.IChipFamilyViewModel.RegisterView))
+        {
+            OnPropertyChanged(nameof(RegisterView));
         }
     }
 
@@ -729,7 +752,7 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    public RegisterViewViewModel RegisterView => _registerViewViewModel;
+    public RegisterViewViewModel RegisterView => CurrentFamilyViewModel?.RegisterView ?? _registerViewViewModel;
     public ConsoleWindow? GetConsoleWindow() => _consoleWindow;
 
     // --- Layout Preview ---

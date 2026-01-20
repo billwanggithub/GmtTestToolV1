@@ -9,7 +9,7 @@ namespace GmtTestTool.Interfaces
     /// Represents the ViewModel for a specific chip family (e.g., M8322, M8421).
     /// This acts as a container/controller for the specific chip models within that family.
     /// </summary>
-    public interface IChipFamilyViewModel : System.IDisposable
+    public interface IChipFamilyViewModel : System.IDisposable, System.ComponentModel.INotifyPropertyChanged
     {
         /// <summary>
         /// Gets the name of the chip family (e.g., "M8322").

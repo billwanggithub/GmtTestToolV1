@@ -23,7 +23,23 @@ namespace GmtTestTool.ViewModels.Families
         private readonly ILogger _logger;
 
         public string FamilyName => "GXXXX";
-        public RegisterViewViewModel RegisterView => _registerViewViewModel;
+        
+        public RegisterViewViewModel RegisterView 
+        {
+            get
+            {
+                if (IsMultiChipMode && SelectedTabIndex >= 0 && SelectedTabIndex < MultiChipTabs.Count)
+                {
+                    // In multi-chip mode, return the RegisterView from the specific chip VM in the active tab
+                    var vm = MultiChipTabs[SelectedTabIndex].ViewModel as SpecificChipViewModelBase;
+                    if (vm?.RegisterView is RegisterViewViewModel concreteVm)
+                    {
+                        return concreteVm;
+                    }
+                }
+                return _registerViewViewModel;
+            }
+        }
 
         [ObservableProperty]
         private ISpecificChipViewModel? _currentChip;
@@ -328,6 +344,9 @@ namespace GmtTestTool.ViewModels.Families
                 // I will log the raw address from JSON as it identifies the chip configuration.
                 
                 _logger.Information($"[MultiChipView] Switched to tab: {tab.ChipName} (I2C Address: {address})");
+                
+                // Notify that the active RegisterView has changed
+                OnPropertyChanged(nameof(RegisterView));
             }
         }
         
