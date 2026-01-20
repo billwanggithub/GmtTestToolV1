@@ -52,6 +52,9 @@ public static class ServiceCollectionExtensions
 
         // 註冊晶片定義載入器
         services.AddSingleton<GmtTestTool.Services.Data.ChipDefinitionLoader>();
+        
+        // 註冊晶片定義快取服務 (Singleton - 確保 RegisterModel 在多視窗間共享)
+        services.AddSingleton<GmtTestTool.Services.Data.ChipModelCacheService>();
 
         // 註冊韌體更新服務 (Singleton - 全應用唯一)
         services.AddSingleton<IFirmwareUpdateService, FirmwareUpdateService>();

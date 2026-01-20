@@ -12,7 +12,9 @@ using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
 using GmtTestTool.Helpers;
+using GmtTestTool.Helpers;
 using GmtTestTool.Interfaces;
+using GmtTestTool.Services.Data;
 
 namespace GmtTestTool.ViewModels;
 
@@ -36,6 +38,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly GmtTestTool.Services.Interfaces.IChipSnapshotService _chipSnapshotService;
     private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
+    private readonly ChipModelCacheService _chipModelCacheService;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -302,6 +305,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
         GmtTestTool.Services.Interfaces.IChipSnapshotService chipSnapshotService,
         GmtTestTool.Services.Interfaces.IChipStateService chipStateService,
+        ChipModelCacheService chipModelCacheService,
         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
         _logger = logger;
@@ -317,6 +321,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         _snapshotService = snapshotService;
         _chipSnapshotService = chipSnapshotService;
         _chipStateService = chipStateService;
+        _chipModelCacheService = chipModelCacheService;
         _messenger = messenger;
 
         // 初始化加密 UI 狀態
@@ -1492,6 +1497,22 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>
     /// 程式化載入指定檔案
     /// </summary>
+    
+    /// <summary>
+    /// 清除暫存器樹狀結構，並釋放資源
+    /// </summary>
+    public void ClearRegisterTree()
+    {
+        if (RegisterTree != null)
+        {
+            foreach (var item in RegisterTree)
+            {
+                item.Dispose();
+            }
+            RegisterTree.Clear();
+        }
+    }
+
     public async Task LoadFile(string filePath)
     {
         _currentFilePath = filePath;
@@ -1630,8 +1651,13 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 _logger.Debug($"[載入進度] {message}");
             });
 
-            // 解析指定 Chip 的檔案（async 版本）
-            var peripherals = await _jsonParser.ParseJsonFileAsync(_currentFilePath, SelectedChip.Name, progress);
+            // 解析指定 Chip 的檔案（async 版本），使用 Cache Service 確保多視窗共享同一份 RegisterModel
+            // var peripherals = await _jsonParser.ParseJsonFileAsync(_currentFilePath, SelectedChip.Name, progress);
+            var peripherals = await _chipModelCacheService.GetOrLoadChipDataAsync(
+                SelectedChip.Name, 
+                _currentFilePath, 
+                _jsonParser, 
+                progress);
 
             // 檢查任務是否已被取消
             if (token.IsCancellationRequested)
@@ -1665,8 +1691,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // 2. 更新 RegisterTree (回到 UI 執行緒)
             _logger.Debug($"正在將 {treeResult.Count} 個模組更新至 UI 樹...");
             
-            // 為了提升效能，在大量更新前先清空
-            RegisterTree.Clear();
+            // 為了提升效能，在大量更新前先清空，並釋放舊資源
+            ClearRegisterTree();
             foreach (var item in treeResult)
             {
                 RegisterTree.Add(item);

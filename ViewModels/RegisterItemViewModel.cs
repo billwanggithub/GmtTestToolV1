@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -11,64 +12,73 @@ namespace GmtTestTool.ViewModels;
 /// <summary>
 /// TreeView 項目的 ViewModel
 /// 支援三層結構：Peripheral → Register → Field
+/// 實作 IDisposable 以確保能從長生命週期的 Model 中解除訂閱，避免記憶體洩漏
 /// </summary>
-        public partial class RegisterItemViewModel  : ObservableObject
-        {
-            /// <summary>X 座標 (用於 Canvas 佈局)</summary>
-            [ObservableProperty]
-            private double _x;
-    
-            /// <summary>Y 座標 (用於 Canvas 佈局)</summary>
-            [ObservableProperty]
-            private double _y;
-    
-            /// <summary>寬度</summary>
-            [ObservableProperty]
-            private double _width = double.NaN;
-    
-            /// <summary>高度</summary>
-            [ObservableProperty]
-            private double _height = double.NaN;
-    
-            /// <summary>圖片路徑</summary>
-            [ObservableProperty]
-            private string? _imagePath;
-    
-            /// <summary>是否展開</summary>
-            [ObservableProperty]
-            private bool _isExpanded;
-    
-            /// <summary>是否選中</summary>
-            [ObservableProperty]
-            private bool _isSelected;
-    
-            /// <summary>是否展開該 Peripheral 下的所有 Field（僅對 Peripheral 類型有效）</summary>
-            [ObservableProperty]
-            private bool _isFieldsExpanded = false;
-    
-            /// <summary>是否顯示此項目（用於過濾和顯示/隱藏控制）</summary>
-            [ObservableProperty]
-            private bool _isVisible = true;
-    
-            /// <summary>值是否已變更（用於標記紅色顯示）</summary>
-            [ObservableProperty]
-            private bool _isValueChanged = false;
-    
-            /// <summary>之前的值（用於比較）</summary>
-            private uint _previousValue;
-    
-            /// <summary>
-            /// 項目類型（Peripheral、Register、Field 或 Image）
-            /// </summary>
-            public enum ItemType
-            {
-                Peripheral,
-                Register,
-                Field,
-                Image,
-                Plot
-            }
-    
+public partial class RegisterItemViewModel : ObservableObject, IDisposable
+{
+    private ILogger? _logger;
+    private bool _disposedValue;
+
+    // 用於追蹤訂閱狀態，避免重複訂閱或解鎖
+    private bool _isSubscribed;
+
+    /// <summary>X 座標 (用於 Canvas 佈局)</summary>
+    [ObservableProperty]
+    private double _x;
+
+    /// <summary>Y 座標 (用於 Canvas 佈局)</summary>
+    [ObservableProperty]
+    private double _y;
+
+    /// <summary>寬度</summary>
+    [ObservableProperty]
+    private double _width = double.NaN;
+
+    /// <summary>高度</summary>
+    [ObservableProperty]
+    private double _height = double.NaN;
+
+    /// <summary>圖片路徑</summary>
+    [ObservableProperty]
+    private string? _imagePath;
+
+    /// <summary>是否展開</summary>
+    [ObservableProperty]
+    private bool _isExpanded;
+
+    /// <summary>是否選中</summary>
+    [ObservableProperty]
+    private bool _isSelected;
+
+    /// <summary>是否展開該 Peripheral 下的所有 Field（僅對 Peripheral 類型有效）</summary>
+    [ObservableProperty]
+    private bool _isFieldsExpanded = false;
+
+    /// <summary>是否顯示此項目（用於過濾和顯示/隱藏控制）</summary>
+    [ObservableProperty]
+    private bool _isVisible = true;
+
+    /// <summary>值是否已變更（用於標記紅色顯示）</summary>
+    [ObservableProperty]
+    private bool _isValueChanged = false;
+
+    /// <summary>之前的值（用於比較）</summary>
+    private uint _previousValue;
+
+    // CRC 前次值 (用於 Peripheral)
+    private ushort _previousCrc;
+
+    /// <summary>
+    /// 項目類型（Peripheral、Register、Field 或 Image）
+    /// </summary>
+    public enum ItemType
+    {
+        Peripheral,
+        Register,
+        Field,
+        Image,
+        Plot
+    }
 
     /// <summary>節點類型</summary>
     public ItemType Type { get; set; }
@@ -85,8 +95,8 @@ namespace GmtTestTool.ViewModels;
     /// <summary>當前值（十六進位字串）</summary>
     private string _valueHex = string.Empty;
     /// <summary>當前值（十六進位字串）</summary>
-    public string ValueHex 
-    { 
+    public string ValueHex
+    {
         get => _valueHex;
         set
         {
@@ -208,14 +218,13 @@ namespace GmtTestTool.ViewModels;
         return $"X{hexDigits}";
     }
 
+    // =========================================================================
+    // Factory Methods & Event Subscription Logic
+    // =========================================================================
+
     /// <summary>
     /// 從 Peripheral 建立 ViewModel
     /// </summary>
-    /// <param name="peripheral">周邊模組</param>
-    /// <param name="addressSize">位址寬度（位元數）</param>
-    /// <param name="logger">日誌服務</param>
-    /// <param name="readRegisterAction">讀取暫存器的委派（可選）</param>
-    /// <param name="writeRegisterAction">寫入暫存器的委派（可選）</param>
     public static RegisterItemViewModel FromPeripheral(PeripheralModel peripheral, uint addressSize, ILogger logger,
         Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? readRegisterAction = null,
         Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null)
@@ -226,7 +235,8 @@ namespace GmtTestTool.ViewModels;
             DisplayName = peripheral.Name,
             Description = peripheral.Description,
             AddressInfo = $"0x{peripheral.BaseAddress.ToString(GetHexFormat(addressSize))}",
-            Peripheral = peripheral
+            Peripheral = peripheral,
+            _logger = logger
         };
 
         // 建立 Register 子項目並設置反向引用
@@ -241,37 +251,46 @@ namespace GmtTestTool.ViewModels;
 
         // 初始化 CRC 值
         peripheral.UpdateCrc();
+        viewModel._previousCrc = peripheral.Crc;
 
-        // 訂閱 CRC 變更事件，記錄 CRC 資訊
-        ushort previousCrc = peripheral.Crc;
-        peripheral.PropertyChanged += (s, e) =>
-        {
-            if (e.PropertyName == nameof(PeripheralModel.Crc))
-            {
-                // 記錄 CRC 變更資訊
-                logger.Information($"[{peripheral.Name}] CRC 變更: 0x{previousCrc:X4} → 0x{peripheral.Crc:X4}");
-                previousCrc = peripheral.Crc;
-            }
-        };
+        // 訂閱事件
+        viewModel.SubscribeToPeripheralEvents();
 
         return viewModel;
+    }
+
+    private void SubscribeToPeripheralEvents()
+    {
+        if (_isSubscribed || Peripheral == null) return;
+        Peripheral.PropertyChanged += OnPeripheralPropertyChanged;
+        _isSubscribed = true;
+    }
+
+    private void UnsubscribeFromPeripheralEvents()
+    {
+        if (!_isSubscribed || Peripheral == null) return;
+        Peripheral.PropertyChanged -= OnPeripheralPropertyChanged;
+        _isSubscribed = false;
+    }
+
+    private void OnPeripheralPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PeripheralModel.Crc) && Peripheral != null && _logger != null)
+        {
+            // 記錄 CRC 變更資訊
+            _logger.Information($"[{Peripheral.Name}] CRC 變更: 0x{_previousCrc:X4} → 0x{Peripheral.Crc:X4}");
+            _previousCrc = Peripheral.Crc;
+        }
     }
 
     /// <summary>
     /// 從 Register 建立 ViewModel
     /// </summary>
-    /// <param name="register">暫存器</param>
-    /// <param name="baseAddress">基址</param>
-    /// <param name="addressSize">位址寬度（位元數）</param>
-    /// <param name="logger">日誌服務</param>
-    /// <param name="readRegisterAction">讀取暫存器的委派（可選）</param>
-    /// <param name="writeRegisterAction">寫入暫存器的委派（可選）</param>
     public static RegisterItemViewModel FromRegister(RegisterModel register, uint baseAddress, uint addressSize, ILogger logger,
         Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? readRegisterAction = null,
         Func<RegisterItemViewModel, System.Threading.CancellationToken, Task>? writeRegisterAction = null)
     {
         string addressFormat = GetHexFormat(addressSize);
-        string valueFormat = GetHexFormat(register.Size);
         uint address = baseAddress + register.AddressOffset;
 
         var viewModel = new RegisterItemViewModel
@@ -283,34 +302,10 @@ namespace GmtTestTool.ViewModels;
             ValueHex = register.ValueHex,
             Register = register,
             ReadRegisterAction = readRegisterAction,
-            WriteRegisterAction = writeRegisterAction
-        };
-
-        // 追蹤暫存器的舊值
-        uint previousValue = register.Value;
-
-        // 訂閱 Register 的值變更事件
-        register.PropertyChanged += (s, e) =>
-        {
-            if (e.PropertyName == nameof(RegisterModel.Value))
-            {
-                // 記錄暫存器值變更（使用動態格式）
-                if (previousValue != register.Value)
-                {
-                    logger.Information($"暫存器 [{register.Name}] 值變更: 0x{previousValue.ToString(valueFormat)} → 0x{register.Value.ToString(valueFormat)} (位址: 0x{address.ToString(addressFormat)})");
-                    previousValue = register.Value;
-                }
-                
-                // 檢查數值變更並更新顏色
-                viewModel.CheckValueChange();
-            }
-
-            if (e.PropertyName == nameof(RegisterModel.ValueHex))
-            {
-                viewModel.ValueHex = register.ValueHex;
-                // Setter handles PropertyChanged
-                // viewModel.OnPropertyChanged(nameof(ValueHex));
-            }
+            WriteRegisterAction = writeRegisterAction,
+            _logger = logger,
+            // 儲存初始化時的值作為 previousValue
+            _previousValue = register.Value
         };
 
         // 建立 Field 子項目
@@ -324,22 +319,57 @@ namespace GmtTestTool.ViewModels;
         // 初始化參考值
         viewModel.SaveCurrentValueAsReference();
 
+        // 訂閱事件
+        viewModel.SubscribeToRegisterEvents();
+
         return viewModel;
+    }
+
+    private void SubscribeToRegisterEvents()
+    {
+        if (_isSubscribed || Register == null) return;
+        Register.PropertyChanged += OnRegisterPropertyChanged;
+        _isSubscribed = true;
+    }
+
+    private void UnsubscribeFromRegisterEvents()
+    {
+        if (!_isSubscribed || Register == null) return;
+        Register.PropertyChanged -= OnRegisterPropertyChanged;
+        _isSubscribed = false;
+    }
+
+    private void OnRegisterPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (Register == null) return;
+
+        if (e.PropertyName == nameof(RegisterModel.Value))
+        {
+            string valueFormat = GetHexFormat(Register.Size);
+            uint address = Register.AddressOffset + (Register.ParentPeripheral?.BaseAddress ?? 0);
+            string addressFormat = "X8"; // Default
+
+            // 嘗試取得 Address Size (需要從 Parent 獲取，這裡簡化)
+            
+            // 記錄暫存器值變更
+            if (_previousValue != Register.Value && _logger != null)
+            {
+                _logger.Information($"暫存器 [{Register.Name}] 值變更: 0x{_previousValue.ToString(valueFormat)} → 0x{Register.Value.ToString(valueFormat)} (位址: 0x{address.ToString(addressFormat)})");
+                _previousValue = Register.Value;
+            }
+            
+            // 檢查數值變更並更新顏色
+            CheckValueChange();
+        }
+        else if (e.PropertyName == nameof(RegisterModel.ValueHex))
+        {
+            ValueHex = Register.ValueHex;
+        }
     }
 
     /// <summary>
     /// 從 Field 建立 ViewModel
-    /// 建立欄位層級的 TreeView 項目，並設置屬性變更事件處理器
     /// </summary>
-    /// <param name="field">欄位模型，包含位元範圍、名稱和值資訊</param>
-    /// <param name="parentRegister">父暫存器模型，用於值更新時的反向通知</param>
-    /// <param name="logger">日誌服務，用於記錄欄位值變更事件</param>
-    /// <returns>設定完成的 RegisterItemViewModel 實例，類型為 ItemType.Field</returns>
-    /// <remarks>
-    /// 此方法會自動訂閱欄位的 PropertyChanged 事件，當欄位值改變時：
-    /// 1. 記錄值變更到日誌
-    /// 2. 通知父暫存器更新其值
-    /// </remarks>
     public static RegisterItemViewModel FromField(FieldModel field, RegisterModel parentRegister, ILogger logger)
     {
         var viewModel = new RegisterItemViewModel
@@ -349,31 +379,52 @@ namespace GmtTestTool.ViewModels;
             Description = field.Description,
             AddressInfo = $"[{field.BitOffset + field.BitWidth - 1:D2}:{field.BitOffset:D2}]",
             Field = field,
-            Register = parentRegister
+            Register = parentRegister,
+            _logger = logger
         };
 
-        // 訂閱 Field 的值變更事件
-        field.PropertyChanged += (s, e) =>
+        viewModel.SubscribeToFieldEvents();
+
+        return viewModel;
+    }
+
+    private void SubscribeToFieldEvents()
+    {
+        if (_isSubscribed || Field == null) return;
+        Field.PropertyChanged += OnFieldPropertyChanged;
+        _isSubscribed = true;
+    }
+
+    private void UnsubscribeFromFieldEvents()
+    {
+        if (!_isSubscribed || Field == null) return;
+        Field.PropertyChanged -= OnFieldPropertyChanged;
+        _isSubscribed = false;
+    }
+
+    private void OnFieldPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (Field == null || Register == null) return;
+
+        // 記錄欄位值變更
+        if (_logger != null)
         {
-            // 記錄欄位值變更
             if (e.PropertyName == nameof(FieldModel.Value))
             {
-                logger.Information($"欄位 [{field.Name}] 值變更: {(field.Value ? "1" : "0")} ({(field.Value ? "啟用" : "停用")})");
+                _logger.Information($"欄位 [{Field.Name}] 值變更: {(Field.Value ? "1" : "0")} ({(Field.Value ? "啟用" : "停用")})");
             }
             else if (e.PropertyName == nameof(FieldModel.NumericValue))
             {
-                logger.Information($"欄位 [{field.Name}] 數值變更: {field.FormattedValue} (位元範圍: [{field.BitOffset + field.BitWidth - 1}:{field.BitOffset}])");
+                _logger.Information($"欄位 [{Field.Name}] 數值變更: {Field.FormattedValue} (位元範圍: [{Field.BitOffset + Field.BitWidth - 1}:{Field.BitOffset}])");
             }
+        }
 
-            // 當 Field 值改變時（無論是 Value 還是 NumericValue），通知 Register 更新
-            if (e.PropertyName == nameof(FieldModel.Value) ||
-                e.PropertyName == nameof(FieldModel.NumericValue))
-            {
-                parentRegister.UpdateValueFromField(field);
-            }
-        };
-
-        return viewModel;
+        // 當 Field 值改變時通知 Register 更新
+        if (e.PropertyName == nameof(FieldModel.Value) ||
+            e.PropertyName == nameof(FieldModel.NumericValue))
+        {
+            Register.UpdateValueFromField(Field);
+        }
     }
 
     /// <summary>
@@ -397,5 +448,48 @@ namespace GmtTestTool.ViewModels;
             // 控制 Register 的展開狀態來顯示/隱藏 Field
             register.IsExpanded = isExpanded;
         }
+    }
+
+    // =========================================================================
+    // IDisposable Implementation
+    // =========================================================================
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!_disposedValue)
+        {
+            if (disposing)
+            {
+                // 解除事件訂閱
+                switch (Type)
+                {
+                    case ItemType.Peripheral:
+                        UnsubscribeFromPeripheralEvents();
+                        break;
+                    case ItemType.Register:
+                        UnsubscribeFromRegisterEvents();
+                        break;
+                    case ItemType.Field:
+                        UnsubscribeFromFieldEvents();
+                        break;
+                }
+
+                // 遞迴釋放子項目
+                foreach (var child in Children)
+                {
+                    child.Dispose();
+                }
+                Children.Clear();
+            }
+
+            // 釋放 unmanaged 資源 (如果有)
+            _disposedValue = true;
+        }
+    }
+
+    public void Dispose()
+    {
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
     }
 }
