@@ -278,9 +278,11 @@
         <Menu DockPanel.Dock="Top">
             <!--  暫存器選單  -->
             <MenuItem Header="暫存器(_R)">
-                <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)" />
-                <MenuItem Command="{Binding SaveToJsonCommand}" Header="儲存暫存器定義(_S)" />
-                <Separator />
+                <MenuItem Header="定義檔管理" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)" />
+                    <MenuItem Command="{Binding SaveToJsonCommand}" Header="儲存暫存器定義(_S)" />
+                </MenuItem>
+                <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <MenuItem Header="配置檔管理">
                     <MenuItem Command="{Binding SaveRegisterConfigCommand}" Header="儲存暫存器配置(_S)..." />
                     <MenuItem Command="{Binding LoadRegisterConfigCommand}" Header="載入暫存器配置(_L)..." />

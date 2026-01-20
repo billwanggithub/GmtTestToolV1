@@ -200,6 +200,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>是否為後門模式或工程模式</summary>
     public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
 
+    /// <summary>是否純工程模式</summary>
+    public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
+
     /// <summary>
     /// 是否正在執行批次操作 (例如 ReadAll 或 ApplySnapshot)
     /// </summary>
@@ -1881,6 +1884,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             UpdateEncryptionUiState();
             // 通知屬性變更
             OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
+            OnPropertyChanged(nameof(IsEngineeringMode));
         }
     }
 
