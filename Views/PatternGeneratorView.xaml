@@ -212,14 +212,9 @@
                     <StackPanel Grid.Column="1" Margin="0,0,0,0">
                 <GroupBox Header="Offset 參數" BorderBrush="#AAA" BorderThickness="1" Padding="10">
                     <!-- Offset Parameters: 兩欄佈局 -->
-                    <Grid HorizontalAlignment="Left" Grid.IsSharedSizeScope="True">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left" ItemHeight="Auto" ItemWidth="Auto">
                         <!-- 左欄 -->
-                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel Margin="0,0,12,0">
                             <!-- GCLK1 Delay -->
                             <Grid Margin="0,5">
                                 <Grid.ColumnDefinitions>
@@ -358,9 +353,9 @@
                                 </TextBlock>
                             </Grid>
                         </StackPanel>
-                        
+
                         <!-- 右欄 -->
-                        <StackPanel Grid.Column="1" Margin="0,0,0,0">
+                        <StackPanel Margin="0,0,0,0">
                             <!-- VGH1 Offset -->
                             <Grid Margin="0,5">
                                 <Grid.ColumnDefinitions>
@@ -476,7 +471,7 @@
                                 </TextBlock>
                             </Grid>
                         </StackPanel>
-                    </Grid>
+                    </WrapPanel>
                 </GroupBox>
                     </StackPanel>
                 </Grid>
