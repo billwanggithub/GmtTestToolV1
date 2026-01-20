@@ -1188,11 +1188,32 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
     private System.Threading.Tasks.TaskCompletionSource<bool>? _loadTcs;
 
+    private bool IsGxxxxFamily()
+    {
+        // 1. 檢查當前載入的檔案名稱
+        if (!string.IsNullOrEmpty(_currentFilePath) && 
+            Path.GetFileNameWithoutExtension(_currentFilePath).Equals("GXXXX", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // 2. 備援：檢查當前選中晶片的名稱 (G 系列通常以 G 開頭)
+        if (SelectedChip?.Name != null && SelectedChip.Name.StartsWith("G", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        
+        return false;
+    }
+
     /// <summary>
     /// 當 SelectedChip 改變時觸發
     /// </summary>
     partial void OnSelectedChipChanged(ChipInfo? value)
     {
+        // 更新加密 UI 狀態
+        UpdateEncryptionUiState();
+
         // 0. 同步到全域晶片狀態服務 (確保其他 ComboBox 聯動)
         // 若禁用全域同步，則不廣播晶片變更
         if (value != null && !_disableGlobalSync)
@@ -1336,7 +1357,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>
     /// 取得目前所有暫存器的快照數據 (排除 backdoor)
     /// </summary>
-    public ChipSnapshotModel GetSnapshotData()
+    public ChipSnapshotModel GetSnapshotData(bool includeBackdoor = false)
     {
         var model = new ChipSnapshotModel
         {
@@ -1349,8 +1370,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 遍歷樹狀結構
         foreach (var peripheralNode in RegisterTree)
         {
-            // 排除標記為 backdoor 的周邊
-            if (peripheralNode.Type == RegisterItemViewModel.ItemType.Peripheral &&
+            // [Modified] 根據參數決定是否排除標記為 backdoor 的周邊
+            if (!includeBackdoor && peripheralNode.Type == RegisterItemViewModel.ItemType.Peripheral &&
                 peripheralNode.Peripheral?.Tag?.Equals(GlobalConstants.Security.BackdoorTag, StringComparison.OrdinalIgnoreCase) == true)
             {
                 continue;
@@ -1893,15 +1914,19 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     private void UpdateEncryptionUiState()
     {
+        bool isGxxxx = IsGxxxxFamily();
+
         if (_operationModeService.CurrentMode == OperationMode.UserMode)
         {
-            // UserMode: 強制加密，隱藏 CheckBox
-            IsSnapshotEncryptionEnabled = true;
+            // UserMode: 除了 GXXXX 系列外，強制加密並隱藏 CheckBox
+            IsSnapshotEncryptionEnabled = !isGxxxx;
             EncryptionCheckBoxVisibility = Visibility.Collapsed;
         }
         else
         {
             // 非 UserMode: 顯示 CheckBox，保留當前選擇 (或預設)
+            // 如果是 GXXXX，預設不勾選加密
+            if (isGxxxx) IsSnapshotEncryptionEnabled = false;
             EncryptionCheckBoxVisibility = Visibility.Visible;
         }
     }
@@ -1920,14 +1945,29 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             }
 
             bool encrypt = IsSnapshotEncryptionEnabled;
+            bool isGxxxx = IsGxxxxFamily();
+            bool includeBackdoor = false;
 
-            // 新規則：Non User Mode, ask if encrypted
+            // 新規則：Non User Mode: ask if save backdoor registers (Default is No)
             if (_operationModeService.CurrentMode != OperationMode.UserMode)
+            {
+                var result = CustomMessageBox.Show("是否要包含後門 (Backdoor) 暫存器的數值？", "儲存選項", MsgBoxButton.YesNo, MsgBoxImage.Question);
+                includeBackdoor = (result == MsgBoxResult.Yes);
+                _logger.Information($"[Snapshot] 使用者選擇{(includeBackdoor ? "包含" : "排除")}後門暫存器");
+            }
+
+            // 新規則：Non User Mode, ask if encrypted (GXXXX 系列不詢問且預設不加密)
+            if (_operationModeService.CurrentMode != OperationMode.UserMode && !isGxxxx)
             {
                 var result = CustomMessageBox.Show("是否要對快照檔案進行加密 (AES)？", "儲存選項", MsgBoxButton.YesNo, MsgBoxImage.Question);
                 encrypt = (result == MsgBoxResult.Yes);
                 // 同步 UI 狀態
                 IsSnapshotEncryptionEnabled = encrypt;
+            }
+            else if (isGxxxx)
+            {
+                encrypt = false;
+                IsSnapshotEncryptionEnabled = false;
             }
 
             // 使用新服務產生建議檔名與計算 CRC
@@ -1944,6 +1984,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             if (saveFileDialog.ShowDialog() == true)
             {
                 string fwVersion = MainViewModel?.ConnectedFirmwareVersion ?? "Unknown";
+                
+                // [Fix] 若韌體版本為 Unknown 且硬體已連線，嘗試重新查詢一次 (避免非同步初始化尚未完成)
+                if (fwVersion == "Unknown" && IsConnected && MainViewModel != null)
+                {
+                    _logger.Information("[Snapshot] 韌體版本目前為 Unknown，嘗試即時查詢...");
+                    await MainViewModel.RefreshFirmwareVersionAsync();
+                    fwVersion = MainViewModel.ConnectedFirmwareVersion ?? "Unknown";
+                }
 
                 // Get extended attributes if current chip extender is available
                 IDictionary<string, object?>? extendedAttributes = null;
@@ -1983,7 +2031,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     AppVersion,
                     fwVersion,
                     encrypt,
-                    extendedAttributes);
+                    extendedAttributes,
+                    includeBackdoor);
                 
                 if (success)
                 {

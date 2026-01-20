@@ -359,7 +359,7 @@ public partial class UsbConnectionViewModel : ObservableObject
         });
     }
 
-    private async Task QueryFirmwareVersionAsync()
+    public async Task QueryFirmwareVersionAsync()
     {
         try
         {

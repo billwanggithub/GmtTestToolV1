@@ -117,11 +117,16 @@ public class ChipSnapshotService : IChipSnapshotService
         return crc.ToString("X4");
     }
 
-    public async Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false, IDictionary<string, object?>? extendedAttributes = null)
+    public async Task<bool> SaveSnapshotAsync(string filePath, IEnumerable<RegisterItemViewModel> registers, string crc, string chipTag, string appVersion, string firmwareVersion, bool isEncrypted = false, IDictionary<string, object?>? extendedAttributes = null, bool includeBackdoor = false)
     {
         try
         {
             var allRegs = FlattenRegisters(registers)
+                .Where(r => {
+                    if (includeBackdoor) return true;
+                    var peripheral = r.Peripheral ?? r.Parent?.Peripheral;
+                    return !(peripheral?.Tag?.Contains("backdoor", StringComparison.OrdinalIgnoreCase) ?? false);
+                })
                 .Select(r => new RegisterValueEntry
                 {
                     Name = r.DisplayName,

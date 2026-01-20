@@ -203,6 +203,14 @@ public partial class MainViewModel : ObservableObject
     /// 目前連線裝置的韌體版本
     /// </summary>
     public string? ConnectedFirmwareVersion => _usbConnectionViewModel.FirmwareVersion;
+    
+    /// <summary>
+    /// 手動刷新韌體版本
+    /// </summary>
+    public async Task RefreshFirmwareVersionAsync()
+    {
+        await _usbConnectionViewModel.QueryFirmwareVersionAsync();
+    }
 
     /// <summary>
     /// 建構函式：使用 DI 注入所需服務
