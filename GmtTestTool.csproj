@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>
@@ -10,6 +10,7 @@
     <AssemblyVersion>1.0.9515.349</AssemblyVersion>
     <FileVersion>1.0.9515.349</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="nul" />
@@ -28,6 +29,7 @@
     <PackageReference Include="Serilog" Version="4.3.0" />
     <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="SharpVectors" Version="1.8.5" />
     <PackageReference Include="System.IO.Ports" Version="9.0.0" /><!-- MVVM Toolkit -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" /><!-- JSON.NET -->
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" /><!-- Plotting -->
@@ -53,6 +55,11 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource><!-- 圖片與圖示資源 -->
     <Resource Include="Assets\**" />
+    <!-- Pattern Generator SVG 資源 -->
+    <Resource Include="Resources\G8202L_Pattern_Generator_Mode0.svg" />
+    <Resource Include="Resources\G8202L_Pattern_Generator_Mode1.svg" />
+    <Resource Include="Resources\G8202L_Pattern_Generator_Mode2.svg" />
+    <Resource Include="Resources\G8202L_Pattern_Generator_Mode3.svg" />
   </ItemGroup>
   <ItemGroup><!-- firmware 檔案和設定檔複製到輸出目錄 -->
     <None Update="firmware\GMT_FW_25101500.bin">

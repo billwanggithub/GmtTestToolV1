@@ -23,11 +23,17 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private Brush _backDoorStatusColor = Brushes.Gray;
 
-        public G8202lViewModel(ILogger logger, II2cService i2cService, IMcuService mcuService)
+        /// <summary>
+        /// Pattern Generator 的 ViewModel (只在 BackDoor 模式下可見)
+        /// </summary>
+        public PatternGeneratorViewModel PatternGenerator { get; }
+
+        public G8202lViewModel(ILogger logger, II2cService i2cService, IMcuService mcuService, PatternGeneratorViewModel patternGeneratorViewModel)
         {
             _logger = logger;
             _i2cService = i2cService;
             _mcuService = mcuService;
+            PatternGenerator = patternGeneratorViewModel;
             _logger.Information("[G8202L] ViewModel initialized.");
         }
 

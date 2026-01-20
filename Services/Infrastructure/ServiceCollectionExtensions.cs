@@ -163,6 +163,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ViewModels.Families.GxxxxViewModel>();
         services.AddTransient<ViewModels.G8202lViewModel>();
         services.AddTransient<ViewModels.G8202pViewModel>();
+        services.AddTransient<ViewModels.PatternGeneratorViewModel>();
         
         services.AddTransient<ViewModels.Families.GenericChipFamilyViewModel>();
         services.AddTransient<ViewModels.Chips.GenericSpecificChipViewModel>();
