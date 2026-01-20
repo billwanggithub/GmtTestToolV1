@@ -61,168 +61,155 @@
             </StackPanel>
         </Border>
 
-        <!-- Chip Content[CC]: Main Content Area (Two-Column Layout) -->
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="200"/> <!-- Left Tool Area[MC] -->
-                <ColumnDefinition Width="*"/>   <!-- Right Content Area -->
-            </Grid.ColumnDefinitions>
+        <!-- Main Content Area (Full Width) -->
+        <DockPanel LastChildFill="True">
+            
+            <!-- Top: Parameters Area (Two-Column Layout) -->
+            <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" MaxHeight="400">
+                <Grid Margin="20,20,20,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-            <!-- Left Tool Area[MC]: Vertical Toolbar -->
-            <Border Grid.Column="0" Background="#FAFAFA" BorderBrush="#DDD" BorderThickness="0,0,1,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="10">
-                <!-- Basic Parameters -->
-                <GroupBox Header="基本參數" BorderBrush="#AAA" BorderThickness="1" Padding="10" Margin="0,0,0,15">
-                    <StackPanel>
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Mode" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <ComboBox Grid.Column="1" 
-                                      ItemsSource="{Binding ModeList}" 
-                                      SelectedItem="{Binding ConfigData.Mode}"
-                                      HorizontalAlignment="Stretch"/>
-                        </Grid>
+                    <!-- Left Column: Basic Parameters + Timing Parameters -->
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        
+                        <!-- Basic Parameters -->
+                        <GroupBox Header="基本參數" BorderBrush="#AAA" BorderThickness="1" Padding="10" Margin="0,0,0,15">
+                            <StackPanel>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Mode" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <ComboBox Grid.Column="1" 
+                                              ItemsSource="{Binding ModeList}" 
+                                              SelectedItem="{Binding ConfigData.Mode}"
+                                              HorizontalAlignment="Stretch"/>
+                                </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="GCLK 頻率 (Hz)" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Frequency, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightBlue" 
-                                     FontWeight="Bold"
-                                     TextAlignment="Right"/>
-                        </Grid>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="GCLK 頻率 (Hz)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.Frequency, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightBlue" 
+                                             FontWeight="Bold"
+                                             TextAlignment="Right"/>
+                                </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="GCLK1 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Gclk1Duty, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightBlue" 
-                                     FontWeight="Bold"
-                                     TextAlignment="Right"/>
-                        </Grid>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="GCLK1 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.Gclk1Duty, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightBlue" 
+                                             FontWeight="Bold"
+                                             TextAlignment="Right"/>
+                                </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="GCLK2 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Gclk2Duty, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightBlue" 
-                                     FontWeight="Bold"
-                                     TextAlignment="Right"/>
-                        </Grid>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="GCLK2 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.Gclk2Duty, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightBlue" 
+                                             FontWeight="Bold"
+                                             TextAlignment="Right"/>
+                                </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="GCLK2 相位 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.Gclk2Phase, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightBlue" 
-                                     FontWeight="Bold"
-                                     TextAlignment="Right"/>
-                        </Grid>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="GCLK2 相位 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.Gclk2Phase, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightBlue" 
+                                             FontWeight="Bold"
+                                             TextAlignment="Right"/>
+                                </Grid>
 
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="SPV 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.SpvDuty, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightBlue" 
-                                     FontWeight="Bold"
-                                     TextAlignment="Right"/>
-                        </Grid>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="SPV 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.SpvDuty, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightBlue" 
+                                             FontWeight="Bold"
+                                             TextAlignment="Right"/>
+                                </Grid>
+                            </StackPanel>
+                        </GroupBox>
+
+                        <!-- Timing Parameters -->
+                        <GroupBox Header="時序參數" BorderBrush="#AAA" BorderThickness="1" Padding="10">
+                            <StackPanel>
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="80"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Frame Length" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.FrameLength, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightYellow"
+                                             TextAlignment="Right"
+                                             Margin="0,0,5,0"/>
+                                    <TextBlock Grid.Column="2" Text="frames" VerticalAlignment="Center" Foreground="Gray"/>
+                                </Grid>
+
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="80"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Total Lines" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.TotalLineCount, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightYellow"
+                                             TextAlignment="Right"
+                                             Margin="0,0,5,0"/>
+                                    <TextBlock Grid.Column="2" Text="lines" VerticalAlignment="Center" Foreground="Gray"/>
+                                </Grid>
+
+                                <Grid Margin="0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="80"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Active Count" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <TextBox Grid.Column="1" 
+                                             Text="{Binding ConfigData.ActiveCount, UpdateSourceTrigger=LostFocus}" 
+                                             Background="LightYellow"
+                                             TextAlignment="Right"
+                                             Margin="0,0,5,0"/>
+                                    <TextBlock Grid.Column="2" Text="lines" VerticalAlignment="Center" Foreground="Gray"/>
+                                </Grid>
+                            </StackPanel>
+                        </GroupBox>
                     </StackPanel>
-                </GroupBox>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
 
-            <!-- Right Content Area: Parameters + SVG Diagram -->
-            <DockPanel Grid.Column="1" LastChildFill="True">
-                
-                <!-- Top: Parameters Area (Timing + Offset) -->
-                <ScrollViewer DockPanel.Dock="Top" VerticalScrollBarVisibility="Auto" MaxHeight="300">
-                    <Grid Margin="20,20,20,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Column 1: Timing Parameters (Frame/Line/Count) -->
-                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                <!-- Timing Parameters -->
-                <GroupBox Header="時序參數" BorderBrush="#AAA" BorderThickness="1" Padding="10">
-                    <StackPanel>
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Frame Length" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.FrameLength, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightYellow"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" Text="frames" VerticalAlignment="Center" Foreground="Gray"/>
-                        </Grid>
-
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Total Lines" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.TotalLineCount, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightYellow"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" Text="lines" VerticalAlignment="Center" Foreground="Gray"/>
-                        </Grid>
-
-                        <Grid Margin="0,5">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="80"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Active Count" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <TextBox Grid.Column="1" 
-                                     Text="{Binding ConfigData.ActiveCount, UpdateSourceTrigger=LostFocus}" 
-                                     Background="LightYellow"
-                                     TextAlignment="Right"
-                                     Margin="0,0,5,0"/>
-                            <TextBlock Grid.Column="2" Text="lines" VerticalAlignment="Center" Foreground="Gray"/>
-                        </Grid>
-                    </StackPanel>
-                </GroupBox>
-                </StackPanel>
-
-                <!-- Column 2: Offset Parameters with Microsecond Display -->
-                <StackPanel Grid.Column="1" Margin="0,0,0,0">
+                    <!-- Right Column: Offset Parameters -->
+                    <StackPanel Grid.Column="1" Margin="0,0,0,0">
                 <GroupBox Header="Offset 參數" BorderBrush="#AAA" BorderThickness="1" Padding="10">
                     <StackPanel>
                         <!-- Offset Parameters with Microsecond Display -->
@@ -469,12 +456,12 @@
                         </Grid>
                     </StackPanel>
                 </GroupBox>
-                </StackPanel>
-                    </Grid>
-                </ScrollViewer>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
 
-                <!-- Bottom: SVG Timing Diagram (fills remaining space) -->
-                <Border BorderBrush="#DDD" BorderThickness="0,1,0,0" Background="White" Margin="20,10,20,20">
+            <!-- Bottom: SVG Timing Diagram (fills remaining space) -->
+            <Border BorderBrush="#DDD" BorderThickness="0,1,0,0" Background="White" Margin="20,10,20,20">
             <DockPanel LastChildFill="True">
                 <Border DockPanel.Dock="Top" Background="#F5F5F5" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="15,10">
                     <TextBlock Text="時序圖" FontSize="16" FontWeight="Bold" Foreground="#333"/>
@@ -485,7 +472,6 @@
                 </Viewbox>
             </DockPanel>
         </Border>
-            </DockPanel>
-        </Grid>
+        </DockPanel>
     </DockPanel>
 </UserControl>
