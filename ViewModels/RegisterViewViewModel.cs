@@ -726,7 +726,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (peripheral?.I2cDeviceAddress != null)
         {
             I2cDeviceAddress = peripheral.I2cDeviceAddress.Value;
-            _logger.Debug($"已根據周邊 {peripheral.Name} 更新 I2C 設備地址: 0x{peripheral.I2cDeviceAddress.Value:X2}");
+            // 降低日誌等級或過濾 Backdoor
+            bool isBackdoor = peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase);
+            if (!isBackdoor)
+            {
+               _logger.Debug($"已根據周邊 {peripheral.Name} 更新 I2C 設備地址: 0x{peripheral.I2cDeviceAddress.Value:X2}");
+            }
         }
     }
 
@@ -2813,8 +2818,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // 儲存當前值作為參考值（寫入成功後，不應標記為變更）
             registerItem.SaveCurrentValueAsReference();
 
-            // 如果啟用 AutoVerify，寫入後讀取驗證
-            if (AutoVerify)
+            // 如果啟用 AutoVerify，寫入後讀取驗證 (排除 Backdoor 周邊)
+            bool isBackdoor = peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase);
+            if (AutoVerify && !isBackdoor)
             {
                 await Task.Delay(10, token); // 短暫延遲讓硬體穩定
                 await ReadSingleRegister(registerItem, token);

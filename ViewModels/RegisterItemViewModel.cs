@@ -288,8 +288,12 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     {
         if (e.PropertyName == nameof(PeripheralModel.Crc) && Peripheral != null && _logger != null)
         {
-            // 記錄 CRC 變更資訊
-            _logger.Information($"[{Peripheral.Name}] CRC 變更: 0x{_previousCrc:X4} → 0x{Peripheral.Crc:X4}");
+            // 記錄 CRC 變更資訊 (過濾 Backdoor 周邊)
+            bool isBackdoor = Peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase);
+            if (!isBackdoor)
+            {
+                _logger.Information($"[{Peripheral.Name}] CRC 變更: 0x{_previousCrc:X4} → 0x{Peripheral.Crc:X4}");
+            }
             _previousCrc = Peripheral.Crc;
         }
     }
