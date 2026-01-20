@@ -310,8 +310,28 @@ namespace GmtTestTool.ViewModels.Families
         
         [ObservableProperty]
         private int _selectedTabIndex = -1;
+
+        partial void OnSelectedTabIndexChanged(int value)
+        {
+            if (IsMultiChipMode && value >= 0 && value < MultiChipTabs.Count)
+            {
+                var tab = MultiChipTabs[value];
+                var address = tab.ChipData?.Address ?? "Unknown";
+                
+                // Address logic might need 7-bit to 8-bit conversion for logging if we want to show effective address,
+                // but user asked for "i2c address of the selected tab(chip)". Displaying the JSON value (e.g. 0x58) is probably sufficient,
+                // or I could show both if I had the logic here.
+                // Given the context of previous task where we converted 0x58 -> 0xB0, maybe showing what is being used is better.
+                // But ChipData.Address is the raw string from JSON (e.g. "0x58").
+                // If the user wants to see the *used* address, I should ideally calculate it.
+                // However, GxxxxViewModel doesn't hold the conversion logic (RegisterViewViewModel does).
+                // I will log the raw address from JSON as it identifies the chip configuration.
+                
+                _logger.Information($"[MultiChipView] Switched to tab: {tab.ChipName} (I2C Address: {address})");
+            }
+        }
         
-        // _previousTabIndex, OnSelectedTabIndexChanged, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress 
+        // _previousTabIndex, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress 
         // 皆不再需要，因為現在是多實例並存，切換 Tab 只是切換顯示，不需要重新載入或保存快照
     }
 

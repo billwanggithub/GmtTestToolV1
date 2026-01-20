@@ -26,6 +26,7 @@ public class ChipData
     public string Tag { get; set; } = string.Empty;
     public string Protocol { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
+    public bool Is8BitAddress { get; set; } = true;
     public string HardwareVersion { get; set; } = string.Empty;
     public string RegisterVersion { get; set; } = "0";
     public string Description { get; set; } = string.Empty;

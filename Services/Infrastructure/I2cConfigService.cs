@@ -299,6 +299,7 @@ public class I2cConfigService
         byte? deviceAddress = null,
         uint? addressSize = null,
         uint? valueSize = null,
+        bool? is8BitAddress = null,
         object? sender = null)
     {
         await _semaphore.WaitAsync();
@@ -321,6 +322,12 @@ public class I2cConfigService
             if (valueSize.HasValue && _config.ValueSize != valueSize.Value)
             {
                 _config.ValueSize = valueSize.Value;
+                changed = true;
+            }
+
+            if (is8BitAddress.HasValue && _config.Is8BitAddress != is8BitAddress.Value)
+            {
+                _config.Is8BitAddress = is8BitAddress.Value;
                 changed = true;
             }
 

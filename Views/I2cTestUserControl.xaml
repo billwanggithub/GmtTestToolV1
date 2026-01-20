@@ -238,9 +238,15 @@
                         <!-- Top Toolbar -->
                         <Border DockPanel.Dock="Top" Margin="0,0,0,10">
                             <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Scan Delay (ms):" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBox Text="{Binding ScanDelay, UpdateSourceTrigger=LostFocus}" Width="50" Height="24" VerticalContentAlignment="Center" Margin="0,0,10,0" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                 <Button Command="{Binding ScanBusCommand}" Content="Start Scan" Style="{StaticResource ActionButtonStyle}" Background="#2980B9" Width="100"/>
                                 <ProgressBar Value="{Binding ScanProgress}" Width="200" Height="20" Margin="20,0,0,0" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"/>
-                                <TextBlock Text="{Binding ScanProgress, StringFormat={}{0}%}" VerticalAlignment="Center" Margin="10,0" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock VerticalAlignment="Center" Margin="10,0" Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}">
+                                    <Run Text="{Binding ScanProgress, StringFormat={}{0}%}"/>
+                                    <Run Text=" - "/>
+                                    <Run Text="{Binding CurrentScanningAddress}"/>
+                                </TextBlock>
                             </StackPanel>
                         </Border>
 

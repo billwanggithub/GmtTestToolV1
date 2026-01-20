@@ -765,7 +765,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 掃描 I2C 匯流排上的所有 7-bit 設備位址 (0x00-0x7F)
         /// </summary>
-        public async Task<List<byte>> ScanBusAsync(IProgress<int>? progress = null, CancellationToken ct = default)
+        public async Task<List<byte>> ScanBusAsync(IProgress<int>? progress = null, int delayMs = 0, CancellationToken ct = default)
         {
             var detected = new List<byte>();
             for (int i = 0; i < 128; i++)
@@ -785,6 +785,12 @@ namespace GmtTestTool.Services
 
                 DeviceAddress = oldAddr;
                 progress?.Report((i + 1) * 100 / 128);
+
+                // 根據使用者設定延遲
+                if (delayMs > 0)
+                {
+                    await Task.Delay(delayMs, ct);
+                }
             }
             return detected;
         }

@@ -80,7 +80,8 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 掃描 I2C 匯流排
         /// </summary>
-        Task<List<byte>> ScanBusAsync(IProgress<int>? progress = null, CancellationToken ct = default);
+        /// <param name="delayMs">每次掃描之間的延遲時間 (ms)</param>
+        Task<List<byte>> ScanBusAsync(IProgress<int>? progress = null, int delayMs = 0, CancellationToken ct = default);
 
         /// <summary>
         /// 偵測特定 I2C 設備是否在線 (Ping)

@@ -145,7 +145,7 @@ namespace GmtTestTool.ViewModels
         }
 
         [ObservableProperty]
-        private bool _is8BitAddress = true;
+        private bool _is8BitAddress = false;
 
         partial void OnIs8BitAddressChanged(bool value)
         {
@@ -306,6 +306,9 @@ namespace GmtTestTool.ViewModels
             }
             _logger.Information($"EEPROM 頁大小設定為 {value} bytes");
         }
+
+        [ObservableProperty]
+        private int _scanDelay = 100;
 
         [ObservableProperty]
         private uint _registerAddress = 0x00;
@@ -806,6 +809,9 @@ namespace GmtTestTool.ViewModels
             }
         }
 
+        [ObservableProperty]
+        private string _currentScanningAddress = "";
+
         /// <summary>
         /// 掃描 I2C 匯流排命令
         /// </summary>
@@ -822,6 +828,7 @@ namespace GmtTestTool.ViewModels
             {
                 IsScanning = true;
                 ScanProgress = 0;
+                CurrentScanningAddress = "";
                 ScannedDevices.Clear();
                 
                 // 重置掃描節點狀態
@@ -832,19 +839,44 @@ namespace GmtTestTool.ViewModels
 
                 UpdateStatus("正在掃描 I2C 匯流排...", Brushes.Orange);
 
-                var progress = new Progress<int>(p => ScanProgress = p);
-                var devices = await _i2cService.ScanBusAsync(progress);
+                var backupAddr = _i2cService.DeviceAddress;
 
-                foreach (var address in devices)
+                for (int i = 0; i < 128; i++)
                 {
-                    ScannedDevices.Add(address);
-                    // 更新對應節點
-                    var node = ScannerNodes.FirstOrDefault(n => n.Address == address);
-                    if (node != null) node.IsDetected = true;
+                    if (!IsScanning) break; // Allow cancellation if needed (though no cancel button yet)
+
+                    byte addr7Bit = (byte)i;
+                    byte addr8Bit = (byte)(addr7Bit << 1);
+
+                    // 更新進度顯示
+                    ScanProgress = (i + 1) * 100 / 128;
+                    CurrentScanningAddress = $"0x{addr7Bit:X2}";
+                    
+                    // 直接設定 Service 位址 (不影響 ViewModel 的 DeviceAddress 屬性)
+                    _i2cService.DeviceAddress = addr8Bit;
+
+                    // 偵測
+                    var status = await _i2cService.IsDeviceReadyAsync(true);
+                    if (status == "ACK")
+                    {
+                        ScannedDevices.Add(addr7Bit);
+                        // 即時更新對應節點
+                        var node = ScannerNodes.FirstOrDefault(n => n.Address == addr7Bit);
+                        if (node != null) node.IsDetected = true;
+                    }
+
+                    // 延遲
+                    if (ScanDelay > 0)
+                    {
+                        await Task.Delay(ScanDelay);
+                    }
                 }
 
-                UpdateStatus($"掃描完成，偵測到 {devices.Count} 個設備", Brushes.Green);
-                _logger.Information($"I2C 掃描完成：偵測到 {devices.Count} 個設備");
+                // 還原位址
+                _i2cService.DeviceAddress = backupAddr;
+
+                UpdateStatus($"掃描完成，偵測到 {ScannedDevices.Count} 個設備", Brushes.Green);
+                _logger.Information($"I2C 掃描完成：偵測到 {ScannedDevices.Count} 個設備");
             }
             catch (Exception ex)
             {
@@ -854,6 +886,7 @@ namespace GmtTestTool.ViewModels
             finally
             {
                 IsScanning = false;
+                CurrentScanningAddress = "";
             }
         }
 

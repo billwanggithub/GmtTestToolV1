@@ -12,7 +12,7 @@ using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Views;
 using GmtTestTool.Helpers;
-using GmtTestTool.Helpers;
+
 using GmtTestTool.Interfaces;
 using GmtTestTool.Services.Data;
 
@@ -46,6 +46,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private RegisterAccessDemoWindow? _accessDemoWindow; // 程式化存取示範視窗
     private RegisterTestWindow? _registerTestWindow; // 暫存器測試視窗
     private bool _disableGlobalSync = false; // 禁用全域晶片同步（用於多視窗模式）
+    private bool _isIndependentMode = false; // 獨立模式（不與全域 I2C 配置同步）
+
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
     private System.Threading.CancellationTokenSource? _loadingCts; // 用於取消之前的載入任務
 
@@ -392,6 +394,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     public void SetIndependentMode(bool independent = true)
     {
+        _isIndependentMode = independent;
         _disableGlobalSync = independent;
         _logger.Debug($"RegisterViewViewModel 獨立模式: {independent}");
     }
@@ -791,6 +794,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
     {
+        // 如果是獨立模式，忽略全域 I2C 配置變更
+        if (_isIndependentMode) return;
+
         // 從其他 ViewModel 收到配置變更通知，更新本地屬性
         _isUpdatingFromService = true;
 
@@ -1745,13 +1751,37 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     }
                 }
 
-                // 應用 chip 配置到 I2C 配置服務（批次更新以減少事件觸發）
-                await _i2cConfigService.UpdateMultipleAsync(
-                    deviceAddress: deviceAddress,
-                    addressSize: SelectedChip.AddressSize,
-                    valueSize: SelectedChip.ValueSize,
-                    sender: this
-                );
+                // 處理 AddressMode (7-bit vs 8-bit)
+                if (deviceAddress.HasValue && !SelectedChip.Is8BitAddress)
+                {
+                    byte originalAddr = deviceAddress.Value;
+                    deviceAddress = (byte)(originalAddr << 1);
+                    _logger.Debug($"I2C 地址從 7-bit (0x{originalAddr:X2}) 轉換為 8-bit (0x{deviceAddress:X2})");
+                }
+
+                if (_isIndependentMode)
+                {
+                    // 獨立模式：僅更新本地硬體服務，不影響全域配置
+                    if (deviceAddress.HasValue) I2cDeviceAddress = deviceAddress.Value;
+                    I2cAddressSize = SelectedChip.AddressSize;
+                    I2cValueSize = SelectedChip.ValueSize;
+                    
+                    // 手動同步到硬體服務
+                    SyncSettingsToHardwareService();
+                    
+                    _logger.Debug($"[IndependentMode] 已更新本地 I2C 配置 (不影響全域): Address=0x{I2cDeviceAddress:X2}");
+                }
+                else
+                {
+                    // 應用 chip 配置到 I2C 配置服務（批次更新以減少事件觸發）
+                    await _i2cConfigService.UpdateMultipleAsync(
+                        deviceAddress: deviceAddress,
+                        addressSize: SelectedChip.AddressSize,
+                        valueSize: SelectedChip.ValueSize,
+                        is8BitAddress: SelectedChip.Is8BitAddress,
+                        sender: this
+                    );
+                }
 
                 _logger.Debug($"已從 chip JSON 載入 I2C 配置: Address={SelectedChip.Address}, AddressSize={SelectedChip.AddressSize}bit, ValueSize={SelectedChip.ValueSize}bit");
             }

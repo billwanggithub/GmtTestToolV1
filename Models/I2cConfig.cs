@@ -28,7 +28,7 @@ namespace GmtTestTool.Models
         /// 是否顯示為 8 位元位址 (預設為 true, 若為 false 則顯示為 7 位元)
         /// </summary>
         [JsonProperty("is8BitAddress")]
-        public bool Is8BitAddress { get; set; } = true;
+        public bool Is8BitAddress { get; set; } = false;
 
         /// <summary>
         /// 暫存器位址寬度（8 或 16 位元）

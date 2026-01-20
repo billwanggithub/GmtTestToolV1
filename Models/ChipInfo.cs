@@ -30,6 +30,9 @@ public class ChipInfo
     /// <summary>硬體位址（例如：0x87）</summary>
     public string Address { get; set; } = string.Empty;
 
+    /// <summary>Is 8-bit address mode (default true). If false, it is 7-bit.</summary>
+    public bool Is8BitAddress { get; set; } = true;
+
     /// <summary>Chain ID（預設為 0）</summary>
     public int ChainId { get; set; } = 0;
 
