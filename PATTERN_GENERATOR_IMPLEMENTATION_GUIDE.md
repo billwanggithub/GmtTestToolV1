@@ -1,8 +1,9 @@
 # G8202L Pattern Generator 實作指南
 
-> **文件版本**: 2.0  
+> **文件版本**: 2.1  
 > **更新日期**: 2026-01-20  
-> **狀態**: ✅ 已完成並提交 (Commit 6cfd53f)
+> **狀態**: ✅ 已完成並提交  
+> **最新 Commit**: UI 佈局改進 (DockPanel + Toolbar)
 
 ---
 
@@ -10,10 +11,12 @@
 
 1. [專案概述](#專案概述)
 2. [技術架構](#技術架構)
-3. [已完成的實作](#已完成的實作)
-4. [測試驗證](#測試驗證)
-5. [故障排除](#故障排除)
-6. [已知問題與修復](#已知問題與修復)
+3. [UI 佈局設計](#ui-佈局設計)
+4. [已完成的實作](#已完成的實作)
+5. [測試驗證](#測試驗證)
+6. [故障排除](#故障排除)
+7. [已知問題與修復](#已知問題與修復)
+8. [變更歷史](#變更歷史)
 
 ---
 
@@ -124,6 +127,165 @@ Mode 3 → Resources/G8202L_Pattern_Generator_Mode3.svg
 Pack URI 格式:
 pack://application:,,,/Resources/G8202L_Pattern_Generator_Mode{0-3}.svg
 ```
+
+---
+
+## UI 佈局設計
+
+### 整體架構
+
+PatternGeneratorView 使用 **DockPanel** 作為主容器,符合 AGENTS.md 的最佳實踐。
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Toolbar (DockPanel.Dock="Top")                             │
+│ [啟動] [停止] | [載入 JSON] [儲存 JSON] | 韌體版本: 0x... │
+├─────────────────────────────────────────────────────────────┤
+│ Parameters Area (DockPanel.Dock="Top", MaxHeight=400px)    │
+│ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐          │
+│ │基本參數     │ │時序參數     │ │Offset 參數  │          │
+│ │- Mode       │ │- Frame Len  │ │- VGH1/2     │          │
+│ │- Frequency  │ │- Total Lines│ │- GCLK1/2    │          │
+│ │- Duty Cycle │ │- Active Cnt │ │- SPV1/2     │          │
+│ │- Phase      │ │- Prescaler  │ │- RSTI1/2    │          │
+│ │             │ │             │ │- End Delay  │          │
+│ │             │ │             │ │- XON1/2     │          │
+│ └─────────────┘ └─────────────┘ └─────────────┘          │
+├─────────────────────────────────────────────────────────────┤
+│ SVG Timing Diagram (LastChildFill)                         │
+│                                                             │
+│              [SVG 時序圖 - 填滿剩餘空間]                    │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 佈局層次結構
+
+```xml
+<DockPanel LastChildFill="True">
+    <!-- 1. Toolbar (頂部停靠) -->
+    <Border DockPanel.Dock="Top" Background="#F5F5F5">
+        <StackPanel Orientation="Horizontal">
+            <Button Content="啟動" Background="#4CAF50"/>
+            <Button Content="停止" Background="#F44336"/>
+            <Separator/>
+            <Button Content="載入 JSON"/>
+            <Button Content="儲存 JSON"/>
+            <Separator/>
+            <TextBlock Text="韌體版本: ..."/>
+        </StackPanel>
+    </Border>
+    
+    <!-- 2. Parameters Area (頂部停靠, 可捲動) -->
+    <ScrollViewer DockPanel.Dock="Top" MaxHeight="400">
+        <Grid> <!-- 三欄式佈局 -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            
+            <StackPanel Grid.Column="0">
+                <GroupBox Header="基本參數">...</GroupBox>
+            </StackPanel>
+            
+            <StackPanel Grid.Column="1">
+                <GroupBox Header="時序參數">...</GroupBox>
+            </StackPanel>
+            
+            <StackPanel Grid.Column="2">
+                <GroupBox Header="Offset 參數">...</GroupBox>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+    
+    <!-- 3. SVG Timing Diagram (填滿剩餘空間) -->
+    <Border BorderThickness="0,1,0,0">
+        <DockPanel LastChildFill="True">
+            <Border DockPanel.Dock="Top"> <!-- 標題 -->
+                <TextBlock Text="時序圖"/>
+            </Border>
+            <Viewbox Stretch="Fill"> <!-- SVG -->
+                <ContentControl Content="{Binding SvgView}"/>
+            </Viewbox>
+        </DockPanel>
+    </Border>
+</DockPanel>
+```
+
+### 設計決策
+
+#### 1. 為什麼使用 DockPanel?
+
+- **符合 AGENTS.md 規範**: "使用 DockPanel 進行主要區塊劃分"
+- **清晰的視覺層次**: Toolbar → Parameters → Diagram
+- **自動空間分配**: LastChildFill 讓時序圖填滿剩餘空間
+- **易於維護**: 比巢狀 Grid 更直觀
+
+#### 2. Toolbar 設計
+
+**位置**: DockPanel.Dock="Top" (最優先)
+
+**包含元素**:
+- 啟動/停止按鈕 (綠色/紅色,醒目)
+- 載入/儲存 JSON 按鈕
+- 韌體版本資訊 (即時顯示)
+
+**優點**:
+- ✅ 所有操作按鈕集中在一處
+- ✅ 不佔用參數編輯區空間
+- ✅ 符合常見 UI 設計模式 (如 Office, Visual Studio)
+
+#### 3. Parameters Area 設計
+
+**佈局**: Grid 三欄式 (均分寬度)
+
+**捲動**: MaxHeight="400px" + ScrollViewer
+
+**分組**:
+1. **基本參數** (左): Mode, Frequency, Duty Cycle, Phase
+2. **時序參數** (中): Frame Length, Total Lines, Active Count, Prescaler
+3. **Offset 參數** (右): VGH, GCLK, SPV, RSTI, End Delay, XON (含微秒轉換)
+
+**優點**:
+- ✅ 邏輯分組清晰
+- ✅ 參數密度適中,不擁擠
+- ✅ 超過高度時可捲動,不影響時序圖
+
+#### 4. SVG Timing Diagram 設計
+
+**Stretch 模式**: `Fill` (非 Uniform)
+
+**原因**:
+- SVG 時序圖是示意圖,允許輕微變形
+- 填滿空間比保持比例更重要
+- 避免灰色背景空白區域
+
+**Viewbox 包裝**:
+- 自動縮放以適應容器大小
+- 響應視窗大小調整
+
+### 響應式特性
+
+1. **視窗縮小時**:
+   - Toolbar 按鈕可能壓縮
+   - Parameters Area 觸發捲動條
+   - SVG 自動縮放
+
+2. **視窗放大時**:
+   - Toolbar 保持固定高度
+   - Parameters Area 最多 400px
+   - SVG 填滿更多垂直空間 ← **主要受益者**
+
+### 顏色設計
+
+| 元素 | 背景色 | 邊框色 | 用途 |
+|------|--------|--------|------|
+| Toolbar | #F5F5F5 | #DDD | 淺灰,與主區域區隔 |
+| Parameters | #FCFCFC | #AAA | 近白色,柔和 |
+| SVG Area | White | #DDD | 純白,突出時序圖 |
+| 啟動按鈕 | #4CAF50 | - | 綠色,表示啟動 |
+| 停止按鈕 | #F44336 | - | 紅色,表示停止 |
 
 ---
 
@@ -566,6 +728,103 @@ Pattern Generator 功能已成功整合到 V1 專案中,作為 G8202L 晶片的�
 - ✅ 韌體版本檢查
 
 **待硬體測試**: Start/Stop 命令功能需要實際 G8202L 硬體進行驗證。
+
+---
+
+## 變更歷史
+
+### Version 2.1 (2026-01-20) - UI 佈局改進
+
+**變更摘要**: 重構 UI 佈局,採用 DockPanel + Toolbar 設計
+
+**主要變更**:
+1. **主容器改用 DockPanel**
+   - 從 `<Grid>` 改為 `<DockPanel LastChildFill="True">`
+   - 符合 AGENTS.md 的最佳實踐
+   - 更清晰的視覺層次結構
+
+2. **新增頂部 Toolbar**
+   - 將 4 個控制按鈕移到頂部工具列
+   - 包含: 啟動、停止、載入 JSON、儲存 JSON
+   - 韌體版本資訊顯示在工具列右側
+   - 使用 Separator 分隔功能群組
+
+3. **參數區重構為三欄式佈局**
+   - 左欄: 基本參數 (Mode, Frequency, Duty, Phase)
+   - 中欄: 時序參數 (Frame Length, Total Lines, Active Count, Prescaler)
+   - 右欄: Offset 參數 (VGH, GCLK, SPV, RSTI, End Delay, XON)
+   - 移除原本的 "控制" GroupBox
+
+4. **時序圖佈局優化**
+   - 從右側移到底部
+   - 填滿所有剩餘垂直空間 (LastChildFill)
+   - Stretch 模式從 `Uniform` 改為 `Fill`
+   - 完全填滿容器,無空白邊
+
+**佈局對比**:
+```
+修改前 (兩欄式):
+┌────────┬─────────────┐
+│控制面板│             │
+│        │             │
+│參數區  │   時序圖    │
+│        │             │
+│        │             │
+└────────┴─────────────┘
+
+修改後 (工具列 + 三欄 + 底部):
+┌─────────────────────┐
+│      Toolbar        │
+├─────────────────────┤
+│ 參數1 │ 參數2 │ 參數3│
+├─────────────────────┤
+│                     │
+│      時序圖         │
+│   (填滿剩餘空間)    │
+└─────────────────────┘
+```
+
+**受影響檔案**:
+- `Views/PatternGeneratorView.xaml` (~463 行)
+
+**優點**:
+- ✅ 符合 AGENTS.md 規範 (使用 DockPanel)
+- ✅ 操作按鈕更醒目,易於訪問
+- ✅ 參數區邏輯分組,密度適中
+- ✅ 時序圖獲得更大顯示空間
+- ✅ 響應式設計,適應不同視窗大小
+
+---
+
+### Version 2.0 (2026-01-20) - 初始實作與文件化
+
+**Commit**: `4c18272` (文件) + `6cfd53f` (功能)
+
+**變更摘要**: 完整實作 Pattern Generator 功能並整合到 G8202L Tab
+
+**主要變更**:
+1. 安裝 SharpVectors 套件 (v1.8.5)
+2. 建立 PatternGeneratorViewModel (~650 行)
+3. 建立 PatternGeneratorView (~450 行)
+4. 建立 UIntToDecimalWithScalingMultiConverter
+5. 複製 4 個 SVG 時序圖資源
+6. 整合到 G8202L 的第 3 個 Tab
+7. 修復 ComboBox 類型不匹配 (List<byte>)
+8. 撰寫完整實作指南文件
+
+**受影響檔案**:
+- 12 files changed
+- 1191 insertions(+)
+- 2 deletions(-)
+
+---
+
+### Version 1.0 (V0 專案) - 原始版本
+
+**來源**: `GmtTestToolV0` 專案
+
+**狀態**: 作為參考,已完整移植到 V1
+
 
 ---
 
