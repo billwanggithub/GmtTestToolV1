@@ -7,7 +7,7 @@
           "name": "G8200",
           "protocol": "i2c",
           "chainId": 0,
-          "address": "0x00",
+          "address": "0x90",
           "hardwareVersion": "",
           "registerVersion": "0",
           "description": "G8200",
@@ -1432,7 +1432,7 @@
           "name": "G8202L",
           "protocol": "i2c",
           "chainId": 0,
-          "address": "0x00",
+          "address": "0xE4",
           "hardwareVersion": "L",
           "registerVersion": "0",
           "description": "G8202L",
@@ -2547,14 +2547,15 @@
                       ]
                     },
                     {
-                                          "name": "t5",
-                                          "tag": "t5",
-                                          "description": "",
-                                          "bitOffset": 0,
-                                          "bitWidth": 5,
-                                          "optionsPython": {
-                                              "scriptName": "gxxxx_switch_time_options.py"
-                                            }                    }
+                      "name": "t5",
+                      "tag": "t5",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 5,
+                      "optionsPython": {
+                        "scriptName": "gxxxx_switch_time_options.py"
+                      }
+                    }
                   ]
                 },
                 {
@@ -3931,7 +3932,7 @@
           "name": "G8202P",
           "protocol": "i2c",
           "chainId": 0,
-          "address": "0x00",
+          "address": "0x90",
           "hardwareVersion": "P",
           "registerVersion": "0",
           "description": "G8202P",
