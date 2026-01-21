@@ -33,6 +33,16 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private bool _isModeVisible = false;
 
+        // PEN control properties
+        [ObservableProperty]
+        private bool _isPenEnabled = false;
+
+        [ObservableProperty]
+        private uint _td1Duration = 0u;
+
+        [ObservableProperty]
+        private uint _td2Duration = 0u;
+
         private void LoadDefaultGpios()
         {
             string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "gpioconfig.json");

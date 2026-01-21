@@ -82,6 +82,21 @@
                          Grid.Column="1"/>
             </Grid>
             
+            <!-- PEN Control -->
+            <Border BorderBrush="Black" BorderThickness="1" Padding="8" Margin="0,8,0,10" Background="#FAFAFA">
+                <StackPanel>
+                    <CheckBox IsChecked="{Binding IsPenEnabled}" Content="Enable" />
+                    <UniformGrid Rows="1" Margin="0,6,0,0">
+                        <TextBlock VerticalAlignment="Center" Margin="5,0">TD1(ms)</TextBlock>
+                        <TextBox Text="{Binding Td1Duration, UpdateSourceTrigger=LostFocus}" Padding="5,3"/>
+                    </UniformGrid>
+                    <UniformGrid Rows="1" Margin="0,6,0,0">
+                        <TextBlock VerticalAlignment="Center" Margin="5,0">TD2(ms)</TextBlock>
+                        <TextBox Text="{Binding Td2Duration, UpdateSourceTrigger=LostFocus}" Padding="5,3"/>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+
             <!-- Progress Bar -->
             <ProgressBar Height="15"
                          Maximum="10"
