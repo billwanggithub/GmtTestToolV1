@@ -1,9 +1,9 @@
 # G8202L Pattern Generator 實作指南
 
-> **文件版本**: 3.0
+> **文件版本**: 3.1
 > **更新日期**: 2026-01-21
 > **狀態**: ✅ 已完成並優化
-> **最新 Commit**: 代碼品質優化與 MCU 韌體整合
+> **最新 Commit**: UI 參數區塊改為可收合的 Expander
 
 ---
 
@@ -271,17 +271,17 @@ PatternGeneratorView 使用 **DockPanel** 作為主容器,符合 AGENTS.md 的�
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             
-            <StackPanel Grid.Column="0">
-                <GroupBox Header="基本參數">...</GroupBox>
-            </StackPanel>
-            
-            <StackPanel Grid.Column="1">
-                <GroupBox Header="時序參數">...</GroupBox>
-            </StackPanel>
-            
-            <StackPanel Grid.Column="2">
-                <GroupBox Header="Offset 參數">...</GroupBox>
-            </StackPanel>
+                     <StackPanel Grid.Column="0">
+                 <Expander Header="基本參數" IsExpanded="False">...</Expander>
+             </StackPanel>
+
+             <StackPanel Grid.Column="1">
+                 <Expander Header="時序參數" IsExpanded="False">...</Expander>
+             </StackPanel>
+
+             <StackPanel Grid.Column="2">
+                 <Expander Header="Offset 參數" IsExpanded="False">...</Expander>
+             </StackPanel>
         </Grid>
     </ScrollViewer>
     
@@ -328,15 +328,16 @@ PatternGeneratorView 使用 **DockPanel** 作為主容器,符合 AGENTS.md 的�
 
 **捲動**: MaxHeight="400px" + ScrollViewer
 
-**分組**:
-1. **基本參數** (左): Mode, Frequency, Duty Cycle, Phase
-2. **時序參數** (中): Frame Length, Total Lines, Active Count, Prescaler
-3. **Offset 參數** (右): VGH, GCLK, SPV, RSTI, End Delay, XON (含微秒轉換)
+**分組** (可收合的 Expander):
+1. **基本參數** (左): Mode, Frequency, Duty Cycle, Phase - 預設收合
+2. **時序參數** (中): Frame Length, Total Lines, Active Count, Prescaler - 預設收合
+3. **Offset 參數** (右): VGH, GCLK, SPV, RSTI, End Delay, XON (含微秒轉換) - 預設收合
 
 **優點**:
 - ✅ 邏輯分組清晰
 - ✅ 參數密度適中,不擁擠
 - ✅ 超過高度時可捲動,不影響時序圖
+- ✅ 使用者可根據需要展開/收合各參數區塊，節省螢幕空間
 
 #### 4. SVG Timing Diagram 設計
 
@@ -832,6 +833,30 @@ Pattern Generator 功能已成功整合到 V1 專案中,作為 G8202L 晶片的�
 ---
 
 ## 變更歷史
+
+### Version 3.1 (2026-01-21) - UI 參數區塊改為可收合的 Expander
+
+**變更摘要**: 將參數區塊從 GroupBox 改為 Expander，提供更好的空間利用率
+
+**主要變更**:
+1. **參數區塊改為 Expander**
+   - 基本參數、時序參數、Offset 參數都改為 Expander 控制項
+   - 所有 Expander 預設為收合狀態 (IsExpanded="False")
+   - 保持原有的視覺樣式和邊框樣式
+
+2. **互動體驗改善**
+   - 使用者可根據需要展開/收合各參數區塊
+   - 節省螢幕空間，減少視覺雜亂
+   - 預設收合狀態提供更簡潔的初始介面
+
+3. **佈局調整**
+   - 調整 Expander 的 Padding 和內層 StackPanel 的 Margin
+   - 確保展開時內容完整顯示，收合時無多餘空白
+
+**受影響檔案**:
+- `Views/PatternGeneratorView.xaml` - 將三個 GroupBox 改為 Expander
+
+---
 
 ### Version 3.0 (2026-01-21) - 代碼品質優化與 MCU 韌體整合
 

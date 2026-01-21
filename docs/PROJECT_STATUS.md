@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-20 19:30
+> **Last Updated:** 2026-01-21 11:22
 > **Current Phase:** WebView2 Integration & Automated Testing
 
 ## 🛠 Technical Context (Environment)
@@ -29,6 +29,18 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **PatternGeneratorView UI Enhancement** (2026-01-21):
+  * **Expander Controls**: 將基本參數、時序參數、Offset 參數三個 GroupBox 改為可收合的 Expander 控制項
+  * **Default Collapsed State**: 所有 Expander 預設為收合狀態，提供更簡潔的初始介面
+  * **Space Optimization**: 使用者可根據需要展開/收合參數區塊，節省螢幕空間
+  * **Layout Preservation**: 保持原有的視覺樣式、佈局和資料綁定
+
+* [x] **GXXXX Multi-Chip Register Window Management** (2026-01-21):
+  * **Single Tab Focus**: 修改 Open Register 按鈕邏輯，只為目前選取的晶片標籤開啟暫存器視窗
+  * **Window Deduplication**: 新增視窗追蹤機制，防止重複開啟相同晶片的暫存器視窗
+  * **Foreground Activation**: 若視窗已存在，自動將其移至前景並激活
+  * **Automatic Cleanup**: 視窗關閉時自動清理追蹤記錄，防止記憶體洩漏
 
 * [x] **Register Snapshot & Firmware Save Fix** (2026-01-20):
   * **Firmware Version Fix**: 修復了存檔時韌體版本可能為 "Unknown" 的問題。現在系統會在存檔前檢查，若為 Unknown 且硬體已連線，則即時觸發手動刷新以獲取正確版本。
