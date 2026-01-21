@@ -85,7 +85,62 @@ namespace GmtTestTool.ViewModels.Families
         [ObservableProperty]
         private int _enableLoopValue = 0;
 
+        // PEN control properties
+        [ObservableProperty]
+        private bool _isPenEnabled = false;
+
+        [ObservableProperty]
+        private uint _td1Duration = 0u;
+
+        [ObservableProperty]
+        private uint _td2Duration = 0u;
+
         private System.Threading.CancellationTokenSource? _gpioCts;
+
+        // Logging hooks for PEN properties
+        partial void OnIsPenEnabledChanged(bool value)
+        {
+            _logger?.Information($"PEN enabled changed: {value}");
+            System.Diagnostics.Debug.WriteLine($"PEN enabled changed: {value}");
+            // Force open console if needed
+            ForceOpenConsole();
+        }
+
+        partial void OnTd1DurationChanged(uint value)
+        {
+            _logger?.Information($"PEN Td1Duration changed: {value} ms");
+            System.Diagnostics.Debug.WriteLine($"PEN Td1Duration changed: {value} ms");
+            // Force open console if needed
+            ForceOpenConsole();
+        }
+
+        partial void OnTd2DurationChanged(uint value)
+        {
+            _logger?.Information($"PEN Td2Duration changed: {value} ms");
+            System.Diagnostics.Debug.WriteLine($"PEN Td2Duration changed: {value} ms");
+            // Force open console if needed
+            ForceOpenConsole();
+        }
+
+        private void ForceOpenConsole()
+        {
+            try
+            {
+                // Try to get MainViewModel from DI container
+                if (_serviceProvider != null)
+                {
+                    var mainViewModel = _serviceProvider.GetService(typeof(MainViewModel)) as MainViewModel;
+                    if (mainViewModel?.OpenConsoleCommand?.CanExecute(null) == true)
+                    {
+                        mainViewModel.OpenConsoleCommand.Execute(null);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore if cannot force open console
+            }
+        }
 
         public GxxxxViewModel(
             IServiceProvider serviceProvider,
