@@ -74,6 +74,12 @@ namespace GmtTestTool.ViewModels.Families
         private GpioPinViewModel? _enablePin;
 
         [ObservableProperty]
+        private GpioPinViewModel? _io1Pin;
+
+        [ObservableProperty]
+        private GpioPinViewModel? _io2Pin;
+
+        [ObservableProperty]
         private bool _isGpioLoopRepeat = false;
 
         [ObservableProperty]
@@ -97,11 +103,64 @@ namespace GmtTestTool.ViewModels.Families
 
         private System.Threading.CancellationTokenSource? _gpioCts;
 
+        private System.Threading.CancellationTokenSource? _penCts;
+
         // Logging hooks for PEN properties
-        partial void OnIsPenEnabledChanged(bool value)
+        async partial void OnIsPenEnabledChanged(bool value)
         {
             _logger?.Information($"PEN enabled changed: {value}");
             System.Diagnostics.Debug.WriteLine($"PEN enabled changed: {value}");
+
+            // Cancel any existing PEN operation
+            _penCts?.Cancel();
+            _penCts = new System.Threading.CancellationTokenSource();
+            var ct = _penCts.Token;
+
+            try
+            {
+                // Check for null pins before proceeding
+                if (Io1Pin == null || Io2Pin == null)
+                {
+                    _logger?.Error("PEN control pins not initialized");
+                    return;
+                }
+
+                // Control IO1/IO2 pins for PEN using MCU API
+                if (value)
+                {
+                    // Set IO1 (PA2) HIGH
+                    await _mcuService.SetGpioPinAsync(0, 2, 1, ct);
+                    Io1Pin.Value = true;
+
+                    await Task.Delay((int)Td1Duration, ct);
+
+                    // Set IO2 (PA3) HIGH
+                    await _mcuService.SetGpioPinAsync(0, 3, 1, ct);
+                    Io2Pin.Value = true;
+                }
+                else
+                {
+                    // Set IO2 (PA3) LOW
+                    await _mcuService.SetGpioPinAsync(0, 3, 0, ct);
+                    Io2Pin.Value = false;
+
+                    await Task.Delay((int)Td2Duration, ct);
+
+                    // Set IO1 (PA2) LOW
+                    await _mcuService.SetGpioPinAsync(0, 2, 0, ct);
+                    Io1Pin.Value = false;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                _logger?.Information("PEN operation was cancelled");
+            }
+            catch (Exception ex)
+            {
+                _logger?.Error($"Failed to execute PEN control sequence: {ex.Message}");
+                // TODO: Consider rollback to safe state
+            }
+
             // Force open console if needed
             ForceOpenConsole();
         }
@@ -174,13 +233,32 @@ namespace GmtTestTool.ViewModels.Families
             // 使用 GpioPinViewModel (統一架構，自動觸發硬體操作)
             EnablePin = new GpioPinViewModel(_mcuService, _logger)
             {
-                Port = 0, 
-                Pin = 4, 
+                Port = 0,
+                Pin = 4,
                 Mode = 3,  // Output Push-Pull
-                Value = false, 
+                Value = false,
                 Name = "ENA"
             };
-            
+
+            // Init IO1/IO2 pins for PEN control
+            Io1Pin = new GpioPinViewModel(_mcuService, _logger)
+            {
+                Port = 0,
+                Pin = 2,
+                Mode = 3,  // Output Push-Pull
+                Value = false,
+                Name = "PA2(TX2)"
+            };
+
+            Io2Pin = new GpioPinViewModel(_mcuService, _logger)
+            {
+                Port = 0,
+                Pin = 3,
+                Mode = 3,  // Output Push-Pull
+                Value = false,
+                Name = "PA3(RX2)"
+            };
+
             _logger.Debug("GPIO EnablePin (PA4) initialized using GpioPinViewModel");
         }
 
@@ -332,10 +410,7 @@ namespace GmtTestTool.ViewModels.Families
         [CommunityToolkit.Mvvm.Input.RelayCommand]
         private void ShowSelectionDialog()
         {
-            var dialog = new Views.Dialogs.ChipSelectionWindow(this)
-            {
-                Owner = System.Windows.Application.Current.MainWindow
-            };
+            var dialog = new Views.Dialogs.ChipSelectionWindow(this);
             dialog.ShowDialog();
         }
         
