@@ -231,31 +231,27 @@ namespace GmtTestTool.ViewModels.Families
         {
             if (IsMultiChipMode)
             {
-                // 多晶片模式:為每個晶片開啟獨立的暫存器視圖視窗
-                var settings = Models.SystemSettings.Load();
-                if (settings.MultiChipView?.ChipNames != null)
+                // 多晶片模式:只為目前選取的 Tab 開啟暫存器視圖視窗
+                if (SelectedTabIndex >= 0 && SelectedTabIndex < MultiChipTabs.Count)
                 {
-                    foreach (var chipName in settings.MultiChipView.ChipNames)
-                    {
-                        // 為每個視窗建立獨立的 RegisterViewViewModel 實例
-                        var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
-                        
-                        // 啟用獨立模式，禁用全域晶片同步
-                        viewModel.SetIndependentMode(true);
-                        
-                        // 先載入晶片定義到 ViewModel
-                        await viewModel.SelectChipByNameAsync(chipName, FamilyName);
-                        
-                        // 建立視窗（不傳入晶片名稱，因為已經載入）
-                        var registerViewWindow = new Views.RegisterViewWindow(viewModel);
-                        registerViewWindow.Title = $"Register View - {chipName}";
-                        registerViewWindow.Show();
-                        
-                        _logger.Information($"[MultiChipView] Opened register window for: {chipName}");
-                        
-                        // 添加短暫延遲以確保視窗完全顯示
-                        await System.Threading.Tasks.Task.Delay(200);
-                    }
+                    var selectedTab = MultiChipTabs[SelectedTabIndex];
+                    var chipName = selectedTab.ChipName;
+
+                    // 為選取的晶片建立獨立的 RegisterViewViewModel 實例
+                    var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+
+                    // 啟用獨立模式，禁用全域晶片同步
+                    viewModel.SetIndependentMode(true);
+
+                    // 先載入晶片定義到 ViewModel
+                    await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+
+                    // 建立視窗（不傳入晶片名稱，因為已經載入）
+                    var registerViewWindow = new Views.RegisterViewWindow(viewModel);
+                    registerViewWindow.Title = $"Register View - {chipName}";
+                    registerViewWindow.Show();
+
+                    _logger.Information($"[MultiChipView] Opened register window for selected chip: {chipName}");
                 }
             }
             else
