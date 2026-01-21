@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-21 13:05
+> **Last Updated:** 2026-01-21 22:45
 > **Current Phase:** GPIO Control & Testing Tool Enhancement
 
 ## 🛠 Technical Context (Environment)
@@ -29,6 +29,14 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **PEN Control Implementation for GXXXX GPIO** (2026-01-21):
+  * **Dedicated PenControlViewModel**: Created specialized ViewModel with proper async patterns and rollback mechanism
+  * **Hardware Integration**: Integrated IO1/IO2 pins (PA2/PA3) with configurable TD1/TD2 timing delays
+  * **UI Integration**: Added PEN control section to GPIO control panel with enable toggle and timing inputs
+  * **Error Handling**: Comprehensive cancellation support, operation rollback, and user feedback
+  * **Testing**: Full unit test suite (10 tests) covering all scenarios including cancellation and error recovery
+  * **Architecture**: MVVM-compliant with dependency injection and proper separation of concerns
 
 * [x] **GXXXX GPIO Control Panel** (2026-01-21):
   * **Simplified GPIO Control**: 新增 GPIO 控制彈出視窗，僅顯示 PA4 (ENA) 單一腳位控制

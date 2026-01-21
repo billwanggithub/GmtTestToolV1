@@ -71,6 +71,8 @@ namespace GmtTestTool.ViewModels
 
                 // Rollback to safe state on cancellation
                 await RollbackToSafeStateAsync();
+
+                throw; // Re-throw to indicate cancellation to caller
             }
             catch (Exception ex)
             {
