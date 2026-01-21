@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Diagnostics;
 
 namespace GmtTestTool.ViewModels
 {
@@ -47,16 +48,19 @@ namespace GmtTestTool.ViewModels
         partial void OnIsPenEnabledChanged(bool value)
         {
             _logger?.Information($"PEN enabled changed: {value}");
+            Debug.WriteLine($"PEN enabled changed: {value}");
         }
 
         partial void OnTd1DurationChanged(uint value)
         {
             _logger?.Information($"PEN Td1Duration changed: {value} ms");
+            Debug.WriteLine($"PEN Td1Duration changed: {value} ms");
         }
 
         partial void OnTd2DurationChanged(uint value)
         {
             _logger?.Information($"PEN Td2Duration changed: {value} ms");
+            Debug.WriteLine($"PEN Td2Duration changed: {value} ms");
         }
 
         private void LoadDefaultGpios()
