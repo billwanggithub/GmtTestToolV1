@@ -23,9 +23,13 @@ namespace GmtTestTool.ViewModels.Families
         private readonly IOperationModeService _operationModeService;
         private readonly IChipStateService _chipStateService;
         private readonly ILogger _logger;
+        private readonly IMcuService _mcuService;
 
         // Track open register windows per chip to avoid duplicates
         private readonly Dictionary<string, Window> _openRegisterWindows = new();
+        
+        // GPIO Control Window 實例
+        private Window? _gpioControlWindow;
 
         public string FamilyName => "GXXXX";
         
@@ -65,13 +69,32 @@ namespace GmtTestTool.ViewModels.Families
 
         public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
 
+        // GPIO 相關屬性 - 只保留 PA4 (ENA)
+        [ObservableProperty]
+        private GpioPinViewModel? _enablePin;
+
+        [ObservableProperty]
+        private bool _isGpioLoopRepeat = false;
+
+        [ObservableProperty]
+        private int _enableHighTime = 1000;
+
+        [ObservableProperty]
+        private int _enableLowTime = 1000;
+
+        [ObservableProperty]
+        private int _enableLoopValue = 0;
+
+        private System.Threading.CancellationTokenSource? _gpioCts;
+
         public GxxxxViewModel(
             IServiceProvider serviceProvider,
             ChipDefinitionLoader chipDefinitionLoader,
             RegisterViewViewModel registerViewViewModel,
             IOperationModeService operationModeService,
             IChipStateService chipStateService,
-            ILogger logger)
+            ILogger logger,
+            IMcuService mcuService)
         {
             _serviceProvider = serviceProvider;
             _chipDefinitionLoader = chipDefinitionLoader;
@@ -79,11 +102,31 @@ namespace GmtTestTool.ViewModels.Families
             _operationModeService = operationModeService;
             _chipStateService = chipStateService;
             _logger = logger;
+            _mcuService = mcuService;
 
             _chipStateService.ChipChanged += OnGlobalChipChanged;
             _operationModeService.PropertyChanged += OnOperationModeChanged;
 
             InitializeFamily();
+            InitializeGpio();
+        }
+
+        /// <summary>
+        /// 初始化 GPIO - 只保留 PA4 (ENA)
+        /// </summary>
+        private void InitializeGpio()
+        {
+            // 使用 GpioPinViewModel (統一架構，自動觸發硬體操作)
+            EnablePin = new GpioPinViewModel(_mcuService, _logger)
+            {
+                Port = 0, 
+                Pin = 4, 
+                Mode = 3,  // Output Push-Pull
+                Value = false, 
+                Name = "ENA"
+            };
+            
+            _logger.Debug("GPIO EnablePin (PA4) initialized using GpioPinViewModel");
         }
 
         private void InitializeFamily()
@@ -374,6 +417,124 @@ namespace GmtTestTool.ViewModels.Families
         
         [ObservableProperty]
         private int _selectedTabIndex = -1;
+
+        /// <summary>
+        /// 開始 GPIO Enable Loop
+        /// </summary>
+        [CommunityToolkit.Mvvm.Input.RelayCommand]
+        private async Task StartEnableLoopAsync()
+        {
+            _gpioCts = new System.Threading.CancellationTokenSource();
+            var ct = _gpioCts.Token;
+            EnableLoopValue = 0;
+            _logger.Information("Start GPIO Enable Loop");
+
+            // 檢查 EnablePin 是否存在
+            if (EnablePin == null)
+            {
+                _logger.Warning("EnablePin (PA4) not initialized");
+                return;
+            }
+
+            var tasks = new List<Task>
+            {
+                // Task 1: 更新進度條
+                Task.Run(async () =>
+                {
+                    while (!ct.IsCancellationRequested)
+                    {
+                        EnableLoopValue = (EnableLoopValue + 1) % 11;
+                        await Task.Delay(1000, ct);
+                    }
+                }, ct),
+
+                // Task 2: GPIO 切換邏輯 (使用 GpioPinViewModel 自動觸發硬體操作)
+                Task.Run(async () =>
+                {
+                    try
+                    {
+                        while (!ct.IsCancellationRequested)
+                        {
+                            // High (自動觸發 WriteAsync)
+                            EnablePin.Value = true;
+                            await Task.Delay(EnableHighTime, ct);
+
+                            // Low (自動觸發 WriteAsync)
+                            EnablePin.Value = false;
+
+                            if (!IsGpioLoopRepeat)
+                            {
+                                _gpioCts?.Cancel();
+                                break;
+                            }
+
+                            await Task.Delay(EnableLowTime, ct);
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // 正常取消，不需處理
+                    }
+                }, ct)
+            };
+
+            try
+            {
+                await Task.WhenAll(tasks);
+            }
+            catch (OperationCanceledException)
+            {
+                _logger.Information("GPIO Loop was canceled");
+            }
+
+            // 確保結束時為 LOW 狀態
+            EnablePin.Value = false;
+            EnableLoopValue = 0;
+            _logger.Information("Stop GPIO Enable Loop");
+        }
+
+        /// <summary>
+        /// 停止 GPIO Enable Loop
+        /// </summary>
+        [CommunityToolkit.Mvvm.Input.RelayCommand]
+        private void StopEnableLoop()
+        {
+            _gpioCts?.Cancel();
+        }
+
+        /// <summary>
+        /// 開啟 GPIO 控制面板視窗
+        /// </summary>
+        [CommunityToolkit.Mvvm.Input.RelayCommand]
+        private void OpenGpioControl()
+        {
+            // 如果視窗已開啟，直接激活
+            if (_gpioControlWindow != null)
+            {
+                if (_gpioControlWindow.IsVisible)
+                {
+                    _gpioControlWindow.Activate();
+                    _logger.Debug("GPIO Control Window already open, activating...");
+                    return;
+                }
+            }
+
+            // 從 DI 容器取得視窗
+            _gpioControlWindow = _serviceProvider.GetRequiredService<Views.GpioControlWindow>();
+
+            // 設定 DataContext 為當前 ViewModel
+            _gpioControlWindow.DataContext = this;
+
+            // 視窗關閉時清理引用
+            _gpioControlWindow.Closed += (s, e) =>
+            {
+                _gpioControlWindow = null;
+                _logger.Debug("GPIO Control Window closed");
+            };
+
+            _gpioControlWindow.Show();
+            _logger.Information("GPIO Control Window opened");
+        }
 
         partial void OnSelectedTabIndexChanged(int value)
         {

@@ -50,6 +50,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMcuService>(sp => sp.GetRequiredService<IHardwareControlService>());
         services.AddScoped<IPwmService>(sp => sp.GetRequiredService<IHardwareControlService>());
 
+        // 註冊 GPIO 硬體服務 (Singleton)
+        services.AddSingleton<GmtTestTool.Services.Interfaces.IGpioHardwareService, GmtTestTool.Services.GpioHardwareService>();
+
         // 註冊晶片定義載入器
         services.AddSingleton<GmtTestTool.Services.Data.ChipDefinitionLoader>();
         
@@ -128,6 +131,7 @@ public static class ServiceCollectionExtensions
                     services.AddTransient<UartCdcWindow>();  // UART CDC 測試視窗
                     services.AddTransient<PwmTestWindow>();  // PWM 測試視窗
                     services.AddTransient<GpioTestWindow>();  // GPIO 測試視窗
+                    services.AddTransient<GpioControlWindow>();  // GPIO 控制面板視窗 (GXXXX)
                     services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
                     services.AddTransient<RegisterViewWindow>(); // 暫存器檢視器視窗
                     services.AddTransient<RegisterAccessDemoWindow>(); // 程式化存取示範視窗        services.AddTransient<TaggedFieldsDemoWindow>(); // Tagged Fields Demo 視窗
