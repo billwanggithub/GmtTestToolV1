@@ -9,7 +9,7 @@ namespace GmtTestTool.Services.Data
 {
     public class ChipDefinitionLoader
     {
-        public List<DeviceInfo> LoadDefinitions(string? fileName = null)
+        public virtual List<DeviceInfo> LoadDefinitions(string? fileName = null)
         {
             var allDevices = new List<DeviceInfo>();
             var chipsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");

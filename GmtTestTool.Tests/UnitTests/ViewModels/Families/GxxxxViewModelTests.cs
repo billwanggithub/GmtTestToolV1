@@ -31,12 +31,13 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels.Families
 
             // Mock dependencies for RegisterViewViewModel to satisfy constructor
             var mockLogger = new Mock<ILogger>();
-            var mockJsonParser = new Mock<JsonParser>();
-            var mockConsoleViewModel = new Mock<ConsoleViewModel>(mockLogger.Object);
+            var mockJsonParser = new Mock<JsonParser>(mockLogger.Object, null);
+            var mockConsoleViewModel = new Mock<ConsoleViewModel>();
             var mockUsbDeviceManager = new Mock<UsbDeviceManager>(mockLogger.Object);
             var mockServiceProvider = new Mock<IServiceProvider>();
-            var mockI2cConfigService = new Mock<I2cConfigService>();
-            var mockRegisterTestViewModel = new Mock<RegisterTestViewModel>(mockLogger.Object, mockServiceProvider.Object);
+            var mockI2cConfigService = new Mock<I2cConfigService>(mockLogger.Object);
+            var mockMessenger = new Mock<CommunityToolkit.Mvvm.Messaging.IMessenger>();
+            var mockRegisterTestViewModel = new Mock<RegisterTestViewModel>(mockLogger.Object, mockMessenger.Object);
             var mockOperationModeService = new Mock<IOperationModeService>();
             var mockHardwareControlService = new Mock<IHardwareControlService>();
             var mockRegistryCacheService = new Mock<IRegistryCacheService>();
@@ -44,7 +45,6 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels.Families
             var mockChipSnapshotService = new Mock<IChipSnapshotService>();
             var mockChipStateService = new Mock<IChipStateService>();
             var mockChipModelCacheService = new Mock<ChipModelCacheService>();
-            var mockMessenger = new Mock<CommunityToolkit.Mvvm.Messaging.IMessenger>();
 
             // Mock HardwareControlService.CreateProtocolService
             mockHardwareControlService.Setup(x => x.CreateProtocolService(It.IsAny<ProtocolType>(), It.IsAny<bool>(), It.IsAny<string>()))
