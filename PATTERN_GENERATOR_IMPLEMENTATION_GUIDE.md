@@ -125,13 +125,13 @@ Behavior:         如果版本不符,顯示警告並阻止 Start
 ### 5. SVG 資源映射
 
 ```
-Mode 0 → Resources/G8202L_Pattern_Generator_Mode0.svg
-Mode 1 → Resources/G8202L_Pattern_Generator_Mode1.svg
-Mode 2 → Resources/G8202L_Pattern_Generator_Mode2.svg
-Mode 3 → Resources/G8202L_Pattern_Generator_Mode3.svg
+Mode 0 → Assets/G8202L_Pattern_Generator_Mode0.svg
+Mode 1 → Assets/G8202L_Pattern_Generator_Mode1.svg
+Mode 2 → Assets/G8202L_Pattern_Generator_Mode2.svg
+Mode 3 → Assets/G8202L_Pattern_Generator_Mode3.svg
 
 Pack URI 格式:
-pack://application:,,,/Resources/G8202L_Pattern_Generator_Mode{0-3}.svg
+pack://application:,,,/Assets/G8202L_Pattern_Generator_Mode{0-3}.svg
 ```
 
 ---
@@ -398,15 +398,15 @@ dotnet add package SharpVectors --version 1.8.5
 #### 1.3 註冊 SVG 資源
 **檔案**: `GmtTestTool.csproj` (lines 58-62)
 ```xml
-<!-- Pattern Generator SVG 資源 -->
-<Resource Include="Resources\G8202L_Pattern_Generator_Mode0.svg" />
-<Resource Include="Resources\G8202L_Pattern_Generator_Mode1.svg" />
-<Resource Include="Resources\G8202L_Pattern_Generator_Mode2.svg" />
-<Resource Include="Resources\G8202L_Pattern_Generator_Mode3.svg" />
+<!-- Pattern Generator SVG 資源 (包含在 Assets/** 通配符中) -->
+<!-- <Resource Include="Assets\G8202L_Pattern_Generator_Mode0.svg" /> -->
+<!-- <Resource Include="Assets\G8202L_Pattern_Generator_Mode1.svg" /> -->
+<!-- <Resource Include="Assets\G8202L_Pattern_Generator_Mode2.svg" /> -->
+<!-- <Resource Include="Assets\G8202L_Pattern_Generator_Mode3.svg" /> -->
 ```
 
 #### 1.4 複製 SVG 資源檔案
-從 V0 複製 4 個 SVG 檔案到 `Resources/`:
+從 V0 複製 4 個 SVG 檔案到 `Assets/`:
 - ✅ `G8202L_Pattern_Generator_Mode0.svg`
 - ✅ `G8202L_Pattern_Generator_Mode1.svg`
 - ✅ `G8202L_Pattern_Generator_Mode2.svg`

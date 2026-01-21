@@ -35,10 +35,10 @@ namespace GmtTestTool.ViewModels
         private readonly ILogger _logger;
         private readonly II2cService _i2cService;
         
-        private static readonly Uri Mode0ImageUri = new Uri("pack://application:,,,/Resources/G8202L_Pattern_Generator_Mode0.svg");
-        private static readonly Uri Mode1ImageUri = new Uri("pack://application:,,,/Resources/G8202L_Pattern_Generator_Mode1.svg");
-        private static readonly Uri Mode2ImageUri = new Uri("pack://application:,,,/Resources/G8202L_Pattern_Generator_Mode2.svg");
-        private static readonly Uri Mode3ImageUri = new Uri("pack://application:,,,/Resources/G8202L_Pattern_Generator_Mode3.svg");
+        private static readonly Uri Mode0ImageUri = new Uri("pack://application:,,,/Assets/G8202L_Pattern_Generator_Mode0.svg");
+        private static readonly Uri Mode1ImageUri = new Uri("pack://application:,,,/Assets/G8202L_Pattern_Generator_Mode1.svg");
+        private static readonly Uri Mode2ImageUri = new Uri("pack://application:,,,/Assets/G8202L_Pattern_Generator_Mode2.svg");
+        private static readonly Uri Mode3ImageUri = new Uri("pack://application:,,,/Assets/G8202L_Pattern_Generator_Mode3.svg");
         
         #endregion
 

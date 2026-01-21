@@ -8,14 +8,26 @@
 ```bash
 # 建置與執行
 dotnet restore
-dotnet build --configuration Release
+dotnet build
 dotnet run
 
-# 建置時啟用完整路徑
+# 建置時啟用完整路徑 (VS Code 預設)
 dotnet build /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary
+
+# 建置特定配置
+dotnet build --configuration Debug
+dotnet build --configuration Release
+
+# 清理並重建
+dotnet clean
+dotnet build
 
 # 發布部署
 dotnet publish --configuration Release --runtime win-x64 --self-contained
+dotnet publish --configuration Release --runtime win-x64 --self-contained --output ./publish
+
+# 檢查建置錯誤 (無警告編譯)
+dotnet build /warnaserror
 ```
 
 ### Test Commands
@@ -29,20 +41,60 @@ dotnet test --filter "FullyQualifiedName~GmtTestTool.Tests.UnitTests.ViewModels.
 # 執行單一測試方法
 dotnet test --filter "FullyQualifiedName=GmtTestTool.Tests.UnitTests.ViewModels.M8322caViewModelTests.PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits"
 
+# 執行特定命名空間的測試
+dotnet test --filter "FullyQualifiedName~GmtTestTool.Tests.UnitTests.ViewModels"
+
 # 執行測試並產生覆蓋率報告
 dotnet test --collect:"XPlat Code Coverage"
 
 # 執行測試並輸出詳細記錄
 dotnet test --logger "console;verbosity=detailed"
+
+# 執行測試並在失敗時停止
+dotnet test --stoponfail
 ```
 
-**測試框架**: xUnit + Moq + FluentAssertions  
+**測試框架**: xUnit + Moq + FluentAssertions
+**測試專案結構**: `GmtTestTool.Tests/UnitTests/{ViewModels,Services}`
+**測試模式**: 單元測試 + 整合測試 + 手動測試視圖
+**覆蓋率工具**: coverlet.collector
 **手動測試視圖**: `RegisterTestView`, `I2cTestView`, `UartTestView`, `PwmTestView`, `GpioTestView`
 
-### Code Analysis
+### Code Analysis & Quality Assurance
 ```bash
+# 執行分析器檢查
 dotnet build /p:RunAnalyzersDuringBuild=true
+
+# 將警告視為錯誤
 dotnet build /warnaserror
+
+# 生成完整路徑以便 VS Code 問題面板定位
+dotnet build /property:GenerateFullPaths=true /consoleloggerparameters:NoSummary /warnaserror
+```
+
+### VS Code Integration
+```json
+// .vscode/tasks.json - 建置任務
+{
+    "label": "build",
+    "command": "dotnet",
+    "args": [
+        "build",
+        "${workspaceFolder}/GmtTestTool.csproj",
+        "/property:GenerateFullPaths=true",
+        "/consoleloggerparameters:NoSummary"
+    ],
+    "problemMatcher": "$msCompile"
+}
+
+// .vscode/launch.json - 除錯配置
+{
+    "name": "C#: GmtTestTool Debug",
+    "type": "coreclr",
+    "request": "launch",
+    "program": "${workspaceFolder}/bin/Debug/net9.0-windows/GmtTestTool.exe",
+    "preLaunchTask": "build"
+}
 ```
 
 ## Code Style Guidelines
@@ -207,15 +259,76 @@ public async Task PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits()
 {
     // Arrange
     await Task.Delay(200);
-    
+
     // Act
     _viewModel.PwmFrequency = 2;
-    
+
     // Assert
     field0406.NumericValue.Should().Be(1u);
     field0107.NumericValue.Should().Be(0u);
 }
 ```
+
+### 11. Design-Time Data Support
+
+**ViewModels 必須提供設計時範例資料**:
+
+```csharp
+public partial class MyViewModel : ObservableObject
+{
+    public MyViewModel()
+    {
+        if (DesignerProperties.GetIsInDesignMode(new DependencyObject()))
+        {
+            // 提供範例資料供 XAML Designer 預覽
+            Items.Add(new ItemModel { Name = "設計時範例項目" });
+        }
+    }
+}
+```
+
+**XAML 設計時綁定**:
+```xml
+<UserControl d:DataContext="{d:DesignInstance Type=local:MyViewModel}">
+```
+
+### 12. Embedded Resources & File Management
+
+**晶片定義檔管理**:
+- JSON 檔案放在 `chips/` 資料夾
+- 嵌入式資源優先級：檔案系統 → 嵌入式資源
+- 開發時測試：放在 `bin/Debug/net9.0-windows/chips/`（覆蓋嵌入式）
+
+**專案資源配置**:
+```xml
+<!-- 嵌入式資源 -->
+<EmbeddedResource Include="chips\*.json" />
+
+<!-- 內容檔案 -->
+<None Update="firmware\*.bin">
+    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+</None>
+
+<!-- 圖片資源 -->
+<Resource Include="Assets\**" />
+```
+
+### 13. Technology Stack Details
+
+| Component | Technology | Version | Purpose |
+|-----------|------------|---------|---------|
+| **Framework** | .NET | 9.0 Windows | Core runtime |
+| **UI** | WPF | - | User interface |
+| **MVVM** | CommunityToolkit.Mvvm | 8.4.0 | ObservableObject, RelayCommand |
+| **DI** | Microsoft.Extensions.DI | 10.0.1 | Dependency injection |
+| **Logging** | Serilog | 4.3.0 | Structured logging |
+| **Serialization** | Newtonsoft.Json | 13.0.4 | JSON processing |
+| **Hardware I/O** | HidSharp | 2.1.0 | USB HID communication |
+| **Serial Comm** | System.IO.Ports | 9.0.0 | UART communication |
+| **Plotting** | ScottPlot.WPF | 5.0.53 | Data visualization |
+| **Scripting** | Roslyn Scripting | 4.12.0 | Dynamic C# evaluation |
+| **Testing** | xUnit + Moq + FluentAssertions | 2.9.0 + 4.20.70 + 6.12.0 | Unit testing |
+| **Coverage** | coverlet.collector | 6.0.0 | Code coverage |
 
 ## Development Workflow
 
@@ -232,6 +345,31 @@ public async Task PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits()
 4. Inject ViewModel into Window via constructor, set `DataContext`
 5. **DO NOT** set `Owner` property
 6. Add cleanup logic in `MainViewModel.CloseAllChildWindows()` if needed
+
+### AI Tool Integration
+
+**CLAUDE.md**: Comprehensive development guide with project conventions, architecture patterns, and workflow guidelines.
+
+**Available Slash Commands**:
+- `/wpf-plan` - WPF project planning and implementation guide
+- `/delete-reserved-files` - Auto-clean Windows reserved filenames (NUL, CON, PRN, etc.)
+- `/handoff` - Update project status and prepare handoff documentation
+- `/add-new-chip` - Automated chip implementation workflow
+- `/build-and-fix` - Automated build and compilation error fixing
+- `/code-review` - Parallel multi-agent code review workflow
+- `/commit-push-pr` - Complete PR workflow: branch, commit, push, auto-create PR
+
+## Quality Assurance Checklist
+
+- [ ] Uses source generators for ViewModels (`[ObservableProperty]`, `[RelayCommand]`)
+- [ ] Constructor injection for all dependencies
+- [ ] Async/await for all I/O operations
+- [ ] Proper error handling with try-catch
+- [ ] 繁體中文 comments and documentation
+- [ ] No `Owner` property on child windows
+- [ ] Event-driven HID reading (no polling)
+- [ ] TextBox with `UpdateSourceTrigger=LostFocus`
+- [ ] Performance optimizations (pre-create + Visibility for heavy controls)
 
 ## Quality Assurance Checklist
 
@@ -255,5 +393,5 @@ public async Task PwmFrequency_WhenSetFromUI_ShouldUpdateBothBits()
 
 ---
 
-**Last Updated**: 2026-01-20
+**Last Updated**: 2026-01-21
 **Maintainer**: Development Team
