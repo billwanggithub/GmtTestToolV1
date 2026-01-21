@@ -118,6 +118,12 @@ Low-level (HidDeviceInstance, SerialPort)
 - **I2C 測試視窗**：獨立的 I2C 讀寫測試工具，與暫存器視圖參數同步
 - **控制台視窗**：即時顯示 Serilog 日誌訊息
 - **WebView 自動化測試**：基於 Playwright + Pytest 的嵌入式 Web UI 自動化測試方案 (詳見 `WEBVIEW_DEBUG_TUTORIAL.md`)
+- **GPIO 控制面板**：GXXXX 系列專用的 GPIO 控制工具（BackDoor/Engineering 模式）
+  - 簡化單一 GPIO 控制：PA4 (ENA) 腳位
+  - **PEN 控制**：支援 IO1/IO2 (PA2/PA3) 腳位控制，具備可設定延遲的電源啟動序列
+  - 自動循環模式：可設定 High/Low 時間與重複執行
+  - 即時硬體觸發：使用 `GpioPinViewModel` 統一架構
+  - 視覺化反饋：進度條顯示循環狀態
 
 ## 🏗️ 架構特色
 
@@ -280,6 +286,6 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-20 19:30
+**最後更新**：2026-01-21 22:45
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.5 (存檔邏輯與 GXXXX 相容性優化版)
+**版本**：v3.6 (PEN 控制與 GPIO 增強版)
