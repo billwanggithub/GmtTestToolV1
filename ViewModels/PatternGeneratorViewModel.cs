@@ -23,12 +23,14 @@ namespace GmtTestTool.ViewModels
         #region Constants & Fields
         
         private const uint MAX_REG_COUNT = 127;
-        private const uint MCU_ADDRESS_7BIT = 0x12;
-        private const uint MCU_ADDRESS_8BIT = 0x24; // 0x12 << 1
+        private readonly uint _mcuAddress7Bit;
+        private readonly uint _mcuAddress8Bit;
         private const int I2C_CHUNK_SIZE = 16;
         private const int I2C_DELAY_MS = 100;
         private const uint REQUIRED_FIRMWARE_VERSION = 0x25062400;
         private const decimal DEFAULT_GCLK_FREQUENCY = 290000.0m;
+        private const byte COMMAND_START = 0x01;
+        private const byte COMMAND_STOP = 0x02;
         
         private readonly ILogger _logger;
         private readonly II2cService _i2cService;
@@ -244,11 +246,13 @@ namespace GmtTestTool.ViewModels
 
         #region Constructor
         
-        public PatternGeneratorViewModel(ILogger logger, II2cService i2cService)
+        public PatternGeneratorViewModel(ILogger logger, II2cService i2cService, uint mcuAddress7Bit = 0x12, uint mcuAddress8Bit = 0x24)
         {
             _logger = logger;
             _i2cService = i2cService;
-            
+            _mcuAddress7Bit = mcuAddress7Bit;
+            _mcuAddress8Bit = mcuAddress8Bit;
+
             _logger.Information("[PATTERN_GENERATOR] ViewModel initialized.");
             
             // 訂閱配置變更事件
@@ -299,8 +303,8 @@ namespace GmtTestTool.ViewModels
                 await WriteMcuConfigAsync(configStruct);
 
                 // Step 4: 發送啟動命令
-                byte[] startCommand = new byte[] { 0x01 };
-                bool success = await _i2cService.WriteBytesAsync((byte)MCU_ADDRESS_8BIT, 0, startCommand);
+                byte[] startCommand = new byte[] { COMMAND_START };
+                bool success = await _i2cService.WriteBytesAsync((byte)_mcuAddress8Bit, 0, startCommand);
 
                 if (success)
                 {
@@ -328,8 +332,8 @@ namespace GmtTestTool.ViewModels
             {
                 _logger.Information("[PATTERN_GENERATOR] 停止 Pattern Generator...");
 
-                byte[] stopCommand = new byte[] { 0x02 };
-                bool success = await _i2cService.WriteBytesAsync((byte)MCU_ADDRESS_8BIT, 0, stopCommand);
+                byte[] stopCommand = new byte[] { COMMAND_STOP };
+                bool success = await _i2cService.WriteBytesAsync((byte)_mcuAddress8Bit, 0, stopCommand);
 
                 if (success)
                 {
@@ -351,7 +355,7 @@ namespace GmtTestTool.ViewModels
 
         /// <summary>儲存配置到 JSON 檔案</summary>
         [RelayCommand]
-        private void SaveConfiguration()
+        private async Task SaveConfiguration()
         {
             try
             {
@@ -367,19 +371,20 @@ namespace GmtTestTool.ViewModels
                 if (saveFileDialog.ShowDialog() == true)
                 {
                     string json = JsonConvert.SerializeObject(ConfigData, Formatting.Indented);
-                    File.WriteAllText(saveFileDialog.FileName, json);
+                    await File.WriteAllTextAsync(saveFileDialog.FileName, json);
                     _logger.Information($"[PATTERN_GENERATOR] 配置已儲存: {saveFileDialog.FileName}");
                 }
             }
             catch (Exception ex)
             {
                 _logger.Error($"[PATTERN_GENERATOR] 儲存配置失敗: {ex.Message}");
+                MessageBox.Show($"儲存配置失敗: {ex.Message}", "錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         /// <summary>從 JSON 檔案載入配置</summary>
         [RelayCommand]
-        private void LoadConfiguration()
+        private async Task LoadConfiguration()
         {
             try
             {
@@ -393,13 +398,12 @@ namespace GmtTestTool.ViewModels
 
                 if (openFileDialog.ShowDialog() == true)
                 {
-                    string json = File.ReadAllText(openFileDialog.FileName);
+                    string json = await File.ReadAllTextAsync(openFileDialog.FileName);
                     var loadedConfig = JsonConvert.DeserializeObject<ConfigClass>(json);
                     
                     if (loadedConfig != null)
                     {
-                        ConfigData = loadedConfig;
-                        ConfigData.PropertyChanged += OnConfigDataPropertyChanged;
+                        ConfigData.FromStruct(loadedConfig.ToStruct());  // 更新現有物件而非替換
                         _logger.Information($"[PATTERN_GENERATOR] 配置已載入: {openFileDialog.FileName}");
                     }
                 }
@@ -407,6 +411,7 @@ namespace GmtTestTool.ViewModels
             catch (Exception ex)
             {
                 _logger.Error($"[PATTERN_GENERATOR] 載入配置失敗: {ex.Message}");
+                MessageBox.Show($"載入配置失敗: {ex.Message}", "錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -429,7 +434,7 @@ namespace GmtTestTool.ViewModels
                 for (int i = 0; i < fullChunks; i++)
                 {
                     uint offset = (uint)(i * I2C_CHUNK_SIZE);
-                    byte[] chunk = await _i2cService.ReadBytesAsync((byte)MCU_ADDRESS_8BIT, offset, I2C_CHUNK_SIZE);
+                    byte[] chunk = await _i2cService.ReadBytesAsync((byte)_mcuAddress8Bit, offset, I2C_CHUNK_SIZE);
                     
                     if (chunk == null || chunk.Length == 0)
                     {
@@ -445,7 +450,7 @@ namespace GmtTestTool.ViewModels
                 if (remainder > 0)
                 {
                     uint offset = (uint)(fullChunks * I2C_CHUNK_SIZE);
-                    byte[] chunk = await _i2cService.ReadBytesAsync((byte)MCU_ADDRESS_8BIT, offset, remainder);
+                    byte[] chunk = await _i2cService.ReadBytesAsync((byte)_mcuAddress8Bit, offset, remainder);
                     
                     if (chunk == null || chunk.Length == 0)
                     {
@@ -484,7 +489,7 @@ namespace GmtTestTool.ViewModels
                     byte[] chunk = sendBytes.Skip(i * I2C_CHUNK_SIZE).Take(I2C_CHUNK_SIZE).ToArray();
                     uint offset = (uint)(i * I2C_CHUNK_SIZE);
                     
-                    bool success = await _i2cService.WriteBytesAsync((byte)MCU_ADDRESS_8BIT, offset, chunk);
+                    bool success = await _i2cService.WriteBytesAsync((byte)_mcuAddress8Bit, offset, chunk);
                     if (!success)
                     {
                         _logger.Error($"[PATTERN_GENERATOR] Chunk {i} 寫入失敗。");
@@ -500,7 +505,7 @@ namespace GmtTestTool.ViewModels
                     byte[] chunk = sendBytes.Skip(fullChunks * I2C_CHUNK_SIZE).Take(remainder).ToArray();
                     uint offset = (uint)(fullChunks * I2C_CHUNK_SIZE);
                     
-                    bool success = await _i2cService.WriteBytesAsync((byte)MCU_ADDRESS_8BIT, offset, chunk);
+                    bool success = await _i2cService.WriteBytesAsync((byte)_mcuAddress8Bit, offset, chunk);
                     if (!success)
                     {
                         _logger.Error("[PATTERN_GENERATOR] Remainder chunk 寫入失敗。");
@@ -523,7 +528,7 @@ namespace GmtTestTool.ViewModels
             int size = Marshal.SizeOf<ConfigStruct>();
             string byteString = "";
             string header = $"================ {title} ================";
-            _logger.Information(header);
+            _logger.Debug(header);
 
             for (int index = 0; index < Math.Min(size, bytes.Length); index++)
             {
@@ -533,8 +538,8 @@ namespace GmtTestTool.ViewModels
                     byteString += "\n";
                 }
             }
-            _logger.Information(byteString);
-            _logger.Information(new string('=', header.Length));
+            _logger.Debug(byteString);
+            _logger.Debug(new string('=', header.Length));
         }
 
         #endregion
@@ -544,7 +549,7 @@ namespace GmtTestTool.ViewModels
         /// <summary>初始化 SVG 視圖</summary>
         private void InitializeSvgView()
         {
-            Application.Current.Dispatcher.Invoke(() =>
+            var action = () =>
             {
                 try
                 {
@@ -560,7 +565,16 @@ namespace GmtTestTool.ViewModels
                 {
                     _logger.Error($"[PATTERN_GENERATOR] SVG 載入失敗: {ex.Message}");
                 }
-            });
+            };
+
+            if (Application.Current.Dispatcher.CheckAccess())
+            {
+                action();
+            }
+            else
+            {
+                Application.Current.Dispatcher.Invoke(action);
+            }
         }
 
         /// <summary>配置屬性變更事件處理</summary>
@@ -585,19 +599,31 @@ namespace GmtTestTool.ViewModels
                 1 => Mode1ImageUri,
                 2 => Mode2ImageUri,
                 3 => Mode3ImageUri,
-                _ => Mode0ImageUri
+                _ => throw new ArgumentException($"不支援的 Mode: {mode}")
             };
 
-            Application.Current.Dispatcher.Invoke(() =>
+            var updateAction = () =>
             {
-                SvgView = new SvgViewbox
+                if (SvgView == null)
                 {
-                    Source = SelectedModeImage,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Stretch = System.Windows.Media.Stretch.Fill
-                };
-            });
+                    SvgView = new SvgViewbox
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Stretch = System.Windows.Media.Stretch.Fill
+                    };
+                }
+                SvgView.Source = SelectedModeImage;
+            };
+
+            if (Application.Current.Dispatcher.CheckAccess())
+            {
+                updateAction();
+            }
+            else
+            {
+                Application.Current.Dispatcher.Invoke(updateAction);
+            }
 
             _logger.Information($"[PATTERN_GENERATOR] Mode 切換至: {mode}");
         }

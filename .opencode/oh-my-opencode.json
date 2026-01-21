@@ -1,0 +1,20 @@
+{
+  "disabled_hooks": [],
+  "disabled_agents": [],
+  "disabled_skills": [],
+  "agents": {},
+  "categories": {},
+  "claude_code": {
+    "enabled": true
+  },
+  "experimental": {},
+  "background_task": {
+    "max_concurrent": 3
+  },
+  "ralph_loop": {
+    "enabled": false
+  },
+  "git_master": {
+    "enabled": false
+  }
+}
