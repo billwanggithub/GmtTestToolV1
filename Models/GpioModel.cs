@@ -16,6 +16,11 @@ namespace GmtTestTool.Models
         /// <summary>
         /// GPIO 硬體服務 (可選注入，用於支援實際硬體操作)
         /// </summary>
+        /// <remarks>
+        /// 注意：目前未使用此靜態屬性。
+        /// GXXXX 系列使用 GpioPinViewModel（依賴注入 IMcuService）。
+        /// 保留此屬性供未來需要在 GpioModel 層面整合硬體服務的場景使用。
+        /// </remarks>
         [JsonIgnore]
         public static IGpioHardwareService? HardwareService { get; set; }
 

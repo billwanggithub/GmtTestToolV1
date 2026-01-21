@@ -51,7 +51,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPwmService>(sp => sp.GetRequiredService<IHardwareControlService>());
 
         // 註冊 GPIO 硬體服務 (Singleton)
-        services.AddSingleton<GmtTestTool.Services.Interfaces.IGpioHardwareService, GmtTestTool.Services.GpioHardwareService>();
+        // NOTE: 目前未使用，保留供未來擴展
+        // GXXXX 系列使用 GpioPinViewModel + IMcuService 架構
+        // services.AddSingleton<GmtTestTool.Services.Interfaces.IGpioHardwareService, GmtTestTool.Services.GpioHardwareService>();
 
         // 註冊晶片定義載入器
         services.AddSingleton<GmtTestTool.Services.Data.ChipDefinitionLoader>();

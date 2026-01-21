@@ -11,6 +11,10 @@ namespace GmtTestTool.Services.Interfaces
     /// - 讀取 GPIO 腳位狀態
     /// - 寫入 GPIO 腳位值
     /// - 批次初始化 GPIO 配置
+    /// 
+    /// 注意：此服務目前未在 DI 容器中註冊。
+    /// GXXXX 系列使用 GpioPinViewModel + IMcuService 的統一架構。
+    /// 保留此介面供未來需要獨立 GPIO 服務層的場景使用。
     /// </remarks>
     public interface IGpioHardwareService
     {

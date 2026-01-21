@@ -9,6 +9,11 @@ namespace GmtTestTool.Services
     /// <summary>
     /// GPIO 硬體服務實作（整合真實硬體）
     /// </summary>
+    /// <remarks>
+    /// 注意：此服務目前未在 DI 容器中註冊。
+    /// GXXXX 系列直接使用 GpioPinViewModel + IMcuService，
+    /// 此類別保留供未來需要獨立 GPIO 服務層的場景使用。
+    /// </remarks>
     public class GpioHardwareService : IGpioHardwareService
     {
         private readonly ILogger _logger;
