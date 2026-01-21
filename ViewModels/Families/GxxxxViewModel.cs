@@ -101,64 +101,34 @@ namespace GmtTestTool.ViewModels.Families
         [ObservableProperty]
         private uint _td2Duration = 0u;
 
+        // PEN Control ViewModel
+        [ObservableProperty]
+        private PenControlViewModel? _penControl;
+
         private System.Threading.CancellationTokenSource? _gpioCts;
 
-        private System.Threading.CancellationTokenSource? _penCts;
-
-        // Logging hooks for PEN properties
-        async partial void OnIsPenEnabledChanged(bool value)
+        // Property change notification for PEN control
+        partial void OnIsPenEnabledChanged(bool value)
         {
-            _logger?.Information($"PEN enabled changed: {value}");
-            System.Diagnostics.Debug.WriteLine($"PEN enabled changed: {value}");
+            // Fire and forget - UI binding triggers this synchronously
+            _ = ExecutePenControlAsync(value);
+        }
 
-            // Cancel any existing PEN operation
-            _penCts?.Cancel();
-            _penCts = new System.Threading.CancellationTokenSource();
-            var ct = _penCts.Token;
+        private async Task ExecutePenControlAsync(bool value)
+        {
+            if (PenControl == null)
+            {
+                _logger?.Error("PEN control not initialized");
+                return;
+            }
 
             try
             {
-                // Check for null pins before proceeding
-                if (Io1Pin == null || Io2Pin == null)
-                {
-                    _logger?.Error("PEN control pins not initialized");
-                    return;
-                }
-
-                // Control IO1/IO2 pins for PEN using MCU API
-                if (value)
-                {
-                    // Set IO1 (PA2) HIGH
-                    await _mcuService.SetGpioPinAsync(0, 2, 1, ct);
-                    Io1Pin.Value = true;
-
-                    await Task.Delay((int)Td1Duration, ct);
-
-                    // Set IO2 (PA3) HIGH
-                    await _mcuService.SetGpioPinAsync(0, 3, 1, ct);
-                    Io2Pin.Value = true;
-                }
-                else
-                {
-                    // Set IO2 (PA3) LOW
-                    await _mcuService.SetGpioPinAsync(0, 3, 0, ct);
-                    Io2Pin.Value = false;
-
-                    await Task.Delay((int)Td2Duration, ct);
-
-                    // Set IO1 (PA2) LOW
-                    await _mcuService.SetGpioPinAsync(0, 2, 0, ct);
-                    Io1Pin.Value = false;
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                _logger?.Information("PEN operation was cancelled");
+                await PenControl.SetEnabledAsync(value);
             }
             catch (Exception ex)
             {
-                _logger?.Error($"Failed to execute PEN control sequence: {ex.Message}");
-                // TODO: Consider rollback to safe state
+                _logger?.Error($"PEN operation failed: {ex.Message}");
             }
 
             // Force open console if needed
@@ -168,7 +138,10 @@ namespace GmtTestTool.ViewModels.Families
         partial void OnTd1DurationChanged(uint value)
         {
             _logger?.Information($"PEN Td1Duration changed: {value} ms");
-            System.Diagnostics.Debug.WriteLine($"PEN Td1Duration changed: {value} ms");
+            if (PenControl != null)
+            {
+                PenControl.Td1Duration = value;
+            }
             // Force open console if needed
             ForceOpenConsole();
         }
@@ -176,7 +149,10 @@ namespace GmtTestTool.ViewModels.Families
         partial void OnTd2DurationChanged(uint value)
         {
             _logger?.Information($"PEN Td2Duration changed: {value} ms");
-            System.Diagnostics.Debug.WriteLine($"PEN Td2Duration changed: {value} ms");
+            if (PenControl != null)
+            {
+                PenControl.Td2Duration = value;
+            }
             // Force open console if needed
             ForceOpenConsole();
         }
@@ -259,7 +235,12 @@ namespace GmtTestTool.ViewModels.Families
                 Name = "PA3(RX2)"
             };
 
-            _logger.Debug("GPIO EnablePin (PA4) initialized using GpioPinViewModel");
+            // Initialize PEN Control ViewModel
+            PenControl = new PenControlViewModel(Io1Pin, Io2Pin, _logger);
+            PenControl.Td1Duration = Td1Duration;
+            PenControl.Td2Duration = Td2Duration;
+
+            _logger.Debug("GPIO EnablePin (PA4) and PEN control pins initialized using GpioPinViewModel");
         }
 
         private void InitializeFamily()
