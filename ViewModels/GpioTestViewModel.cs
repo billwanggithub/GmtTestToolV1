@@ -9,6 +9,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Diagnostics;
+using GmtTestTool.ViewModels;
 
 namespace GmtTestTool.ViewModels
 {
@@ -49,18 +50,44 @@ namespace GmtTestTool.ViewModels
         {
             _logger?.Information($"PEN enabled changed: {value}");
             Debug.WriteLine($"PEN enabled changed: {value}");
+            // Force open console if needed
+            ForceOpenConsole();
         }
 
         partial void OnTd1DurationChanged(uint value)
         {
             _logger?.Information($"PEN Td1Duration changed: {value} ms");
             Debug.WriteLine($"PEN Td1Duration changed: {value} ms");
+            // Force open console if needed
+            ForceOpenConsole();
         }
 
         partial void OnTd2DurationChanged(uint value)
         {
             _logger?.Information($"PEN Td2Duration changed: {value} ms");
             Debug.WriteLine($"PEN Td2Duration changed: {value} ms");
+            // Force open console if needed
+            ForceOpenConsole();
+        }
+
+        private void ForceOpenConsole()
+        {
+            try
+            {
+                // Try to get MainViewModel from DI container
+                if (App.Current is App app && app.ServiceProvider != null)
+                {
+                    var mainViewModel = app.ServiceProvider.GetService(typeof(MainViewModel)) as MainViewModel;
+                    if (mainViewModel?.OpenConsoleCommand?.CanExecute(null) == true)
+                    {
+                        mainViewModel.OpenConsoleCommand.Execute(null);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore if cannot force open console
+            }
         }
 
         private void LoadDefaultGpios()
