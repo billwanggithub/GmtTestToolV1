@@ -7,9 +7,11 @@ using GmtTestTool.Interfaces;
 using GmtTestTool.ViewModels.Base;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace GmtTestTool.ViewModels.Families
 {
@@ -21,6 +23,9 @@ namespace GmtTestTool.ViewModels.Families
         private readonly IOperationModeService _operationModeService;
         private readonly IChipStateService _chipStateService;
         private readonly ILogger _logger;
+
+        // Track open register windows per chip to avoid duplicates
+        private readonly Dictionary<string, Window> _openRegisterWindows = new();
 
         public string FamilyName => "GXXXX";
         
@@ -191,6 +196,16 @@ namespace GmtTestTool.ViewModels.Families
             _chipStateService.ChipChanged -= OnGlobalChipChanged;
             _operationModeService.PropertyChanged -= OnOperationModeChanged;
             if (CurrentChip is IDisposable d) d.Dispose();
+
+            // 清理所有開啟的暫存器視窗追蹤
+            foreach (var window in _openRegisterWindows.Values)
+            {
+                if (window.IsLoaded)
+                {
+                    window.Close();
+                }
+            }
+            _openRegisterWindows.Clear();
         }
         
         [CommunityToolkit.Mvvm.Input.RelayCommand]
@@ -237,21 +252,58 @@ namespace GmtTestTool.ViewModels.Families
                     var selectedTab = MultiChipTabs[SelectedTabIndex];
                     var chipName = selectedTab.ChipName;
 
-                    // 為選取的晶片建立獨立的 RegisterViewViewModel 實例
-                    var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+                    // 檢查是否已經有為此晶片開啟的視窗
+                    if (_openRegisterWindows.TryGetValue(chipName, out var existingWindow) &&
+                        existingWindow.IsLoaded && !existingWindow.IsVisible)
+                    {
+                        // 視窗已關閉但還在追蹤中，移除舊記錄
+                        _openRegisterWindows.Remove(chipName);
+                        existingWindow = null;
+                    }
 
-                    // 啟用獨立模式，禁用全域晶片同步
-                    viewModel.SetIndependentMode(true);
+                    if (existingWindow != null)
+                    {
+                        // 視窗已存在，將其移至前景
+                        if (existingWindow.WindowState == WindowState.Minimized)
+                        {
+                            existingWindow.WindowState = WindowState.Normal;
+                        }
+                        existingWindow.Activate();
+                        existingWindow.Topmost = true; // 臨時置頂
+                        existingWindow.Topmost = false; // 恢復正常
+                        existingWindow.Focus();
 
-                    // 先載入晶片定義到 ViewModel
-                    await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+                        _logger.Information($"[MultiChipView] Activated existing register window for chip: {chipName}");
+                    }
+                    else
+                    {
+                        // 建立新視窗
+                        var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
 
-                    // 建立視窗（不傳入晶片名稱，因為已經載入）
-                    var registerViewWindow = new Views.RegisterViewWindow(viewModel);
-                    registerViewWindow.Title = $"Register View - {chipName}";
-                    registerViewWindow.Show();
+                        // 啟用獨立模式，禁用全域晶片同步
+                        viewModel.SetIndependentMode(true);
 
-                    _logger.Information($"[MultiChipView] Opened register window for selected chip: {chipName}");
+                        // 先載入晶片定義到 ViewModel
+                        await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+
+                        // 建立視窗（不傳入晶片名稱，因為已經載入）
+                        var registerViewWindow = new Views.RegisterViewWindow(viewModel);
+                        registerViewWindow.Title = $"Register View - {chipName}";
+
+                        // 當視窗關閉時，從追蹤清單中移除
+                        registerViewWindow.Closed += (sender, args) =>
+                        {
+                            _openRegisterWindows.Remove(chipName);
+                            _logger.Debug($"[MultiChipView] Removed closed register window for chip: {chipName}");
+                        };
+
+                        // 加入追蹤清單
+                        _openRegisterWindows[chipName] = registerViewWindow;
+
+                        registerViewWindow.Show();
+
+                        _logger.Information($"[MultiChipView] Opened new register window for chip: {chipName}");
+                    }
                 }
             }
             else
