@@ -76,8 +76,8 @@
                     <StackPanel Grid.Column="0" Margin="0,0,10,0" Grid.IsSharedSizeScope="True">
                         
                         <!-- Basic Parameters -->
-                        <GroupBox Header="基本參數" BorderBrush="#AAA" BorderThickness="1" Padding="10" Margin="0,0,0,12">
-                            <StackPanel>
+                        <Expander Header="基本參數" IsExpanded="False" BorderBrush="#AAA" BorderThickness="1" Padding="0" Margin="0,0,0,12">
+                            <StackPanel Margin="10">
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
@@ -148,18 +148,18 @@
                                         <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="SPV 佔空比 (%)" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
-                                    <TextBox Grid.Column="1" 
-                                             Text="{Binding ConfigData.SpvDuty, UpdateSourceTrigger=LostFocus}" 
-                                             Background="LightBlue" 
-                                             FontWeight="Bold"
-                                             TextAlignment="Right"/>
-                                </Grid>
-                            </StackPanel>
-                        </GroupBox>
+                                     <TextBox Grid.Column="1"
+                                              Text="{Binding ConfigData.SpvDuty, UpdateSourceTrigger=LostFocus}"
+                                              Background="LightBlue"
+                                              FontWeight="Bold"
+                                              TextAlignment="Right"/>
+                                 </Grid>
+                             </StackPanel>
+                        </Expander>
 
                         <!-- Timing Parameters -->
-                        <GroupBox Header="時序參數" BorderBrush="#AAA" BorderThickness="1" Padding="10">
-                            <StackPanel>
+                        <Expander Header="時序參數" IsExpanded="False" BorderBrush="#AAA" BorderThickness="1" Padding="0">
+                            <StackPanel Margin="10">
                                 <Grid Margin="0,5">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" SharedSizeGroup="LeftLabel"/>
@@ -202,17 +202,17 @@
                                              Background="LightYellow"
                                              TextAlignment="Right"
                                              Margin="0,0,5,0"/>
-                                    <TextBlock Grid.Column="2" Text="lines" VerticalAlignment="Center" Foreground="Gray"/>
-                                </Grid>
-                            </StackPanel>
-                        </GroupBox>
+                                     <TextBlock Grid.Column="2" Text="lines" VerticalAlignment="Center" Foreground="Gray"/>
+                                 </Grid>
+                             </StackPanel>
+                        </Expander>
                     </StackPanel>
 
                     <!-- Right Column: Offset Parameters -->
                     <StackPanel Grid.Column="1" Margin="0,0,0,0">
-                <GroupBox Header="Offset 參數" BorderBrush="#AAA" BorderThickness="1" Padding="10">
-                    <!-- Offset Parameters: 兩欄佈局 -->
-                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left" ItemHeight="Auto" ItemWidth="Auto">
+                 <Expander Header="Offset 參數" IsExpanded="False" BorderBrush="#AAA" BorderThickness="1" Padding="0">
+                     <!-- Offset Parameters: 兩欄佈局 -->
+                     <WrapPanel Orientation="Horizontal" HorizontalAlignment="Left" ItemHeight="Auto" ItemWidth="Auto" Margin="10">
                         <!-- 左欄 -->
                         <StackPanel Margin="0,0,12,0">
                             <!-- GCLK1 Delay -->
@@ -470,9 +470,9 @@
                                     </TextBlock.Text>
                                 </TextBlock>
                             </Grid>
-                        </StackPanel>
-                    </WrapPanel>
-                </GroupBox>
+                         </StackPanel>
+                     </WrapPanel>
+                 </Expander>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
