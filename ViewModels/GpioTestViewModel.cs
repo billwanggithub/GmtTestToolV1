@@ -43,6 +43,22 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private uint _td2Duration = 0u;
 
+        // Logging hooks for PEN property changes
+        partial void OnIsPenEnabledChanged(bool value)
+        {
+            _logger?.Information($"PEN enabled changed: {value}");
+        }
+
+        partial void OnTd1DurationChanged(uint value)
+        {
+            _logger?.Information($"PEN Td1Duration changed: {value} ms");
+        }
+
+        partial void OnTd2DurationChanged(uint value)
+        {
+            _logger?.Information($"PEN Td2Duration changed: {value} ms");
+        }
+
         private void LoadDefaultGpios()
         {
             string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "gpioconfig.json");
