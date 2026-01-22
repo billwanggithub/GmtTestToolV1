@@ -69,6 +69,9 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private int _pgSelValue;
         private RegisterItemViewModel? _pgSelReg;
 
+        // --- Initialization Guard ---
+        private bool _isInitializing = false;
+
         public G8202pViewModel(ILogger logger, II2cService i2cService)
         {
             _logger = logger;
@@ -89,6 +92,7 @@ namespace GmtTestTool.ViewModels
         {
             if (RegisterView == null) return;
 
+            _isInitializing = true;
             _logger.Debug("[G8202P] Initializing bindings...");
 
             // Voltage Registers
@@ -171,8 +175,8 @@ namespace GmtTestTool.ViewModels
             // 訂閱電壓暫存器變更以同步 ComboBox
             SubscribeVoltageChanges();
             
-            // 讀取初始暫存器值以設定 ComboBox 選項
-            _ = ReadInitialRegisterValuesAsync();
+            _isInitializing = false;
+            _logger.Debug("[G8202P] Bindings initialized successfully (no auto-read)");
         }
 
         private async Task ReadInitialRegisterValuesAsync()
@@ -294,6 +298,9 @@ namespace GmtTestTool.ViewModels
             _vpos1Lsb.Register.Value = (uint)(value & 0xFF);
             _vpos1Msb.Register.Value = (uint)((value >> 8) & 0xFF);
 
+            // Don't write to hardware during initialization
+            if (_isInitializing) return;
+
             // Write to hardware
             if (_vpos1Lsb.WriteRegisterCommand.CanExecute(null))
                 _ = _vpos1Lsb.WriteRegisterCommand.ExecuteAsync(null);
@@ -319,6 +326,9 @@ namespace GmtTestTool.ViewModels
             if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
             _vpos2Lsb.Register.Value = (uint)(value & 0xFF);
             _vpos2Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Don't write to hardware during initialization
+            if (_isInitializing) return;
 
             // Write to hardware
             if (_vpos2Lsb.WriteRegisterCommand.CanExecute(null))
@@ -346,6 +356,9 @@ namespace GmtTestTool.ViewModels
             _vpos3Lsb.Register.Value = (uint)(value & 0xFF);
             _vpos3Msb.Register.Value = (uint)((value >> 8) & 0xFF);
 
+            // Don't write to hardware during initialization
+            if (_isInitializing) return;
+
             // Write to hardware
             if (_vpos3Lsb.WriteRegisterCommand.CanExecute(null))
                 _ = _vpos3Lsb.WriteRegisterCommand.ExecuteAsync(null);
@@ -371,6 +384,9 @@ namespace GmtTestTool.ViewModels
             if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
             _vneg1Lsb.Register.Value = (uint)(value & 0xFF);
             _vneg1Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Don't write to hardware during initialization
+            if (_isInitializing) return;
 
             // Write to hardware
             if (_vneg1Lsb.WriteRegisterCommand.CanExecute(null))
@@ -398,6 +414,9 @@ namespace GmtTestTool.ViewModels
             _vneg2Lsb.Register.Value = (uint)(value & 0xFF);
             _vneg2Msb.Register.Value = (uint)((value >> 8) & 0xFF);
 
+            // Don't write to hardware during initialization
+            if (_isInitializing) return;
+
             // Write to hardware
             if (_vneg2Lsb.WriteRegisterCommand.CanExecute(null))
                 _ = _vneg2Lsb.WriteRegisterCommand.ExecuteAsync(null);
@@ -423,6 +442,9 @@ namespace GmtTestTool.ViewModels
             if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
             _vneg3Lsb.Register.Value = (uint)(value & 0xFF);
             _vneg3Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Don't write to hardware during initialization
+            if (_isInitializing) return;
 
             // Write to hardware
             if (_vneg3Lsb.WriteRegisterCommand.CanExecute(null))
