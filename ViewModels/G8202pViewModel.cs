@@ -287,12 +287,18 @@ namespace GmtTestTool.ViewModels
         }
         partial void OnVpos1ValueChanged(int value)
         {
-            // Update Registers (Local Model only, command will write to HW)
+            // Update Registers and write to hardware
             if (_vpos1Lsb?.Register == null || _vpos1Msb?.Register == null) return;
             // Split value back
             // Assuming 8-bit split
             _vpos1Lsb.Register.Value = (uint)(value & 0xFF);
             _vpos1Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Write to hardware
+            if (_vpos1Lsb.WriteRegisterCommand.CanExecute(null))
+                _ = _vpos1Lsb.WriteRegisterCommand.ExecuteAsync(null);
+            if (_vpos1Msb.WriteRegisterCommand.CanExecute(null))
+                _ = _vpos1Msb.WriteRegisterCommand.ExecuteAsync(null);
         }
 
         // --- VPOS2 ---
@@ -313,6 +319,12 @@ namespace GmtTestTool.ViewModels
             if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
             _vpos2Lsb.Register.Value = (uint)(value & 0xFF);
             _vpos2Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Write to hardware
+            if (_vpos2Lsb.WriteRegisterCommand.CanExecute(null))
+                _ = _vpos2Lsb.WriteRegisterCommand.ExecuteAsync(null);
+            if (_vpos2Msb.WriteRegisterCommand.CanExecute(null))
+                _ = _vpos2Msb.WriteRegisterCommand.ExecuteAsync(null);
         }
 
         // --- VPOS3 ---
@@ -333,6 +345,12 @@ namespace GmtTestTool.ViewModels
             if (_vpos3Lsb?.Register == null || _vpos3Msb?.Register == null) return;
             _vpos3Lsb.Register.Value = (uint)(value & 0xFF);
             _vpos3Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Write to hardware
+            if (_vpos3Lsb.WriteRegisterCommand.CanExecute(null))
+                _ = _vpos3Lsb.WriteRegisterCommand.ExecuteAsync(null);
+            if (_vpos3Msb.WriteRegisterCommand.CanExecute(null))
+                _ = _vpos3Msb.WriteRegisterCommand.ExecuteAsync(null);
         }
 
         // --- VNEG1 ---
@@ -353,6 +371,12 @@ namespace GmtTestTool.ViewModels
             if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
             _vneg1Lsb.Register.Value = (uint)(value & 0xFF);
             _vneg1Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Write to hardware
+            if (_vneg1Lsb.WriteRegisterCommand.CanExecute(null))
+                _ = _vneg1Lsb.WriteRegisterCommand.ExecuteAsync(null);
+            if (_vneg1Msb.WriteRegisterCommand.CanExecute(null))
+                _ = _vneg1Msb.WriteRegisterCommand.ExecuteAsync(null);
         }
 
         // --- VNEG2 ---
@@ -373,6 +397,12 @@ namespace GmtTestTool.ViewModels
             if (_vneg2Lsb?.Register == null || _vneg2Msb?.Register == null) return;
             _vneg2Lsb.Register.Value = (uint)(value & 0xFF);
             _vneg2Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Write to hardware
+            if (_vneg2Lsb.WriteRegisterCommand.CanExecute(null))
+                _ = _vneg2Lsb.WriteRegisterCommand.ExecuteAsync(null);
+            if (_vneg2Msb.WriteRegisterCommand.CanExecute(null))
+                _ = _vneg2Msb.WriteRegisterCommand.ExecuteAsync(null);
         }
 
         // --- VNEG3 ---
@@ -393,6 +423,12 @@ namespace GmtTestTool.ViewModels
             if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
             _vneg3Lsb.Register.Value = (uint)(value & 0xFF);
             _vneg3Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+
+            // Write to hardware
+            if (_vneg3Lsb.WriteRegisterCommand.CanExecute(null))
+                _ = _vneg3Lsb.WriteRegisterCommand.ExecuteAsync(null);
+            if (_vneg3Msb.WriteRegisterCommand.CanExecute(null))
+                _ = _vneg3Msb.WriteRegisterCommand.ExecuteAsync(null);
         }
 
         private void SubscribeVoltageChanges()
