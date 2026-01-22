@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Media;
 
 namespace GmtTestTool.ViewModels
@@ -61,6 +62,11 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private List<FieldModel> _faultFlagList = new();
         [ObservableProperty] private int _faultLoopValue;
         private bool _isMonitorFaultFlag;
+        private int _readErrorCount = 0; // 連續讀取錯誤計數器
+
+        // 錯誤狀態屬性
+        [ObservableProperty] private bool _isFaultMonitorError = false;
+        [ObservableProperty] private string _faultMonitorErrorMessage = string.Empty;
 
         [ObservableProperty] private List<FieldModel> _bypassBitList = new();
 
@@ -542,6 +548,15 @@ namespace GmtTestTool.ViewModels
         private async Task StartReadFault(string mode)
         {
             _isMonitorFaultFlag = (mode == "continuous");
+            _readErrorCount = 0; // 重置錯誤計數器
+
+            // 清除之前的錯誤狀態（在 UI 執行緒）
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                IsFaultMonitorError = false;
+                FaultMonitorErrorMessage = string.Empty;
+            });
+
             _logger.Information($"Start Read Fault ({mode})");
 
             var fault1 = FindRegisterItem(0x2A);
@@ -549,21 +564,92 @@ namespace GmtTestTool.ViewModels
 
             if (fault1 == null && fault2 == null) return;
 
-             await Task.Run(async () =>
+            await Task.Run(async () =>
             {
-                while (true)
+                while (_isMonitorFaultFlag || mode == "once")
                 {
-                    // Update progress animation
-                    FaultLoopValue = (FaultLoopValue + 2) % 12;
+                    // Update progress animation（在 UI 執行緒）
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        FaultLoopValue = (FaultLoopValue + 2) % 12;
+                    });
 
-                    // Read registers
-                     if (fault1 != null && fault1.ReadRegisterCommand.CanExecute(null)) await fault1.ReadRegisterCommand.ExecuteAsync(null);
-                     if (fault2 != null && fault2.ReadRegisterCommand.CanExecute(null)) await fault2.ReadRegisterCommand.ExecuteAsync(null);
+                    bool hasError = false;
+                    string errorMessage = string.Empty;
+
+                    // Read fault1 register with execution time detection
+                    if (fault1 != null && fault1.ReadRegisterCommand.CanExecute(null))
+                    {
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
+                        await fault1.ReadRegisterCommand.ExecuteAsync(null);
+                        sw.Stop();
+
+                        // 檢查執行時間，如果超過 1.8 秒，視為 I2C 超時錯誤
+                        if (sw.ElapsedMilliseconds > 1800)
+                        {
+                            hasError = true;
+                            errorMessage = $"FLT1 讀取超時 ({sw.ElapsedMilliseconds}ms)";
+                            _logger.Warning($"[G8202P] {errorMessage}");
+                        }
+                    }
+
+                    // Read fault2 register（只有在沒有錯誤時才繼續）
+                    if (!hasError && fault2 != null && fault2.ReadRegisterCommand.CanExecute(null))
+                    {
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
+                        await fault2.ReadRegisterCommand.ExecuteAsync(null);
+                        sw.Stop();
+
+                        if (sw.ElapsedMilliseconds > 1800)
+                        {
+                            hasError = true;
+                            errorMessage = $"FLT2 讀取超時 ({sw.ElapsedMilliseconds}ms)";
+                            _logger.Warning($"[G8202P] {errorMessage}");
+                        }
+                    }
+
+                    // 錯誤處理
+                    if (hasError)
+                    {
+                        _readErrorCount++;
+                        _logger.Warning($"[G8202P] 監控旗標讀取錯誤（第 {_readErrorCount} 次）");
+
+                        // 立即停止監控
+                        _isMonitorFaultFlag = false;
+
+                        // 更新 UI 屬性和彈出 MessageBox（必須在 UI 執行緒）
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            IsFaultMonitorError = true;
+                            FaultMonitorErrorMessage = "I2C 讀取錯誤";
+
+                            MessageBox.Show(
+                                $"監控旗標時發生 I2C 讀取錯誤，已停止監控。\n\n錯誤: {errorMessage}",
+                                "監控錯誤",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Warning);
+                        });
+                        break;
+                    }
+                    else
+                    {
+                        // 讀取成功，重置錯誤計數器
+                        _readErrorCount = 0;
+                        // 錯誤狀態已在啟動時清除，這裡不需要重複清除
+                    }
+
+                    // 單次模式執行一次後退出
+                    if (mode == "once") break;
 
                     if (!_isMonitorFaultFlag) break;
                     await Task.Delay(1000);
                 }
-                FaultLoopValue = 0;
+
+                // 重置進度條（在 UI 執行緒）
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    FaultLoopValue = 0;
+                });
             });
         }
 
@@ -571,6 +657,10 @@ namespace GmtTestTool.ViewModels
         private void StopReadFault()
         {
             _isMonitorFaultFlag = false;
+            _readErrorCount = 0;
+            IsFaultMonitorError = false;
+            FaultMonitorErrorMessage = string.Empty;
+            _logger.Information("Stop Read Fault");
         }
 
         [RelayCommand]

@@ -174,7 +174,18 @@
             <!-- RIGHT COLUMN: Flags & PG Sel -->
             <StackPanel Grid.Column="2">
                  <!-- Fault Flags -->
-                 <GroupBox Header="Fault Flags" Margin="0,0,0,10">
+                 <GroupBox Margin="0,0,0,10">
+                     <GroupBox.Header>
+                         <StackPanel Orientation="Horizontal">
+                             <TextBlock Text="Fault Flags" FontWeight="Bold"/>
+                             <!-- 錯誤訊息（僅在錯誤時顯示） -->
+                             <TextBlock Text="{Binding FaultMonitorErrorMessage}"
+                                        Foreground="Red"
+                                        FontWeight="Bold"
+                                        Margin="10,0,0,0"
+                                        Visibility="{Binding IsFaultMonitorError, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                         </StackPanel>
+                     </GroupBox.Header>
                      <StackPanel>
                          <UniformGrid Rows="1" Margin="0,10">
                              <Button Command="{Binding StartReadFaultCommand}" CommandParameter="once" Margin="2" Background="#00AACC" Foreground="White" FontWeight="Bold" BorderThickness="0">
@@ -196,9 +207,21 @@
                                  </StackPanel>
                              </Button>
                          </UniformGrid>
-                         
-                         <ProgressBar Height="5" Maximum="10" Value="{Binding FaultLoopValue}" Margin="2,0,2,5" BorderThickness="0"/>
-                         
+
+                         <!-- 進度條（正常狀態：綠色，錯誤狀態：紅色） -->
+                         <ProgressBar Height="5" Maximum="10" Value="{Binding FaultLoopValue}" Margin="2,0,2,5" BorderThickness="0">
+                             <ProgressBar.Style>
+                                 <Style TargetType="ProgressBar">
+                                     <Setter Property="Foreground" Value="LimeGreen"/>
+                                     <Style.Triggers>
+                                         <DataTrigger Binding="{Binding IsFaultMonitorError}" Value="True">
+                                             <Setter Property="Foreground" Value="Red"/>
+                                         </DataTrigger>
+                                     </Style.Triggers>
+                                 </Style>
+                             </ProgressBar.Style>
+                         </ProgressBar>
+
                          <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="200">
                              <ItemsControl ItemsSource="{Binding FaultFlagList}">
                                  <ItemsControl.ItemsPanel>
