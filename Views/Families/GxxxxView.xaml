@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
              xmlns:chips="clr-namespace:GmtTestTool.ViewModels.Chips"
              xmlns:views="clr-namespace:GmtTestTool.Views"
+             xmlns:families="clr-namespace:GmtTestTool.Views.Families"
              xmlns:root="clr-namespace:GmtTestTool"
              mc:Ignorable="d" 
              d:DesignHeight="800" d:DesignWidth="1200">
@@ -46,6 +47,9 @@
         
         <DataTemplate DataType="{x:Type vm:G8202pViewModel}">
             <TabControl TabStripPlacement="Left" Background="White">
+                <TabItem Header="Controls" Width="80" Height="40">
+                    <families:G8202pUserControl />
+                </TabItem>
                 <TabItem Header="Register" Width="80" Height="40">
                     <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
                 </TabItem>

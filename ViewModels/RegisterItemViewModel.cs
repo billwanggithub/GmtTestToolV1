@@ -92,9 +92,6 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     /// <summary>描述</summary>
     public string? Description { get; set; } = null;
 
-    /// <summary>位址或位移（十六進位字串）</summary>
-    public string AddressInfo { get; set; } = string.Empty;
-
     /// <summary>當前值（十六進位字串）</summary>
     private string _valueHex = string.Empty;
     /// <summary>當前值（十六進位字串）</summary>
@@ -110,6 +107,54 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
                     Register.ValueHex = value;
                 }
             }
+        }
+    }
+
+    /// <summary>位址或位移（十六進位字串）</summary>
+    public string AddressInfo { get; set; } = string.Empty;
+
+    /// <summary>位元範圍字串 (例如: "[07:00]")</summary>
+    public string BitRangeString
+    {
+        get
+        {
+            if (Register?.Fields.Count > 0)
+            {
+                var field = Register.Fields.First();
+                int stop = field.BitOffset + field.BitWidth - 1;
+                int start = field.BitOffset;
+                return $"[{stop:D2}:{start:D2}]";
+            }
+            return "[07:00]"; // 預設值
+        }
+    }
+
+    /// <summary>欄位名稱含位元標記 (例如: "VCOM[7:0]")</summary>
+    public string FieldNameWithBits
+    {
+        get
+        {
+            if (Register?.Fields.Count > 0)
+            {
+                var field = Register.Fields.First();
+                int stop = field.BitOffset + field.BitWidth - 1;
+                int start = field.BitOffset;
+                return $"{Register.Name}[{stop}:{start}]";
+            }
+            return Register?.Name ?? DisplayName;
+        }
+    }
+
+    /// <summary>十進位值</summary>
+    public string DecimalValue
+    {
+        get
+        {
+            if (Register != null)
+            {
+                return Register.Value.ToString("D3");
+            }
+            return "0";
         }
     }
 
