@@ -1,0 +1,47 @@
+Address,Register Name,Reset Value (Hex),Description
+0x00,TMST VALUE,0x19,Thermistor ADC read value
+0x01,VGH1 T1,0x19,VGH1 Temperature compensation T1 setting
+0x02,VGH1 T2,0x00,VGH1 Temperature compensation T2 setting
+0x03,VPOS1 SETTING (L),0x04,VPOS1 Control settings
+0x04,VPOS1 SETTING (H),0x64,VPOS1 Voltage setting
+0x05,VNEG1 SETTING (L),0x04,VNEG1 Control settings
+0x06,VNEG1 SETTING (H),0x64,VNEG1 Voltage setting
+0x07,VPOS2 SETTING (L),0x07,VPOS2 Control settings
+0x08,VPOS2 SETTING (H),0x74,VPOS2 Voltage setting
+0x09,VNEG2 SETTING (L),0x07,VNEG2 Control settings
+0x0A,VNEG2 SETTING (H),0x74,VNEG2 Voltage setting
+0x0B,VPOS3 SETTING (L),0x16,VPOS3 Control settings
+0x0C,VPOS3 SETTING (H),0xB2,VPOS3 Voltage setting
+0x0D,VNEG3 SETTING (L),0x16,VNEG3 Control settings
+0x0E,VNEG3 SETTING (H),0xB2,VNEG3 Voltage setting
+0x0F,VCOM SETTING,0x33,VCOM Voltage adjustment
+0x10,VPDD LVGH,0x0D,VPDD DVS or discharge voltage setting
+0x11,VGH1 NT,0xD0,VGH1 Normal temperature voltage
+0x12,VGH1 LT,0xEA,VGH1 Low temperature voltage
+0x13,VGH2,0x0D,VGH2 Voltage adjustment
+0x14,VEE EXT SETTING,0x01,VGH2 Enable and discharge delay setting
+0x15,VGL1,0xD0,VGL1 Voltage adjustment
+0x16,VGL2,0xF2,VGL2 Voltage adjustment
+0x17,VGL DIS TH,0x18,VGL1/2 Discharge threshold
+0x18,VGL CTL,0xFF,VGL Frequency and discharge control
+0x19,DELAY1,0xAA,Start-up delay for VGL/VNEG rails
+0x1A,DELAY2,0xAA,Start-up delay for VPOS/VNEG rails
+0x1B,DELAY3,0xA8,VGH/GD Delay and VPOS3 Current Limit
+0x1C,CONTROL1,0x39,Soft-start time and PMIC mode
+0x1D,CONTROL2,0x01,VGH/VGL Discharge control and frequency
+0x1E,CONTROL3,0x70,VDD Voltage and Power-up sequence settings
+0x1F,CONTROL4,0x00,ADC Enable and GD timeout settings
+0x20,VDDH EXT,0x80,VGH1 Compensation and VDDH Delay
+0x21,VPDD LEN,0x00,Post drive discharge function delay
+0x22,XON DELAY,0x01,XON Start-up delay and topology
+0x23,XON LEN,0x00,XON Duration setting
+0x24,BYPASS1,0x00,Output rail bypass setting 1
+0x25,BYPASS2,0x00,Output rail bypass setting 2
+0x26,INT FLT1,0x00,Interrupt fault status 1 (Read-only)
+0x27,INT FLT2,0x00,Interrupt fault status 2 (Read-only)
+0x28,EN FLT1,0xFF,Fault interrupt enable 1
+0x29,EN FLT2,0xFF,Fault interrupt enable 2
+0x2A,FLT1,0x00,Fault flags 1 (Read-only)
+0x2B,FLT2,0x00,Fault flags 2 (Read-only)
+0x2C,VID,0x00,Vendor ID (TBD)
+0x2D,PID,0x02,Product ID (0x02h for G8202P)
