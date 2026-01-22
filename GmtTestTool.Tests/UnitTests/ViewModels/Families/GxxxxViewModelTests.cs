@@ -31,7 +31,8 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels.Families
 
             // Mock dependencies for RegisterViewViewModel to satisfy constructor
             var mockLogger = new Mock<ILogger>();
-            var mockJsonParser = new Mock<JsonParser>(mockLogger.Object, null);
+            var mockPythonService = new Mock<IPythonService>(); // Fix CS8625
+            var mockJsonParser = new Mock<JsonParser>(mockLogger.Object, mockPythonService.Object);
             var mockConsoleViewModel = new Mock<ConsoleViewModel>();
             var mockUsbDeviceManager = new Mock<UsbDeviceManager>(mockLogger.Object);
             var mockServiceProvider = new Mock<IServiceProvider>();

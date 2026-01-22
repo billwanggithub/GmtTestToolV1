@@ -47,7 +47,7 @@ namespace GmtTestTool.Tests.UnitTests.ViewModels
         [Theory]
         [InlineData("io1Pin", null)]
         [InlineData(null, "io2Pin")]
-        public void Constructor_WithNullParameters_ShouldThrowArgumentNullException(string io1Param, string io2Param)
+        public void Constructor_WithNullParameters_ShouldThrowArgumentNullException(string? io1Param, string? io2Param)
         {
             // Arrange
             var io1Pin = io1Param == "io1Pin" ? _io1Pin : null;
