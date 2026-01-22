@@ -170,6 +170,42 @@ namespace GmtTestTool.ViewModels
 
             // 訂閱電壓暫存器變更以同步 ComboBox
             SubscribeVoltageChanges();
+            
+            // 讀取初始暫存器值以設定 ComboBox 選項
+            _ = ReadInitialRegisterValuesAsync();
+        }
+
+        private async Task ReadInitialRegisterValuesAsync()
+        {
+            try
+            {
+                // Read voltage registers
+                var voltageRegisters = new[] 
+                { 
+                    _vpos1Lsb, _vpos1Msb, _vpos2Lsb, _vpos2Msb, _vpos3Lsb, _vpos3Msb,
+                    _vneg1Lsb, _vneg1Msb, _vneg2Lsb, _vneg2Msb, _vneg3Lsb, _vneg3Msb 
+                };
+
+                foreach (var reg in voltageRegisters)
+                {
+                    if (reg != null && reg.ReadRegisterCommand.CanExecute(null))
+                    {
+                        await reg.ReadRegisterCommand.ExecuteAsync(null);
+                    }
+                }
+
+                // Read PG selection register
+                if (_pgSelReg != null && _pgSelReg.ReadRegisterCommand.CanExecute(null))
+                {
+                    await _pgSelReg.ReadRegisterCommand.ExecuteAsync(null);
+                }
+
+                _logger.Debug("[G8202P] Initial register values read successfully");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[G8202P] Failed to read initial register values: {ex.Message}");
+            }
         }
 
         private RegisterItemViewModel? FindRegisterItem(uint address)
