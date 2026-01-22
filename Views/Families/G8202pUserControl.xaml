@@ -248,7 +248,7 @@
                           <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                <TextBlock Text="oPG" VerticalAlignment="Center" Margin="0,0,10,0"/> <!-- Actually V0 screenshot shows Label then ComboBox -->
                                <ComboBox ItemsSource="{Binding PgSelItemList}"
-                                    SelectedValue="{Binding PgSelValue, Mode=TwoWay}"
+                                    SelectedIndex="{Binding PgSelValue, Mode=TwoWay}"
                                     Width="150"/>
                           </StackPanel>
                           
