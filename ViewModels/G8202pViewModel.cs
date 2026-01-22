@@ -180,10 +180,10 @@ namespace GmtTestTool.ViewModels
             try
             {
                 // Read voltage registers
-                var voltageRegisters = new[] 
-                { 
+                var voltageRegisters = new[]
+                {
                     _vpos1Lsb, _vpos1Msb, _vpos2Lsb, _vpos2Msb, _vpos3Lsb, _vpos3Msb,
-                    _vneg1Lsb, _vneg1Msb, _vneg2Lsb, _vneg2Msb, _vneg3Lsb, _vneg3Msb 
+                    _vneg1Lsb, _vneg1Msb, _vneg2Lsb, _vneg2Msb, _vneg3Lsb, _vneg3Msb
                 };
 
                 foreach (var reg in voltageRegisters)
@@ -200,7 +200,21 @@ namespace GmtTestTool.ViewModels
                     await _pgSelReg.ReadRegisterCommand.ExecuteAsync(null);
                 }
 
-                _logger.Debug("[G8202P] Initial register values read successfully");
+                // Force sync all ComboBox values after register reads complete
+                SyncVpos1FromRegisters();
+                SyncVpos2FromRegisters();
+                SyncVpos3FromRegisters();
+                SyncVneg1FromRegisters();
+                SyncVneg2FromRegisters();
+                SyncVneg3FromRegisters();
+
+                // Sync PG selection value
+                if (_pgSelReg?.Register != null)
+                {
+                    PgSelValue = (int)_pgSelReg.Register.Value;
+                }
+
+                _logger.Debug("[G8202P] Initial register values read and synced successfully");
             }
             catch (Exception ex)
             {
