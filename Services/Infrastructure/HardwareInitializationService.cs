@@ -125,7 +125,7 @@ namespace GmtTestTool.Services
 
                 if (loadedFromFile)
                 {
-                    _logger.Information($"從設定檔載入 {gpioConfigs.Count} 個 GPIO 配置");
+                    _logger.Information($"從設定檔載入 {gpioConfigs!.Count} 個 GPIO 配置");
                     _logger.Debug($"開始初始化 {gpioConfigs.Count} 個 GPIO (來自設定檔)...");
                     
                     foreach (var gpio in gpioConfigs)

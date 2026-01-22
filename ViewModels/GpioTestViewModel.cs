@@ -43,7 +43,7 @@ namespace GmtTestTool.ViewModels
             {
                 Gpios.Clear();
                 int index = 0;
-                foreach (var dto in gpioConfigs)
+                foreach (var dto in gpioConfigs!)
                 {
                     var pin = new GpioPinViewModel(_mcuService, _logger)
                     {

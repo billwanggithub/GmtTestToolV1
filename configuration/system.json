@@ -14,5 +14,5 @@
     "factory": 0
   },
   "checkAppUpdate": 0,
-  "gpioConfigFile": "gpioconfig_gxxxx.json"
+  "gpioConfigFile": ""
 }

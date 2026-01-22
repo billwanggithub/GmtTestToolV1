@@ -11,9 +11,7 @@ namespace GmtTestTool.Helpers
         public static List<GpioConfigItem> Load()
         {
             var systemSettings = SystemSettings.Load();
-            string configFileName = !string.IsNullOrWhiteSpace(systemSettings.GpioConfigFile) 
-                ? systemSettings.GpioConfigFile 
-                : "gpioconfig.json";
+            string configFileName = GetConfigFileName(systemSettings);
 
             string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", configFileName);
 
@@ -37,9 +35,7 @@ namespace GmtTestTool.Helpers
         public static void Save(List<GpioConfigItem> items)
         {
              var systemSettings = SystemSettings.Load();
-            string configFileName = !string.IsNullOrWhiteSpace(systemSettings.GpioConfigFile) 
-                ? systemSettings.GpioConfigFile 
-                : "gpioconfig.json";
+             string configFileName = GetConfigFileName(systemSettings);
 
              string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", configFileName);
              
@@ -52,6 +48,24 @@ namespace GmtTestTool.Helpers
              {
                  // Ignore
              }
+        }
+
+        private static string GetConfigFileName(SystemSettings settings)
+        {
+            if (!string.IsNullOrWhiteSpace(settings.GpioConfigFile))
+            {
+                return settings.GpioConfigFile;
+            }
+
+            // Fallback logic based on ChipFamily
+            // For GXXXX, use gpioconfig_gxxxx.json
+            if (string.Equals(settings.ChipFamily, "GXXXX", StringComparison.OrdinalIgnoreCase))
+            {
+                return "gpioconfig_gxxxx.json";
+            }
+
+            // For MXXXX or others, default to gpioconfig.json
+            return "gpioconfig.json";
         }
     }
 }
