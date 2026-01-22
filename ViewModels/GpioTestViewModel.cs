@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Services;
+using GmtTestTool.Models;
 using Microsoft.Win32;
 using Newtonsoft.Json;
 using System;
@@ -35,67 +36,53 @@ namespace GmtTestTool.ViewModels
 
         private void LoadDefaultGpios()
         {
-            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "gpioconfig.json");
-            bool loadedFromFile = false;
+            var gpioConfigs = Helpers.GpioConfigLoader.Load();
+            bool loadedFromFile = gpioConfigs != null && gpioConfigs.Count > 0;
 
-            if (File.Exists(configPath))
+            if (loadedFromFile)
             {
-                try
+                Gpios.Clear();
+                int index = 0;
+                foreach (var dto in gpioConfigs)
                 {
-                    string json = File.ReadAllText(configPath);
-                    var dtos = JsonConvert.DeserializeObject<System.Collections.Generic.List<GpioDto>>(json);
-
-                    if (dtos != null && dtos.Count > 0)
+                    var pin = new GpioPinViewModel(_mcuService, _logger)
                     {
-                        Gpios.Clear();
-                        int index = 0;
-                        foreach (var dto in dtos)
-                        {
-                            var pin = new GpioPinViewModel(_mcuService, _logger)
-                            {
-                                Index = index++,
-                                Port = dto.Port,
-                                Pin = dto.Pin,
-                                Mode = dto.Mode,
-                                Value = dto.Value,
-                                Name = dto.Name
-                            };
-                            Gpios.Add(pin);
-                        }
-                        _logger.Information($"Loaded GPIO configuration from {configPath}");
-                        loadedFromFile = true;
-                    }
+                        Index = index++,
+                        Port = dto.Port,
+                        Pin = dto.Pin,
+                        Mode = dto.Mode,
+                        Value = dto.Value,
+                        Name = dto.Name,
+                        Tag = dto.Tag
+                    };
+                    Gpios.Add(pin);
                 }
-                catch (Exception ex)
-                {
-                    _logger.Warning($"Failed to load GPIO config file: {ex.Message}. Falling back to defaults.");
-                }
+                _logger.Information($"Loaded {Gpios.Count} GPIOs from config");
             }
-
-            if (!loadedFromFile)
+            else
             {
-                // Default configuration for STM32F411CE (from original GpioModel.cs)
+                // Default configuration for STM32F411CE (Legacy Fallback)
                 var defaults = new[]
                 {
-                    new { Port = 1, Pin = 12, Mode = 3, Value = false, Name = "NSS" },
-                    new { Port = 1, Pin = 13, Mode = 3, Value = false, Name = "SCK" },
-                    new { Port = 1, Pin = 14, Mode = 3, Value = false, Name = "MISO" },
-                    new { Port = 1, Pin = 15, Mode = 3, Value = false, Name = "MOSI" },
+                    new { Port = 1, Pin = 12, Mode = 3, Value = false, Name = "NSS", Tag = "NSS" },
+                    new { Port = 1, Pin = 13, Mode = 3, Value = false, Name = "SCK", Tag = "SCK" },
+                    new { Port = 1, Pin = 14, Mode = 3, Value = false, Name = "MISO", Tag = "MISO" },
+                    new { Port = 1, Pin = 15, Mode = 3, Value = false, Name = "MOSI", Tag = "MOSI" },
 
-                    new { Port = 0, Pin = 6, Mode = 3, Value = false, Name = "PA6" },
-                    new { Port = 2, Pin = 15, Mode = 3, Value = false, Name = "PC15" },
-                    new { Port = 1, Pin = 9, Mode = 3, Value = false, Name = "BUZZER" },
-                    new { Port = 0, Pin = 7, Mode = 3, Value = false, Name = "TRIGGER" },
+                    new { Port = 0, Pin = 6, Mode = 3, Value = false, Name = "PA6", Tag = "PA6" },
+                    new { Port = 2, Pin = 15, Mode = 3, Value = false, Name = "PC15", Tag = "PC15" },
+                    new { Port = 1, Pin = 9, Mode = 3, Value = false, Name = "BUZZER", Tag = "BUZZER" },
+                    new { Port = 0, Pin = 7, Mode = 3, Value = false, Name = "TRIGGER", Tag = "TRIGGER" },
 
-                    new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "ENA" },
-                    new { Port = 1, Pin = 2, Mode = 3, Value = false, Name = "EN_PWR" },
-                    new { Port = 1, Pin = 0, Mode = 3, Value = false, Name = "EN_HV" },
-                    new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "RELAY" },
+                    new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "ENA", Tag = "ENA" },
+                    new { Port = 1, Pin = 2, Mode = 3, Value = false, Name = "EN_PWR", Tag = "EN_PWR" },
+                    new { Port = 1, Pin = 0, Mode = 3, Value = false, Name = "EN_HV", Tag = "EN_HV" },
+                    new { Port = 0, Pin = 4, Mode = 3, Value = false, Name = "RELAY", Tag = "RELAY" },
 
-                    new { Port = 1, Pin = 5, Mode = 3, Value = false, Name = "TXINV" },
-                    new { Port = 1, Pin = 4, Mode = 3, Value = false, Name = "RXINV" },
-                    new { Port = 2, Pin = 14, Mode = 3, Value = false, Name = "LEDG" },
-                    new { Port = 1, Pin = 10, Mode = 3, Value = false, Name = "LEDR" },
+                    new { Port = 1, Pin = 5, Mode = 3, Value = false, Name = "TXINV", Tag = "TXINV" },
+                    new { Port = 1, Pin = 4, Mode = 3, Value = false, Name = "RXINV", Tag = "RXINV" },
+                    new { Port = 2, Pin = 14, Mode = 3, Value = false, Name = "LEDG", Tag = "LEDG" },
+                    new { Port = 1, Pin = 10, Mode = 3, Value = false, Name = "LEDR", Tag = "LEDR" },
                 };
 
                 Gpios.Clear();
@@ -109,7 +96,8 @@ namespace GmtTestTool.ViewModels
                         Pin = def.Pin,
                         Mode = def.Mode,
                         Value = def.Value,
-                        Name = def.Name
+                        Name = def.Name,
+                        Tag = def.Tag
                     };
                     Gpios.Add(pin);
                 }
@@ -165,21 +153,25 @@ namespace GmtTestTool.ViewModels
         [RelayCommand]
         private void Save()
         {
-            var dtos = new System.Collections.Generic.List<GpioDto>();
+            var items = new System.Collections.Generic.List<GpioConfigItem>();
             foreach (var gpio in Gpios)
             {
-                dtos.Add(new GpioDto
+                items.Add(new GpioConfigItem
                 {
                     Port = gpio.Port,
                     Pin = gpio.Pin,
                     Mode = gpio.Mode,
-                    Value = gpio.Value,
-                    Name = gpio.Name
+                    Value = gpio.Value ?? false,
+                    Name = gpio.Name,
+                    Tag = gpio.Tag
                 });
             }
 
-            var json = JsonConvert.SerializeObject(dtos, Formatting.Indented);
-
+           // We want to save to a specific file selected by user, but GpioConfigLoader.Save saves to the system configured file.
+           // However, keeping the "Save As" behavior is good for exporting.
+           // But user said "save GIPIO following the same format".
+           // I will keep SaveFileDialog for flexibility but use GpioConfigItem for serialization.
+           
             SaveFileDialog saveFileDialog = new()
             {
                 Title = "Save GPIO Setting",
@@ -190,8 +182,16 @@ namespace GmtTestTool.ViewModels
 
             if (saveFileDialog.ShowDialog() == true)
             {
-                File.WriteAllText(saveFileDialog.FileName, json);
-                _logger.Information($"Saved GPIO config to {saveFileDialog.FileName}");
+                try 
+                {
+                    var json = JsonConvert.SerializeObject(items, Formatting.Indented);
+                    File.WriteAllText(saveFileDialog.FileName, json);
+                    _logger.Information($"Saved GPIO config to {saveFileDialog.FileName}");
+                }
+                catch(Exception ex)
+                {
+                    _logger.Error($"Failed to save config: {ex.Message}");
+                }
             }
         }
 
@@ -211,20 +211,23 @@ namespace GmtTestTool.ViewModels
                 try
                 {
                     string json = File.ReadAllText(openFileDialog.FileName);
-                    var dtos = JsonConvert.DeserializeObject<System.Collections.Generic.List<GpioDto>>(json);
+                    var dtos = JsonConvert.DeserializeObject<System.Collections.Generic.List<GpioConfigItem>>(json);
 
                     if (dtos != null)
                     {
                         Gpios.Clear();
+                        int index = 0;
                         foreach (var dto in dtos)
                         {
                             var pin = new GpioPinViewModel(_mcuService, _logger)
                             {
+                                Index = index++, // Re-index locally
                                 Port = dto.Port,
                                 Pin = dto.Pin,
                                 Mode = dto.Mode,
                                 Value = dto.Value,
-                                Name = dto.Name
+                                Name = dto.Name,
+                                Tag = dto.Tag 
                             };
                             Gpios.Add(pin);
                         }
@@ -236,16 +239,6 @@ namespace GmtTestTool.ViewModels
                     _logger.Error($"Failed to load config: {ex.Message}");
                 }
             }
-        }
-
-        // DTO for serialization
-        private class GpioDto
-        {
-            public int Port { get; set; }
-            public int Pin { get; set; }
-            public int Mode { get; set; }
-            public bool? Value { get; set; }
-            public string Name { get; set; } = "";
         }
     }
 }

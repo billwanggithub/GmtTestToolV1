@@ -4,111 +4,127 @@
     "Pin": 12,
     "Mode": 3,
     "Value": false,
-    "Name": "NSS"
+    "Name": "NSS",
+    "Tag": "NSS"
   },
   {
     "Port": 1,
     "Pin": 13,
     "Mode": 3,
     "Value": false,
-    "Name": "SCK"
+    "Name": "SCK",
+    "Tag": "SCK"
   },
   {
     "Port": 1,
     "Pin": 14,
     "Mode": 3,
     "Value": false,
-    "Name": "MISO"
+    "Name": "MISO",
+    "Tag": "MISO"
   },
   {
     "Port": 1,
     "Pin": 15,
     "Mode": 3,
     "Value": false,
-    "Name": "MOSI"
+    "Name": "MOSI",
+    "Tag": "MOSI"
   },
   {
     "Port": 0,
     "Pin": 6,
     "Mode": 3,
     "Value": false,
-    "Name": "PA6"
+    "Name": "PA6",
+    "Tag": "PA6"
   },
   {
     "Port": 2,
     "Pin": 15,
     "Mode": 3,
     "Value": false,
-    "Name": "PC15"
+    "Name": "PC15",
+    "Tag": "PC15"
   },
   {
     "Port": 1,
     "Pin": 9,
     "Mode": 3,
     "Value": false,
-    "Name": "BUZZER"
+    "Name": "BUZZER",
+    "Tag": "BUZZER"
   },
   {
     "Port": 0,
     "Pin": 7,
     "Mode": 3,
     "Value": false,
-    "Name": "TRIGGER"
+    "Name": "TRIGGER",
+    "Tag": "TRIGGER"
   },
   {
     "Port": 0,
     "Pin": 4,
     "Mode": 3,
     "Value": false,
-    "Name": "ENA"
+    "Name": "ENA",
+    "Tag": "ENA"
   },
   {
     "Port": 1,
     "Pin": 2,
     "Mode": 3,
     "Value": false,
-    "Name": "EN_PWR"
+    "Name": "EN_PWR",
+    "Tag": "EN_PWR"
   },
   {
     "Port": 1,
     "Pin": 0,
     "Mode": 3,
     "Value": false,
-    "Name": "EN_HV"
+    "Name": "EN_HV",
+    "Tag": "EN_HV"
   },
   {
     "Port": 0,
     "Pin": 4,
     "Mode": 3,
     "Value": false,
-    "Name": "RELAY"
+    "Name": "RELAY",
+    "Tag": "RELAY"
   },
   {
     "Port": 1,
     "Pin": 5,
     "Mode": 3,
     "Value": false,
-    "Name": "TXINV"
+    "Name": "TXINV",
+    "Tag": "TXINV"
   },
   {
     "Port": 1,
     "Pin": 4,
     "Mode": 3,
     "Value": false,
-    "Name": "RXINV"
+    "Name": "RXINV",
+    "Tag": "RXINV"
   },
   {
     "Port": 2,
     "Pin": 14,
     "Mode": 3,
     "Value": false,
-    "Name": "LEDG"
+    "Name": "LEDG",
+    "Tag": "LEDG"
   },
   {
     "Port": 1,
     "Pin": 10,
     "Mode": 3,
     "Value": false,
-    "Name": "LEDR"
+    "Name": "LEDR",
+    "Tag": "LEDR"
   }
 ]

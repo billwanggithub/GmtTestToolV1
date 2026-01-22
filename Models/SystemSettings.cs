@@ -13,6 +13,7 @@ namespace GmtTestTool.Models
         public string FirmwareVersion { get; set; } = "1.0.0";
         public string ChipFamily { get; set; } = string.Empty;
         public string ChipName { get; set; } = string.Empty;
+        public string GpioConfigFile { get; set; } = string.Empty;
         public bool PreventSleepMode { get; set; } = true;
         public MxxxxSettings Mxxxx { get; set; } = new();
         public int CheckAppUpdate { get; set; } = 0;

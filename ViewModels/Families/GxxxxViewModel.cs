@@ -204,43 +204,113 @@ namespace GmtTestTool.ViewModels.Families
         /// <summary>
         /// 初始化 GPIO - 只保留 PA4 (ENA)
         /// </summary>
+        /// <summary>
+        /// 初始化 GPIO - 使用設定檔指定的 Pin (Tag: ENA, IO1, IO2)
+        /// </summary>
         private void InitializeGpio()
         {
-            // 使用 GpioPinViewModel (統一架構，自動觸發硬體操作)
-            EnablePin = new GpioPinViewModel(_mcuService, _logger)
-            {
-                Port = 0,
-                Pin = 4,
-                Mode = 3,  // Output Push-Pull
-                Value = false,
-                Name = "ENA"
-            };
+            var gpioConfigs = Helpers.GpioConfigLoader.Load();
+            
+            // Helper to find config by Tag (case-insensitive)
+            GpioConfigItem? FindConfig(string tag) => 
+                gpioConfigs.FirstOrDefault(g => string.Equals(g.Tag, tag, StringComparison.OrdinalIgnoreCase));
 
-            // Init IO1/IO2 pins for PEN control
-            Io1Pin = new GpioPinViewModel(_mcuService, _logger)
+            // 1. ENA Pin
+            var enaConfig = FindConfig("ENA");
+            if (enaConfig != null)
             {
-                Port = 0,
-                Pin = 2,
-                Mode = 3,  // Output Push-Pull
-                Value = false,
-                Name = "PA2(TX2)"
-            };
+                EnablePin = new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = enaConfig.Port,
+                    Pin = enaConfig.Pin,
+                    Mode = enaConfig.Mode,
+                    Value = enaConfig.Value, // Initial value
+                    Name = enaConfig.Name,
+                    Tag = enaConfig.Tag
+                };
+                _logger.Information($"Initialized EnablePin from config: {enaConfig.Name} (Tag={enaConfig.Tag}, Port={enaConfig.Port}, Pin={enaConfig.Pin})");
+            }
+            else
+            {
+                // Fallback default
+                _logger.Warning("Config for ENA not found. Using default PA4.");
+                EnablePin = new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = 0,
+                    Pin = 4,
+                    Mode = 3,
+                    Value = false,
+                    Name = "ENA",
+                    Tag = "ENA"
+                };
+            }
 
-            Io2Pin = new GpioPinViewModel(_mcuService, _logger)
+            // 2. IO1 Pin (TX2/PA2)
+            var io1Config = FindConfig("IO1");
+            if (io1Config != null)
             {
-                Port = 0,
-                Pin = 3,
-                Mode = 3,  // Output Push-Pull
-                Value = false,
-                Name = "PA3(RX2)"
-            };
+                 Io1Pin = new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = io1Config.Port,
+                    Pin = io1Config.Pin,
+                    Mode = io1Config.Mode,
+                    Value = io1Config.Value,
+                    Name = io1Config.Name,
+                    Tag = io1Config.Tag
+                };
+                _logger.Information($"Initialized Io1Pin from config: {io1Config.Name} (Tag={io1Config.Tag}, Port={io1Config.Port}, Pin={io1Config.Pin})");
+            }
+            else
+            {
+                // Fallback default
+                _logger.Warning("Config for IO1 not found. Using default PA2.");
+                 Io1Pin = new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = 0,
+                    Pin = 2,
+                    Mode = 3,
+                    Value = false,
+                    Name = "PA2(TX2)",
+                    Tag = "IO1"
+                };
+            }
+
+            // 3. IO2 Pin (RX2/PA3)
+            var io2Config = FindConfig("IO2");
+            if (io2Config != null)
+            {
+                 Io2Pin = new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = io2Config.Port,
+                    Pin = io2Config.Pin,
+                    Mode = io2Config.Mode,
+                    Value = io2Config.Value,
+                    Name = io2Config.Name,
+                    Tag = io2Config.Tag
+                };
+                _logger.Information($"Initialized Io2Pin from config: {io2Config.Name} (Tag={io2Config.Tag}, Port={io2Config.Port}, Pin={io2Config.Pin})");
+            }
+            else
+            {
+                 // Fallback default
+                 _logger.Warning("Config for IO2 not found. Using default PA3.");
+                 Io2Pin = new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = 0,
+                    Pin = 3,
+                    Mode = 3,
+                    Value = false,
+                    Name = "PA3(RX2)",
+                    Tag = "IO2"
+                };
+            }
 
             // Initialize PEN Control ViewModel
             PenControl = new PenControlViewModel(Io1Pin, Io2Pin, _logger);
             PenControl.Td1Duration = Td1Duration;
             PenControl.Td2Duration = Td2Duration;
 
-            _logger.Debug("GPIO EnablePin (PA4) and PEN control pins initialized using GpioPinViewModel");
+            _logger.Debug("GPIO EnablePin and PEN control pins initialized.");
         }
 
         private void InitializeFamily()

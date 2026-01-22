@@ -119,33 +119,15 @@ namespace GmtTestTool.Services
 
             try
             {
-                // 嘗試從 gpioconfig.json 載入配置
-                string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "gpioconfig.json");
-                bool loadedFromFile = false;
-                System.Collections.Generic.List<GpioConfigDto>? gpioConfigs = null;
+                // 嘗試從 gpioconfig.json 或 system.json 指定的檔案載入配置
+                var gpioConfigs = Helpers.GpioConfigLoader.Load();
+                bool loadedFromFile = gpioConfigs != null && gpioConfigs.Count > 0;
 
-                if (File.Exists(configPath))
+                if (loadedFromFile)
                 {
-                    try
-                    {
-                        string json = File.ReadAllText(configPath);
-                        gpioConfigs = Newtonsoft.Json.JsonConvert.DeserializeObject<System.Collections.Generic.List<GpioConfigDto>?>(json);
-                        
-                        if (gpioConfigs != null && gpioConfigs.Count > 0)
-                        {
-                            loadedFromFile = true;
-                            _logger.Information($"從設定檔載入 {gpioConfigs.Count} 個 GPIO 配置");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.Warning($"讀取 GPIO 設定檔失敗: {ex.Message}，將使用預設值");
-                    }
-                }
-
-                if (loadedFromFile && gpioConfigs != null)
-                {
+                    _logger.Information($"從設定檔載入 {gpioConfigs.Count} 個 GPIO 配置");
                     _logger.Debug($"開始初始化 {gpioConfigs.Count} 個 GPIO (來自設定檔)...");
+                    
                     foreach (var gpio in gpioConfigs)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
@@ -162,21 +144,23 @@ namespace GmtTestTool.Services
                 }
                 else
                 {
-                    _logger.Debug($"開始初始化 {_defaultGpios.Length} 個 GPIO (使用預設值)...");
-
-                    foreach (var gpio in _defaultGpios)
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        await _mcuService.SetGpioModeAsync(
-                            gpio.Port,
-                            gpio.Pin,
-                            gpio.Mode,
-                            gpio.InitialState,
-                            cancellationToken);
-
-                        _logger.Debug($"GPIO 初始化：{gpio.Name} (Port={gpio.Port}, Pin={gpio.Pin}, Mode={gpio.Mode})");
-                    }
+                    // 如果載入失敗，使用預設值
+                    _logger.Warning($"讀取 GPIO 設定檔失敗或內容為空，將使用預設值");
+                     _logger.Debug($"開始初始化 {_defaultGpios.Length} 個 GPIO (使用預設值)...");
+ 
+                     foreach (var gpio in _defaultGpios)
+                     {
+                         cancellationToken.ThrowIfCancellationRequested();
+ 
+                         await _mcuService.SetGpioModeAsync(
+                             gpio.Port,
+                             gpio.Pin,
+                             gpio.Mode,
+                             gpio.InitialState,
+                             cancellationToken);
+ 
+                         _logger.Debug($"GPIO 初始化：{gpio.Name} (Port={gpio.Port}, Pin={gpio.Pin}, Mode={gpio.Mode})");
+                     }
                 }
 
                 _logger.Information("GPIO 初始化完成");
@@ -192,15 +176,6 @@ namespace GmtTestTool.Services
                 _logger.Error($"GPIO 初始化失敗：{ex.Message}");
                 return false;
             }
-        }
-
-        private class GpioConfigDto
-        {
-            public int Port { get; set; }
-            public int Pin { get; set; }
-            public int Mode { get; set; }
-            public bool Value { get; set; }
-            public string Name { get; set; } = "";
         }
 
         /// <summary>

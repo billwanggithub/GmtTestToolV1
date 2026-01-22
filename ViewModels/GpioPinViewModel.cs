@@ -38,6 +38,9 @@ namespace GmtTestTool.ViewModels
         private string _name = "";
 
         [ObservableProperty]
+        private string _tag = "";
+
+        [ObservableProperty]
         private int _mode = 0;
 
         [ObservableProperty]
