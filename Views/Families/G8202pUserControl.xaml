@@ -13,18 +13,14 @@
          <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     </UserControl.Resources>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-        <Grid Margin="10">
-             <Grid.ColumnDefinitions>
-                 <!-- Left Column: Output Voltage (Auto width or fixed?) V0 used DockPanel -> Auto usually -->
-                 <ColumnDefinition Width="Auto" MinWidth="300"/> 
-                 <ColumnDefinition Width="10"/>
-                 <!-- Right Column: Flags and PG Sel -->
-                 <ColumnDefinition Width="2*"/>
-             </Grid.ColumnDefinitions>
-
-            <!-- LEFT COLUMN: Output Voltage -->
-            <StackPanel Grid.Column="0">
+    <DockPanel Margin="10">
+        <!-- LEFT COLUMN: Output Voltage -->
+        <ScrollViewer DockPanel.Dock="Left"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Auto"
+                      MinWidth="300" MaxWidth="600"
+                      Margin="0,0,10,0">
+            <StackPanel>
                 <GroupBox Header="Output Voltage" Margin="0,0,0,10">
                     <StackPanel>
                         <!-- Top VPOS/VNEG Control Block -->
@@ -170,11 +166,14 @@
                     </StackPanel>
                 </GroupBox>
             </StackPanel>
+        </ScrollViewer>
 
-            <!-- RIGHT COLUMN: Flags & PG Sel -->
-            <StackPanel Grid.Column="2">
-                 <!-- Fault Flags -->
-                 <GroupBox Margin="0,0,0,10">
+        <!-- RIGHT COLUMN: Flags & PG Sel -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <!-- Fault Flags -->
+                <GroupBox Margin="0,0,0,10">
                      <GroupBox.Header>
                          <StackPanel Orientation="Horizontal">
                              <TextBlock Text="Fault Flags" FontWeight="Bold"/>
@@ -222,25 +221,30 @@
                              </ProgressBar.Style>
                          </ProgressBar>
 
-                         <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="200">
+                         <WrapPanel Margin="5">
                              <ItemsControl ItemsSource="{Binding FaultFlagList}">
                                  <ItemsControl.ItemsPanel>
                                      <ItemsPanelTemplate>
-                                         <WrapPanel HorizontalAlignment="Stretch" Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=ViewportWidth}"/>
+                                         <WrapPanel/>
                                      </ItemsPanelTemplate>
                                  </ItemsControl.ItemsPanel>
+                                 <ItemsControl.ItemContainerStyle>
+                                     <Style>
+                                         <Setter Property="Control.Width" Value="120"/>
+                                     </Style>
+                                 </ItemsControl.ItemContainerStyle>
                                  <ItemsControl.ItemTemplate>
                                      <DataTemplate>
                                          <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" IsEnabled="False" Margin="5,2" VerticalContentAlignment="Center"/>
                                      </DataTemplate>
                                  </ItemsControl.ItemTemplate>
                              </ItemsControl>
-                         </ScrollViewer>
+                         </WrapPanel>
                      </StackPanel>
                  </GroupBox>
 
-                 <!-- Bypass Flags -->
-                 <GroupBox Margin="0,0,0,10">
+                <!-- Bypass Flags -->
+                <GroupBox Margin="0,0,0,10">
                      <GroupBox.Header>
                          <StackPanel Orientation="Horizontal" Width="200"> <!-- Width hack to make header spread? No, Header is content -->
                               <TextBlock Text="Bypass Flags" FontWeight="Bold"/>
@@ -248,25 +252,30 @@
                          </StackPanel>
                      </GroupBox.Header>
                      <StackPanel>
-                         <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="200">
+                         <WrapPanel Margin="5">
                              <ItemsControl ItemsSource="{Binding BypassBitList}">
                                  <ItemsControl.ItemsPanel>
                                      <ItemsPanelTemplate>
-                                         <WrapPanel HorizontalAlignment="Stretch" Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=ViewportWidth}"/>
+                                         <WrapPanel/>
                                      </ItemsPanelTemplate>
                                  </ItemsControl.ItemsPanel>
+                                 <ItemsControl.ItemContainerStyle>
+                                     <Style>
+                                         <Setter Property="Control.Width" Value="120"/>
+                                     </Style>
+                                 </ItemsControl.ItemContainerStyle>
                                  <ItemsControl.ItemTemplate>
                                      <DataTemplate>
                                           <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" Margin="5,2" VerticalContentAlignment="Center"/>
                                      </DataTemplate>
                                  </ItemsControl.ItemTemplate>
                              </ItemsControl>
-                         </ScrollViewer>
+                         </WrapPanel>
                      </StackPanel>
                  </GroupBox>
 
-                 <!-- PG Sel (Backdoor/Engineering Only) -->
-                 <GroupBox Header="PG Sel" Visibility="{Binding RegisterView.IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                <!-- PG Sel (Backdoor/Engineering Only) -->
+                <GroupBox Header="PG Sel" Visibility="{Binding RegisterView.IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                      <StackPanel>
                           <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                <TextBlock Text="oPG" VerticalAlignment="Center" Margin="0,0,10,0"/> <!-- Actually V0 screenshot shows Label then ComboBox -->
@@ -276,26 +285,31 @@
                           </StackPanel>
                           
                           <!-- Radio Button List -->
-                          <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="300">
-                              <ListBox ItemsSource="{Binding PgSelItemList}" SelectedIndex="{Binding PgSelValue, Mode=TwoWay}" 
-                                       BorderThickness="1" BorderBrush="#EEE">
-                                  <ListBox.ItemsPanel>
-                                      <ItemsPanelTemplate>
-                                          <WrapPanel HorizontalAlignment="Stretch" Width="{Binding RelativeSource={RelativeSource AncestorType=ScrollViewer}, Path=ViewportWidth}"/>
-                                      </ItemsPanelTemplate>
-                                  </ListBox.ItemsPanel>
-                                  <ListBox.ItemTemplate>
-                                      <DataTemplate>
-                                          <RadioButton GroupName="PgSelGroup" Content="{Binding}" 
-                                                       IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=TwoWay}"
-                                                       Margin="5,2"/>
-                                      </DataTemplate>
-                                  </ListBox.ItemTemplate>
-                              </ListBox>
-                          </ScrollViewer>
+                          <ListBox ItemsSource="{Binding PgSelItemList}" SelectedIndex="{Binding PgSelValue, Mode=TwoWay}"
+                                   BorderThickness="1" BorderBrush="#EEE" MaxHeight="300"
+                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
+                              <ListBox.ItemsPanel>
+                                  <ItemsPanelTemplate>
+                                      <WrapPanel/>
+                                  </ItemsPanelTemplate>
+                              </ListBox.ItemsPanel>
+                              <ListBox.ItemContainerStyle>
+                                  <Style TargetType="ListBoxItem">
+                                      <Setter Property="Width" Value="120"/>
+                                  </Style>
+                              </ListBox.ItemContainerStyle>
+                              <ListBox.ItemTemplate>
+                                  <DataTemplate>
+                                      <RadioButton GroupName="PgSelGroup" Content="{Binding}"
+                                                   IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=TwoWay}"
+                                                   Margin="5,2"/>
+                                  </DataTemplate>
+                              </ListBox.ItemTemplate>
+                          </ListBox>
                      </StackPanel>
-                 </GroupBox>
+                </GroupBox>
             </StackPanel>
-        </Grid>
-    </ScrollViewer>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

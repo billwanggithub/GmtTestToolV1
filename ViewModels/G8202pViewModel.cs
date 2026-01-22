@@ -871,6 +871,10 @@ namespace GmtTestTool.ViewModels
         }
         #endregion
 
-        public void Dispose() => _logger.Information("[G8202P] Disposed.");
+        public void Dispose()
+        {
+            StopReadFault();
+            _logger.Information("[G8202P] Disposed.");
+        }
     }
 }
