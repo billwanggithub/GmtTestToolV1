@@ -41,7 +41,7 @@
                                                 Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
                                     </StackPanel>
                                     <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VPOS1(V)" FontWeight="Bold"/>
-                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos1ItemList}" SelectedValue="{Binding Vpos1Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos1ItemList}" SelectedIndex="{Binding Vpos1Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
                                 </StackPanel>
                                 <!-- VPOS2 -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -54,7 +54,7 @@
                                                 Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
                                     </StackPanel>
                                     <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VPOS2(V)" FontWeight="Bold"/>
-                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos2ItemList}" SelectedValue="{Binding Vpos2Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos2ItemList}" SelectedIndex="{Binding Vpos2Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
                                 </StackPanel>
                                 <!-- VPOS3 -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -67,7 +67,7 @@
                                                 Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
                                     </StackPanel>
                                     <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VPOS3(V)" FontWeight="Bold"/>
-                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos3ItemList}" SelectedValue="{Binding Vpos3Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos3ItemList}" SelectedIndex="{Binding Vpos3Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
                                 </StackPanel>
                                 <!-- VNEG1 -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -80,7 +80,7 @@
                                                 Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
                                     </StackPanel>
                                     <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VNEG1(V)" FontWeight="Bold"/>
-                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg1ItemList}" SelectedValue="{Binding Vneg1Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg1ItemList}" SelectedIndex="{Binding Vneg1Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
                                 </StackPanel>
                                 <!-- VNEG2 -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -93,7 +93,7 @@
                                                 Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
                                     </StackPanel>
                                     <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VNEG2(V)" FontWeight="Bold"/>
-                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg2ItemList}" SelectedValue="{Binding Vneg2Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg2ItemList}" SelectedIndex="{Binding Vneg2Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
                                 </StackPanel>
                                 <!-- VNEG3 -->
                                 <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -106,7 +106,7 @@
                                                 Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
                                     </StackPanel>
                                     <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VNEG3(V)" FontWeight="Bold"/>
-                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg3ItemList}" SelectedValue="{Binding Vneg3Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg3ItemList}" SelectedIndex="{Binding Vneg3Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
