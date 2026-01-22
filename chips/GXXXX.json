@@ -4448,7 +4448,7 @@
                   "tag": "VGH1_NT",
                   "displayName": "VGH1_NT",
                   "description": "VGH1=VGH1_NT[7:0]*150mV+2V",
-                  "resetValue": 208,
+                  "resetValue": 220,
                   "access": "read-write",
                   "fields": [
                     {
@@ -4469,7 +4469,7 @@
                   "tag": "VGH1_LT",
                   "displayName": "VGH1_LT",
                   "description": "VGH1=VGH_LT[7:0]*150mV+2V",
-                  "resetValue": 234,
+                  "resetValue": 240,
                   "access": "read-write",
                   "fields": [
                     {
@@ -5964,7 +5964,7 @@
                   "tag": "FLT2",
                   "displayName": "FLT2",
                   "description": "FLT2",
-                  "resetValue": 0,
+                  "resetValue": 5,
                   "access": "read-only",
                   "fields": [
                     {
@@ -6035,7 +6035,7 @@
                   "tag": "VID",
                   "displayName": "VID",
                   "description": "TBD",
-                  "resetValue": 0,
+                  "resetValue": 1,
                   "access": "read-only",
                   "fields": [
                     {

@@ -1,0 +1,289 @@
+{
+  "ChipTag": "G8202P",
+  "ChipName": "G8202P",
+  "SavedMode": 0,
+  "Timestamp": "2026-01-22T19:08:50.6345259+08:00",
+  "RegisterCrc": 8057,
+  "AppVersion": "v1.0.9515.349",
+  "FirmwareVersion": "Unknown",
+  "Attributes": {},
+  "ExtendedAttributes": {},
+  "Registers": [
+    {
+      "Name": "TMST_VALUE",
+      "Address": 0,
+      "Value": 25,
+      "Size": 8
+    },
+    {
+      "Name": "VGH1_T1",
+      "Address": 1,
+      "Value": 25,
+      "Size": 8
+    },
+    {
+      "Name": "VGH1_T2",
+      "Address": 2,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "VPOS1_SETTING",
+      "Address": 3,
+      "Value": 4,
+      "Size": 8
+    },
+    {
+      "Name": "VPOS1_SETTING",
+      "Address": 4,
+      "Value": 100,
+      "Size": 8
+    },
+    {
+      "Name": "VNEG1_SETTING",
+      "Address": 5,
+      "Value": 4,
+      "Size": 8
+    },
+    {
+      "Name": "VNEG1_SETTING",
+      "Address": 6,
+      "Value": 100,
+      "Size": 8
+    },
+    {
+      "Name": "VPOS2_SETTING",
+      "Address": 7,
+      "Value": 7,
+      "Size": 8
+    },
+    {
+      "Name": "VPOS2_SETTING",
+      "Address": 8,
+      "Value": 116,
+      "Size": 8
+    },
+    {
+      "Name": "VNEG2_SETTING",
+      "Address": 9,
+      "Value": 7,
+      "Size": 8
+    },
+    {
+      "Name": "VNEG2_SETTING",
+      "Address": 10,
+      "Value": 116,
+      "Size": 8
+    },
+    {
+      "Name": "VPOS3_SETTING",
+      "Address": 11,
+      "Value": 22,
+      "Size": 8
+    },
+    {
+      "Name": "VPOS3_SETTING",
+      "Address": 12,
+      "Value": 178,
+      "Size": 8
+    },
+    {
+      "Name": "VNEG3_SETTING",
+      "Address": 13,
+      "Value": 22,
+      "Size": 8
+    },
+    {
+      "Name": "VNEG3_SETTING",
+      "Address": 14,
+      "Value": 178,
+      "Size": 8
+    },
+    {
+      "Name": "VCOM_SETTING",
+      "Address": 15,
+      "Value": 51,
+      "Size": 8
+    },
+    {
+      "Name": "VPDD_LVGH",
+      "Address": 16,
+      "Value": 13,
+      "Size": 8
+    },
+    {
+      "Name": "VGH1_NT",
+      "Address": 17,
+      "Value": 220,
+      "Size": 8
+    },
+    {
+      "Name": "VGH1_LT",
+      "Address": 18,
+      "Value": 240,
+      "Size": 8
+    },
+    {
+      "Name": "VGH2",
+      "Address": 19,
+      "Value": 13,
+      "Size": 8
+    },
+    {
+      "Name": "VEE_EXT_SETTING",
+      "Address": 20,
+      "Value": 1,
+      "Size": 8
+    },
+    {
+      "Name": "VGL1",
+      "Address": 21,
+      "Value": 208,
+      "Size": 8
+    },
+    {
+      "Name": "VGL2",
+      "Address": 22,
+      "Value": 242,
+      "Size": 8
+    },
+    {
+      "Name": "VGL_DIS_TH",
+      "Address": 23,
+      "Value": 24,
+      "Size": 8
+    },
+    {
+      "Name": "VGL_CTL",
+      "Address": 24,
+      "Value": 255,
+      "Size": 8
+    },
+    {
+      "Name": "DELAY1",
+      "Address": 25,
+      "Value": 170,
+      "Size": 8
+    },
+    {
+      "Name": "DELAY2",
+      "Address": 26,
+      "Value": 170,
+      "Size": 8
+    },
+    {
+      "Name": "DELAY3",
+      "Address": 27,
+      "Value": 168,
+      "Size": 8
+    },
+    {
+      "Name": "CONTROL1",
+      "Address": 28,
+      "Value": 57,
+      "Size": 8
+    },
+    {
+      "Name": "CONTROL2",
+      "Address": 29,
+      "Value": 1,
+      "Size": 8
+    },
+    {
+      "Name": "CONTROL3",
+      "Address": 30,
+      "Value": 112,
+      "Size": 8
+    },
+    {
+      "Name": "CONTROL4",
+      "Address": 31,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "VDDH_EXT",
+      "Address": 32,
+      "Value": 128,
+      "Size": 8
+    },
+    {
+      "Name": "VPDD_LEN",
+      "Address": 33,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "XON_DELAY",
+      "Address": 34,
+      "Value": 1,
+      "Size": 8
+    },
+    {
+      "Name": "XON_LEN",
+      "Address": 35,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "BYPASS1",
+      "Address": 36,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "BYPASS2",
+      "Address": 37,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "INT_FLT1",
+      "Address": 38,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "INT_FLT2",
+      "Address": 39,
+      "Value": 8,
+      "Size": 8
+    },
+    {
+      "Name": "EN_FLT1",
+      "Address": 40,
+      "Value": 255,
+      "Size": 8
+    },
+    {
+      "Name": "EN_FLT2",
+      "Address": 41,
+      "Value": 255,
+      "Size": 8
+    },
+    {
+      "Name": "FLT1",
+      "Address": 42,
+      "Value": 0,
+      "Size": 8
+    },
+    {
+      "Name": "FLT2",
+      "Address": 43,
+      "Value": 5,
+      "Size": 8
+    },
+    {
+      "Name": "VID",
+      "Address": 44,
+      "Value": 1,
+      "Size": 8
+    },
+    {
+      "Name": "PID",
+      "Address": 45,
+      "Value": 2,
+      "Size": 8
+    }
+  ]
+}
