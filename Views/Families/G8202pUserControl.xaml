@@ -173,8 +173,8 @@
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <!-- Fault Flags -->
-                <GroupBox Margin="0,0,0,10">
-                     <GroupBox.Header>
+                <Expander Margin="0,0,0,10" IsExpanded="False">
+                     <Expander.Header>
                          <StackPanel Orientation="Horizontal">
                              <TextBlock Text="Fault Flags" FontWeight="Bold"/>
                              <!-- 錯誤訊息（僅在錯誤時顯示） -->
@@ -184,7 +184,7 @@
                                         Margin="10,0,0,0"
                                         Visibility="{Binding IsFaultMonitorError, Converter={StaticResource BoolToVisibilityConverter}}"/>
                          </StackPanel>
-                     </GroupBox.Header>
+                     </Expander.Header>
                      <StackPanel>
                          <UniformGrid Rows="1" Margin="0,10">
                              <Button Command="{Binding StartReadFaultCommand}" CommandParameter="once" Margin="2" Background="#00AACC" Foreground="White" FontWeight="Bold" BorderThickness="0">
@@ -241,16 +241,16 @@
                              </ItemsControl>
                          </WrapPanel>
                      </StackPanel>
-                 </GroupBox>
+                 </Expander>
 
                 <!-- Bypass Flags -->
-                <GroupBox Margin="0,0,0,10">
-                     <GroupBox.Header>
+                <Expander Margin="0,0,0,10" IsExpanded="False">
+                     <Expander.Header>
                          <StackPanel Orientation="Horizontal" Width="200"> <!-- Width hack to make header spread? No, Header is content -->
                               <TextBlock Text="Bypass Flags" FontWeight="Bold"/>
                               <Button Content="Write" Command="{Binding WriteBypassRegisterCommand}" Margin="10,0,0,0" Padding="10,1" Background="#007ACC" Foreground="White" BorderThickness="0" FontSize="10"/>
                          </StackPanel>
-                     </GroupBox.Header>
+                     </Expander.Header>
                      <StackPanel>
                          <WrapPanel Margin="5">
                              <ItemsControl ItemsSource="{Binding BypassBitList}">
@@ -272,10 +272,10 @@
                              </ItemsControl>
                          </WrapPanel>
                      </StackPanel>
-                 </GroupBox>
+                 </Expander>
 
                 <!-- PG Sel (Backdoor/Engineering Only) -->
-                <GroupBox Header="PG Sel" Visibility="{Binding RegisterView.IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Expander Header="PG Sel" Visibility="{Binding RegisterView.IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" IsExpanded="False">
                      <StackPanel>
                           <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                <TextBlock Text="oPG" VerticalAlignment="Center" Margin="0,0,10,0"/> <!-- Actually V0 screenshot shows Label then ComboBox -->
@@ -308,7 +308,7 @@
                               </ListBox.ItemTemplate>
                           </ListBox>
                      </StackPanel>
-                </GroupBox>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>
