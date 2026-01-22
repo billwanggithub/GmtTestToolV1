@@ -199,18 +199,18 @@
                         
                         <ProgressBar Height="5" Maximum="10" Value="{Binding FaultLoopValue}" Margin="2,0,2,5" BorderThickness="0"/>
                         
-                        <ItemsControl ItemsSource="{Binding FaultFlagList}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel HorizontalAlignment="Left"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" IsEnabled="False" Margin="5" Width="120" VerticalContentAlignment="Center"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                         <ItemsControl ItemsSource="{Binding FaultFlagList}">
+                             <ItemsControl.ItemsPanel>
+                                 <ItemsPanelTemplate>
+                                     <WrapPanel HorizontalAlignment="Stretch"/>
+                                 </ItemsPanelTemplate>
+                             </ItemsControl.ItemsPanel>
+                             <ItemsControl.ItemTemplate>
+                                 <DataTemplate>
+                                     <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" IsEnabled="False" Margin="5,2" VerticalContentAlignment="Center"/>
+                                 </DataTemplate>
+                             </ItemsControl.ItemTemplate>
+                         </ItemsControl>
                     </StackPanel>
                 </GroupBox>
 
@@ -223,18 +223,18 @@
                         </StackPanel>
                     </GroupBox.Header>
                     <StackPanel>
-                        <ItemsControl ItemsSource="{Binding BypassBitList}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel HorizontalAlignment="Left"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                     <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" Margin="5" Width="120" VerticalContentAlignment="Center"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                         <ItemsControl ItemsSource="{Binding BypassBitList}">
+                             <ItemsControl.ItemsPanel>
+                                 <ItemsPanelTemplate>
+                                     <WrapPanel HorizontalAlignment="Stretch"/>
+                                 </ItemsPanelTemplate>
+                             </ItemsControl.ItemsPanel>
+                             <ItemsControl.ItemTemplate>
+                                 <DataTemplate>
+                                      <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" Margin="5,2" VerticalContentAlignment="Center"/>
+                                 </DataTemplate>
+                             </ItemsControl.ItemTemplate>
+                         </ItemsControl>
                     </StackPanel>
                 </GroupBox>
 
@@ -253,7 +253,7 @@
                                    Height="300" ScrollViewer.VerticalScrollBarVisibility="Auto" BorderThickness="1" BorderBrush="#EEE">
                               <ListBox.ItemsPanel>
                                   <ItemsPanelTemplate>
-                                      <WrapPanel HorizontalAlignment="Left"/>
+                                      <WrapPanel HorizontalAlignment="Stretch"/>
                                   </ItemsPanelTemplate>
                               </ListBox.ItemsPanel>
                               <ListBox.ItemTemplate>
