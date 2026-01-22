@@ -176,7 +176,7 @@ namespace GmtTestTool.ViewModels
             SubscribeVoltageChanges();
             
             _isInitializing = false;
-            _logger.Debug("[G8202P] Bindings initialized successfully (no auto-read)");
+            _logger.Debug("[G8202P] Bindings initialized successfully (manual read required).");
         }
 
         private async Task ReadInitialRegisterValuesAsync()
@@ -283,7 +283,10 @@ namespace GmtTestTool.ViewModels
             // For now, I'll assume direct byte mapping LSB=Reg(0x03), MSB=Reg(0x04) = 16 bit value?
             // Or maybe 0x03 is lower bits.
             // Let's use simple concatenation for implementation start: Value = (MSB << 8) + LSB.
-             int val = (int)((_vpos1Msb.Register.Value << 8) | _vpos1Lsb.Register.Value);
+             int lsb = (int)(_vpos1Lsb.Register.Value & 0x03);
+             int msb = (int)(_vpos1Msb.Register.Value & 0xFF);
+             int val = (msb << 2) | lsb;
+             _logger.Debug($"[G8202P] SyncVpos1FromRegisters: MSB=0x{msb:X2}, LSB=0x{lsb:X2}, Val={val}");
              // But wait, V0 logic implies shift by LSB Width.
              // If I don't know the width, I'll default to 8.
              // However, dropdown verification will confirm.
@@ -295,8 +298,9 @@ namespace GmtTestTool.ViewModels
             if (_vpos1Lsb?.Register == null || _vpos1Msb?.Register == null) return;
             // Split value back
             // Assuming 8-bit split
-            _vpos1Lsb.Register.Value = (uint)(value & 0xFF);
-            _vpos1Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+            // Preserve other bits in LSB register (bits 7:2). Only update bits [1:0].
+            _vpos1Lsb.Register.Value = (_vpos1Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
+            _vpos1Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
             // Don't write to hardware during initialization
             if (_isInitializing) return;
@@ -319,13 +323,16 @@ namespace GmtTestTool.ViewModels
         private void SyncVpos2FromRegisters()
         {
             if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
-             Vpos2Value = (int)((_vpos2Msb.Register.Value << 8) | _vpos2Lsb.Register.Value);
+             int lsb2 = (int)(_vpos2Lsb.Register.Value & 0x03);
+             int msb2 = (int)(_vpos2Msb.Register.Value & 0xFF);
+             Vpos2Value = (msb2 << 2) | lsb2;
+             _logger.Debug($"[G8202P] SyncVpos2FromRegisters: MSB=0x{msb2:X2}, LSB=0x{lsb2:X2}, Val={Vpos2Value}");
         }
         partial void OnVpos2ValueChanged(int value)
         {
             if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
-            _vpos2Lsb.Register.Value = (uint)(value & 0xFF);
-            _vpos2Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+            _vpos2Lsb.Register.Value = (_vpos2Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
+            _vpos2Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
             // Don't write to hardware during initialization
             if (_isInitializing) return;
@@ -348,13 +355,16 @@ namespace GmtTestTool.ViewModels
         private void SyncVpos3FromRegisters()
         {
             if (_vpos3Lsb?.Register == null || _vpos3Msb?.Register == null) return;
-             Vpos3Value = (int)((_vpos3Msb.Register.Value << 8) | _vpos3Lsb.Register.Value);
+             int lsb3 = (int)(_vpos3Lsb.Register.Value & 0x03);
+             int msb3 = (int)(_vpos3Msb.Register.Value & 0xFF);
+             Vpos3Value = (msb3 << 2) | lsb3;
+             _logger.Debug($"[G8202P] SyncVpos3FromRegisters: MSB=0x{msb3:X2}, LSB=0x{lsb3:X2}, Val={Vpos3Value}");
         }
         partial void OnVpos3ValueChanged(int value)
         {
             if (_vpos3Lsb?.Register == null || _vpos3Msb?.Register == null) return;
-            _vpos3Lsb.Register.Value = (uint)(value & 0xFF);
-            _vpos3Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+            _vpos3Lsb.Register.Value = (_vpos3Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
+            _vpos3Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
             // Don't write to hardware during initialization
             if (_isInitializing) return;
@@ -377,13 +387,16 @@ namespace GmtTestTool.ViewModels
         private void SyncVneg1FromRegisters()
         {
             if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
-             Vneg1Value = (int)((_vneg1Msb.Register.Value << 8) | _vneg1Lsb.Register.Value);
+             int lsbn1 = (int)(_vneg1Lsb.Register.Value & 0x03);
+             int msbn1 = (int)(_vneg1Msb.Register.Value & 0xFF);
+             Vneg1Value = (msbn1 << 2) | lsbn1;
+             _logger.Debug($"[G8202P] SyncVneg1FromRegisters: MSB=0x{msbn1:X2}, LSB=0x{lsbn1:X2}, Val={Vneg1Value}");
         }
         partial void OnVneg1ValueChanged(int value)
         {
             if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
-            _vneg1Lsb.Register.Value = (uint)(value & 0xFF);
-            _vneg1Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+            _vneg1Lsb.Register.Value = (_vneg1Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
+            _vneg1Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
             // Don't write to hardware during initialization
             if (_isInitializing) return;
@@ -406,13 +419,16 @@ namespace GmtTestTool.ViewModels
         private void SyncVneg2FromRegisters()
         {
             if (_vneg2Lsb?.Register == null || _vneg2Msb?.Register == null) return;
-             Vneg2Value = (int)((_vneg2Msb.Register.Value << 8) | _vneg2Lsb.Register.Value);
+             int lsbn2 = (int)(_vneg2Lsb.Register.Value & 0x03);
+             int msbn2 = (int)(_vneg2Msb.Register.Value & 0xFF);
+             Vneg2Value = (msbn2 << 2) | lsbn2;
+             _logger.Debug($"[G8202P] SyncVneg2FromRegisters: MSB=0x{msbn2:X2}, LSB=0x{lsbn2:X2}, Val={Vneg2Value}");
         }
         partial void OnVneg2ValueChanged(int value)
         {
             if (_vneg2Lsb?.Register == null || _vneg2Msb?.Register == null) return;
-            _vneg2Lsb.Register.Value = (uint)(value & 0xFF);
-            _vneg2Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+            _vneg2Lsb.Register.Value = (_vneg2Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
+            _vneg2Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
             // Don't write to hardware during initialization
             if (_isInitializing) return;
@@ -435,13 +451,16 @@ namespace GmtTestTool.ViewModels
         private void SyncVneg3FromRegisters()
         {
             if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
-             Vneg3Value = (int)((_vneg3Msb.Register.Value << 8) | _vneg3Lsb.Register.Value);
+             int lsbn3 = (int)(_vneg3Lsb.Register.Value & 0x03);
+             int msbn3 = (int)(_vneg3Msb.Register.Value & 0xFF);
+             Vneg3Value = (msbn3 << 2) | lsbn3;
+             _logger.Debug($"[G8202P] SyncVneg3FromRegisters: MSB=0x{msbn3:X2}, LSB=0x{lsbn3:X2}, Val={Vneg3Value}");
         }
         partial void OnVneg3ValueChanged(int value)
         {
             if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
-            _vneg3Lsb.Register.Value = (uint)(value & 0xFF);
-            _vneg3Msb.Register.Value = (uint)((value >> 8) & 0xFF);
+            _vneg3Lsb.Register.Value = (_vneg3Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
+            _vneg3Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
             // Don't write to hardware during initialization
             if (_isInitializing) return;
