@@ -21,12 +21,15 @@ public partial class RegisterViewWindow : Window
         InitializeComponent();
 
         _viewModel = viewModel;
-        
+
         // 設置 DataContext
         DataContext = viewModel;
 
         // 將 ViewModel 傳遞給 RegisterViewUserControl
         RegisterView.ViewModel = viewModel;
+
+        // 在視窗載入後初始化 ViewModel
+        Loaded += RegisterViewWindow_Loaded;
     }
 
     /// <summary>
@@ -36,18 +39,25 @@ public partial class RegisterViewWindow : Window
     {
         _chipName = chipName;
         _familyName = familyName;
-        
+
         // 設定視窗標題
         Title = $"Register View - {chipName}";
-        
-        // 在視窗載入後選擇晶片
-        Loaded += RegisterViewWindow_Loaded;
     }
 
     private async void RegisterViewWindow_Loaded(object sender, RoutedEventArgs e)
     {
         Loaded -= RegisterViewWindow_Loaded; // 只執行一次
-        
+
+        // 檢查 ViewModel 是否已經初始化過（避免重複載入）
+        bool needsInitialization = _viewModel.AvailableChips.Count == 0;
+
+        if (needsInitialization)
+        {
+            // 初始化 ViewModel（載入晶片定義檔案）
+            await _viewModel.InitializeAsync();
+        }
+
+        // 如果有指定晶片名稱，則選擇該晶片
         if (!string.IsNullOrEmpty(_chipName) && !string.IsNullOrEmpty(_familyName))
         {
             // 載入指定的晶片

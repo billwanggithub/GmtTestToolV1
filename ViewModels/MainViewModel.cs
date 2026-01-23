@@ -116,6 +116,9 @@ public partial class MainViewModel : ObservableObject
 
     private bool _isCheckingFirmware = false;
     private bool _isFirmwareUpdating = false;  // 韌體更新中，禁用自動偵測
+    private string? _lastGlobalChipChange = null; // 防止重複的晶片變更事件
+    private DateTime _lastChipChangeTime = DateTime.MinValue; // 上次晶片變更時間
+    private const int CHIP_CHANGE_COOLDOWN_MS = 2000; // 2秒冷卻時間
 
     // --- Encryption Settings (UI State) ---
     private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.XOR;
@@ -125,6 +128,18 @@ public partial class MainViewModel : ObservableObject
         // 如果事件是由主視窗發出的，或者晶片名稱為空，則忽略
         if (sender == this || string.IsNullOrEmpty(chipName)) return;
 
+        var now = DateTime.UtcNow;
+        var elapsed = (now - _lastChipChangeTime).TotalMilliseconds;
+
+        // 防止重複: 使用時間冷卻機制 (2秒內的任何晶片變更都忽略)
+        if (elapsed < CHIP_CHANGE_COOLDOWN_MS)
+        {
+            _logger.Debug($"[MainVM] 忽略冷卻期內的晶片變更事件: {chipName} (距上次 {elapsed:F0}ms)");
+            return;
+        }
+
+        _lastGlobalChipChange = chipName;
+        _lastChipChangeTime = now;
         _logger.Information($"[MainVM] 偵測到全域晶片變更: {chipName}，執行自動導航...");
 
         // 啟動全域切換邏輯 (這會處理 Family 判定與 UI 導航)

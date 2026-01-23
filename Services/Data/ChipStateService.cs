@@ -33,10 +33,22 @@ namespace GmtTestTool.Services.Data
             _registryCache = registryCache;
             _operationModeService = operationModeService;
 
-            // 初始化時從註冊表載入最後一次選取的晶片 (若非 UserMode)
-            if (_operationModeService.CurrentMode != OperationMode.UserMode)
+            // 初始化邏輯：優先順序 system.json > 註冊表 > null
+            // 1. 優先使用 system.json 的 chipName
+            var settings = SystemSettings.Load();
+            if (!string.IsNullOrEmpty(settings.ChipName))
+            {
+                _currentChipName = settings.ChipName;
+            }
+            // 2. 找不到才查註冊表 (若非 UserMode)
+            else if (_operationModeService.CurrentMode != OperationMode.UserMode)
             {
                 _currentChipName = _registryCache.GetValue<string?>("LastSelectedChip", null);
+            }
+            // 3. 都沒有設為 null
+            else
+            {
+                _currentChipName = null;
             }
         }
 

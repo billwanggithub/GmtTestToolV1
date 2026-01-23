@@ -101,11 +101,18 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     private void OnGlobalChipChanged(string? chipName, object sender)
     {
+        // 防護 1: 忽略自己發出的事件
         if (sender == this || chipName == null || _disableGlobalSync) return;
 
-        // 在 AvailableChips 中尋找匹配的晶片
+        // 防護 2: 如果當前已經是該晶片，直接返回（避免重複載入）
+        if (SelectedChip?.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return;
+        }
+
+        // 防護 3: 在 AvailableChips 中尋找匹配的晶片
         var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-        if (match != null && SelectedChip != match)
+        if (match != null)
         {
             _logger.Debug($"[RegisterView] 收到全域同步訊息，切換至晶片: {chipName}");
             SelectedChip = match;
@@ -1182,8 +1189,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         var targetChip = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
         if (targetChip != null)
         {
+            // 重要：只在晶片真的不同時才設定，避免觸發不必要的事件循環
             if (SelectedChip != targetChip)
             {
+                _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Name ?? "null"} → {chipName}");
+
                 // 更新 SelectedChip (這會觸發 OnSelectedChipChanged，啟動一個背景任務並建立 _loadTcs)
                 SelectedChip = targetChip;
 
@@ -1193,6 +1203,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     _logger.Information($"[Sync] 已同步選中晶片: {chipName}，正在等待定義載入完成...");
                     await _loadTcs.Task;
                 }
+            }
+            else
+            {
+                _logger.Debug($"[Sync] 晶片 {chipName} 已經是當前選中項，跳過重複選擇");
             }
         }
         else
@@ -1231,9 +1245,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         // 0. 同步到全域晶片狀態服務 (確保其他 ComboBox 聯動)
         // 若禁用全域同步，則不廣播晶片變更
+        // 重要：只在晶片名稱真的改變時才廣播，避免循環觸發
         if (value != null && !_disableGlobalSync)
         {
-            _chipStateService.SelectChip(value.Name, this);
+            // 檢查是否真的需要廣播（避免重複廣播相同晶片）
+            if (_chipStateService.CurrentChipName != value.Name)
+            {
+                _chipStateService.SelectChip(value.Name, this);
+            }
         }
 
         // 1. 立即取消先前的載入任務
@@ -1668,11 +1687,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 }
             }
 
-            // 預設選擇第一個 Chip
+            // [Modified] 不要自動選擇第一個 Chip，讓 system.json 或註冊表決定
+            // 只有當 AvailableChips 不為空時，才顯示視圖（但等待外部程式碼設定 SelectedChip）
             if (AvailableChips.Count > 0)
             {
-                SelectedChip = AvailableChips[0];
-                // 成功載入，顯示視圖
+                // SelectedChip = AvailableChips[0]; // REMOVED: 不要預設選第一個
                 IsViewVisible = true;
             }
             else

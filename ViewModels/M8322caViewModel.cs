@@ -187,13 +187,13 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     public void ThrottleRequestPlotUpdate()
     {
         if (_isDisposed || _isPlotUpdatePending) return;
-        
+
         _isPlotUpdatePending = true;
         // 提升優先權至 DataBind，確保在資料更新後立即執行繪圖
         Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
         {
             _isPlotUpdatePending = false;
-            if (!_isDisposed) 
+            if (!_isDisposed)
             {
                 _logger.Debug("[M8322CA] 執行繪圖更新 Invoke");
                 RequestPlotUpdate?.Invoke();
@@ -216,7 +216,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         {
             // 取消先前的計時器
             _broadcastDebounceTimer?.Dispose();
-            
+
             // 設定新的計時器,200ms 後執行 (合併所有在此期間的請求)
             _broadcastDebounceTimer = new System.Threading.Timer(_ =>
             {
@@ -230,7 +230,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                         }
                     }), System.Windows.Threading.DispatcherPriority.Background);
                 }
-                
+
                 lock (_broadcastLock)
                 {
                     _broadcastDebounceTimer?.Dispose();
@@ -291,46 +291,46 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     /// </summary>
     [ObservableProperty] private string _cursorStatusText = "";
 
-            public override async Task OnPostLoadActionAsync()
-            {
-                _logger.Information("[M8322CA] Snapshot loaded, performing post-load actions...");
-                
-                // 執行全域動態綁定初始化 (包含合成屬性、列表與繪圖更新)
-                await InitializeDynamicBindingsAsync();
-                
-                _logger.Information("[M8322CA] Post-load actions completed.");
-            }
-                
-                        public override IDictionary<string, object?> GetExtendedAttributes()
-                        {
-                            var attributes = base.GetExtendedAttributes();
-                            // You can add more M8322CA specific attributes here if needed
-                            return attributes;
-                        }
-                
-                        public override void ApplyExtendedAttributes(IDictionary<string, object?> attributes)
-                        {
-                            base.ApplyExtendedAttributes(attributes);
-                            // You can handle more M8322CA specific attributes here if needed
-                        }            
-                    #region Guard Flags
-                    private bool _isUpdatingKp = false;
-                    private bool _isUpdatingPwmFreq = false;
-                    private bool _isUpdatingIpdCurrent = false;
-                
-                    private bool _isUpdatingFloatingPhase = false;
-                    private bool _isUpdatingAccelStability = false;
-                    private bool _isUpdatingStartupMode = false;
-                    private bool _isUpdatingAlignSpeed = false;
-                    private bool _isUpdatingOutputDuty = false;
-                    private bool _isUpdatingIpdSpeed = false;
-                    private bool _isUpdatingSpeedCurveLists = false;
-                    private bool _isUpdatingFgRatio = false;
-                    #endregion
+    public override async Task OnPostLoadActionAsync()
+    {
+        _logger.Information("[M8322CA] Snapshot loaded, performing post-load actions...");
+
+        // 執行全域動態綁定初始化 (包含合成屬性、列表與繪圖更新)
+        await InitializeDynamicBindingsAsync();
+
+        _logger.Information("[M8322CA] Post-load actions completed.");
+    }
+
+    public override IDictionary<string, object?> GetExtendedAttributes()
+    {
+        var attributes = base.GetExtendedAttributes();
+        // You can add more M8322CA specific attributes here if needed
+        return attributes;
+    }
+
+    public override void ApplyExtendedAttributes(IDictionary<string, object?> attributes)
+    {
+        base.ApplyExtendedAttributes(attributes);
+        // You can handle more M8322CA specific attributes here if needed
+    }
+    #region Guard Flags
+    private bool _isUpdatingKp = false;
+    private bool _isUpdatingPwmFreq = false;
+    private bool _isUpdatingIpdCurrent = false;
+
+    private bool _isUpdatingFloatingPhase = false;
+    private bool _isUpdatingAccelStability = false;
+    private bool _isUpdatingStartupMode = false;
+    private bool _isUpdatingAlignSpeed = false;
+    private bool _isUpdatingOutputDuty = false;
+    private bool _isUpdatingIpdSpeed = false;
+    private bool _isUpdatingSpeedCurveLists = false;
+    private bool _isUpdatingFgRatio = false;
+    #endregion
     // 用於追蹤已訂閱的 FieldModel，以便解綁
     private readonly List<FieldModel> _monitoredFieldModels = new();
 
-    public M8322caViewModel(ILogger logger, 
+    public M8322caViewModel(ILogger logger,
                            IRegisterViewViewModel registerViewViewModel,
                            IMessenger messenger,
                            IOperationModeService operationModeService,
@@ -358,8 +358,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         {
             if (_lastBoundChip == m.Value) return; // 如果已經綁定過同型號，則忽略
             _logger.Debug($"[M8322CA] 收到訊息: {m.Value}，執行同步綁定");
-            
-            Application.Current?.Dispatcher?.BeginInvoke(new Action(() => 
+
+            Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
             {
                 if (!_isDisposed) UpdateBinding(m.Value);
             }));
@@ -384,9 +384,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                         Application.Current?.Dispatcher?.BeginInvoke(new Action(async () =>
                         {
                             if (_isDisposed) return;
-                            
+
                             await InitializeDynamicBindingsAsync();
-                            
+
                             // 關鍵：將連動後的最終 UI 數值設為新基準，消除非硬體錯誤導致的紅字
                             RegisterView?.SyncAllReferences();
                         }));
@@ -409,7 +409,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // 提高優先權，確保視窗開啟時欄位立即載入
             Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
             {
-                if (!_isDisposed) 
+                if (!_isDisposed)
                     UpdateBinding(currentSelectedChip.Name);
             }), System.Windows.Threading.DispatcherPriority.DataBind);
         }
@@ -517,7 +517,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private void OnWebFieldUpdateReceived(string fieldId, object? value)
     {
         if (_isDisposed) return;
-        
+
         // 防抖檢查: 如果 100ms 內收到相同欄位的相同值,則忽略
         lock (_fieldUpdateLock)
         {
@@ -525,18 +525,18 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (_fieldUpdateDebounce.TryGetValue(fieldId, out var lastUpdate))
             {
                 var elapsed = (now - lastUpdate.timestamp).TotalMilliseconds;
-                if (elapsed < FIELD_UPDATE_DEBOUNCE_MS && 
+                if (elapsed < FIELD_UPDATE_DEBOUNCE_MS &&
                     Equals(lastUpdate.value, value))
                 {
                     // 重複更新,忽略
                     return;
                 }
             }
-            
+
             // 記錄本次更新
             _fieldUpdateDebounce[fieldId] = (now, value);
         }
-        
+
         // 非同步處理更新 (避免阻塞 SignalR 線程)
         _ = Task.Run(async () =>
         {
@@ -545,7 +545,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 try
                 {
                     _logger.Information($"[M8322CA] 收到 Web 欄位更新: {fieldId} = {value}");
-                    
+
                     if (_webFieldMap.TryGetValue(fieldId, out var info) && info.SetValue != null)
                     {
                         info.SetValue(value);
@@ -570,7 +570,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private void BroadcastFieldToWeb(string fieldId, object? value)
     {
         if (_isDisposed || _speedCurveWebService == null) return;
-        
+
         try
         {
             _speedCurveWebService.BroadcastFieldUpdate(fieldId, value);
@@ -741,18 +741,18 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         var token = _bindingCts.Token;
 
         _isInitialLoading = true; // 啟動保護傘
-        try 
+        try
         {
             // 1. 清除舊的監聽器
             DetachAllLoggers();
 
             string selectedChip = chipName ?? RegisterView.SelectedChip?.Name ?? string.Empty;
             _lastBoundChip = selectedChip; // 記錄最後綁定的晶片名稱
-            
+
             // 重試機制：最多嘗試 3 次，每次間隔 200ms
             int retryCount = 0;
             int found = 0;
-            
+
             while (retryCount < 3)
             {
                 if (token.IsCancellationRequested || _isDisposed) return;
@@ -760,14 +760,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 var tree = RegisterView.RegisterTree;
 
                 // 2. 晶片型號檢查 (放寬匹配邏輯)
-                bool isM8322ca = !string.IsNullOrEmpty(selectedChip) && 
+                bool isM8322ca = !string.IsNullOrEmpty(selectedChip) &&
                                  (selectedChip.Contains("m8322", StringComparison.OrdinalIgnoreCase));
 
-                _logger.Information($"[M8322CA] 嘗試綁定 (第 {retryCount + 1} 次): Chip={selectedChip}, 節點數={tree?.Count ?? 0}");
+                _logger.Debug($"[M8322CA] 嘗試綁定 (第 {retryCount + 1} 次): Chip={selectedChip}, 節點數={tree?.Count ?? 0}");
 
                 if (!isM8322ca || tree == null || !tree.Any())
                 {
-                    if (retryCount < 2) 
+                    if (retryCount < 2)
                     {
                         retryCount++;
                         await Task.Delay(200, token);
@@ -780,11 +780,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 }
 
                 // 3. 執行綁定
-                try {
+                try
+                {
                     DoBinding(tree);
                     found = CountActiveFields();
                     if (found > 0) break; // 成功找到欄位，跳出循環
-                } catch (Exception ex) {
+                }
+                catch (Exception ex)
+                {
                     _logger.Error($"[M8322CA] 綁定異常: {ex.Message}");
                 }
 
@@ -795,16 +798,16 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (token.IsCancellationRequested || _isDisposed) return;
 
             HasFields = found > 0;
-            _logger.Information($"[M8322CA] 最終綁定結果: 找到 {found} 個欄位");
+            _logger.Debug($"[M8322CA] 最終綁定結果: 找到 {found} 個欄位");
 
             if (found > 0)
             {
                 AttachAllLoggers();
                 await InitializeDynamicBindingsAsync();
-                
+
                 // 4. 關鍵：解除載入狀態並執行一次最終更新
-                _isInitialLoading = false; 
-                _logger.Information("[M8322CA] 初始化完成，執行一次性繪圖刷新");
+                _isInitialLoading = false;
+                _logger.Information($"[M8322CA] 初始化完成，共綁定 {found} 個欄位");
                 UpdateSpeedCurvePoints(); // 執行最終的繪圖計算
             }
         }
@@ -874,9 +877,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private void SetupOutputDriverFieldWatchers()
     {
         // List of Output Driver fields that need to sync to HTML
-        var outputDriverFields = new[] 
-        { 
-            Field0205, Field0D06, Field0405, Field0403, Field0207, Field0201 
+        var outputDriverFields = new[]
+        {
+            Field0205, Field0D06, Field0405, Field0403, Field0207, Field0201
         };
 
         foreach (var field in outputDriverFields)
@@ -980,9 +983,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         UpdateIpdSpeedList();
         UpdateRpmSettings();
         UpdateSpeedCurveLists();
-        
+
         // 延遲更新繪圖，確保 UI 先響應其他配置
-        await Task.Delay(100); 
+        await Task.Delay(100);
         UpdateSpeedCurvePoints();
         UpdateFgRatioList();
     }
@@ -998,8 +1001,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // Flow: AlignCycleVar.Value => cycle (Selected Item) => TargetRpmSpeedList => AlignSpeed.ItemList
             var alignCycleVar = Field0F05.Field;
             var itemList = alignCycleVar.ItemList;
-            uint cycle = (itemList != null && (int)alignCycleVar.NumericValue < itemList.Count) 
-                ? Convert.ToUInt32(itemList[(int)alignCycleVar.NumericValue]) 
+            uint cycle = (itemList != null && (int)alignCycleVar.NumericValue < itemList.Count)
+                ? Convert.ToUInt32(itemList[(int)alignCycleVar.NumericValue])
                 : 0;
 
             TargetRpmSpeedList = new List<object?> {
@@ -1013,12 +1016,12 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 Field0303.Field.ItemList = TargetRpmSpeedList;
                 Field0303.Field.Refresh();
             }
-            
+
             _logger.Debug($"[M8322CA] AlignSpeed List updated: cycle={cycle}, first={TargetRpmSpeedList[0]}");
         }
         catch (Exception ex) { _logger.Error($"UpdateAlignSpeedList Error: {ex.Message}"); }
-        finally 
-        { 
+        finally
+        {
             _isUpdatingAlignSpeed = false;
             ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
         }
@@ -1045,8 +1048,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] SS Time List updated (isDouble={isDouble})");
         }
         catch (Exception ex) { _logger.Error($"UpdateOutputDutyChangeTimeList Error: {ex.Message}"); }
-        finally 
-        { 
+        finally
+        {
             _isUpdatingOutputDuty = false;
             ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
         }
@@ -1064,7 +1067,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (index >= Field0303.Field.ItemList.Count) return;
 
             decimal baseValue = Convert.ToDecimal(Field0303.Field.ItemList[index]);
-            
+
             // 計算新列表: base / [4, 8, 16, 32]
             var newList = new List<object?> {
                 Math.Round(baseValue / 4, 1),
@@ -1078,8 +1081,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] IpdSpeed List updated (base={baseValue})");
         }
         catch (Exception ex) { _logger.Error($"UpdateIpdSpeedList Error: {ex.Message}"); }
-        finally 
-        { 
+        finally
+        {
             _isUpdatingIpdSpeed = false;
             ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
         }
@@ -1113,7 +1116,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         {
             uint rp1 = Field0900?.Field?.NumericValue ?? 0;
             uint rp2 = Field0A00?.Field?.NumericValue ?? 0;
-            
+
             // Get Close Loop RPM Value
             decimal closeLoopRpm = 0;
             if (RpmSettingCloseLoop != null && Field0B02?.Field?.NumericValue < RpmSettingCloseLoop.Count)
@@ -1129,7 +1132,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // RP1 Duty = rp1 * 0.782
             decimal val1 = (rp1 * 0.782m * closeLoopRpm / 100m);
             Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
-            
+
             // RP2 Duty = rp2 * 0.782 + 50.734
             decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
             Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
@@ -1163,7 +1166,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private void UpdateSpeedCurvePoints()
     {
         if (_isInitialLoading || _isDisposed) return;
-        
+
         try
         {
             uint xp1 = Field0502?.Field?.NumericValue ?? 0;
@@ -1200,7 +1203,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (!string.IsNullOrEmpty(Xp2Setting) && double.TryParse(Xp2Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
 
             // Dynamic XP1 Mode Calculation
-            if (Field0806?.Field?.ItemList != null && 
+            if (Field0806?.Field?.ItemList != null &&
                 Field0806.Field.NumericValue < Field0806.Field.ItemList.Count)
             {
                 string? valStr = Field0806.Field.ItemList[(int)Field0806.Field.NumericValue]?.ToString();
@@ -1211,7 +1214,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             }
             else
             {
-                xp1Mode = (Field0806?.Field?.NumericValue ?? 0) * 3.125; 
+                xp1Mode = (Field0806?.Field?.NumericValue ?? 0) * 3.125;
             }
 
             bool isMinMode = Field0604?.Field?.NumericValue == 1;
@@ -1268,15 +1271,18 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         {
             // Initialize fixed lists for XP1, XP2, YP1 ONLY IF THEY ARE NULL
             // (Avoid overwriting Python-generated or JSON-defined lists)
-            if (Field0502?.Field != null && (Field0502.Field.ItemList == null || !Field0502.Field.ItemList.Any())) {
+            if (Field0502?.Field != null && (Field0502.Field.ItemList == null || !Field0502.Field.ItemList.Any()))
+            {
                 Field0502.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}")).ToList();
                 Field0502.Field.Refresh();
             }
-            if (Field0600?.Field != null && (Field0600.Field.ItemList == null || !Field0600.Field.ItemList.Any())) {
+            if (Field0600?.Field != null && (Field0600.Field.ItemList == null || !Field0600.Field.ItemList.Any()))
+            {
                 Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
                 Field0600.Field.Refresh();
             }
-            if (Field0700?.Field != null && (Field0700.Field.ItemList == null || !Field0700.Field.ItemList.Any())) {
+            if (Field0700?.Field != null && (Field0700.Field.ItemList == null || !Field0700.Field.ItemList.Any()))
+            {
                 Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F3}")).ToList();
                 Field0700.Field.Refresh();
             }
@@ -1290,75 +1296,86 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (isOOO)
             {
                 _logger.Information("[M8322CA] Switching to OOO Mode: Updating XP3/YP3 labels and Inverted Formulas");
-                
+
                 // RP1 -> XP3(%)
-                if (Field0900?.Field != null) {
+                if (Field0900?.Field != null)
+                {
                     Field0900.Field.Name = "XP3(%)";
                     Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{100 - (63 - i) * 0.782:F3}")).ToList();
                     Field0900.Field.Refresh();
                 }
                 // RP2 -> YP3(%)
-                if (Field0A00?.Field != null) {
+                if (Field0A00?.Field != null)
+                {
                     Field0A00.Field.Name = "YP3(%)";
                     Field0A00.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
                     Field0A00.Field.Refresh();
                 }
 
                 // YP2 formula change for OOO
-                if (Field0800?.Field != null) {
+                if (Field0800?.Field != null)
+                {
                     Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{75 - (63 - i) * 0.782:F3}")).ToList();
                     Field0800.Field.Refresh();
                 }
 
                 // XP2 formula change for OOO (Base 75, Step 3.128)
-                if (Field0600?.Field != null) {
+                if (Field0600?.Field != null)
+                {
                     Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{75 - (15 - i) * 3.128:F3}")).ToList();
                     Field0600.Field.Refresh();
                 }
 
                 // XP1 Shutdown mode(%) change for OOO: {7.82, 4.695, 1.57, 0}
-                if (Field0806?.Field != null) {
+                if (Field0806?.Field != null)
+                {
                     Field0806.Field.ItemList = new List<object?> { "7.82", "4.695", "1.57", "0" };
                     Field0806.Field.Refresh();
                 }
 
-                if (Field0700?.Field != null) {
+                if (Field0700?.Field != null)
+                {
                     Field0700.Field.Name = "YP1(%)";
                 }
             }
             else
             {
                 // Restore Standard Mode
-                if (Field0900?.Field != null) {
+                if (Field0900?.Field != null)
+                {
                     Field0900.Field.Name = "RP1(%)";
                     Field0900.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F3}")).ToList();
                     Field0900.Field.Refresh();
                 }
-                if (Field0A00?.Field != null) {
+                if (Field0A00?.Field != null)
+                {
                     Field0A00.Field.Name = "RP2(%)";
                     Field0A00.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
                     Field0A00.Field.Refresh();
                 }
 
-                if (Field0800?.Field != null) {
+                if (Field0800?.Field != null)
+                {
                     Field0800.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
                     Field0800.Field.Refresh();
                 }
 
                 // XP2 formula restore for COO/CCO/COP (Base 53.08, Step 3.128)
-                if (Field0600?.Field != null) {
+                if (Field0600?.Field != null)
+                {
                     Field0600.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
                     Field0600.Field.Refresh();
                 }
 
-                if (Field0700?.Field != null) {
+                if (Field0700?.Field != null)
+                {
                     Field0700.Field.Name = isCooCop ? "Min. Duty(%)" : "YP1(%)";
                 }
             }
         }
         catch (Exception ex) { _logger.Error($"UpdateSpeedCurveLists Error: {ex.Message}"); }
-        finally 
-        { 
+        finally
+        {
             _isUpdatingSpeedCurveLists = false;
             ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
         }
@@ -1379,7 +1396,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             }
             else if (soIndex == 7) // RD
             {
-                soValue = 4; 
+                soValue = 4;
             }
 
             // Create ComboBoxList
@@ -1401,8 +1418,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             _logger.Debug($"[M8322CA] FG Ratio List and RPM Setting Lists updated (soValue={soValue})");
         }
         catch (Exception ex) { _logger.Error($"UpdateFgRatioList Error: {ex.Message}"); }
-        finally 
-        { 
+        finally
+        {
             _isUpdatingFgRatio = false;
             ThrottleBroadcastFullStateToWeb(); // Sync list changes to HTML
         }
@@ -1435,8 +1452,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (Field0406?.Field != null) Field0406.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
             if (Field0107?.Field != null) Field0107.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
-        finally 
-        { 
+        finally
+        {
             _isUpdatingPwmFreq = false;
             ThrottleBroadcastFullStateToWeb(); // Sync to HTML
         }
@@ -1463,8 +1480,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (Field0205?.Field != null) Field0205.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
             if (Field0B01?.Field != null) Field0B01.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
-        finally 
-        { 
+        finally
+        {
             _isUpdatingFloatingPhase = false;
             ThrottleBroadcastFullStateToWeb(); // Sync to HTML
         }
@@ -1547,9 +1564,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         // - 若全域連動開關關閉，跳過所有邏輯
         // - 若正在初始化載入中 (_isInitialLoading)，跳過（初始化最後會呼叫一次全域更新）
         // - 若正在批次操作中 (IsBatchOperating)，跳過（批次結束後會呼叫 OnPostLoadActionAsync）
-        if (_isInitialLoading || 
-            RegisterView?.IsLinkageEnabled != true || 
-            RegisterView?.IsBatchOperating == true) 
+        if (_isInitialLoading ||
+            RegisterView?.IsLinkageEnabled != true ||
+            RegisterView?.IsBatchOperating == true)
             return;
 
         // 1. Logging
@@ -1563,7 +1580,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 string modeName = field.NumericValue switch { 0 => "COO", 1 => "CCO", 2 => "OOO", 3 => "COP", _ => "Unknown" };
                 _logger.Information($"[M8322CA] Speed Curve Mode Changed: {modeName} ({field.NumericValue})");
             }
-            else if (sender == Field0502?.Field || sender == Field0600?.Field || sender == Field0700?.Field || 
+            else if (sender == Field0502?.Field || sender == Field0600?.Field || sender == Field0700?.Field ||
                      sender == Field0800?.Field || sender == Field0900?.Field || sender == Field0A00?.Field)
             {
                 _logger.Information($"[M8322CA] Curve Parameter Changed: {field.Name} = {field.FormattedValue} (Raw: {field.NumericValue})");
@@ -1572,9 +1589,10 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             {
                 _logger.Information($"[M8322CA] Start Logic Component Changed: {field.Name} = {field.FormattedValue}");
             }
+            // 其他欄位改為 Debug 等級 (減少日誌洪水)
             else
             {
-                _logger.Information($"[M8322CA] Field Changed: {field.Name}, {e.PropertyName}={field.FormattedValue} (Tag={field.Tag})");
+                _logger.Debug($"[M8322CA] Field Changed: {field.Name}, {e.PropertyName}={field.FormattedValue}");
             }
         }
 
@@ -1585,7 +1603,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (!_isUpdatingKp && (sender == Field0407?.Field || sender == Field0A07?.Field))
             {
                 _isUpdatingKp = true;
-                try {
+                try
+                {
                     bool bit1 = Field0407?.Field?.NumericValue == 1;
                     bool bit0 = Field0A07?.Field?.NumericValue == 1;
                     Kp = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
@@ -1598,7 +1617,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (!_isUpdatingPwmFreq && (sender == Field0406?.Field || sender == Field0107?.Field))
             {
                 _isUpdatingPwmFreq = true;
-                try {
+                try
+                {
                     bool bit1 = Field0406?.Field?.NumericValue == 1;
                     bool bit0 = Field0107?.Field?.NumericValue == 1;
                     PwmFrequency = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
@@ -1611,7 +1631,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (!_isUpdatingIpdCurrent && (sender == Field0D03?.Field || sender == Field0C00?.Field))
             {
                 _isUpdatingIpdCurrent = true;
-                try {
+                try
+                {
                     bool bit1 = Field0D03?.Field?.NumericValue == 1;
                     bool bit0 = Field0C00?.Field?.NumericValue == 1;
                     IpdDetectionCurrent = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
@@ -1624,7 +1645,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (!_isUpdatingFloatingPhase && (sender == Field0205?.Field || sender == Field0B01?.Field))
             {
                 _isUpdatingFloatingPhase = true;
-                try {
+                try
+                {
                     bool bit1 = Field0205?.Field?.NumericValue == 1;
                     bool bit0 = Field0B01?.Field?.NumericValue == 1;
                     FloatingPhase = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
@@ -1637,7 +1659,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (!_isUpdatingAccelStability && (sender == Field0F03?.Field || sender == Field0507?.Field))
             {
                 _isUpdatingAccelStability = true;
-                try {
+                try
+                {
                     bool bit1 = Field0F03?.Field?.NumericValue == 1;
                     bool bit0 = Field0507?.Field?.NumericValue == 1;
                     AccelerationStability = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
@@ -1690,7 +1713,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
                 ThrottleUpdateRpmSettings();
             }
 
-            if (sender == Field0502?.Field || sender == Field0600?.Field || 
+            if (sender == Field0502?.Field || sender == Field0600?.Field ||
                 sender == Field0700?.Field || sender == Field0800?.Field ||
                 sender == Field0900?.Field || sender == Field0A00?.Field ||
                 sender == Field0604?.Field || sender == Field0806?.Field)
@@ -1724,15 +1747,15 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         if (e.PropertyName == nameof(FieldModel.ComboBoxList) || e.PropertyName == nameof(FieldModel.ItemList))
         {
             _logger.Debug($"[M8322CA] List updated for {field.Name}, forcing value refresh...");
-            
+
             // 暫存當前數值
             var oldValue = field.NumericValue;
-            
+
             // 強制觸發變更通知
             // 由於 WPF ComboBox 在 ItemsSource 更新時有時不會重新抓取 SelectedValue，
             // 這裡我們先設為一個不太可能的值 (-1)，再設回原值，強迫 UI 更新
             // 注意：需確保 -1 不會觸發非預期的硬體寫入 (通常 FieldModel.NumericValue 變更會觸發 Register 更新)
-            
+
             // 策略變更：僅發送 PropertyChanged 事件通常不足以解決 ComboBox 綁定問題
             // 安全起見，我們只再次通知 NumericValue 改變，讓 UI 重新讀取
             field.Refresh();
@@ -1743,7 +1766,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     {
         var props = this.GetType().GetProperties()
             .Where(p => p.Name.StartsWith("Field") && p.PropertyType == typeof(RegisterItemViewModel));
-        
+
         foreach (var p in props)
         {
             if (p.GetValue(this) == null)
@@ -1756,7 +1779,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     private void ClearAllFields()
     {
         Field0006 = null; Field0104 = null; Field0107 = null;
-        Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null; 
+        Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null;
         Field0205 = null; Field0206 = null; Field0207 = null;
         Field0300 = null; Field0303 = null;
         Field0400 = null; Field0403 = null; Field0404 = null; Field0405 = null; Field0406 = null; Field0407 = null;
@@ -1764,11 +1787,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         Field0600 = null; Field0604 = null; Field0607 = null;
         Field0700 = null; Field0706 = null;
         Field0800 = null; Field0806 = null;
-        Field0900 = null; 
-        Field0A00 = null; Field0A07 = null; 
+        Field0900 = null;
+        Field0A00 = null; Field0A07 = null;
         Field0B00 = null; Field0B01 = null; Field0B02 = null;
-        Field0C00 = null; Field0C07 = null; 
-        Field0D03 = null; Field0D06 = null; Field0D07 = null; 
+        Field0C00 = null; Field0C07 = null;
+        Field0D03 = null; Field0D06 = null; Field0D07 = null;
         Field0F02 = null; Field0F03 = null; Field0F05 = null;
         Field8204 = null;
     }

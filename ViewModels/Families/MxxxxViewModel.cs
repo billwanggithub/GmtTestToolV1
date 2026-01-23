@@ -142,12 +142,20 @@ namespace GmtTestTool.ViewModels.Families
 
         private void OnGlobalChipChanged(string? chipName, object sender)
         {
+            // 防護 1: 忽略自己發出的事件
             if (sender == this || chipName == null) return;
 
-            var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-            if (match != null && SelectedChip != match)
+            // 防護 2: 如果當前已經是該晶片，直接返回
+            if (SelectedChip?.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase) == true)
             {
-                _logger.Debug($"[{FamilyName}] 收到全域同步訊息，切換至晶片: {chipName}");
+                return;
+            }
+
+            // 防護 3: 在 AvailableChips 中尋找匹配的晶片
+            var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                _logger.Debug($"[MXXXX] 收到全域同步訊息，切換至晶片: {chipName}");
                 SelectedChip = match;
             }
         }
@@ -168,7 +176,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 Owner = App.Current.MainWindow
             };
-            
+
             if (dialog.ShowDialog() == true)
             {
                 // SelectedChip property change will trigger view update
@@ -182,7 +190,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 // 1. Load ONLY MXXXX.json definitions
                 var devices = _chipDefinitionLoader.LoadDefinitions("MXXXX");
-                
+
                 if (devices.Any())
                 {
                     // Aggregate all chips within this specific JSON file
@@ -249,7 +257,12 @@ namespace GmtTestTool.ViewModels.Families
             try
             {
                 _logger.Information($"Switching to chip: {value.Name}");
-                _chipStateService.SelectChip(value.Name, this);
+
+                // 只在晶片名稱真的改變時才廣播（避免重複廣播相同晶片）
+                if (_chipStateService.CurrentChipName != value.Name)
+                {
+                    _chipStateService.SelectChip(value.Name, this);
+                }
 
                 if (CurrentChip is IDisposable disposable) disposable.Dispose();
 
@@ -444,11 +457,11 @@ namespace GmtTestTool.ViewModels.Families
             try
             {
                 var messagingService = _serviceProvider.GetRequiredService<GmtTestTool.Services.Infrastructure.IWebViewMessagingService>();
-                
+
                 // Construct path to HTML file in wwwroot
                 string appDir = AppDomain.CurrentDomain.BaseDirectory;
                 string htmlPath = System.IO.Path.Combine(appDir, "wwwroot", "m8322ca_interface_new.html");
-                
+
                 if (!System.IO.File.Exists(htmlPath))
                 {
                     _logger.Error($"[MxxxxViewModel] HTML file not found: {htmlPath}");
@@ -456,7 +469,7 @@ namespace GmtTestTool.ViewModels.Families
                 }
 
                 string url = new Uri(htmlPath).AbsoluteUri;
-                
+
                 // Open window on UI thread
                 System.Windows.Application.Current.Dispatcher.Invoke(() =>
                 {
@@ -466,7 +479,7 @@ namespace GmtTestTool.ViewModels.Families
                     };
                     webWindow.Show();
                 });
-                
+
                 _logger.Information($"[MxxxxViewModel] Opened WebView for: {url}");
             }
             catch (Exception ex)
@@ -482,7 +495,7 @@ namespace GmtTestTool.ViewModels.Families
         private void OpenPgmSettings()
         {
             var pgmWindow = _serviceProvider.GetRequiredService<Views.ProgrammingModeWindow>();
-            
+
             // 同步當前佈局的 PGM 設定到視窗 ViewModel
             pgmWindow.ViewModel.PgmPattern = this.PgmPattern;
             pgmWindow.ViewModel.PgmCascadable = this.PgmCascadable;
@@ -494,7 +507,7 @@ namespace GmtTestTool.ViewModels.Families
                 this.PgmCascadable = pgmWindow.ViewModel.PgmCascadable;
                 _logger.Information($"[MxxxxViewModel] PGM settings updated from popup: {PgmPattern}, Cascade={PgmCascadable}");
             };
-            
+
             pgmWindow.Owner = App.Current.MainWindow;
             pgmWindow.Show();
         }

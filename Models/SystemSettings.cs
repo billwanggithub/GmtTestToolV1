@@ -25,6 +25,16 @@ namespace GmtTestTool.Models
         /// </summary>
         public MultiChipViewSettings? MultiChipView { get; set; } = null;
 
+        /// <summary>
+        /// 控制台設定
+        /// </summary>
+
+
+        /// <summary>
+        /// 控制台設定
+        /// </summary>
+        public ConsoleSettings Console { get; set; } = new();
+
         public static SystemSettings Load(string? filePath = null)
         {
             filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "system.json");
@@ -81,5 +91,16 @@ namespace GmtTestTool.Models
         /// 要顯示的晶片列表 (例如 ["G8202L", "G8202P"])
         /// </summary>
         public List<string> ChipNames { get; set; } = new();
+    }
+
+    /// <summary>
+    /// 控制台設定
+    /// </summary>
+    public class ConsoleSettings
+    {
+        /// <summary>
+        /// 控制台最大行數限制 (預設: 5000)
+        /// </summary>
+        public int MaxLineCount { get; set; } = 5000;
     }
 }

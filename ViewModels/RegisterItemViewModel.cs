@@ -424,14 +424,14 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
             string addressFormat = "X8"; // Default
 
             // 嘗試取得 Address Size (需要從 Parent 獲取，這裡簡化)
-            
+
             // 記錄暫存器值變更
             if (_previousValue != Register.Value && _logger != null)
             {
                 _logger.Information($"暫存器 [{Register.Name}] 值變更: 0x{_previousValue.ToString(valueFormat)} → 0x{Register.Value.ToString(valueFormat)} (位址: 0x{address.ToString(addressFormat)})");
                 _previousValue = Register.Value;
             }
-            
+
             // 檢查數值變更並更新顏色
             CheckValueChange();
         }
@@ -480,16 +480,16 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     {
         if (Field == null || Register == null) return;
 
-        // 記錄欄位值變更
+        // 記錄欄位值變更（降級為 Debug 以減少日誌噪音）
         if (_logger != null)
         {
             if (e.PropertyName == nameof(FieldModel.Value))
             {
-                _logger.Information($"欄位 [{Field.Name}] 值變更: {(Field.Value ? "1" : "0")} ({(Field.Value ? "啟用" : "停用")})");
+                _logger.Debug($"欄位 [{Field.Name}] 值變更: {(Field.Value ? "1" : "0")} ({(Field.Value ? "啟用" : "停用")})");
             }
             else if (e.PropertyName == nameof(FieldModel.NumericValue))
             {
-                _logger.Information($"欄位 [{Field.Name}] 數值變更: {Field.FormattedValue} (位元範圍: [{Field.BitOffset + Field.BitWidth - 1}:{Field.BitOffset}])");
+                _logger.Debug($"欄位 [{Field.Name}] 數值變更: {Field.FormattedValue} (位元範圍: [{Field.BitOffset + Field.BitWidth - 1}:{Field.BitOffset}])");
             }
         }
 

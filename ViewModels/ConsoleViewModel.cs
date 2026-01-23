@@ -32,10 +32,25 @@ public partial class ConsoleViewModel : ObservableObject
     private string _defaultFontFamily = "Consolas";
 
     /// <summary>
-    /// 最大行數限制，預設為 1000 行
+    /// 最大行數限制,預設從 system.json 讀取 (預設為 5000 行)
     /// </summary>
     [ObservableProperty]
-    private int _maxLineCount = 1000;
+    private int _maxLineCount;
+
+    public ConsoleViewModel()
+    {
+        // 從 system.json 載入最大行數設定
+        try
+        {
+            var settings = SystemSettings.Load();
+            MaxLineCount = settings.Console?.MaxLineCount ?? 5000;
+        }
+        catch
+        {
+            // 如果載入失敗,使用預設值
+            MaxLineCount = 5000;
+        }
+    }
 
     /// <summary>
     /// 過濾文字
@@ -176,7 +191,7 @@ public partial class ConsoleViewModel : ObservableObject
         }
 
         Clipboard.SetText(sb.ToString());
-        string msg = string.IsNullOrWhiteSpace(FilterText) 
+        string msg = string.IsNullOrWhiteSpace(FilterText)
             ? $"已複製全部 {filteredMessages.Count} 行訊息到剪貼簿"
             : $"已複製過濾後共 {filteredMessages.Count} 行訊息到剪貼簿";
         CustomMessageBox.Show(msg, "成功", MsgBoxButton.OK, MsgBoxImage.Information);
