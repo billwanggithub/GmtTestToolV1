@@ -13,19 +13,28 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <converters:BoolToGridLengthConverter x:Key="BoolToGridLengthConverter" />
+        <converters:BoolToGridLengthConverter x:Key="BoolToGridLengthConverter"/>
         <!--  Binding Proxy for ContextMenu  -->
-        <helpers:BindingProxy x:Key="BindingProxy" Data="{Binding}" />
+        <helpers:BindingProxy x:Key="BindingProxy"
+                Data="{Binding}"/>
 
         <!--  專業按鈕樣式 (RegisterView 專用範本)  -->
-        <Style x:Key="RegisterModernButtonStyle" TargetType="Button">
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Cursor" Value="Hand" />
+        <Style x:Key="RegisterModernButtonStyle"
+                TargetType="Button">
+            <Setter Property="Padding"
+                    Value="12,6"/>
+            <Setter Property="Background"
+                    Value="{StaticResource PrimaryBrush}"/>
+            <Setter Property="Foreground"
+                    Value="White"/>
+            <Setter Property="BorderThickness"
+                    Value="0"/>
+            <Setter Property="FontSize"
+                    Value="12"/>
+            <Setter Property="FontWeight"
+                    Value="SemiBold"/>
+            <Setter Property="Cursor"
+                    Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -36,23 +45,36 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="4">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <ContentPresenter HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Border" Property="Background" Value="{StaticResource PrimaryHoverBrush}" />
+                            <Trigger Property="IsMouseOver"
+                                    Value="True">
+                                <Setter TargetName="Border"
+                                        Property="Background"
+                                        Value="{StaticResource PrimaryHoverBrush}"/>
                             </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Border" Property="Background" Value="{StaticResource PrimaryHoverBrush}" />
-                                <Setter TargetName="Border" Property="RenderTransform">
+                            <Trigger Property="IsPressed"
+                                    Value="True">
+                                <Setter TargetName="Border"
+                                        Property="Background"
+                                        Value="{StaticResource PrimaryHoverBrush}"/>
+                                <Setter TargetName="Border"
+                                        Property="RenderTransform">
                                     <Setter.Value>
-                                        <ScaleTransform ScaleX="0.98" ScaleY="0.98" />
+                                        <ScaleTransform ScaleX="0.98"
+                                                ScaleY="0.98"/>
                                     </Setter.Value>
                                 </Setter>
                             </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Border" Property="Background" Value="#E0E0E0" />
-                                <Setter Property="Foreground" Value="#A0A0A0" />
+                            <Trigger Property="IsEnabled"
+                                    Value="False">
+                                <Setter TargetName="Border"
+                                        Property="Background"
+                                        Value="#E0E0E0"/>
+                                <Setter Property="Foreground"
+                                        Value="#A0A0A0"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -65,12 +87,18 @@
             x:Key="ReadButtonStyle"
             BasedOn="{StaticResource RegisterModernButtonStyle}"
             TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource ReadButtonBrush}" />
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="22" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Background"
+                    Value="{StaticResource ReadButtonBrush}"/>
+            <Setter Property="Width"
+                    Value="28"/>
+            <Setter Property="Height"
+                    Value="22"/>
+            <Setter Property="Padding"
+                    Value="0"/>
+            <Setter Property="FontSize"
+                    Value="10"/>
+            <Setter Property="FontWeight"
+                    Value="Bold"/>
         </Style>
 
         <!--  寫入按鈕樣式  -->
@@ -78,12 +106,18 @@
             x:Key="WriteButtonStyle"
             BasedOn="{StaticResource RegisterModernButtonStyle}"
             TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource WriteButtonBrush}" />
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="22" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Background"
+                    Value="{StaticResource WriteButtonBrush}"/>
+            <Setter Property="Width"
+                    Value="28"/>
+            <Setter Property="Height"
+                    Value="22"/>
+            <Setter Property="Padding"
+                    Value="0"/>
+            <Setter Property="FontSize"
+                    Value="10"/>
+            <Setter Property="FontWeight"
+                    Value="Bold"/>
         </Style>
 
         <!--  現代化 TextBox 樣式 (繼承全域基礎樣式)  -->
@@ -91,7 +125,8 @@
             x:Key="RegisterTextBoxStyle"
             BasedOn="{StaticResource ModernTextBoxStyle}"
             TargetType="TextBox">
-            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Padding"
+                    Value="6,4"/>
         </Style>
 
         <!--  TreeView 項目樣式 (繼承全域基礎樣式)  -->
@@ -99,77 +134,92 @@
             x:Key="RegisterTreeViewItemStyle"
             BasedOn="{StaticResource TreeViewItemStyle}"
             TargetType="TreeViewItem">
-            <Setter Property="Padding" Value="2,4" />
-            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-            <Setter Property="FontFamily" Value="Consolas" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}" />
+            <Setter Property="Padding"
+                    Value="2,4"/>
+            <Setter Property="IsSelected"
+                    Value="{Binding IsSelected, Mode=TwoWay}"/>
+            <Setter Property="IsExpanded"
+                    Value="{Binding IsExpanded, Mode=TwoWay}"/>
+            <Setter Property="FontFamily"
+                    Value="Consolas"/>
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Stretch"/>
+            <Setter Property="Visibility"
+                    Value="{Binding IsVisible, Converter={StaticResource BoolToVisibilityConverter}}"/>
             <Setter Property="ContextMenu">
                 <Setter.Value>
                     <ContextMenu d:DataContext="{d:DesignInstance vm:RegisterItemViewModel}">
-                        <MenuItem Command="{Binding ReadRegisterCommand}" Header="Read Register">
+                        <MenuItem Command="{Binding ReadRegisterCommand}"
+                                Header="Read Register">
                             <MenuItem.Icon>
                                 <TextBlock
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     FontWeight="Bold"
                                     Foreground="{StaticResource ReadButtonBrush}"
-                                    Text="R" />
+                                    Text="R"/>
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Command="{Binding WriteRegisterCommand}" Header="Write Register">
+                        <MenuItem Command="{Binding WriteRegisterCommand}"
+                                Header="Write Register">
                             <MenuItem.Icon>
                                 <TextBlock
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     FontWeight="Bold"
                                     Foreground="{StaticResource WriteButtonBrush}"
-                                    Text="W" />
+                                    Text="W"/>
                             </MenuItem.Icon>
                         </MenuItem>
-                        <Separator />
+                        <Separator/>
                         <MenuItem
                             Command="{Binding Data.AddToTestViewCommand, Source={StaticResource BindingProxy}}"
                             CommandParameter="{Binding}"
                             Header="Add to Test List">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
-                                    <Setter Property="IsEnabled" Value="False" />
+                                    <Setter Property="IsEnabled"
+                                            Value="False"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Type}" Value="Register">
-                                            <Setter Property="IsEnabled" Value="True" />
+                                        <DataTrigger Binding="{Binding Type}"
+                                                Value="Register">
+                                            <Setter Property="IsEnabled"
+                                                    Value="True"/>
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Type}" Value="Field">
-                                            <Setter Property="IsEnabled" Value="True" />
+                                        <DataTrigger Binding="{Binding Type}"
+                                                Value="Field">
+                                            <Setter Property="IsEnabled"
+                                                    Value="True"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </MenuItem.Style>
                         </MenuItem>
-                        <Separator />
+                        <Separator/>
                         <!--  Global Tools (Merged)  -->
-                        <MenuItem Command="{Binding Data.ResetColorCommand, Source={StaticResource BindingProxy}}" Header="重置顏色" />
-                        <MenuItem Command="{Binding Data.DeselectAllCommand, Source={StaticResource BindingProxy}}" Header="取消選取" />
+                        <MenuItem Command="{Binding Data.ResetColorCommand, Source={StaticResource BindingProxy}}"
+                                Header="重置顏色"/>
+                        <MenuItem Command="{Binding Data.DeselectAllCommand, Source={StaticResource BindingProxy}}"
+                                Header="取消選取"/>
                         <MenuItem Header="數值格式">
                             <MenuItem
                                 Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
                                 CommandParameter="0"
                                 Header="Binary"
                                 IsCheckable="True"
-                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}" />
+                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}"/>
                             <MenuItem
                                 Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
                                 CommandParameter="1"
                                 Header="Hex"
                                 IsCheckable="True"
-                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}" />
+                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}"/>
                             <MenuItem
                                 Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
                                 CommandParameter="2"
                                 Header="Decimal"
                                 IsCheckable="True"
-                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}" />
+                                IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}"/>
                         </MenuItem>
                         <MenuItem
                             Header="周邊顯示(_P)"
@@ -177,68 +227,77 @@
                             Visibility="{Binding Data.IsBackDoorOrEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.ItemContainerStyle>
                                 <Style TargetType="MenuItem">
-                                    <Setter Property="Header" Value="{Binding DisplayName}" />
-                                    <Setter Property="IsCheckable" Value="True" />
-                                    <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
-                                    <Setter Property="StaysOpenOnClick" Value="True" />
+                                    <Setter Property="Header"
+                                            Value="{Binding DisplayName}"/>
+                                    <Setter Property="IsCheckable"
+                                            Value="True"/>
+                                    <Setter Property="IsChecked"
+                                            Value="{Binding IsVisible, Mode=TwoWay}"/>
+                                    <Setter Property="StaysOpenOnClick"
+                                            Value="True"/>
                                 </Style>
                             </MenuItem.ItemContainerStyle>
                         </MenuItem>
-                        <Separator />
+                        <Separator/>
                         <MenuItem
                             Header="允許編輯唯讀暫存器(_E)"
                             IsCheckable="True"
-                            IsChecked="{Binding Data.AllowEditReadOnly, Source={StaticResource BindingProxy}}" />
+                            IsChecked="{Binding Data.AllowEditReadOnly, Source={StaticResource BindingProxy}}"/>
                         <MenuItem
                             Header="自動寫入(_W)"
                             IsCheckable="True"
-                            IsChecked="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}" />
+                            IsChecked="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}"/>
                         <MenuItem
                             Header="自動驗證(_V)"
                             IsCheckable="True"
                             IsChecked="{Binding Data.AutoVerify, Source={StaticResource BindingProxy}}"
-                            IsEnabled="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}" />
-                        <Separator />
+                            IsEnabled="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}"/>
+                        <Separator/>
                         <MenuItem
                             Header="顯示資訊面板(_I)"
                             IsCheckable="True"
-                            IsChecked="{Binding Data.IsShowInfoPanel, Source={StaticResource BindingProxy}}" />
+                            IsChecked="{Binding Data.IsShowInfoPanel, Source={StaticResource BindingProxy}}"/>
                     </ContextMenu>
                 </Setter.Value>
             </Setter>
         </Style>
 
         <!--  Field CheckBox 樣式  -->
-        <Style x:Key="FieldCheckBoxStyle" TargetType="CheckBox">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="5,0" />
+        <Style x:Key="FieldCheckBoxStyle"
+                TargetType="CheckBox">
+            <Setter Property="VerticalAlignment"
+                    Value="Center"/>
+            <Setter Property="Margin"
+                    Value="5,0"/>
         </Style>
     </UserControl.Resources>
 
     <DockPanel Background="Transparent">
         <DockPanel.ContextMenu>
             <ContextMenu>
-                <MenuItem Command="{Binding ResetColorCommand}" Header="重置顏色" />
-                <MenuItem Command="{Binding DeselectAllCommand}" Header="取消選取" />
+                <MenuItem Command="{Binding ResetColorCommand}"
+                        Header="重置顏色"/>
+                <MenuItem Command="{Binding DeselectAllCommand}"
+                        Header="取消選取"/>
                 <MenuItem Header="數值格式">
                     <MenuItem
                         Command="{Binding SetGlobalFormatCommand}"
                         CommandParameter="0"
                         Header="Binary"
                         IsCheckable="True"
-                        IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}" />
+                        IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}"/>
                     <MenuItem
                         Command="{Binding SetGlobalFormatCommand}"
                         CommandParameter="1"
                         Header="Hex"
                         IsCheckable="True"
-                        IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}" />
+                        IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}"/>
                     <MenuItem
                         Command="{Binding SetGlobalFormatCommand}"
                         CommandParameter="2"
                         Header="Decimal"
                         IsCheckable="True"
-                        IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}" />
+                        IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}"/>
                 </MenuItem>
                 <MenuItem
                     Header="周邊顯示(_P)"
@@ -246,70 +305,82 @@
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem.ItemContainerStyle>
                         <Style TargetType="MenuItem">
-                            <Setter Property="Header" Value="{Binding DisplayName}" />
-                            <Setter Property="IsCheckable" Value="True" />
-                            <Setter Property="IsChecked" Value="{Binding IsVisible, Mode=TwoWay}" />
-                            <Setter Property="StaysOpenOnClick" Value="True" />
+                            <Setter Property="Header"
+                                    Value="{Binding DisplayName}"/>
+                            <Setter Property="IsCheckable"
+                                    Value="True"/>
+                            <Setter Property="IsChecked"
+                                    Value="{Binding IsVisible, Mode=TwoWay}"/>
+                            <Setter Property="StaysOpenOnClick"
+                                    Value="True"/>
                         </Style>
                     </MenuItem.ItemContainerStyle>
                 </MenuItem>
-                <Separator />
+                <Separator/>
                 <MenuItem
                     Header="允許編輯唯讀暫存器(_E)"
                     IsCheckable="True"
-                    IsChecked="{Binding AllowEditReadOnly}" />
+                    IsChecked="{Binding AllowEditReadOnly}"/>
                 <MenuItem
                     Header="自動寫入(_W)"
                     IsCheckable="True"
-                    IsChecked="{Binding AutoWrite}" />
+                    IsChecked="{Binding AutoWrite}"/>
                 <MenuItem
                     Header="自動驗證(_V)"
                     IsCheckable="True"
                     IsChecked="{Binding AutoVerify}"
-                    IsEnabled="{Binding AutoWrite}" />
-                <Separator />
+                    IsEnabled="{Binding AutoWrite}"/>
+                <Separator/>
                 <MenuItem
                     Header="顯示資訊面板(_I)"
                     IsCheckable="True"
-                    IsChecked="{Binding IsShowInfoPanel}" />
+                    IsChecked="{Binding IsShowInfoPanel}"/>
             </ContextMenu>
         </DockPanel.ContextMenu>
         <!--  選單列  -->
         <Menu DockPanel.Dock="Top">
             <!--  暫存器選單  -->
             <MenuItem Header="暫存器(_R)">
-                <MenuItem Header="定義檔管理" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <MenuItem Command="{Binding LoadFileCommand}" Header="載入暫存器定義(_O)" />
-                    <MenuItem Command="{Binding SaveToJsonCommand}" Header="儲存暫存器定義(_S)" />
+                <MenuItem Header="定義檔管理"
+                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <MenuItem Command="{Binding LoadFileCommand}"
+                            Header="載入暫存器定義(_O)"/>
+                    <MenuItem Command="{Binding SaveToJsonCommand}"
+                            Header="儲存暫存器定義(_S)"/>
                 </MenuItem>
-                <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <MenuItem Header="配置檔管理">
-                    <MenuItem Command="{Binding SaveRegisterConfigCommand}" Header="儲存暫存器配置(_S)..." />
-                    <MenuItem Command="{Binding LoadRegisterConfigCommand}" Header="載入暫存器配置(_L)..." />
-                    <Separator Visibility="{Binding EncryptionCheckBoxVisibility}" />
+                    <MenuItem Command="{Binding SaveRegisterConfigCommand}"
+                            Header="儲存暫存器配置(_S)..."/>
+                    <MenuItem Command="{Binding LoadRegisterConfigCommand}"
+                            Header="載入暫存器配置(_L)..."/>
+                    <Separator Visibility="{Binding EncryptionCheckBoxVisibility}"/>
                     <MenuItem
                         Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
                         IsCheckable="True"
                         IsChecked="{Binding IsSnapshotEncryptionEnabled}"
-                        Visibility="{Binding EncryptionCheckBoxVisibility}" />
+                        Visibility="{Binding EncryptionCheckBoxVisibility}"/>
                 </MenuItem>
-                <Separator />
+                <Separator/>
                 <MenuItem
                     Header="啟用欄位連動(_L)"
                     IsCheckable="True"
                     IsChecked="{Binding IsLinkageEnabled}"
-                    ToolTip="開啟後，修改暫存器會自動連動更新相關的 RPM 列表與 Speed Curve 圖表" />
-                <MenuItem Header="重新整理(_R)" Command="{Binding RefreshCommand}" />
-                <MenuItem Header="顯示資訊面板(_I)" IsCheckable="True" IsChecked="{Binding IsShowInfoPanel}" />
-                <Separator />
+                    ToolTip="開啟後，修改暫存器會自動連動更新相關的 RPM 列表與 Speed Curve 圖表"/>
+                <MenuItem Header="重新整理(_R)"
+                        Command="{Binding RefreshCommand}"/>
+                <MenuItem Header="顯示資訊面板(_I)"
+                        IsCheckable="True"
+                        IsChecked="{Binding IsShowInfoPanel}"/>
+                <Separator/>
                 <!--  批次重置暫存器  -->
                 <MenuItem StaysOpenOnClick="True">
                     <MenuItem.Header>
                         <Grid MinWidth="250">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock
                                 Grid.Column="0"
@@ -317,7 +388,7 @@
                                 VerticalAlignment="Center"
                                 FontSize="12"
                                 FontWeight="SemiBold"
-                                Text="Batch Reset (Hex):" />
+                                Text="Batch Reset (Hex):"/>
                             <TextBox
                                 Grid.Column="1"
                                 Width="80"
@@ -325,14 +396,14 @@
                                 VerticalAlignment="Center"
                                 helpers:TextBoxBehavior.LoseFocusOnEnter="True"
                                 Style="{StaticResource ModernTextBoxStyle}"
-                                Text="{Binding ResetValueHex, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding ResetValueHex, UpdateSourceTrigger=LostFocus}"/>
                             <Button
                                 Grid.Column="2"
                                 Margin="10,0,0,0"
                                 Padding="12,2"
                                 Command="{Binding ResetVisibleRegistersCommand}"
                                 Content="Apply"
-                                Style="{StaticResource ActionButtonStyle}" />
+                                Style="{StaticResource ActionButtonStyle}"/>
                         </Grid>
                     </MenuItem.Header>
                 </MenuItem>
@@ -344,13 +415,13 @@
                     <MenuItem Header="I2C 參數設定">
                         <Grid Margin="10,5">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="80"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
                             <TextBlock
@@ -358,38 +429,38 @@
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="頁大小 (bytes):" />
+                                Text="頁大小 (bytes):"/>
                             <TextBox
                                 Grid.Row="0"
                                 Grid.Column="1"
                                 Margin="0,0,0,5"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding I2cBytesPerPage, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding I2cBytesPerPage, UpdateSourceTrigger=LostFocus}"/>
 
                             <TextBlock
                                 Grid.Row="1"
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="讀延遲 (ms):" />
+                                Text="讀延遲 (ms):"/>
                             <TextBox
                                 Grid.Row="1"
                                 Grid.Column="1"
                                 Margin="0,0,0,5"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding I2cReadDelay, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding I2cReadDelay, UpdateSourceTrigger=LostFocus}"/>
 
                             <TextBlock
                                 Grid.Row="2"
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="寫延遲 (ms):" />
+                                Text="寫延遲 (ms):"/>
                             <TextBox
                                 Grid.Row="2"
                                 Grid.Column="1"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding I2cWriteDelay, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding I2cWriteDelay, UpdateSourceTrigger=LostFocus}"/>
                         </Grid>
                     </MenuItem>
                 </MenuItem>
@@ -398,12 +469,12 @@
                     <MenuItem Header="UART 參數設定">
                         <Grid Margin="10,5">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="80"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
                             <TextBlock
@@ -411,25 +482,25 @@
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="讀延遲 (ms):" />
+                                Text="讀延遲 (ms):"/>
                             <TextBox
                                 Grid.Row="0"
                                 Grid.Column="1"
                                 Margin="0,0,0,5"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding UartReadDelay, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding UartReadDelay, UpdateSourceTrigger=LostFocus}"/>
 
                             <TextBlock
                                 Grid.Row="1"
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="寫延遲 (ms):" />
+                                Text="寫延遲 (ms):"/>
                             <TextBox
                                 Grid.Row="1"
                                 Grid.Column="1"
                                 KeyDown="TextBox_KeyDown"
-                                Text="{Binding UartWriteDelay, UpdateSourceTrigger=LostFocus}" />
+                                Text="{Binding UartWriteDelay, UpdateSourceTrigger=LostFocus}"/>
                         </Grid>
                     </MenuItem>
                 </MenuItem>
@@ -437,11 +508,15 @@
 
             <!--  工具選單  -->
             <MenuItem Header="工具(_T)">
-                <MenuItem Command="{Binding ResetVerificationErrorsCommand}" Header="重置驗證錯誤(_R)" />
-                <Separator />
-                <MenuItem Command="{Binding OpenRegisterTestWindowCommand}" Header="暫存器測試視窗(_T)" />
-                <MenuItem Command="{Binding OpenAccessDemoCommand}" Header="程式化存取示範(_D)" />
-                <MenuItem Command="{Binding OpenTaggedFieldsDemoCommand}" Header="欄位監控示範(_F)" />
+                <MenuItem Command="{Binding ResetVerificationErrorsCommand}"
+                        Header="重置驗證錯誤(_R)"/>
+                <Separator/>
+                <MenuItem Command="{Binding OpenRegisterTestWindowCommand}"
+                        Header="暫存器測試視窗(_T)"/>
+                <MenuItem Command="{Binding OpenAccessDemoCommand}"
+                        Header="程式化存取示範(_D)"/>
+                <MenuItem Command="{Binding OpenTaggedFieldsDemoCommand}"
+                        Header="欄位監控示範(_F)"/>
             </MenuItem>
         </Menu>
 
@@ -449,20 +524,23 @@
         <ToolBarTray DockPanel.Dock="Top">
             <ToolBar>
                 <!--  Chip 選擇  -->
-                <TextBlock
-                    Margin="5,0,5,0"
-                    VerticalAlignment="Center"
-                    Text="Chip:" />
-                <ComboBox
-                    Width="150"
-                    VerticalAlignment="Center"
-                    DisplayMemberPath="Name"
-                    ItemsSource="{Binding AvailableChips}"
-                    SelectedItem="{Binding SelectedChip, Mode=TwoWay}" />
-                <Button
-                    Command="{Binding LoadSelectedChipCommand}"
-                    Content="重新載入"
-                    Style="{StaticResource ModernButtonStyle}" />
+                <StackPanel Orientation="Horizontal"
+                        Visibility="{Binding ChipSelectionToolbarVisibility}">
+                    <TextBlock
+                        Margin="5,0,5,0"
+                        VerticalAlignment="Center"
+                        Text="Chip:"/>
+                    <ComboBox
+                        Width="150"
+                        VerticalAlignment="Center"
+                        DisplayMemberPath="Name"
+                        ItemsSource="{Binding AvailableChips}"
+                        SelectedItem="{Binding SelectedChip, Mode=TwoWay}"/>
+                    <Button
+                        Command="{Binding LoadSelectedChipCommand}"
+                        Content="重新載入"
+                        Style="{StaticResource ModernButtonStyle}"/>
+                </StackPanel>
 
                 <!--  File Base CRC  -->
                 <Border
@@ -475,7 +553,7 @@
                         FontSize="11"
                         FontWeight="Bold"
                         Foreground="White"
-                        Text="{Binding FileCrc}" />
+                        Text="{Binding FileCrc}"/>
                 </Border>
 
                 <!--  Live Chip CRC  -->
@@ -489,23 +567,24 @@
                         FontSize="11"
                         FontWeight="Bold"
                         Foreground="White"
-                        Text="{Binding ChipCrc}" />
+                        Text="{Binding ChipCrc}"/>
                 </Border>
 
-                <Separator Margin="8,4" />
+                <Separator Margin="8,4"/>
 
                 <!--  讀寫操作  -->
-                <StackPanel Orientation="Horizontal" Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                <StackPanel Orientation="Horizontal"
+                        Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                     <Button
                         Margin="4,0,0,0"
                         Command="{Binding ReadAllCommand}"
                         Content="讀取全部"
-                        Style="{StaticResource ModernButtonStyle}" />
+                        Style="{StaticResource ModernButtonStyle}"/>
                     <Button
                         Margin="4,0,0,0"
                         Command="{Binding WriteAllCommand}"
                         Content="寫入全部"
-                        Style="{StaticResource ModernButtonStyle}" />
+                        Style="{StaticResource ModernButtonStyle}"/>
                 </StackPanel>
 
                 <!--  中斷按鈕 (僅在忙碌時顯示)  -->
@@ -515,15 +594,15 @@
                     Command="{Binding CancelOperationCommand}"
                     Content="中斷操作"
                     Style="{StaticResource ModernButtonStyle}"
-                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
-                <Separator />
+                <Separator/>
 
                 <!--  搜尋  -->
                 <TextBlock
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"
-                    Text="搜尋:" />
+                    Text="搜尋:"/>
                 <TextBox
                     Grid.Column="0"
                     Margin="0,0,5,0"
@@ -531,7 +610,7 @@
                     VerticalContentAlignment="Center"
                     Style="{StaticResource RegisterTextBoxStyle}"
                     Tag="Search by name, address, or tag..."
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
             </ToolBar>
         </ToolBarTray>
 
@@ -543,10 +622,11 @@
             BorderThickness="0,1,0,0"
             DockPanel.Dock="Bottom">
             <StatusBarItem>
-                <TextBlock Foreground="{StaticResource TextPrimaryBrush}" Text="{Binding StatusMessage}" />
+                <TextBlock Foreground="{StaticResource TextPrimaryBrush}"
+                        Text="{Binding StatusMessage}"/>
             </StatusBarItem>
 
-            <Separator Margin="8,4" />
+            <Separator Margin="8,4"/>
 
             <!--  操作進度條  -->
             <StatusBarItem Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -555,25 +635,26 @@
                         Height="14"
                         Maximum="100"
                         Minimum="0"
-                        Value="{Binding OpProgress}" />
+                        Value="{Binding OpProgress}"/>
                     <TextBlock
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         FontSize="10"
                         FontWeight="Bold"
                         Foreground="Black"
-                        Text="{Binding OpProgress, StringFormat={}{0:F0}%}" />
+                        Text="{Binding OpProgress, StringFormat={}{0:F0}%}"/>
                 </Grid>
             </StatusBarItem>
 
-            <Separator Margin="8,4" />
+            <Separator Margin="8,4"/>
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}" Text="協議: " />
+                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}"
+                            Text="協議: "/>
                     <TextBlock
                         FontWeight="SemiBold"
                         Foreground="{StaticResource PrimaryBrush}"
-                        Text="{Binding CurrentProtocol}" />
+                        Text="{Binding CurrentProtocol}"/>
                 </StackPanel>
             </StatusBarItem>
         </StatusBar>
@@ -581,9 +662,11 @@
         <!--  主要內容區域  -->
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="300" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="{Binding IsShowInfoPanel, Converter={StaticResource BoolToGridLengthConverter}, ConverterParameter=250}" MinWidth="0" />
+                <ColumnDefinition Width="*"
+                        MinWidth="300"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="{Binding IsShowInfoPanel, Converter={StaticResource BoolToGridLengthConverter}, ConverterParameter=250}"
+                        MinWidth="0"/>
             </Grid.ColumnDefinitions>
 
             <Border
@@ -597,7 +680,7 @@
                         BlurRadius="8"
                         Direction="270"
                         Opacity="0.1"
-                        ShadowDepth="2" />
+                        ShadowDepth="2"/>
                 </Border.Effect>
                 <TreeView
                     x:Name="RegisterTreeView"
@@ -607,19 +690,26 @@
                     SelectedItemChanged="TreeView_SelectedItemChanged">
                     <TreeView.Resources>
                         <!--  使用全域模板  -->
-                        <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}" ItemsSource="{Binding Children}">
+                        <HierarchicalDataTemplate DataType="{x:Type vm:RegisterItemViewModel}"
+                                ItemsSource="{Binding Children}">
                             <ContentControl Content="{Binding}">
                                 <ContentControl.Style>
-                                     <Style TargetType="ContentControl">
+                                    <Style TargetType="ContentControl">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Type}" Value="Peripheral">
-                                                <Setter Property="ContentTemplate" Value="{StaticResource PeripheralNodeTemplate}" />
+                                            <DataTrigger Binding="{Binding Type}"
+                                                    Value="Peripheral">
+                                                <Setter Property="ContentTemplate"
+                                                        Value="{StaticResource PeripheralNodeTemplate}"/>
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding Type}" Value="Register">
-                                                <Setter Property="ContentTemplate" Value="{StaticResource RegisterNodeTemplate}" />
+                                            <DataTrigger Binding="{Binding Type}"
+                                                    Value="Register">
+                                                <Setter Property="ContentTemplate"
+                                                        Value="{StaticResource RegisterNodeTemplate}"/>
                                             </DataTrigger>
-                                            <DataTrigger Binding="{Binding Type}" Value="Field">
-                                                <Setter Property="ContentTemplate" Value="{StaticResource FieldNodeTemplate}" />
+                                            <DataTrigger Binding="{Binding Type}"
+                                                    Value="Field">
+                                                <Setter Property="ContentTemplate"
+                                                        Value="{StaticResource FieldNodeTemplate}"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -636,7 +726,7 @@
                 Width="4"
                 HorizontalAlignment="Stretch"
                 Background="Transparent"
-                Visibility="{Binding IsShowInfoPanel, Converter={StaticResource BoolToVisibilityConverter}}" />
+                Visibility="{Binding IsShowInfoPanel, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
             <!--  右側資訊面板  -->
             <Border
@@ -653,7 +743,7 @@
                         BlurRadius="8"
                         Direction="270"
                         Opacity="0.1"
-                        ShadowDepth="2" />
+                        ShadowDepth="2"/>
                 </Border.Effect>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
@@ -662,7 +752,7 @@
                             FontSize="16"
                             FontWeight="Bold"
                             Foreground="{StaticResource TextPrimaryBrush}"
-                            Text="暫存器資訊" />
+                            Text="暫存器資訊"/>
 
                         <!--  未選中任何項目時顯示提示  -->
                         <Border
@@ -675,7 +765,7 @@
                             <TextBlock
                                 Foreground="{StaticResource TextSecondaryBrush}"
                                 Text="選擇一個暫存器或欄位以查看詳細資訊"
-                                TextWrapping="Wrap" />
+                                TextWrapping="Wrap"/>
                         </Border>
 
                         <!--  選中項目的詳細資訊  -->
@@ -687,25 +777,30 @@
                                 FontWeight="SemiBold"
                                 Foreground="{StaticResource TextPrimaryBrush}"
                                 Text="{Binding SelectedTreeItem.DisplayName}"
-                                TextWrapping="Wrap" />
+                                TextWrapping="Wrap"/>
 
                             <!--  項目類型  -->
-                            <StackPanel Margin="0,0,0,12" Orientation="Horizontal">
-                                <TextBlock Foreground="{StaticResource TextSecondaryBrush}" Text="類型: " />
+                            <StackPanel Margin="0,0,0,12"
+                                    Orientation="Horizontal">
+                                <TextBlock Foreground="{StaticResource TextSecondaryBrush}"
+                                        Text="類型: "/>
                                 <TextBlock
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource PrimaryBrush}"
-                                    Text="{Binding SelectedTreeItem.Type}" />
+                                    Text="{Binding SelectedTreeItem.Type}"/>
                             </StackPanel>
 
                             <!--  Peripheral 特定資訊  -->
                             <StackPanel>
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Setter Property="Visibility"
+                                                Value="Collapsed"/>
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}" Value="Peripheral">
-                                                <Setter Property="Visibility" Value="Visible" />
+                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}"
+                                                    Value="Peripheral">
+                                                <Setter Property="Visibility"
+                                                        Value="Visible"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -716,7 +811,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="周邊資訊" />
+                                    Text="周邊資訊"/>
 
                                 <Border
                                     Margin="0,0,0,8"
@@ -726,26 +821,28 @@
                                     BorderThickness="1"
                                     CornerRadius="3">
                                     <StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="基底位址:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.BaseAddress, StringFormat=0x\{0:X8\}}" />
+                                                Text="基底位址:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.BaseAddress, StringFormat=0x\{0:X8\}}"/>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="群組:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.GroupName}" />
+                                                Text="群組:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.GroupName}"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="暫存器數:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.Registers.Count}" />
+                                                Text="暫存器數:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Peripheral.Registers.Count}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -755,10 +852,13 @@
                             <StackPanel>
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Setter Property="Visibility"
+                                                Value="Collapsed"/>
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}" Value="Register">
-                                                <Setter Property="Visibility" Value="Visible" />
+                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}"
+                                                    Value="Register">
+                                                <Setter Property="Visibility"
+                                                        Value="Visible"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -769,7 +869,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="暫存器資訊" />
+                                    Text="暫存器資訊"/>
 
                                 <Border
                                     Margin="0,0,0,8"
@@ -779,47 +879,52 @@
                                     BorderThickness="1"
                                     CornerRadius="3">
                                     <StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位址:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.AddressInfo}" />
+                                                Text="位址:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.AddressInfo}"/>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="當前值:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Register.FormattedValue}" />
+                                                Text="當前值:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.FormattedValue}"/>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="重置值:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Register.ResetValue, StringFormat=0x\{0:X8\}}" />
+                                                Text="重置值:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.ResetValue, StringFormat=0x\{0:X8\}}"/>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="存取權限:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Access}" />
+                                                Text="存取權限:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Access}"/>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="大小:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Size, StringFormat=\{0\} bits}" />
+                                                Text="大小:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Size, StringFormat=\{0\} bits}"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="欄位數:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Fields.Count}" />
+                                                Text="欄位數:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Register.Fields.Count}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -829,10 +934,13 @@
                             <StackPanel>
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Setter Property="Visibility"
+                                                Value="Collapsed"/>
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}" Value="Field">
-                                                <Setter Property="Visibility" Value="Visible" />
+                                            <DataTrigger Binding="{Binding SelectedTreeItem.Type}"
+                                                    Value="Field">
+                                                <Setter Property="Visibility"
+                                                        Value="Visible"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -843,7 +951,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="欄位資訊" />
+                                    Text="欄位資訊"/>
 
                                 <Border
                                     Margin="0,0,0,8"
@@ -853,33 +961,36 @@
                                     BorderThickness="1"
                                     CornerRadius="3">
                                     <StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位元範圍:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitRange}" />
+                                                Text="位元範圍:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitRange}"/>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位元偏移:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitOffset}" />
+                                                Text="位元偏移:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitOffset}"/>
                                         </StackPanel>
-                                        <StackPanel Margin="0,0,0,4" Orientation="Horizontal">
+                                        <StackPanel Margin="0,0,0,4"
+                                                Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位元寬度:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitWidth}" />
+                                                Text="位元寬度:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.BitWidth}"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="當前值:" />
-                                            <TextBlock Text="{Binding SelectedTreeItem.Field.FormattedValue}" />
+                                                Text="當前值:"/>
+                                            <TextBlock Text="{Binding SelectedTreeItem.Field.FormattedValue}"/>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
@@ -892,7 +1003,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="描述" />
+                                    Text="描述"/>
 
                                 <Border
                                     Padding="8"
@@ -903,7 +1014,7 @@
                                     <TextBlock
                                         Foreground="{StaticResource TextSecondaryBrush}"
                                         Text="{Binding SelectedTreeItem.Description}"
-                                        TextWrapping="Wrap" />
+                                        TextWrapping="Wrap"/>
                                 </Border>
                             </StackPanel>
                         </StackPanel>

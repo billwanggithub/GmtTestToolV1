@@ -27,13 +27,13 @@ namespace GmtTestTool.ViewModels.Families
 
         // Track open register windows per chip to avoid duplicates
         private readonly Dictionary<string, Window> _openRegisterWindows = new();
-        
+
         // GPIO Control Window 實例
         private Window? _gpioControlWindow;
 
         public string FamilyName => "GXXXX";
-        
-        public RegisterViewViewModel RegisterView 
+
+        public RegisterViewViewModel RegisterView
         {
             get
             {
@@ -210,9 +210,9 @@ namespace GmtTestTool.ViewModels.Families
         private void InitializeGpio()
         {
             var gpioConfigs = Helpers.GpioConfigLoader.Load();
-            
+
             // Helper to find config by Tag (case-insensitive)
-            GpioConfigItem? FindConfig(string tag) => 
+            GpioConfigItem? FindConfig(string tag) =>
                 gpioConfigs.FirstOrDefault(g => string.Equals(g.Tag, tag, StringComparison.OrdinalIgnoreCase));
 
             // 1. ENA Pin
@@ -249,7 +249,7 @@ namespace GmtTestTool.ViewModels.Families
             var io1Config = FindConfig("IO1");
             if (io1Config != null)
             {
-                 Io1Pin = new GpioPinViewModel(_mcuService, _logger)
+                Io1Pin = new GpioPinViewModel(_mcuService, _logger)
                 {
                     Port = io1Config.Port,
                     Pin = io1Config.Pin,
@@ -264,7 +264,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 // Fallback default
                 _logger.Warning("Config for IO1 not found. Using default PA2.");
-                 Io1Pin = new GpioPinViewModel(_mcuService, _logger)
+                Io1Pin = new GpioPinViewModel(_mcuService, _logger)
                 {
                     Port = 0,
                     Pin = 2,
@@ -279,7 +279,7 @@ namespace GmtTestTool.ViewModels.Families
             var io2Config = FindConfig("IO2");
             if (io2Config != null)
             {
-                 Io2Pin = new GpioPinViewModel(_mcuService, _logger)
+                Io2Pin = new GpioPinViewModel(_mcuService, _logger)
                 {
                     Port = io2Config.Port,
                     Pin = io2Config.Pin,
@@ -292,9 +292,9 @@ namespace GmtTestTool.ViewModels.Families
             }
             else
             {
-                 // Fallback default
-                 _logger.Warning("Config for IO2 not found. Using default PA3.");
-                 Io2Pin = new GpioPinViewModel(_mcuService, _logger)
+                // Fallback default
+                _logger.Warning("Config for IO2 not found. Using default PA3.");
+                Io2Pin = new GpioPinViewModel(_mcuService, _logger)
                 {
                     Port = 0,
                     Pin = 3,
@@ -404,7 +404,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 "G8202L" => _serviceProvider.GetRequiredService<G8202lViewModel>(),
                 "G8202P" => _serviceProvider.GetRequiredService<G8202pViewModel>(),
-                 // Add future G-series chips here
+                // Add future G-series chips here
                 _ => new GmtTestTool.ViewModels.Chips.GenericSpecificChipViewModel(chipName, _registerViewViewModel)
             };
         }
@@ -434,16 +434,18 @@ namespace GmtTestTool.ViewModels.Families
             }
             _openRegisterWindows.Clear();
         }
-        
+
         [CommunityToolkit.Mvvm.Input.RelayCommand]
-        private async Task SaveSnapshotAsync() {
-             if (_registerViewViewModel.SaveRegisterConfigCommand.CanExecute(null))
+        private async Task SaveSnapshotAsync()
+        {
+            if (_registerViewViewModel.SaveRegisterConfigCommand.CanExecute(null))
                 await _registerViewViewModel.SaveRegisterConfigCommand.ExecuteAsync(null);
         }
 
         [CommunityToolkit.Mvvm.Input.RelayCommand]
-        private async Task LoadSnapshotAsync() {
-             if (_registerViewViewModel.LoadRegisterConfigCommand.CanExecute(null))
+        private async Task LoadSnapshotAsync()
+        {
+            if (_registerViewViewModel.LoadRegisterConfigCommand.CanExecute(null))
                 await _registerViewViewModel.LoadRegisterConfigCommand.ExecuteAsync(null);
         }
 
@@ -464,7 +466,7 @@ namespace GmtTestTool.ViewModels.Families
             var dialog = new Views.Dialogs.ChipSelectionWindow(this);
             dialog.ShowDialog();
         }
-        
+
         [CommunityToolkit.Mvvm.Input.RelayCommand]
         private async Task OpenRegister()
         {
@@ -557,11 +559,12 @@ namespace GmtTestTool.ViewModels.Families
                 if (chipData != null)
                 {
                     var viewModel = ResolveSpecificViewModel(chipName);
-                    
+
                     // --- 關鍵修改: 為每個 Tab 建立獨立的 RegisterViewViewModel ---
                     var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
                     independentRegisterView.SetIndependentMode(true);
-                    
+                    independentRegisterView.HideChipSelectionToolbar();
+
                     // 預先載入該晶片的定義
                     await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
 
@@ -570,7 +573,7 @@ namespace GmtTestTool.ViewModels.Families
                     {
                         baseVm.RegisterView = independentRegisterView;
                     }
-                    
+
                     var tabItem = new MultiChipTabItem
                     {
                         ChipName = chipName,
@@ -579,7 +582,7 @@ namespace GmtTestTool.ViewModels.Families
                         // RegisterSnapshot 不再需要，因為每個 Tab 都有活體的 ViewModel 保存狀態
                     };
                     MultiChipTabs.Add(tabItem);
-                    
+
                     _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}");
                 }
                 else
@@ -589,13 +592,15 @@ namespace GmtTestTool.ViewModels.Families
             }
 
             _logger.Information($"[MultiChipView] Loaded {MultiChipTabs.Count} chips in multi-chip view mode");
-            
+
             if (MultiChipTabs.Count > 0)
             {
                 SelectedTabIndex = 0;
+                // 通知 MainViewModel IsChipSelectionVisible 已改變
+                OnPropertyChanged(nameof(MultiChipTabs));
             }
         }
-        
+
         [ObservableProperty]
         private int _selectedTabIndex = -1;
 
@@ -723,7 +728,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 var tab = MultiChipTabs[value];
                 var address = tab.ChipData?.Address ?? "Unknown";
-                
+
                 // Address logic might need 7-bit to 8-bit conversion for logging if we want to show effective address,
                 // but user asked for "i2c address of the selected tab(chip)". Displaying the JSON value (e.g. 0x58) is probably sufficient,
                 // or I could show both if I had the logic here.
@@ -732,14 +737,23 @@ namespace GmtTestTool.ViewModels.Families
                 // If the user wants to see the *used* address, I should ideally calculate it.
                 // However, GxxxxViewModel doesn't hold the conversion logic (RegisterViewViewModel does).
                 // I will log the raw address from JSON as it identifies the chip configuration.
-                
+
                 _logger.Information($"[MultiChipView] Switched to tab: {tab.ChipName} (I2C Address: {address})");
-                
+
+                // 获取新的 Active Register View 並強制更新 CRC
+                 var vm = tab.ViewModel as SpecificChipViewModelBase;
+                if (vm?.RegisterView is RegisterViewViewModel concreteVm)
+                {
+                    // 強制觸發一次 CRC 更新檢查，確保數值最新
+                    concreteVm.UpdateChipCrc();
+                    _logger.Information($"[MultiChipView] Active RegisterView CRC: {concreteVm.ChipCrc} (File: {concreteVm.FileCrc})");
+                }
+
                 // Notify that the active RegisterView has changed
                 OnPropertyChanged(nameof(RegisterView));
             }
         }
-        
+
         // _previousTabIndex, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress 
         // 皆不再需要，因為現在是多實例並存，切換 Tab 只是切換顯示，不需要重新載入或保存快照
     }

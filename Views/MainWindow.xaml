@@ -84,6 +84,45 @@
                     Source="/Assets/gmt_horizonaltal_logo.png"
                     Stretch="Uniform" />
 
+                <!--  Right: CRC Displays (Moved from Secondary)  -->
+                <StackPanel
+                    Margin="10,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    Orientation="Horizontal">
+                    <Border
+                        Margin="0,0,5,0"
+                        Padding="10,4"
+                        Background="#888"
+                        CornerRadius="4"
+                        Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal">
+
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                FontWeight="Bold"
+                                Foreground="White"
+                                Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
+                        </StackPanel>
+                    </Border>
+                    <Border
+                        Padding="10,4"
+                        Background="{StaticResource PrimaryBrush}"
+                        CornerRadius="4"
+                        Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal">
+
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                FontWeight="Bold"
+                                Foreground="White"
+                                Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
                 <Menu VerticalAlignment="Center" Background="Transparent">
                     <MenuItem Header="File(_F)">
                         <MenuItem
@@ -260,53 +299,7 @@
                         </StackPanel>
                     </Button>
 
-                    <!--  Right: CRC Displays  -->
-                    <StackPanel
-                        VerticalAlignment="Center"
-                        DockPanel.Dock="Right"
-                        Orientation="Horizontal">
-                        <Border
-                            Margin="0,0,5,0"
-                            Padding="10,4"
-                            Background="#888"
-                            CornerRadius="4"
-                            Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock
-                                    Margin="0,0,5,0"
-                                    FontSize="11"
-                                    FontWeight="SemiBold"
-                                    Foreground="White"
-                                    Text="FILE:" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontSize="11"
-                                    FontWeight="Bold"
-                                    Foreground="White"
-                                    Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
-                            </StackPanel>
-                        </Border>
-                        <Border
-                            Padding="10,4"
-                            Background="{StaticResource PrimaryBrush}"
-                            CornerRadius="4"
-                            Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock
-                                    Margin="0,0,5,0"
-                                    FontSize="11"
-                                    FontWeight="SemiBold"
-                                    Foreground="White"
-                                    Text="REG:" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontSize="11"
-                                    FontWeight="Bold"
-                                    Foreground="White"
-                                    Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
+
                 </DockPanel>
             </Border>
 

@@ -75,6 +75,11 @@ public partial class MainViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(RegisterView));
         }
+        else if (e.PropertyName == nameof(Families.GxxxxViewModel.IsMultiChipMode) ||
+                 e.PropertyName == nameof(Families.GxxxxViewModel.MultiChipTabs))
+        {
+            OnPropertyChanged(nameof(IsChipSelectionVisible));
+        }
     }
 
     // --- Modes ---
@@ -142,7 +147,7 @@ public partial class MainViewModel : ObservableObject
 
             string? targetFamily = null;
             var files = Directory.GetFiles(chipsFolder, "*.json");
-            
+
             foreach (var file in files)
             {
                 string json = File.ReadAllText(file);
@@ -203,7 +208,7 @@ public partial class MainViewModel : ObservableObject
     /// 目前連線裝置的韌體版本
     /// </summary>
     public string? ConnectedFirmwareVersion => _usbConnectionViewModel.FirmwareVersion;
-    
+
     /// <summary>
     /// 手動刷新韌體版本
     /// </summary>
@@ -276,13 +281,13 @@ public partial class MainViewModel : ObservableObject
             else if (e.PropertyName == nameof(UsbConnectionViewModel.FirmwareVersion))
             {
                 UpdateWindowTitle();
-                
+
                 // 當韌體版本變更時（包含 USB 重新連接），執行版本比對檢查
                 // 但在以下情況不執行：
                 // 1. 韌體更新過程中（避免干擾更新流程）
                 // 2. 裝置處於 BOOT 模式（BOOT 模式無法查詢正常韌體版本）
                 bool isBootDevice = _usbConnectionViewModel.ConnectedDeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) == true;
-                
+
                 if (!string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion) && !_isFirmwareUpdating && !isBootDevice)
                 {
                     _logger.Debug($"偵測到韌體版本變更: {_usbConnectionViewModel.FirmwareVersion}，執行版本比對檢查...");
@@ -415,13 +420,13 @@ public partial class MainViewModel : ObservableObject
                 // 特殊情況：啟動時偵測到 BOOT 模式裝置（此時 FirmwareVersion 為空，因為我們跳過了查詢）
                 // 提示使用者進行韌體更新
                 _logger.Warning("啟動時偵測到裝置處於 Bootloader 模式");
-                
+
                 Application.Current.Dispatcher.Invoke(() =>
                 {
                     var result = CustomMessageBox.Show(
                         "偵測到裝置處於 Bootloader 模式。\n這可能是因為之前的韌體更新未完成或失敗。\n\n是否立即開啟韌體更新視窗進行修復？",
-                        "韌體修復", 
-                        MsgBoxButton.YesNo, 
+                        "韌體修復",
+                        MsgBoxButton.YesNo,
                         MsgBoxImage.Warning);
 
                     if (result == MsgBoxResult.Yes)
@@ -532,18 +537,21 @@ public partial class MainViewModel : ObservableObject
     {
         get
         {
+            // 如果是 GXXXX 系列且為多晶片模式,則隱藏 (優先於 Backdoor 模式)
+            if (CurrentFamilyViewModel is Families.GxxxxViewModel gxxxxVm)
+            {
+                if (gxxxxVm.IsMultiChipMode || gxxxxVm.MultiChipTabs.Count > 0)
+                    return false;
+            }
+
             // 如果是工程或後門模式，始終顯示
             if (IsBackDoorOrEngineeringMode) return true;
-            
-            // 如果是 GXXXX 系列且為多晶片模式,則隱藏
-            if (CurrentFamilyViewModel is Families.GxxxxViewModel gxxxxVm && gxxxxVm.IsMultiChipMode)
-                return false;
-            
+
             // 如果是 MXXXX 系列且為使用者模式，則隱藏
             return CurrentFamilyViewModel?.FamilyName != "MXXXX";
         }
     }
-    
+
     public bool IsChipSelectionEnabled
     {
         get
@@ -551,7 +559,7 @@ public partial class MainViewModel : ObservableObject
             // 如果是 GXXXX 系列且為多晶片模式,則停用
             if (CurrentFamilyViewModel is Families.GxxxxViewModel gxxxxVm && gxxxxVm.IsMultiChipMode)
                 return false;
-            
+
             // 其他情況下啟用
             return true;
         }
@@ -769,7 +777,7 @@ public partial class MainViewModel : ObservableObject
     private void PreviewLayout()
     {
         // ... (Keep existing implementation logic) ...
-         _logger.Information("Snapshotting UI Layout...");
+        _logger.Information("Snapshotting UI Layout...");
 
         // 1. Find target container (Prioritize M8322CA window, then MainWindow, then any other open window)
         FrameworkElement? targetContainer = null;
@@ -882,7 +890,7 @@ public partial class MainViewModel : ObservableObject
                     if (File.Exists(firmwarePath))
                     {
                         _logger.Information($"[MainVM] 進入強制更新模式，目標路徑: {firmwarePath}");
-                        
+
                         // 確保 FirmwareUpdateVM 已初始化
                         if (FirmwareUpdateVM == null)
                         {
@@ -901,18 +909,18 @@ public partial class MainViewModel : ObservableObject
                         if (FirmwareUpdateVM.IsUpdateSuccess)
                         {
                             _logger.Information("[MainVM] 韌體更新完成，等待裝置重新連接並進入 Normal 模式...");
-                            
+
                             // 等待裝置重新連接並進入 Normal 模式（最多等待 30 秒）
                             // 裝置啟動流程：斷開 → BOOT mode → Normal mode
                             int reconnectWaitCount = 0;
                             bool isNormalMode = false;
                             int lastLogTime = 0;
-                            
+
                             while (reconnectWaitCount < 300)  // 30 秒
                             {
                                 await Task.Delay(100);
                                 reconnectWaitCount++;
-                                
+
                                 // 每 2 秒輸出一次狀態
                                 if (reconnectWaitCount % 20 == 0)
                                 {
@@ -921,7 +929,7 @@ public partial class MainViewModel : ObservableObject
                                     string deviceName = _usbConnectionViewModel.ConnectedDeviceName ?? "未連接";
                                     _logger.Information($"[MainVM] 等待中... ({elapsedSeconds}秒) - 連接狀態: {isConnected}, 裝置: {deviceName}");
                                 }
-                                
+
                                 // 檢查是否已連接且為 Normal 模式
                                 if (_usbConnectionViewModel.IsConnected)
                                 {
@@ -947,7 +955,7 @@ public partial class MainViewModel : ObservableObject
                             if (isNormalMode)
                             {
                                 _logger.Information("[MainVM] 裝置已進入 Normal 模式，等待韌體版本查詢...");
-                                
+
                                 // 等待韌體版本查詢完成（最多等待 5 秒）
                                 int versionWaitCount = 0;
                                 while (string.IsNullOrEmpty(_usbConnectionViewModel.FirmwareVersion) && versionWaitCount < 50)
@@ -987,7 +995,7 @@ public partial class MainViewModel : ObservableObject
                             _logger.Error("[MainVM] 韌體更新失敗");
                             IsFirmwareMismatch = false;
                         }
-                        
+
                         // 更新流程結束，恢復自動偵測
                         _isFirmwareUpdating = false;
                         _logger.Debug("[MainVM] 韌體更新流程結束，恢復自動版本檢查");
