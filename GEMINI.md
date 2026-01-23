@@ -326,9 +326,17 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 
 ## 📋 最近更新 (Latest Updates: 2026-01-23)
 
-- **G8202pViewModel 執行緒安全修復**:
-  - **背景執行緒崩潰修復**: 修正了 `StartReadFault` 在背景執行緒中呼叫綁定 UI 的 `RelayCommand` 所導致的 `System.InvalidOperationException`。
-  - **Delegate 模式應用**: 改用 `ReadRegisterAction` 委派直接觸發底層讀取邏輯，繞過 WPF Command 的 `CanExecuteChanged` 事件機制，確保背景輪詢任務的執行緒安全。
+- **介面與體驗優化 (UI/UX)**:
+  - **GXXXX 標籤頁權限控制**: 實作了 User Mode 下自動隱藏 "Test" 與 "Pattern Generator" 標籤頁的邏輯，確保終端使用者介面簡潔。
+  - **G8202P 摺疊選單**: 為 "Fault Flags", "Bypass Flags", "PG Sel" 等群組新增 Expander 控制項 (預設收合)，優化空間利用。
+
+- **新功能與架構遷移 (Features & Migration)**:
+  - **動態 GPIO 配置**: 系統現支援由 `system.json` 動態載入 GPIO 設定檔，並透過 `Tag` 屬性進行彈性映射，不再寫死於程式碼中。
+  - **G8202P V1 遷移**: 完成了舊版 `G8202PPage` 到 V1 架構 (`G8202pUserControl`) 的完整遷移與綁定實作。
+
+- **系統穩定性與修復 (Stability & Fixes)**:
+  - **G8202p 執行緒安全**: 修復了 `StartReadFault` 背景輪詢時的 Cross-thread 異常，改用 Delegate 模式以確保執行緒安全。
+  - **Main Window CRC Sync**: 修復了多晶片模式下主視窗 CRC 顯示不同步的問題，並實現了即時 (Live) 更新機制。移除主視窗 redundant 的 "REG:"/"FILE:" 標籤。
 
 ## 📋 最近更新 (Latest Updates: 2026-01-20)
 
@@ -350,9 +358,3 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
   - **Deselect All**: Added "Deselect All" to context menus to clear tree selection, enabling global chip selection and reset logic.
   - **Log Precision**: Batch operation logs now display the specific peripheral name for improved diagnostics.
   - **Reliable Selection Sync**: Fixed synchronization issues where clearing selection in the UI didn't update the underlying ViewModel.
-
-- [x] **Main Window CRC Sync & Live Update** (2026-01-23):
-  - **Multi-Chip Mode Fix**: Fixed an issue where the Main Window toolbar displayed the Global RegisterView's CRC instead of the active tab's RegisterView CRC in Multi-Chip mode.
-  - **Live Synchronization**: Implemented `SubscribeToRegisterChanges` in `RegisterViewViewModel` to listen for `PeripheralModel.Crc` changes. This ensures the Main Window toolbar updates immediately when register values change (e.g., user edits), not just on tab switch.
-  - **Memory Leak Prevention**: Added `UnsubscribeFromRegisterChanges` in `ClearRegisterTree` to propertly release event subscriptions when refreshing or closing the view.
-  - **UI Cleanup**: Removed redundant "REG:" and "FILE:" static labels from `MainWindow.xaml` to prevent duplicate text (e.g., "REG: REG: 0x...").

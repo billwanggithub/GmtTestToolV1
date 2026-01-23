@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-23 12:00
+> **Last Updated:** 2026-01-23 19:50
 > **Current Phase:** UI Polish & Reliability Enhancements
 
 ## 🛠 Technical Context (Environment)
@@ -29,6 +29,18 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **GXXXX Tab Visibility Control** (2026-01-23):
+  * **User Mode Safety**: Implemented automatic hiding of "Test" and "Pattern Generator" tabs in User Mode to simplify the interface for end-users.
+  * **ViewModel Logic**: Bound tab visibility to `IsBackDoorOrEngineeringMode` in `GxxxxViewModel`.
+
+* [x] **Dynamic GPIO Configuration** (2026-01-22):
+  * **Configuration File**: Enabled loading GPIO configuration from `system.json` (via `gpioConfigFile` attribute) instead of hardcoded paths.
+  * **Tag Mapping**: Implemented `Tag` attribute in GPIO config for flexible pin mapping in `GxxxxViewModel`.
+
+* [x] **G8202P V1 Migration** (2026-01-22):
+  * **Architecture Upgrade**: Migrated legacy `G8202PPage.xaml` to `G8202pUserControl` with full MVVM support.
+  * **UI Polish**: Integrated modern UI components and Expander controls for better space management.
 
 * [x] **Fix G8202pViewModel Background Thread Crash** (2026-01-23):
   * **InvalidOperationException Fix**: Replaced `ReadRegisterCommand.ExecuteAsync` (UI-bound) with direct `ReadRegisterAction` delegate invocation in `StartReadFault` background loop.

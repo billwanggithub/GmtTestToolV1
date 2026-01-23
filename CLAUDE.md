@@ -440,6 +440,45 @@ taggedVM.RegisterAction("MotorControl", field => {
 
 **參考**：`EmbeddedResourceHelper.cs`
 
+### 晶片特定功能控制
+
+#### GXXXX 晶片的模式選單控制
+
+GXXXX 晶片系列具有特殊的選單顯示邏輯，限制某些功能僅在 Engineering Mode 下可用：
+
+**選單顯示規則**：
+
+| 選單項目 | User Mode | BackDoor Mode | Engineering Mode |
+|---------|-----------|---------------|------------------|
+| Load Register Definition | ❌ | ❌ | ✅ |
+| Security Tools | ❌ | ❌ | ✅ |
+| View & Edit | ❌ | ❌ | ✅ |
+| **I2C Test** | ✅ | ✅ | ✅ |
+| UART Tests | ❌ | ❌ | ✅ |
+| **GPIO Test** | ✅ | ✅ | ✅ |
+| PWM Test | ❌ | ❌ | ✅ |
+
+**實作模式**：
+
+```csharp
+// MainViewModel.cs 中的控制屬性
+public bool IsGxxxxChipSelected => CurrentFamilyViewModel is Families.GxxxxViewModel;
+
+// 針對不同選單項目的細緻控制
+public bool ShowModeSensitiveMenu =>
+    IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+
+public bool ShowI2cTest => IsGxxxxChipSelected ? true : IsBackDoorOrEngineeringMode;
+public bool ShowGpioTest => IsGxxxxChipSelected ? true : IsBackDoorOrEngineeringMode;
+public bool ShowUartTests => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+public bool ShowPwmTest => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+```
+
+**重要**：
+- 其他晶片系列（MXXXX 等）維持原有邏輯（BackDoor/Engineering 模式都顯示）
+- 屬性變更通知必須在晶片切換和模式切換時觸發
+- XAML 綁定使用對應的控制屬性而非直接使用 `IsBackDoorOrEngineeringMode`
+
 ---
 
 ## 效能與最佳化
@@ -593,5 +632,5 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
-**最後更新**：2026-01-14
+**最後更新**：2026-01-23
 **維護者**：開發團隊

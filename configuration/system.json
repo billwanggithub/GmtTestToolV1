@@ -1,6 +1,6 @@
 {
   "firmwareVersion": "26010200",
-  "chipFamily": "GXXXX",
+  "chipFamily": "MXXXX",
   "chipName": "",
   "multiChipView": {
     "enabled": true,
