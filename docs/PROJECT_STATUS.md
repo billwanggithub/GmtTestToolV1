@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-23 11:10
+> **Last Updated:** 2026-01-23 12:00
 > **Current Phase:** UI Polish & Reliability Enhancements
 
 ## 🛠 Technical Context (Environment)
@@ -29,6 +29,10 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Fix G8202pViewModel Background Thread Crash** (2026-01-23):
+  * **InvalidOperationException Fix**: Replaced `ReadRegisterCommand.ExecuteAsync` (UI-bound) with direct `ReadRegisterAction` delegate invocation in `StartReadFault` background loop.
+  * **Stability Enhancements**: Prevented cross-thread UI access exceptions during register polling, ensuring thread safety for background hardware operations.
 
 * [x] **Main Window CRC Sync & Live Update** (2026-01-23):
   * **Multi-Chip Mode Fix**: Fixed an issue where the Main Window toolbar displayed the Global RegisterView's CRC instead of the active tab's RegisterView CRC in Multi-Chip mode.

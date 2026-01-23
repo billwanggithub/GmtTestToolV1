@@ -324,6 +324,12 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
   - **RunAsync Pattern**: 導入 `RunAsync` 輔助方法統一處理 `IsBusy`、狀態訊息與異常日誌，減少了約 30% 的重複指令代碼。
   - **邏輯整合**: 整合了模式切換 (`HandleModeSwitchAsync`) 與晶片解析邏輯，提升代碼可讀性與維護性。
 
+## 📋 最近更新 (Latest Updates: 2026-01-23)
+
+- **G8202pViewModel 執行緒安全修復**:
+  - **背景執行緒崩潰修復**: 修正了 `StartReadFault` 在背景執行緒中呼叫綁定 UI 的 `RelayCommand` 所導致的 `System.InvalidOperationException`。
+  - **Delegate 模式應用**: 改用 `ReadRegisterAction` 委派直接觸發底層讀取邏輯，繞過 WPF Command 的 `CanExecuteChanged` 事件機制，確保背景輪詢任務的執行緒安全。
+
 ## 📋 最近更新 (Latest Updates: 2026-01-20)
 
 - **暫存器存檔邏輯優化**:
