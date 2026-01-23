@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(powershell.exe -Command \"$path = Join-Path (Get-Location).Path ''nul''; Remove-Item -LiteralPath \"\"\\?$path\"\" -Force -ErrorAction Stop; Write-Output ''✅ 成功刪除 nul 檔案''\")"
+      "Bash(powershell.exe -Command \"$path = Join-Path (Get-Location).Path ''nul''; Remove-Item -LiteralPath \"\"\\?$path\"\" -Force -ErrorAction Stop; Write-Output ''✅ 成功刪除 nul 檔案''\")",
+      "Bash(dotnet build:*)"
     ],
     "deny": [],
     "ask": []
