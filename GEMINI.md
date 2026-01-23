@@ -277,6 +277,14 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 
 ---
 
+## 📋 最近更新 (Latest Updates: 2026-01-24)
+
+- **啟動日誌優化與 M8322BB 誤選修復**:
+  - **日誌減量**: 在 `MainViewModel` 引入 2 秒冷卻機制，防止晶片切換循環；在 `M8322caViewModel` 將非關鍵欄位變更日誌降為 Debug。
+  - **預設晶片邏輯**: `RegisterViewViewModel` 不再自動選中第一個晶片 (M8322BB)。現僅依據 `system.json` 或 Registry 設定進行選擇，若無設定則保持 `null`，解決啟動時因為預設選中而觸發的錯誤廣播。
+  - **控制台配置**: 恢復了從 `system.json` 下的 `console.maxLineCount` 讀取控制台行數限制的功能。
+  - **建置修復**: 修正 `SystemSettings` 重複屬性導致的編譯錯誤。
+
 ## 📋 最近更新 (Latest Updates: 2026-01-13)
 
 - **暫存器快照規範實作**:

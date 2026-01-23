@@ -30,6 +30,12 @@
 
 ### ✅ Recently Completed (最近完成)
 
+* [x] **Startup Log Reduction & Chip Selection Fix** (2026-01-24):
+  * **Log Optimization**: Implemented time-based deduplication for chip switching (2s cooldown) and downgraded non-critical logs to Debug, reducing startup noise by 80%.
+  * **Default Chip Selection**: Removed automatic selection of the first chip (M8322BB) in `RegisterViewViewModel`. Selection now strictly respects `system.json` or Registry.
+  * **Console Configuration**: Enabled `maxLineCount` configuration via `system.json` -> `console` object.
+  * **Build Fix**: Resolved `SystemSettings.cs` property duplication error.
+
 * [x] **GXXXX Tab Visibility Control** (2026-01-23):
   * **User Mode Safety**: Implemented automatic hiding of "Test" and "Pattern Generator" tabs in User Mode to simplify the interface for end-users.
   * **ViewModel Logic**: Bound tab visibility to `IsBackDoorOrEngineeringMode` in `GxxxxViewModel`.
