@@ -2,11 +2,11 @@
     x:Class="GmtTestTool.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:allViews="clr-namespace:GmtTestTool.Views"
     xmlns:local="clr-namespace:GmtTestTool"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     xmlns:views="clr-namespace:GmtTestTool.Views.Chips"
-    xmlns:vmChips="clr-namespace:GmtTestTool.ViewModels.Chips"
-    xmlns:allViews="clr-namespace:GmtTestTool.Views">
+    xmlns:vmChips="clr-namespace:GmtTestTool.ViewModels.Chips">
 
     <Application.Resources>
         <ResourceDictionary>
