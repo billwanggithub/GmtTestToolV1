@@ -180,7 +180,7 @@ namespace GmtTestTool.ViewModels
 
             // 訂閱電壓暫存器變更以同步 ComboBox
             SubscribeVoltageChanges();
-            
+
             _isInitializing = false;
             _logger.Debug("[G8202P] Bindings initialized successfully (manual read required).");
         }
@@ -240,18 +240,18 @@ namespace GmtTestTool.ViewModels
             foreach (var peripheral in RegisterView.RegisterTree)
             {
                 if (peripheral.Type != RegisterItemViewModel.ItemType.Peripheral) continue;
-                
+
                 // 檢查是否在此周邊範圍內
                 // V1 RegisterItemViewModel.Children 包含 Registers
                 foreach (var regItem in peripheral.Children)
                 {
                     if (regItem.Type == RegisterItemViewModel.ItemType.Register && regItem.Register != null)
                     {
-                         // RegisterModel AddressOffset 是相對的，但我們需要絕對位址比對
-                         // 或者我們假設 JSON 定義的位址結構。
-                         // 這裡使用 Peripheral.BaseAddress + Register.AddressOffset
-                         uint regAddr = peripheral.Peripheral!.BaseAddress + regItem.Register.AddressOffset;
-                         if (regAddr == address) return regItem;
+                        // RegisterModel AddressOffset 是相對的，但我們需要絕對位址比對
+                        // 或者我們假設 JSON 定義的位址結構。
+                        // 這裡使用 Peripheral.BaseAddress + Register.AddressOffset
+                        uint regAddr = peripheral.Peripheral!.BaseAddress + regItem.Register.AddressOffset;
+                        if (regAddr == address) return regItem;
                     }
                 }
             }
@@ -289,14 +289,14 @@ namespace GmtTestTool.ViewModels
             // For now, I'll assume direct byte mapping LSB=Reg(0x03), MSB=Reg(0x04) = 16 bit value?
             // Or maybe 0x03 is lower bits.
             // Let's use simple concatenation for implementation start: Value = (MSB << 8) + LSB.
-             int lsb = (int)(_vpos1Lsb.Register.Value & 0x03);
-             int msb = (int)(_vpos1Msb.Register.Value & 0xFF);
-             int val = (msb << 2) | lsb;
-             _logger.Debug($"[G8202P] SyncVpos1FromRegisters: MSB=0x{msb:X2}, LSB=0x{lsb:X2}, Val={val}");
-             // But wait, V0 logic implies shift by LSB Width.
-             // If I don't know the width, I'll default to 8.
-             // However, dropdown verification will confirm.
-             Vpos1Value = val;
+            int lsb = (int)(_vpos1Lsb.Register.Value & 0x03);
+            int msb = (int)(_vpos1Msb.Register.Value & 0xFF);
+            int val = (msb << 2) | lsb;
+            _logger.Debug($"[G8202P] SyncVpos1FromRegisters: MSB=0x{msb:X2}, LSB=0x{lsb:X2}, Val={val}");
+            // But wait, V0 logic implies shift by LSB Width.
+            // If I don't know the width, I'll default to 8.
+            // However, dropdown verification will confirm.
+            Vpos1Value = val;
         }
         partial void OnVpos1ValueChanged(int value)
         {
@@ -321,18 +321,18 @@ namespace GmtTestTool.ViewModels
         // --- VPOS2 ---
         private void CalculateVpos2List()
         {
-             int totalSteps = 1024;
-             Vpos2ItemList = Enumerable.Range(0, totalSteps)
-                .Select(i => Convert.ToDecimal(i * 0.015m + 5m))
-                .ToList();
+            int totalSteps = 1024;
+            Vpos2ItemList = Enumerable.Range(0, totalSteps)
+               .Select(i => Convert.ToDecimal(i * 0.015m + 5m))
+               .ToList();
         }
         private void SyncVpos2FromRegisters()
         {
             if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
-             int lsb2 = (int)(_vpos2Lsb.Register.Value & 0x03);
-             int msb2 = (int)(_vpos2Msb.Register.Value & 0xFF);
-             Vpos2Value = (msb2 << 2) | lsb2;
-             _logger.Debug($"[G8202P] SyncVpos2FromRegisters: MSB=0x{msb2:X2}, LSB=0x{lsb2:X2}, Val={Vpos2Value}");
+            int lsb2 = (int)(_vpos2Lsb.Register.Value & 0x03);
+            int msb2 = (int)(_vpos2Msb.Register.Value & 0xFF);
+            Vpos2Value = (msb2 << 2) | lsb2;
+            _logger.Debug($"[G8202P] SyncVpos2FromRegisters: MSB=0x{msb2:X2}, LSB=0x{lsb2:X2}, Val={Vpos2Value}");
         }
         partial void OnVpos2ValueChanged(int value)
         {
@@ -353,18 +353,18 @@ namespace GmtTestTool.ViewModels
         // --- VPOS3 ---
         private void CalculateVpos3List()
         {
-             int totalSteps = 1024;
-             Vpos3ItemList = Enumerable.Range(0, totalSteps)
-                 .Select(i => Math.Round(i * 0.021m + 9.0m, 3))
-                 .ToList();
+            int totalSteps = 1024;
+            Vpos3ItemList = Enumerable.Range(0, totalSteps)
+                .Select(i => Math.Round(i * 0.021m + 9.0m, 3))
+                .ToList();
         }
         private void SyncVpos3FromRegisters()
         {
             if (_vpos3Lsb?.Register == null || _vpos3Msb?.Register == null) return;
-             int lsb3 = (int)(_vpos3Lsb.Register.Value & 0x03);
-             int msb3 = (int)(_vpos3Msb.Register.Value & 0xFF);
-             Vpos3Value = (msb3 << 2) | lsb3;
-             _logger.Debug($"[G8202P] SyncVpos3FromRegisters: MSB=0x{msb3:X2}, LSB=0x{lsb3:X2}, Val={Vpos3Value}");
+            int lsb3 = (int)(_vpos3Lsb.Register.Value & 0x03);
+            int msb3 = (int)(_vpos3Msb.Register.Value & 0xFF);
+            Vpos3Value = (msb3 << 2) | lsb3;
+            _logger.Debug($"[G8202P] SyncVpos3FromRegisters: MSB=0x{msb3:X2}, LSB=0x{lsb3:X2}, Val={Vpos3Value}");
         }
         partial void OnVpos3ValueChanged(int value)
         {
@@ -385,18 +385,18 @@ namespace GmtTestTool.ViewModels
         // --- VNEG1 ---
         private void CalculateVneg1List()
         {
-             int totalSteps = 1024;
-             Vneg1ItemList = Enumerable.Range(0, totalSteps)
-                 .Select(i => Math.Round(i * -0.01m - 2.0m, 3))
-                 .ToList();
+            int totalSteps = 1024;
+            Vneg1ItemList = Enumerable.Range(0, totalSteps)
+                .Select(i => Math.Round(i * -0.01m - 2.0m, 3))
+                .ToList();
         }
         private void SyncVneg1FromRegisters()
         {
             if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
-             int lsbn1 = (int)(_vneg1Lsb.Register.Value & 0x03);
-             int msbn1 = (int)(_vneg1Msb.Register.Value & 0xFF);
-             Vneg1Value = (msbn1 << 2) | lsbn1;
-             _logger.Debug($"[G8202P] SyncVneg1FromRegisters: MSB=0x{msbn1:X2}, LSB=0x{lsbn1:X2}, Val={Vneg1Value}");
+            int lsbn1 = (int)(_vneg1Lsb.Register.Value & 0x03);
+            int msbn1 = (int)(_vneg1Msb.Register.Value & 0xFF);
+            Vneg1Value = (msbn1 << 2) | lsbn1;
+            _logger.Debug($"[G8202P] SyncVneg1FromRegisters: MSB=0x{msbn1:X2}, LSB=0x{lsbn1:X2}, Val={Vneg1Value}");
         }
         partial void OnVneg1ValueChanged(int value)
         {
@@ -417,18 +417,18 @@ namespace GmtTestTool.ViewModels
         // --- VNEG2 ---
         private void CalculateVneg2List()
         {
-             int totalSteps = 1024;
-             Vneg2ItemList = Enumerable.Range(0, totalSteps)
-                 .Select(i => Math.Round(i * -0.015m - 5.0m, 3))
-                 .ToList();
+            int totalSteps = 1024;
+            Vneg2ItemList = Enumerable.Range(0, totalSteps)
+                .Select(i => Math.Round(i * -0.015m - 5.0m, 3))
+                .ToList();
         }
         private void SyncVneg2FromRegisters()
         {
             if (_vneg2Lsb?.Register == null || _vneg2Msb?.Register == null) return;
-             int lsbn2 = (int)(_vneg2Lsb.Register.Value & 0x03);
-             int msbn2 = (int)(_vneg2Msb.Register.Value & 0xFF);
-             Vneg2Value = (msbn2 << 2) | lsbn2;
-             _logger.Debug($"[G8202P] SyncVneg2FromRegisters: MSB=0x{msbn2:X2}, LSB=0x{lsbn2:X2}, Val={Vneg2Value}");
+            int lsbn2 = (int)(_vneg2Lsb.Register.Value & 0x03);
+            int msbn2 = (int)(_vneg2Msb.Register.Value & 0xFF);
+            Vneg2Value = (msbn2 << 2) | lsbn2;
+            _logger.Debug($"[G8202P] SyncVneg2FromRegisters: MSB=0x{msbn2:X2}, LSB=0x{lsbn2:X2}, Val={Vneg2Value}");
         }
         partial void OnVneg2ValueChanged(int value)
         {
@@ -449,18 +449,18 @@ namespace GmtTestTool.ViewModels
         // --- VNEG3 ---
         private void CalculateVneg3List()
         {
-             int totalSteps = 1024;
-             Vneg3ItemList = Enumerable.Range(0, totalSteps)
-                 .Select(i => Math.Round(i * -0.021m - 9.0m, 3))
-                 .ToList();
+            int totalSteps = 1024;
+            Vneg3ItemList = Enumerable.Range(0, totalSteps)
+                .Select(i => Math.Round(i * -0.021m - 9.0m, 3))
+                .ToList();
         }
         private void SyncVneg3FromRegisters()
         {
             if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
-             int lsbn3 = (int)(_vneg3Lsb.Register.Value & 0x03);
-             int msbn3 = (int)(_vneg3Msb.Register.Value & 0xFF);
-             Vneg3Value = (msbn3 << 2) | lsbn3;
-             _logger.Debug($"[G8202P] SyncVneg3FromRegisters: MSB=0x{msbn3:X2}, LSB=0x{lsbn3:X2}, Val={Vneg3Value}");
+            int lsbn3 = (int)(_vneg3Lsb.Register.Value & 0x03);
+            int msbn3 = (int)(_vneg3Msb.Register.Value & 0xFF);
+            Vneg3Value = (msbn3 << 2) | lsbn3;
+            _logger.Debug($"[G8202P] SyncVneg3FromRegisters: MSB=0x{msbn3:X2}, LSB=0x{lsbn3:X2}, Val={Vneg3Value}");
         }
         partial void OnVneg3ValueChanged(int value)
         {
@@ -481,9 +481,9 @@ namespace GmtTestTool.ViewModels
         private void SubscribeVoltageChanges()
         {
             // 如果從硬體讀回來數值，ComboBox 應該要更新
-            if (_vpos1Lsb?.Register != null) _vpos1Lsb.Register.PropertyChanged += (s, e) => { if(e.PropertyName == nameof(RegisterModel.Value)) SyncVpos1FromRegisters(); };
+            if (_vpos1Lsb?.Register != null) _vpos1Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos1FromRegisters(); };
             if (_vpos1Msb?.Register != null) _vpos1Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos1FromRegisters(); };
-            
+
             if (_vpos2Lsb?.Register != null) _vpos2Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos2FromRegisters(); };
             if (_vpos2Msb?.Register != null) _vpos2Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos2FromRegisters(); };
 
@@ -578,10 +578,13 @@ namespace GmtTestTool.ViewModels
                     string errorMessage = string.Empty;
 
                     // Read fault1 register with execution time detection
-                    if (fault1 != null && fault1.ReadRegisterCommand.CanExecute(null))
+                    if (fault1 != null)
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
-                        await fault1.ReadRegisterCommand.ExecuteAsync(null);
+                        if (fault1.ReadRegisterAction != null)
+                        {
+                            await fault1.ReadRegisterAction(fault1, System.Threading.CancellationToken.None);
+                        }
                         sw.Stop();
 
                         // 檢查執行時間，如果超過 1.8 秒，視為 I2C 超時錯誤
@@ -594,10 +597,13 @@ namespace GmtTestTool.ViewModels
                     }
 
                     // Read fault2 register（只有在沒有錯誤時才繼續）
-                    if (!hasError && fault2 != null && fault2.ReadRegisterCommand.CanExecute(null))
+                    if (!hasError && fault2 != null)
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
-                        await fault2.ReadRegisterCommand.ExecuteAsync(null);
+                        if (fault2.ReadRegisterAction != null)
+                        {
+                            await fault2.ReadRegisterAction(fault2, System.Threading.CancellationToken.None);
+                        }
                         sw.Stop();
 
                         if (sw.ElapsedMilliseconds > 1800)
@@ -676,7 +682,7 @@ namespace GmtTestTool.ViewModels
         #endregion
 
         #region Backdoor / PG Sel
-        
+
         // Existing Backdoor Commands...
         [RelayCommand]
         private async Task EnterBackDoor()
@@ -694,7 +700,7 @@ namespace GmtTestTool.ViewModels
                 await Task.Delay(50);
                 if (!await _i2cService.WriteBytesAsync(deviceAddress, targetRegister, new byte[] { 0xBA }))
                 {
-                     UpdateStatus("NACK (Step 2)", Brushes.Red); return;
+                    UpdateStatus("NACK (Step 2)", Brushes.Red); return;
                 }
                 UpdateStatus("BackDoor", Brushes.Blue);
             }
@@ -710,19 +716,19 @@ namespace GmtTestTool.ViewModels
                 byte deviceAddress = GetI2cAddress(0x48);
                 if (!await _i2cService.WriteBytesAsync(deviceAddress, 0xF0, new byte[] { 0x00 }))
                 {
-                     UpdateStatus("NACK", Brushes.Red); return;
+                    UpdateStatus("NACK", Brushes.Red); return;
                 }
                 UpdateStatus("General", Brushes.Green);
             }
             catch (Exception ex) { _logger.Error(ex.Message); UpdateStatus("Error", Brushes.Red); }
         }
-        
+
         partial void OnPgSelValueChanged(int value)
         {
             if (_pgSelReg?.Register != null && _pgSelReg.Register.Value != value)
             {
                 _pgSelReg.Register.Value = (uint)value;
-                if(_pgSelReg.WriteRegisterCommand.CanExecute(null)) 
+                if (_pgSelReg.WriteRegisterCommand.CanExecute(null))
                     _ = _pgSelReg.WriteRegisterCommand.ExecuteAsync(null);
             }
         }
@@ -853,13 +859,15 @@ namespace GmtTestTool.ViewModels
 
         private byte GetI2cAddress(byte defaultAddress7Bit)
         {
-             if (RegisterView?.SelectedChip != null && !string.IsNullOrEmpty(RegisterView.SelectedChip.Address))
+            if (RegisterView?.SelectedChip != null && !string.IsNullOrEmpty(RegisterView.SelectedChip.Address))
             {
-                 string addrStr = RegisterView.SelectedChip.Address.Replace("0x", "", StringComparison.OrdinalIgnoreCase);
-                 try {
+                string addrStr = RegisterView.SelectedChip.Address.Replace("0x", "", StringComparison.OrdinalIgnoreCase);
+                try
+                {
                     byte addr = Convert.ToByte(addrStr, 16);
                     return !RegisterView.SelectedChip.Is8BitAddress ? (byte)(addr << 1) : addr;
-                 } catch {}
+                }
+                catch { }
             }
             return (byte)(defaultAddress7Bit << 1);
         }
