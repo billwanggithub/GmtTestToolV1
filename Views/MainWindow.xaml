@@ -128,9 +128,9 @@
                         <MenuItem
                             Command="{Binding LoadFileCommand}"
                             Header="Load Register Definition(_O)..."
-                            Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="Security Tools" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                            Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <Separator Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <MenuItem Header="Security Tools" Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem Command="{Binding EncryptFileCommand}" Header="Encrypt File..." />
                             <MenuItem Command="{Binding DecryptFileCommand}" Header="Decrypt File..." />
                             <Separator />
@@ -159,28 +159,33 @@
                     </MenuItem>
 
                     <MenuItem Header="Tools">
-                        <MenuItem Header="View &amp; Edit" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="View &amp; Edit" Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="Register View" />
                             <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="Chips Editor" />
                         </MenuItem>
-                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="Communication" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Separator Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <MenuItem Header="Communication">
                             <MenuItem
                                 Command="{Binding OpenUsbConnectionCommand}"
                                 Header="USB Connection"
                                 Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C Test" />
-                            <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART Test (HID)" />
-                            <MenuItem Command="{Binding OpenUartCdcCommand}" Header="UART Test (CDC)" />
+                            <MenuItem Command="{Binding OpenI2cTestCommand}" Header="I2C Test"
+                                Visibility="{Binding ShowI2cTest, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <MenuItem Command="{Binding OpenUartTestCommand}" Header="UART Test (HID)"
+                                Visibility="{Binding ShowUartTests, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <MenuItem Command="{Binding OpenUartCdcCommand}" Header="UART Test (CDC)"
+                                Visibility="{Binding ShowUartTests, Converter={StaticResource BoolToVisibilityConverter}}" />
                             <MenuItem
                                 Command="{Binding OpenHidTestCommand}"
                                 Header="HID Test"
                                 Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </MenuItem>
                         <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="Peripheral" Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM Test" />
-                            <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO Test" />
+                        <MenuItem Header="Peripheral">
+                            <MenuItem Command="{Binding OpenPwmTestCommand}" Header="PWM Test"
+                                Visibility="{Binding ShowPwmTest, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <MenuItem Command="{Binding OpenGpioTestCommand}" Header="GPIO Test"
+                                Visibility="{Binding ShowGpioTest, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </MenuItem>
                         <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <MenuItem Header="Test" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">

@@ -378,6 +378,15 @@ public partial class MainViewModel : ObservableObject
                 genericVM.Initialize();
                 CurrentFamilyViewModel = genericVM;
             }
+
+            // 通知 GXXXX 相關屬性變更
+            OnPropertyChanged(nameof(IsGxxxxChipSelected));
+            OnPropertyChanged(nameof(ShowGxxxxEngineeringMenu));
+            OnPropertyChanged(nameof(ShowModeSensitiveMenu));
+            OnPropertyChanged(nameof(ShowI2cTest));
+            OnPropertyChanged(nameof(ShowGpioTest));
+            OnPropertyChanged(nameof(ShowUartTests));
+            OnPropertyChanged(nameof(ShowPwmTest));
         }
         catch (Exception ex)
         {
@@ -533,6 +542,40 @@ public partial class MainViewModel : ObservableObject
     public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
     public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
 
+    // GXXXX 晶片判斷和選單控制屬性
+    public bool IsGxxxxChipSelected => CurrentFamilyViewModel is Families.GxxxxViewModel;
+
+    /// <summary>
+    /// GXXXX 晶片專屬選單控制：只在 Engineering Mode 顯示
+    /// （BackDoor Mode 和 User Mode 均隱藏）
+    /// </summary>
+    public bool ShowGxxxxEngineeringMenu => IsEngineeringMode && IsGxxxxChipSelected;
+
+    /// <summary>
+    /// 選單顯示控制：GXXXX 晶片只在 Engineering Mode 顯示，其他晶片維持原有邏輯（BackDoor/Engineering 都顯示）
+    /// </summary>
+    public bool ShowModeSensitiveMenu => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+
+    /// <summary>
+    /// I2C Test 顯示控制：GXXXX 晶片在所有模式都顯示，其他晶片維持原邏輯（BackDoor/Engineering）
+    /// </summary>
+    public bool ShowI2cTest => IsGxxxxChipSelected ? true : IsBackDoorOrEngineeringMode;
+
+    /// <summary>
+    /// GPIO Test 顯示控制：GXXXX 晶片在所有模式都顯示，其他晶片維持原邏輯（BackDoor/Engineering）
+    /// </summary>
+    public bool ShowGpioTest => IsGxxxxChipSelected ? true : IsBackDoorOrEngineeringMode;
+
+    /// <summary>
+    /// UART Tests 顯示控制：GXXXX 晶片只在 Engineering Mode 顯示，其他晶片維持原邏輯（BackDoor/Engineering）
+    /// </summary>
+    public bool ShowUartTests => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+
+    /// <summary>
+    /// PWM Test 顯示控制：GXXXX 晶片只在 Engineering Mode 顯示，其他晶片維持原邏輯（BackDoor/Engineering）
+    /// </summary>
+    public bool ShowPwmTest => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+
     public bool IsChipSelectionVisible
     {
         get
@@ -579,6 +622,14 @@ public partial class MainViewModel : ObservableObject
         _operationModeService.CurrentMode = (_operationModeService.CurrentMode == OperationMode.BackDoorMode)
             ? OperationMode.UserMode
             : OperationMode.BackDoorMode;
+
+        // 通知 GXXXX 選單相關屬性變更
+        OnPropertyChanged(nameof(ShowGxxxxEngineeringMenu));
+        OnPropertyChanged(nameof(ShowModeSensitiveMenu));
+        OnPropertyChanged(nameof(ShowI2cTest));
+        OnPropertyChanged(nameof(ShowGpioTest));
+        OnPropertyChanged(nameof(ShowUartTests));
+        OnPropertyChanged(nameof(ShowPwmTest));
     }
 
     [RelayCommand]
@@ -587,6 +638,14 @@ public partial class MainViewModel : ObservableObject
         _operationModeService.CurrentMode = (_operationModeService.CurrentMode == OperationMode.EngineeringMode)
             ? OperationMode.UserMode
             : OperationMode.EngineeringMode;
+
+        // 通知 GXXXX 選單相關屬性變更
+        OnPropertyChanged(nameof(ShowGxxxxEngineeringMenu));
+        OnPropertyChanged(nameof(ShowModeSensitiveMenu));
+        OnPropertyChanged(nameof(ShowI2cTest));
+        OnPropertyChanged(nameof(ShowGpioTest));
+        OnPropertyChanged(nameof(ShowUartTests));
+        OnPropertyChanged(nameof(ShowPwmTest));
     }
 
     [RelayCommand]
