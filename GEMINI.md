@@ -344,3 +344,9 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
   - **Deselect All**: Added "Deselect All" to context menus to clear tree selection, enabling global chip selection and reset logic.
   - **Log Precision**: Batch operation logs now display the specific peripheral name for improved diagnostics.
   - **Reliable Selection Sync**: Fixed synchronization issues where clearing selection in the UI didn't update the underlying ViewModel.
+
+- [x] **Main Window CRC Sync & Live Update** (2026-01-23):
+  - **Multi-Chip Mode Fix**: Fixed an issue where the Main Window toolbar displayed the Global RegisterView's CRC instead of the active tab's RegisterView CRC in Multi-Chip mode.
+  - **Live Synchronization**: Implemented `SubscribeToRegisterChanges` in `RegisterViewViewModel` to listen for `PeripheralModel.Crc` changes. This ensures the Main Window toolbar updates immediately when register values change (e.g., user edits), not just on tab switch.
+  - **Memory Leak Prevention**: Added `UnsubscribeFromRegisterChanges` in `ClearRegisterTree` to propertly release event subscriptions when refreshing or closing the view.
+  - **UI Cleanup**: Removed redundant "REG:" and "FILE:" static labels from `MainWindow.xaml` to prevent duplicate text (e.g., "REG: REG: 0x...").

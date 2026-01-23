@@ -286,6 +286,6 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-21 22:45
+**最後更新**：2026-01-23 11:10
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.6 (PEN 控制與 GPIO 增強版)
+**版本**：v3.6.1 (CRC Sync Fixes & UI Polish)

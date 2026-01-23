@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-21 22:45
-> **Current Phase:** GPIO Control & Testing Tool Enhancement
+> **Last Updated:** 2026-01-23 11:10
+> **Current Phase:** UI Polish & Reliability Enhancements
 
 ## 🛠 Technical Context (Environment)
 
@@ -29,6 +29,15 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Main Window CRC Sync & Live Update** (2026-01-23):
+  * **Multi-Chip Mode Fix**: Fixed an issue where the Main Window toolbar displayed the Global RegisterView's CRC instead of the active tab's RegisterView CRC in Multi-Chip mode.
+  * **Live Synchronization**: Implemented `SubscribeToRegisterChanges` in `RegisterViewViewModel` to ensure the Main Window toolbar updates immediately when register values change (e.g., user edits).
+  * **Memory Leak Prevention**: Added `UnsubscribeFromRegisterChanges` in `ClearRegisterTree` to propertly release event subscriptions.
+  * **UI Cleanup**: Removed redundant "REG:" and "FILE:" static labels from `MainWindow.xaml` to prevent duplicate text.
+
+* [x] **G8202P UI Polish** (2026-01-22):
+  * **Expanders**: Added `Expander` controls to "Fault Flags", "Bypass Flags", and "PG Sel" groups in `G8202pUserControl.xaml`, collapsed by default for a cleaner interface.
 
 * [x] **PEN Control Implementation for GXXXX GPIO** (2026-01-21):
   * **Dedicated PenControlViewModel**: Created specialized ViewModel with proper async patterns and rollback mechanism
