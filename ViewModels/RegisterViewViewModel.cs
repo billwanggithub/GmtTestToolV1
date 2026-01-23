@@ -38,6 +38,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
     private readonly GmtTestTool.Services.Interfaces.IChipSnapshotService _chipSnapshotService;
     private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
+    private readonly GmtTestTool.Services.Interfaces.ICsvSnapshotService _csvSnapshotService;
     private readonly ChipModelCacheService _chipModelCacheService;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
@@ -337,6 +338,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
         GmtTestTool.Services.Interfaces.IChipSnapshotService chipSnapshotService,
         GmtTestTool.Services.Interfaces.IChipStateService chipStateService,
+        GmtTestTool.Services.Interfaces.ICsvSnapshotService csvSnapshotService,
         ChipModelCacheService chipModelCacheService,
         CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
     {
@@ -353,6 +355,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         _snapshotService = snapshotService;
         _chipSnapshotService = chipSnapshotService;
         _chipStateService = chipStateService;
+        _csvSnapshotService = csvSnapshotService;
         _chipModelCacheService = chipModelCacheService;
         _messenger = messenger;
 
@@ -2081,7 +2084,92 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 IsBatchOperating = true;
                 try
                 {
-                    var (snapshot, isEncrypted) = await _snapshotService.LoadSnapshotAsync(openFileDialog.FileName);
+                    string selectedFilePath = openFileDialog.FileName;
+                    ChipSnapshotModel? snapshot = null;
+                    bool isEncrypted = false;
+
+                    // 檢查是否為 CSV 格式
+                    string fileExtension = Path.GetExtension(selectedFilePath).ToLowerInvariant();
+                    if (fileExtension == ".csv")
+                    {
+                        // 顯示 MessageBox 通知用戶這是舊格式
+                        var confirmResult = CustomMessageBox.Show(
+                            "偵測到舊版 CSV 格式的暫存器配置檔。\n\n此格式已過時，系統將自動轉換為新的 JSON 格式。\n\n是否要繼續轉換並載入？",
+                            "舊格式檔案",
+                            MsgBoxButton.YesNo,
+                            MsgBoxImage.Question);
+
+                        if (confirmResult != MsgBoxResult.Yes)
+                        {
+                            _logger.Information("使用者取消 CSV 轉換操作");
+                            return;
+                        }
+
+                        // 解析 CSV 檔案
+                        _logger.Information($"開始解析舊版 CSV 檔案: {selectedFilePath}");
+                        snapshot = await _csvSnapshotService.ParseCsvFileAsync(selectedFilePath);
+
+                        if (snapshot == null)
+                        {
+                            CustomMessageBox.Show("無法解析 CSV 檔案，格式不正確。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
+                            return;
+                        }
+
+                        // 注入當前版本資訊
+                        snapshot.AppVersion = AppVersion;
+                        try
+                        {
+                            snapshot.FirmwareVersion = SystemSettings.Load().FirmwareVersion;
+                        }
+                        catch
+                        {
+                            snapshot.FirmwareVersion = "Unknown";
+                        }
+
+                        // 判斷晶片類型並決定加密方式
+                        bool shouldEncrypt = DetermineEncryptionForCsvConversion(snapshot.ChipTag);
+
+                        // 提示用戶選擇存檔位置（使用重新計算的 CRC 生成建議檔名）
+                        var saveFileDialog = new SaveFileDialog
+                        {
+                            Filter = shouldEncrypt ? "Encrypted JSON (*.enc)|*.enc" : "JSON Files (*.json)|*.json",
+                            FileName = GenerateConvertedFileName(snapshot, shouldEncrypt),
+                            DefaultExt = shouldEncrypt ? ".enc" : ".json"
+                        };
+
+                        if (saveFileDialog.ShowDialog() != true)
+                        {
+                            _logger.Information("使用者取消 CSV 轉換存檔操作");
+                            return;
+                        }
+
+                        // 儲存為 JSON 格式
+                        string outputPath = saveFileDialog.FileName;
+                        _logger.Information($"正在將 CSV 轉換為 JSON 格式: {outputPath} (加密: {shouldEncrypt})");
+
+                        if (shouldEncrypt)
+                        {
+                            await _snapshotService.SaveToEncryptedAsync(outputPath, snapshot);
+                        }
+                        else
+                        {
+                            await _snapshotService.SaveToPlainJsonAsync(outputPath, snapshot);
+                        }
+
+                        _logger.Information($"CSV 轉換完成: {outputPath}");
+                        CustomMessageBox.Show($"轉換成功！\n\n新檔案已儲存至：\n{outputPath}", "轉換完成", MsgBoxButton.OK, MsgBoxImage.Information);
+
+                        // 更新檔案路徑為新的 JSON 檔案，繼續載入流程
+                        selectedFilePath = outputPath;
+                        isEncrypted = shouldEncrypt;
+                    }
+                    else
+                    {
+                        // 原有的 JSON/ENC 載入流程
+                        (snapshot, isEncrypted) = await _snapshotService.LoadSnapshotAsync(selectedFilePath);
+                    }
+
+                    // 以下為共用的載入流程（無論來源是 CSV 轉換還是直接載入）
                     if (snapshot == null)
                     {
                         CustomMessageBox.Show("無法載入配置檔案，格式不正確或解密失敗。", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
@@ -2203,6 +2291,107 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             _logger.Error($"載入配置失敗：{ex.Message}");
             CustomMessageBox.Show($"載入失敗：{ex.Message}", "錯誤", MsgBoxButton.OK, MsgBoxImage.Error);
         }
+    }
+
+    /// <summary>
+    /// 判斷 CSV 轉換時是否應該加密
+    /// </summary>
+    /// <param name="chipTag">晶片標記</param>
+    /// <returns>是否加密</returns>
+    private bool DetermineEncryptionForCsvConversion(string chipTag)
+    {
+        // 判斷是否為 GXXXX 晶片（以 'G' 開頭）
+        bool isGxxxxChip = chipTag.StartsWith("G", StringComparison.OrdinalIgnoreCase);
+
+        if (isGxxxxChip)
+        {
+            // GXXXX 晶片：永遠存為純文字 JSON
+            _logger.Information($"[CSV 轉換] 偵測到 GXXXX 晶片 ({chipTag})，將儲存為純文字 JSON");
+            return false;
+        }
+
+        // MXXXX 晶片：根據模式決定
+        var currentMode = _operationModeService.CurrentMode;
+
+        if (currentMode == OperationMode.UserMode)
+        {
+            // User mode：強制加密
+            _logger.Information($"[CSV 轉換] User Mode 下，將強制加密儲存");
+            return true;
+        }
+        else
+        {
+            // BackDoor/Engineer mode：詢問用戶
+            var encryptChoice = CustomMessageBox.Show(
+                "請選擇轉換後的檔案格式：\n\n【是】：加密 JSON (.enc)\n【否】：純文字 JSON (.json)",
+                "選擇存檔格式",
+                MsgBoxButton.YesNo,
+                MsgBoxImage.Question);
+
+            bool encrypt = (encryptChoice == MsgBoxResult.Yes);
+            _logger.Information($"[CSV 轉換] 使用者選擇: {(encrypt ? "加密" : "純文字")}");
+            return encrypt;
+        }
+    }
+
+    /// <summary>
+    /// 生成轉換後的檔名（基於重新計算的 CRC）
+    /// </summary>
+    /// <param name="snapshot">快照模型（包含暫存器數值）</param>
+    /// <param name="isEncrypted">是否加密</param>
+    /// <returns>建議的檔名</returns>
+    private string GenerateConvertedFileName(ChipSnapshotModel snapshot, bool isEncrypted)
+    {
+        try
+        {
+            // 重新計算 CRC（基於實際暫存器數值）
+            string crcHex = _chipSnapshotService.CalculateStandardCrc(snapshot.Registers);
+
+            // 決定前綴（根據操作模式）
+            string chipTag = snapshot.ChipTag;
+            string prefix;
+            if (_operationModeService.CurrentMode == OperationMode.UserMode)
+            {
+                // UserMode: 移除末尾兩個大寫字母（如 M8322CA -> M8322）
+                prefix = GetBaseChipName(chipTag);
+            }
+            else
+            {
+                // Engineering/Backdoor Mode: 使用完整晶片 Tag
+                prefix = chipTag;
+            }
+
+            // 生成時間戳記
+            string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
+            // 組合檔名
+            string extension = isEncrypted ? ".enc" : ".json";
+            return $"{prefix}_{crcHex}_{timestamp}{extension}";
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"[CSV 轉換] 生成檔名失敗: {ex.Message}，使用預設檔名");
+            return isEncrypted ? "converted.enc" : "converted.json";
+        }
+    }
+
+    /// <summary>
+    /// 擷取不含版本後綴的主型號（例如 M8322CA -> M8322）
+    /// </summary>
+    private string GetBaseChipName(string chipName)
+    {
+        if (string.IsNullOrEmpty(chipName)) return string.Empty;
+
+        // 規則：若末尾是兩個大寫字母（AA, BA, CA, etc.）則移除
+        if (chipName.Length > 2)
+        {
+            string suffix = chipName.Substring(chipName.Length - 2);
+            if (suffix.All(c => char.IsUpper(c) && char.IsLetter(c)))
+            {
+                return chipName.Substring(0, chipName.Length - 2);
+            }
+        }
+        return chipName;
     }
 
     #endregion

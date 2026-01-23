@@ -55,7 +55,7 @@ namespace GmtTestTool.Models
         public const string ERR_CONFIG_USER_MODE_ENCRYPTED_REQUIRED = "配置檔格式錯誤";
         public const string ERR_CONFIG_CRC_MISMATCH = "載入完成，但暫存器 CRC 校驗不符。";
         public const string MSG_CONFIG_AUTO_SWITCHING = "偵測到晶片標籤不符，正在自動切換至：{0}";
-        public const string CONFIG_FILE_FILTER = "Register Config (*.json;*.enc)|*.json;*.enc";
+        public const string CONFIG_FILE_FILTER = "Register Config (*.json;*.enc;*.csv)|*.json;*.enc;*.csv";
 
         // System Constants
         public static class System
