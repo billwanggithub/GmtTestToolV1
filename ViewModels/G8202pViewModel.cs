@@ -17,6 +17,10 @@ namespace GmtTestTool.ViewModels
         public override string ChipName => "G8202P";
         private readonly ILogger _logger;
         private readonly II2cService _i2cService;
+        private readonly IOperationModeService _operationModeService;
+
+        [ObservableProperty]
+        private bool _isBackdoorControlsVisible;
 
         [ObservableProperty]
         private string _backDoorStatus = "Unknown";
@@ -78,11 +82,24 @@ namespace GmtTestTool.ViewModels
         // --- Initialization Guard ---
         private bool _isInitializing = false;
 
-        public G8202pViewModel(ILogger logger, II2cService i2cService)
+        public G8202pViewModel(ILogger logger, II2cService i2cService, IOperationModeService operationModeService)
         {
             _logger = logger;
             _i2cService = i2cService;
-            _logger.Information("[G8202P] ViewModel initialized.");
+            _operationModeService = operationModeService;
+
+            IsBackdoorControlsVisible = _operationModeService.CurrentMode != Models.OperationMode.UserMode;
+            _operationModeService.PropertyChanged += OnOperationModeChanged;
+
+            _logger.Information($"[G8202P] ViewModel initialized. Mode: {_operationModeService.CurrentMode}, IsBackdoorControlsVisible: {IsBackdoorControlsVisible}");
+        }
+
+        private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+            {
+                IsBackdoorControlsVisible = _operationModeService.CurrentMode != Models.OperationMode.UserMode;
+            }
         }
 
         protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
@@ -882,6 +899,8 @@ namespace GmtTestTool.ViewModels
         public void Dispose()
         {
             StopReadFault();
+            if (_operationModeService != null)
+                _operationModeService.PropertyChanged -= OnOperationModeChanged;
             _logger.Information("[G8202P] Disposed.");
         }
     }

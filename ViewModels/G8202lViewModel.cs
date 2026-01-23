@@ -16,6 +16,10 @@ namespace GmtTestTool.ViewModels
         private readonly ILogger _logger;
         private readonly II2cService _i2cService;
         private readonly IMcuService _mcuService;
+        private readonly IOperationModeService _operationModeService;
+
+        [ObservableProperty]
+        private bool _isBackdoorControlsVisible;
 
         [ObservableProperty]
         private string _backDoorStatus = "Unknown";
@@ -28,13 +32,32 @@ namespace GmtTestTool.ViewModels
         /// </summary>
         public PatternGeneratorViewModel PatternGenerator { get; }
 
-        public G8202lViewModel(ILogger logger, II2cService i2cService, IMcuService mcuService, PatternGeneratorViewModel patternGeneratorViewModel)
+        public G8202lViewModel(
+            ILogger logger,
+            II2cService i2cService,
+            IMcuService mcuService,
+            PatternGeneratorViewModel patternGeneratorViewModel,
+            IOperationModeService operationModeService)
         {
             _logger = logger;
             _i2cService = i2cService;
             _mcuService = mcuService;
             PatternGenerator = patternGeneratorViewModel;
-            _logger.Information("[G8202L] ViewModel initialized.");
+            _operationModeService = operationModeService;
+
+            // Initial state
+            IsBackdoorControlsVisible = _operationModeService.CurrentMode != Models.OperationMode.UserMode;
+            _operationModeService.PropertyChanged += OnOperationModeChanged;
+
+            _logger.Information($"[G8202L] ViewModel initialized. Mode: {_operationModeService.CurrentMode}, IsBackdoorControlsVisible: {IsBackdoorControlsVisible}");
+        }
+
+        private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+            {
+                IsBackdoorControlsVisible = _operationModeService.CurrentMode != Models.OperationMode.UserMode;
+            }
         }
 
         [RelayCommand]
@@ -51,7 +74,7 @@ namespace GmtTestTool.ViewModels
 
                 // Address logic: Dynamic from Loaded Chip, fallback to 0x72 (7-bit) -> 0xE4 (8-bit)
                 byte deviceAddress = GetI2cAddress(0x72);
-                
+
                 // Step 1: Write 0x0A to 0x80
                 // G8202L specific sequence from doc:
                 // Write 0x0A to Register 0x80
@@ -142,11 +165,11 @@ namespace GmtTestTool.ViewModels
 
                 // Exit: Write 0x00 to 0x80
                 bool result = await _i2cService.WriteBytesAsync(deviceAddress, 0x80, new byte[] { 0x00 });
-                
+
                 // Disable EN_PWR (GPIO Port 1, Pin 2)
                 _logger.Information("[G8202L] Setting EN_PWR = Low");
                 await _mcuService.SetGpioPinAsync(1, 2, 0);
-                 if (!result)
+                if (!result)
                 {
                     UpdateStatus("NACK", Brushes.Red);
                     _logger.Error("[G8202L] Exit BackDoor Failed");
@@ -191,6 +214,11 @@ namespace GmtTestTool.ViewModels
             BackDoorStatusColor = color;
         }
 
-        public void Dispose() => _logger.Information("[G8202L] Disposing...");
+        public void Dispose()
+        {
+            if (_operationModeService != null)
+                _operationModeService.PropertyChanged -= OnOperationModeChanged;
+            _logger.Information("[G8202L] Disposing...");
+        }
     }
 }

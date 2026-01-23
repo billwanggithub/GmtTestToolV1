@@ -28,6 +28,7 @@
                 <TabItem
                     Width="80"
                     Height="40"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
                     Header="Test">
                     <Grid Background="#FCFCFC">
                         <StackPanel Margin="20">
@@ -75,6 +76,7 @@
                 <TabItem
                     Width="80"
                     Height="40"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
                     Header="Pattern">
                     <views:PatternGeneratorView DataContext="{Binding PatternGenerator}" />
                 </TabItem>
@@ -92,6 +94,7 @@
                 <TabItem
                     Width="80"
                     Height="40"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
                     Header="Test">
                     <Grid Background="#FCFCFC">
                         <StackPanel Margin="20">
