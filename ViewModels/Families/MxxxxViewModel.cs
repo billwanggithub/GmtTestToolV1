@@ -18,23 +18,13 @@ namespace GmtTestTool.ViewModels.Families
     /// MXXXX Family ViewModel (MXXXX.json)
     /// Manages chip switching, snapshots, and toolbar logic for the MXXXX family.
     /// </summary>
-    public partial class MxxxxViewModel : ObservableObject, IChipFamilyViewModel
+    public partial class MxxxxViewModel : ChipFamilyViewModelBase
     {
-        private readonly IServiceProvider _serviceProvider;
-        private readonly ChipDefinitionLoader _chipDefinitionLoader;
-        private readonly RegisterViewViewModel _registerViewViewModel;
-        private readonly IOperationModeService _operationModeService;
-        private readonly IMxxxxOperationService _mxxxxOpService;
-        private readonly ILogger _logger;
-        private readonly IChipStateService _chipStateService;
+        // MXXXX-specific DI fields
+        private readonly IMxxxxOperationService _mxxxOpService;
 
-
-        public string FamilyName => "MXXXX";
-
-        /// <summary>
-        /// RegisterViewViewModel 引擎，用於存取 CRC 等全域狀態
-        /// </summary>
-        public RegisterViewViewModel RegisterView => _registerViewViewModel;
+        // Override base property
+        public override string FamilyName => "MXXXX";
 
         [ObservableProperty]
         private MxxxxOperationMode _mxxxxOpMode;
@@ -49,20 +39,7 @@ namespace GmtTestTool.ViewModels.Families
             _ => "#808080"                               // Gray
         };
 
-        [ObservableProperty]
-        private ISpecificChipViewModel? _currentChip;
-
-        /// <summary>
-        /// All available chips under MXXXX family (parsed from MXXXX.json)
-        /// </summary>
-        [ObservableProperty]
-        private ObservableCollection<ChipData> _availableChips = new();
-
-        /// <summary>
-        /// Currently selected chip
-        /// </summary>
-        [ObservableProperty]
-        private ChipData? _selectedChip;
+        // NOTE: CurrentChip, AvailableChips, SelectedChip 已在基類中定義
 
         [ObservableProperty]
         private string _pgmPattern = "legacy";
@@ -96,12 +73,7 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
-        /// <summary>
-        /// Navigation items for the sidebar (Placeholder for future expansion)
-        /// </summary>
-        public ObservableCollection<string> NavigationItems { get; } = new();
-
-        public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
+        // NOTE: NavigationItems, IsBackDoorOrEngineeringMode 已在基類中定義
         public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
 
         public MxxxxViewModel(
@@ -113,179 +85,72 @@ namespace GmtTestTool.ViewModels.Families
             IChipStateService chipStateService,
 
             ILogger logger)
+            : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, operationModeService, chipStateService, logger)
         {
-            _serviceProvider = serviceProvider;
-            _chipDefinitionLoader = chipDefinitionLoader;
-            _registerViewViewModel = registerViewViewModel;
-            _operationModeService = operationModeService;
-            _mxxxxOpService = mxxxxOpService;
-            _chipStateService = chipStateService;
-
-            _logger = logger;
+            _mxxxOpService = mxxxxOpService;
 
             // 訂閱 MXXXX 模式變更事件
-            _mxxxxOpService.ModeChanged += (s, mode) =>
+            _mxxxOpService.ModeChanged += (s, mode) =>
             {
                 MxxxxOpMode = mode;
                 OnPropertyChanged(nameof(MxxxxOpStatusColor));
                 UpdateModeCommands();
             };
 
-            // 訂閱操作模式變更事件，以動態顯示/隱藏 Registers 按鈕
-            _chipStateService.ChipChanged += OnGlobalChipChanged;
-
-            // 訂閱操作模式變更事件，以動態顯示/隱藏 Registers 按鈕
-            _operationModeService.PropertyChanged += OnOperationModeChanged;
-
-            InitializeFamily();
+            // NOTE: 不再呼叫 InitializeFamily()，改由 MainViewModel 呼叫 InitializeAsync()
         }
 
-        private void OnGlobalChipChanged(string? chipName, object sender)
-        {
-            // 防護 1: 忽略自己發出的事件
-            if (sender == this || chipName == null) return;
+        // NOTE: OnGlobalChipChanged, OnOperationModeChanged, ShowSelectionDialog, InitializeFamily 已移至基類
 
-            // 防護 2: 如果當前已經是該晶片，直接返回
-            if (SelectedChip?.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase) == true)
-            {
-                return;
-            }
+        #region Override Base Class Hooks
 
-            // 防護 3: 在 AvailableChips 中尋找匹配的晶片
-            var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-            if (match != null)
-            {
-                _logger.Debug($"[MXXXX] 收到全域同步訊息，切換至晶片: {chipName}");
-                SelectedChip = match;
-            }
-        }
-
-        private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
-            {
-                OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
-                OnPropertyChanged(nameof(IsEngineeringMode));
-            }
-        }
-
-        [RelayCommand]
-        private void ShowSelectionDialog()
-        {
-            var dialog = new Views.Dialogs.ChipSelectionWindow(this)
-            {
-                Owner = App.Current.MainWindow
-            };
-
-            if (dialog.ShowDialog() == true)
-            {
-                // SelectedChip property change will trigger view update
-                _logger.Information($"Chip selected via dialog: {SelectedChip?.Name}");
-            }
-        }
-
-        private void InitializeFamily()
+        /// <summary>
+        /// Override: 晶片變更時執行 MXXXX 特定邏輯
+        /// </summary>
+        protected override async Task OnSelectedChipChangedCoreAsync(ChipData chipData)
         {
             try
             {
-                // 1. Load ONLY MXXXX.json definitions
-                var devices = _chipDefinitionLoader.LoadDefinitions("MXXXX");
+                _logger.Information($"[MXXXX] Switching to chip: {chipData.Name}");
 
-                if (devices.Any())
+                // Dispose old chip
+                if (CurrentChip is IDisposable disposable)
                 {
-                    // Aggregate all chips within this specific JSON file
-                    var allChips = devices.SelectMany(d => d.Chips).ToList();
-                    AvailableChips = new ObservableCollection<ChipData>(allChips);
-                }
-                else
-                {
-                    _logger.Warning("No chip definitions found in any JSON files.");
-                    return;
+                    disposable.Dispose();
                 }
 
-                // 2. Determine Initial Chip Selection
-                string? targetChipName = null;
-
-                // A. Priority 1: system.json configuration
-                var settings = SystemSettings.Load();
-                if (!string.IsNullOrEmpty(settings.ChipName))
-                {
-                    targetChipName = settings.ChipName;
-                }
-
-                // B. Priority 2: Registry Memory (Fallback if Config is empty AND !UserMode)
-                if (string.IsNullOrEmpty(targetChipName) && _operationModeService.CurrentMode != OperationMode.UserMode)
-                {
-                    targetChipName = LoadLastSelectedChipFromRegistry();
-                }
-
-                // C. Set Selection (or leave null if not found/defined)
-                if (!string.IsNullOrEmpty(targetChipName))
-                {
-                    var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(targetChipName, StringComparison.OrdinalIgnoreCase));
-                    if (match != null)
-                    {
-                        // Setting this triggers OnSelectedChipChanged
-                        SelectedChip = match;
-                    }
-                    else
-                    {
-                        _logger.Warning($"Target chip not found in MXXXX family: {targetChipName}");
-                    }
-                }
-                else
-                {
-                    // Default behavior: Keep null (Let user select)
-                    SelectedChip = null;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"Failed to initialize MxxxxViewModel: {ex.Message}");
-            }
-        }
-
-        async partial void OnSelectedChipChanged(ChipData? value)
-        {
-            if (value == null)
-            {
-                if (CurrentChip is IDisposable d) d.Dispose();
-                CurrentChip = null;
-                return;
-            }
-
-            try
-            {
-                _logger.Information($"Switching to chip: {value.Name}");
-
-                // 只在晶片名稱真的改變時才廣播（避免重複廣播相同晶片）
-                if (_chipStateService.CurrentChipName != value.Name)
-                {
-                    _chipStateService.SelectChip(value.Name, this);
-                }
-
-                if (CurrentChip is IDisposable disposable) disposable.Dispose();
-
-                CurrentChip = ResolveSpecificViewModel(value.Name);
+                // Resolve MXXXX-specific ViewModel
+                CurrentChip = ResolveSpecificViewModel(chipData.Name);
 
                 if (CurrentChip is Base.SpecificChipViewModelBase baseVm)
                 {
                     baseVm.RegisterView = _registerViewViewModel;
                 }
 
-                await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
+                // Select chip in RegisterView
+                await _registerViewViewModel.SelectChipByNameAsync(chipData.Name, FamilyName);
 
-                SyncPgmOptions(value);
+                // Sync PGM options
+                SyncPgmOptions(chipData);
 
+                // Set MXXXX operation strategy
                 var protocol = _serviceProvider.GetRequiredService<IMxxxxProtocolService>();
-                var strategy = new MxxxxSpecificStrategy(protocol, value, _logger);
-                _mxxxxOpService.SetStrategy(strategy);
+                var strategy = new MxxxxSpecificStrategy(protocol, chipData, _logger);
+                _mxxxOpService.SetStrategy(strategy);
+
+                _logger.Debug($"[MXXXX] 晶片切換完成: {chipData.Name}");
             }
             catch (Exception ex)
             {
-                _logger.Error($"Failed to switch chip: {ex.Message}");
+                _logger.Error($"[MXXXX] Failed to switch chip: {ex.Message}");
             }
+
+            await Task.CompletedTask;
         }
+
+        #endregion
+
+        #region MXXXX-Specific Logic
 
         private ISpecificChipViewModel ResolveSpecificViewModel(string chipName)
         {
@@ -317,33 +182,7 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
-        #region Registry Memory
-
-        private string? LoadLastSelectedChipFromRegistry()
-        {
-            try
-            {
-                using var key = Registry.CurrentUser.OpenSubKey(GlobalConstants.RegistryPath);
-                return key?.GetValue("LastSelectedChip") as string;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private void SaveLastSelectedChipToRegistry(string chipName)
-        {
-            try
-            {
-                using var key = Registry.CurrentUser.CreateSubKey(GlobalConstants.RegistryPath);
-                key?.SetValue("LastSelectedChip", chipName);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"Failed to save chip selection to registry: {ex.Message}");
-            }
-        }
+        // NOTE: Registry methods moved to base class
 
         #endregion
 
@@ -370,7 +209,7 @@ namespace GmtTestTool.ViewModels.Families
             UpdateModeCommands();
             try
             {
-                await _mxxxxOpService.SetModeAsync(targetMode);
+                await _mxxxOpService.SetModeAsync(targetMode);
             }
             finally
             {
@@ -390,33 +229,7 @@ namespace GmtTestTool.ViewModels.Families
 
         #region Proxy Commands
 
-        [RelayCommand]
-        private async Task SaveSnapshotAsync()
-        {
-            if (_registerViewViewModel.SaveRegisterConfigCommand.CanExecute(null))
-            {
-                await _registerViewViewModel.SaveRegisterConfigCommand.ExecuteAsync(null);
-            }
-        }
-
-        [RelayCommand]
-        private async Task LoadSnapshotAsync()
-        {
-            if (_registerViewViewModel.LoadRegisterConfigCommand.CanExecute(null))
-            {
-                await _registerViewViewModel.LoadRegisterConfigCommand.ExecuteAsync(null);
-            }
-        }
-
-        [RelayCommand]
-        private void OpenRegisterView()
-        {
-            var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();
-            if (mainVm.OpenRegisterViewCommand.CanExecute(null))
-            {
-                mainVm.OpenRegisterViewCommand.Execute(null);
-            }
-        }
+        // NOTE: SaveSnapshotAsync, LoadSnapshotAsync, OpenRegisterView 已移至基類
 
         [RelayCommand]
         private void OpenRpmPlot()
@@ -514,23 +327,17 @@ namespace GmtTestTool.ViewModels.Families
 
         #endregion
 
-        // Interface Implementation
-        public Task SelectChipAsync(string chipName)
-        {
-            var target = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-            if (target != null)
-            {
-                SelectedChip = target;
-            }
-            return Task.CompletedTask;
-        }
+        // NOTE: SelectChipAsync 已在基類中實作
 
-        public void SelectChip(string chipName) => _ = SelectChipAsync(chipName);
-
-        public void Dispose()
+        public override void Dispose()
         {
-            _operationModeService.PropertyChanged -= OnOperationModeChanged;
-            if (CurrentChip is IDisposable d) d.Dispose();
+            // Call base class disposal
+            base.Dispose();
+
+            // MXXXX-specific cleanup (if any)
+            // ...
+
+            _logger.Debug("[MXXXX] MxxxxViewModel disposed");
         }
     }
 }
