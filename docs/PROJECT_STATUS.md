@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-23 19:50
-> **Current Phase:** UI Polish & Reliability Enhancements
+> **Last Updated:** 2026-01-24 11:46
+> **Current Phase:** Architecture Optimization & Code Quality
 
 ## 🛠 Technical Context (Environment)
 
@@ -18,6 +18,7 @@
 
 ### 🔄 In Progress (正在進行)
 
+* [ ] **OPT-2 手動測試**: 執行測試場景 T1-T8,驗證晶片選擇統一化功能 (參見 `docs/OPT2_TESTING_GUIDE.md`)
 * [ ] **M8322CA UI 微調**: 檢查紫色標籤在 different system scaling 下的對齊情況。
 * [ ] 韌體更新實測與時序微調 (待硬體回饋)
 * [ ] 暫存器自動化驗證腳本開發
@@ -29,6 +30,26 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **OPT-2: Chip Selection Unification (Template Method Pattern)** (2026-01-24):
+  * **Problem**: 三個 Family ViewModels (MxxxxViewModel, GxxxxViewModel, GenericChipFamilyViewModel) 存在 400+ 行重複的晶片初始化邏輯,且 GenericChipFamilyViewModel 的自動選擇功能完全不工作。
+  * **Solution**: 實施 Template Method Pattern,建立 `ChipFamilyViewModelBase` 統一晶片載入與選擇邏輯。
+  * **Architecture Changes**:
+    - 新增 `IChipFamilyViewModel.InitializeAsync()` 介面方法
+    - 建立 `ChipFamilyViewModelBase` 抽象基類 (419 lines):
+      - Template Method: `InitializeAsync()` - 標準初始化流程
+      - Virtual Hooks: `OnAfterChipsLoadedAsync()`, `OnSelectedChipChangedCoreAsync()`
+      - Unified Selection Priority: `system.json` → `Registry` → `null`
+    - 重構 3 個 Family ViewModels 繼承基類:
+      - `MxxxxViewModel`: 536 → 343 lines (↓36%)
+      - `GxxxxViewModel`: 770 → 697 lines (↓9.5%)
+      - `GenericChipFamilyViewModel`: 189 → 52 lines (↓72.5%) **關鍵修復!**
+    - 更新 `MainViewModel` 統一呼叫 `InitializeAsync()`
+  * **Code Metrics**: 總計 1497 → 1092 lines (↓27% 重複代碼消除)
+  * **Bug Fixes**: 修復 GenericChipFamilyViewModel 自動選擇不工作的問題 (Scenario 6)
+  * **Commits**: 5 commits (9c8b3e9, 5157ad8, 18a50fe, 97ae7fb, dd998a4)
+  * **Documentation**: 新增 10 份詳細文檔 (分析報告、實施計畫、測試指南)
+  * **Testing Status**: 編譯成功 ✅ (0 Warnings, 0 Errors), 手動測試待執行 ⏳
 
 * [x] **Startup Log Reduction & Chip Selection Fix** (2026-01-24):
   * **Log Optimization**: Implemented time-based deduplication for chip switching (2s cooldown) and downgraded non-critical logs to Debug, reducing startup noise by 80%.

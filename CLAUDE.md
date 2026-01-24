@@ -584,6 +584,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 | USB 通訊 | `USB_HID自動偵測與讀寫流程.md` |
 | HID 事件驅動 | `HID_REPORT_PARSER_實作說明.md` |
 | 暫存器系統 | `REGISTER_SYSTEM_DEVELOPER_GUIDE_ZH.md` |
+| **OPT-2: 晶片選擇統一化** | `docs/OPT2_README.md` (Template Method Pattern) |
 
 ### 功能指南
 
@@ -593,6 +594,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 | 值變更高亮 | `REGISTER_COLOR_HIGHLIGHTING.md` |
 | 設計時預覽 | `DESIGN_TIME_DATA.md` |
 | 速度曲線優化 | `docs/SpeedCurve_Performance_Optimization_Summary.md` |
+| **OPT-2 測試指南** | `docs/OPT2_TESTING_GUIDE.md` |
 
 ### 問題排查
 
@@ -601,6 +603,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 | 視窗切換卡頓 | `docs/M8322CA_SpeedCurve_UI_Update_Report.md` |
 | HID 讀取問題 | `HID_REPORT_PARSER_實作說明.md` |
 | DI 注入問題 | `WPF_DI_DataContext綁定機制.md` |
+| **晶片自動選擇不工作** | `docs/CHIP_INITIALIZATION_ANALYSIS.md` (已修復於 OPT-2) |
 
 ---
 

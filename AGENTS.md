@@ -332,6 +332,57 @@ public partial class MyViewModel : ObservableObject
 
 ## Development Workflow
 
+### Adding New Chip Family ViewModel (OPT-2 Pattern)
+
+**重要**: 所有新的晶片家族 ViewModel 必須繼承 `ChipFamilyViewModelBase` (參見 OPT-2 重構)
+
+1. **建立 ViewModel** (繼承 `ChipFamilyViewModelBase`):
+   ```csharp
+   public partial class NewFamilyViewModel : ChipFamilyViewModelBase
+   {
+       // 1. Override FamilyName property
+       public override string FamilyName => "NXXXX";
+       
+       // 2. Constructor: Call base constructor
+       public NewFamilyViewModel(
+           IServiceProvider serviceProvider,
+           ChipDefinitionLoader chipDefinitionLoader,
+           RegisterViewViewModel registerViewViewModel,
+           IOperationModeService operationModeService,
+           IChipStateService chipStateService,
+           ILogger logger)
+           : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, 
+                  operationModeService, chipStateService, logger)
+       {
+           // Family-specific initialization (if needed)
+       }
+       
+       // 3. Override hooks only if needed:
+       // - OnAfterChipsLoadedAsync(): Custom logic after chips loaded (e.g., multi-chip mode check)
+       // - OnSelectedChipChangedCoreAsync(): Custom chip switching logic (e.g., family-specific ViewModel)
+   }
+   ```
+
+2. **註冊 DI**:
+   - Add to `ServiceCollectionExtensions.AddApplicationServices()`:
+     ```csharp
+     services.AddTransient<ViewModels.Families.NewFamilyViewModel>();
+     ```
+
+3. **更新 MainViewModel**:
+   - Add routing logic in `RouteToChipFamilyAsync()`:
+     ```csharp
+     else if (string.Equals(chipFamily, "NXXXX", StringComparison.OrdinalIgnoreCase))
+     {
+         CurrentFamilyViewModel = _serviceProvider.GetRequiredService<NewFamilyViewModel>();
+     }
+     ```
+   - Ensure `InitializeAsync()` is called after instantiation
+
+4. **測試**: 執行測試場景驗證自動選擇功能
+
+**參考文件**: `docs/OPT2_README.md`, `docs/OPT2_TESTING_GUIDE.md`
+
 ### Adding New Hardware Protocol
 1. Create service implementing `IHardwareInterface`
 2. Inject `ITransportLayer` for communication
@@ -390,8 +441,10 @@ public partial class MyViewModel : ObservableObject
 - **MVVM Migration**: `CommunityToolkit_重構說明.md`
 - **USB Communication**: `USB_HID自動偵測與讀寫流程.md`
 - **Register System**: `REGISTER_SYSTEM_DEVELOPER_GUIDE_ZH.md`
+- **OPT-2 Architecture**: `docs/OPT2_README.md` (Template Method Pattern)
+- **OPT-2 Testing**: `docs/OPT2_TESTING_GUIDE.md`
 
 ---
 
-**Last Updated**: 2026-01-21
+**Last Updated**: 2026-01-24
 **Maintainer**: Development Team
