@@ -66,9 +66,19 @@ namespace GmtTestTool
             // 建立服務提供者
             ServiceProvider = services.BuildServiceProvider();
 
+            // 方案 C: OPT-1 改進 - 在平行化任務之前開啟 ConsoleWindow
+            // 目的：確保 Logger 和 ConsoleWindow 在 Task.WaitAll() 之前就緒
+            // 這樣平行任務就可以安全調用 Logger，不會造成死鎖
+            var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
+            mainViewModel.OpenConsoleCommand.Execute(null);
+
+            // 取得 Logger 以記錄後續啟動流程
+            var logger = ServiceProvider.GetRequiredService<ILogger>();
+            logger.Information("=== 應用程式啟動：DI 容器已就緒 ===");
+            logger.Information("開始執行平行化啟動任務...");
+
             // OPT-4: 平行化獨立啟動任務以提升啟動效能
-            // 簡化方案：使用同步 Wait() 但避免死鎖
-            // 錯誤記錄延遲到所有任務完成後,避免 Logger 初始化時的循環依賴
+            // 現在可以安全使用 Logger，因為 ConsoleWindow 已在主執行緒開啟
             var startupTasks = new List<Task>();
 
             // 任務 1: 异步初始化 Registry 快取
@@ -90,28 +100,23 @@ namespace GmtTestTool
             }
 
             // 同步等待所有平行任務完成
-            // 錯誤會被 AggregateException 包裝並延遲處理
             try
             {
                 Task.WaitAll(startupTasks.ToArray());
+                logger.Information("所有平行化啟動任務已完成");
             }
             catch (AggregateException ex)
             {
-                // 此時主視窗尚未顯示,記錄錯誤但不中斷啟動流程
-                // Logger 將在主視窗創建後可用
-                System.Diagnostics.Debug.WriteLine($"OPT-4 啟動任務發生錯誤: {string.Join(", ", ex.InnerExceptions.Select(e => e.Message))}");
+                logger.Error($"平行化啟動任務發生錯誤: {string.Join(", ", ex.InnerExceptions.Select(e => e.Message))}");
             }
 
-            // 從 DI 容器解析主窗口 (但先不顯示)
+            // 從 DI 容器解析主窗口
+            logger.Information("建立主視窗...");
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
-
-            // OPT-1: 提早開啟 Console Window 以捕捉初始化日誌
-            // 在主窗口顯示之前先開啟控制台,讓使用者可以看到完整的啟動日誌
-            var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
-            mainViewModel.OpenConsoleCommand.Execute(null);
 
             // 顯示主窗口
             mainWindow.Show();
+            logger.Information("=== 應用程式啟動完成 ===");
         }
 
         private void RegisterGlobalKeys()
