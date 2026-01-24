@@ -18,6 +18,12 @@ namespace GmtTestTool.Services
         private readonly ITransportLayer _transport;
         private readonly UsbDeviceManager _usbDeviceManager;
         private readonly ILogger _logger;
+        private readonly Guid _instanceId = Guid.NewGuid();
+
+        // Cache protocol instances to avoid duplicate creations (keyed by protocol/useMock/deviceAddress)
+        private readonly object _protocolLock = new object();
+        private readonly System.Collections.Generic.Dictionary<string, IHardwareInterface> _protocolCache = new(System.StringComparer.OrdinalIgnoreCase);
+
         private readonly List<IPwm> _pwms = new List<IPwm>();
 
         public IEnumerable<IPwm> Pwms => _pwms;
@@ -30,6 +36,8 @@ namespace GmtTestTool.Services
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+            _logger.Debug($"HardwareControlService ctor InstanceId={_instanceId}");
 
             InitializePwms();
         }
@@ -66,9 +74,29 @@ namespace GmtTestTool.Services
             bool useMock = true,
             string? deviceAddress = null)
         {
-            _logger.Information($"創建硬體服務: 協議={protocol.ToDisplayString()}, Mock={useMock}");
+            // Use cache key to deduplicate identical protocol instances
+            string key = deviceAddress == null ? $"{protocol}:{useMock}" : $"{protocol}:{useMock}:{deviceAddress}";
 
-            return protocol switch
+            lock (_protocolLock)
+            {
+                if (_protocolCache.TryGetValue(key, out var cached))
+                {
+                    _logger.Debug($"Reusing cached hardware service for {protocol} (Mock={useMock}) - HWCtlInstance={_instanceId}");
+                    return cached;
+                }
+            }
+
+            // Log caller stack trace for diagnostics
+            try
+            {
+                var stack = Environment.StackTrace;
+                _logger.Debug($"CreateProtocolService called from:\n{stack}");
+            }
+            catch { }
+
+            _logger.Information($"創建硬體服務: 協議={protocol.ToDisplayString()}, Mock={useMock}, HWCtlInstance={_instanceId}");
+
+            var created = protocol switch
             {
                 ProtocolType.UART => useMock
                     ? new MockHardwareService(_logger)
@@ -86,6 +114,17 @@ namespace GmtTestTool.Services
 
                 _ => throw new NotSupportedException($"不支援的協議類型: {protocol}")
             };
+
+            lock (_protocolLock)
+            {
+                if (!_protocolCache.ContainsKey(key))
+                {
+                    _protocolCache[key] = created;
+                    _logger.Debug($"Cached hardware service for {protocol} (Mock={useMock}) - HWCtlInstance={_instanceId}");
+                }
+            }
+
+            return created;
         }
 
         private IHardwareInterface CreateRealUsbHidService()

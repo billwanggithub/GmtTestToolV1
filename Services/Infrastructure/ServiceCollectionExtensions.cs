@@ -43,12 +43,14 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IUartProtocolService, UartOverHidService>();
         services.AddTransient<UartOverCdcService>();
 
-        // 註冊統一硬體控制服務 (Scoped)
-        services.AddScoped<IHardwareControlService, HardwareControlService>();
-        
-        // 映射舊有介面到統一實例
-        services.AddScoped<IMcuService>(sp => sp.GetRequiredService<IHardwareControlService>());
-        services.AddScoped<IPwmService>(sp => sp.GetRequiredService<IHardwareControlService>());
+        // 註冊統一硬體控制服務 (Singleton)
+        // NOTE: HardwareControlService 代表實際硬體存取層，應在整個應用程序中保持單一實例，
+        // 避免因多個 scope/單例相互解析而產生多次初始化（例如在單例服務中注入時）
+        services.AddSingleton<IHardwareControlService, HardwareControlService>();
+
+        // 映射舊有介面到統一實例（Singleton 映射）
+        services.AddSingleton<IMcuService>(sp => sp.GetRequiredService<IHardwareControlService>());
+        services.AddSingleton<IPwmService>(sp => sp.GetRequiredService<IHardwareControlService>());
 
         // 註冊 GPIO 硬體服務 (Singleton)
         // NOTE: 目前未使用，保留供未來擴展

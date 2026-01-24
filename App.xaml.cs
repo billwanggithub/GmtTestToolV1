@@ -106,6 +106,11 @@ namespace GmtTestTool
                 await Task.WhenAll(startupTasks);
                 logger.Information("所有平行化啟動任務已完成");
             }
+            catch (OperationCanceledException)
+            {
+                // 應用程式在啟動期間被取消，這是正常情況
+                logger.Warning("啟動任務被取消");
+            }
             catch (AggregateException ex)
             {
                 logger.Error($"平行化啟動任務發生錯誤: {string.Join(", ", ex.InnerExceptions.Select(e => e.Message))}");
@@ -256,6 +261,9 @@ namespace GmtTestTool
                     _appShutdownCts.Cancel();
                 }
 
+                // 給背景任務一點時間來響應取消請求 (最多等待 500ms)
+                System.Threading.Thread.Sleep(100);
+
                 // 2. 取得 USB 管理器並強制斷線 (雙重保險，Manager 內部已有 Dispose 邏輯)
                 var usbManager = ServiceProvider?.GetService<UsbDeviceManager>();
                 if (usbManager != null)
@@ -298,10 +306,19 @@ namespace GmtTestTool
                 {
                     disposable.Dispose();
                 }
+
+                // 8. 強制垃圾回收 (確保釋放所有 Finalizer)
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+
+                // 9. 最後手段：如果還有殘留進程，強制終止 (註解掉，僅在必要時啟用)
+                // Environment.Exit(0);
             }
             catch
             {
-                // 退出時不拋出異常
+                // 退出時不拋出異常，但仍強制退出
+                try { Environment.Exit(0); } catch { /* Ignore */ }
             }
             finally
             {
