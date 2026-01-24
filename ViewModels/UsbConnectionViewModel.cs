@@ -23,9 +23,11 @@ public partial class UsbConnectionViewModel : ObservableObject
     private readonly IServiceProvider _serviceProvider;
     private readonly ITransportLayer _transport;
     private readonly IHardwareInitializationService _hardwareInitService;
+    private readonly UserPreferencesService _preferencesService;
     private readonly TaskCompletionSource<bool> _initialDetectionTcs = new();
     private bool _isInitialAutoDetectActive = false;
     private bool _hasSetInitialDetection = false;
+    private bool _isLoadingFromService = false;  // 防止循環保存
 
     /// <summary>
     /// 供外部等待初始 USB 偵測完成的 Task
@@ -90,6 +92,39 @@ public partial class UsbConnectionViewModel : ObservableObject
     partial void OnIsLoggingEnabledChanged(bool value)
     {
         _usbDeviceManager.SetLoggingEnabled(value);
+
+        // OPT-5: 自動保存到 UserPreferencesService
+        if (!_isLoadingFromService)
+        {
+            _ = _preferencesService.UpdateLoggingEnabledAsync(value, sender: this);
+        }
+    }
+
+    partial void OnIsAutoConnectEnabledChanged(bool value)
+    {
+        // OPT-5: 自動保存到 UserPreferencesService
+        if (!_isLoadingFromService)
+        {
+            _ = _preferencesService.UpdateAutoConnectAsync(value, sender: this);
+        }
+    }
+
+    partial void OnVendorIdChanged(string value)
+    {
+        // OPT-5: 自動保存到 UserPreferencesService
+        if (!_isLoadingFromService)
+        {
+            _ = _preferencesService.UpdateUsbVendorIdAsync(value, sender: this);
+        }
+    }
+
+    partial void OnProductIdChanged(string value)
+    {
+        // OPT-5: 自動保存到 UserPreferencesService
+        if (!_isLoadingFromService)
+        {
+            _ = _preferencesService.UpdateUsbProductIdAsync(value, sender: this);
+        }
     }
 
     /// <summary>可用的 USB HID 裝置列表</summary>
@@ -106,13 +141,15 @@ public partial class UsbConnectionViewModel : ObservableObject
         ILogger logger,
         IServiceProvider serviceProvider,
         ITransportLayer transport,
-        IHardwareInitializationService hardwareInitService)
+        IHardwareInitializationService hardwareInitService,
+        UserPreferencesService preferencesService)
     {
         _usbDeviceManager = usbDeviceManager;
         _logger = logger;
         _serviceProvider = serviceProvider;
         _transport = transport;
         _hardwareInitService = hardwareInitService;
+        _preferencesService = preferencesService;
 
         // 訂閱連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnConnectionStateChanged;
@@ -123,7 +160,10 @@ public partial class UsbConnectionViewModel : ObservableObject
 
         _logger.Debug("UsbConnectionViewModel 已初始化");
 
-        // 從 usbconfig.json 載入 VID/PID 和自動連接設定
+        // OPT-5: 從 UserPreferencesService 載入使用者偏好（VID/PID/AutoConnect/Logging）
+        LoadPreferencesFromService();
+
+        // 仍然從 usbconfig.json 載入裝置掃描列表（用於全域監控）
         LoadVidPidFromSystemConfig();
 
         // 啟動時自動掃描裝置（延遲到 UI 執行緒上執行，避免跨執行緒綁定問題）
@@ -447,6 +487,35 @@ public partial class UsbConnectionViewModel : ObservableObject
         {
             await ShowProgressAndAutoDetectAsync(args.vid, args.pid, args.deviceName, args.authCmd, args.authResp, args.useReportHeader);
         });
+    }
+
+    /// <summary>
+    /// OPT-5: 從 UserPreferencesService 載入使用者偏好
+    /// </summary>
+    private async void LoadPreferencesFromService()
+    {
+        try
+        {
+            _isLoadingFromService = true;
+
+            var settings = await _preferencesService.GetSettingsAsync();
+
+            // 載入 USB 連接設定
+            VendorId = settings.UsbConnection.VendorId;
+            ProductId = settings.UsbConnection.ProductId;
+            IsAutoConnectEnabled = settings.UsbConnection.AutoConnectEnabled;
+            IsLoggingEnabled = settings.UsbConnection.LoggingEnabled;
+
+            _logger.Debug($"已從 UserPreferencesService 載入配置: VID={VendorId}, PID={ProductId}, AutoConnect={IsAutoConnectEnabled}, Logging={IsLoggingEnabled}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"從 UserPreferencesService 載入配置失敗，使用預設值: {ex.Message}");
+        }
+        finally
+        {
+            _isLoadingFromService = false;
+        }
     }
 
     /// <summary>

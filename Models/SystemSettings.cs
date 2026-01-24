@@ -28,12 +28,17 @@ namespace GmtTestTool.Models
         /// <summary>
         /// 控制台設定
         /// </summary>
-
+        public ConsoleSettings Console { get; set; } = new();
 
         /// <summary>
-        /// 控制台設定
+        /// USB 連接設定 (OPT-5)
         /// </summary>
-        public ConsoleSettings Console { get; set; } = new();
+        public UsbConnectionSettings UsbConnection { get; set; } = new();
+
+        /// <summary>
+        /// 視窗佈局設定 (OPT-5)
+        /// </summary>
+        public WindowLayoutSettings WindowLayout { get; set; } = new();
 
         public static SystemSettings Load(string? filePath = null)
         {
@@ -102,5 +107,93 @@ namespace GmtTestTool.Models
         /// 控制台最大行數限制 (預設: 5000)
         /// </summary>
         public int MaxLineCount { get; set; } = 5000;
+    }
+
+    /// <summary>
+    /// USB 連接設定 (OPT-5: 配置持久化)
+    /// </summary>
+    public class UsbConnectionSettings
+    {
+        /// <summary>
+        /// USB Vendor ID (預設: 0x0483 - STMicroelectronics)
+        /// </summary>
+        public string VendorId { get; set; } = "0x0483";
+
+        /// <summary>
+        /// USB Product ID (預設: 0x5750)
+        /// </summary>
+        public string ProductId { get; set; } = "0x5750";
+
+        /// <summary>
+        /// 是否啟用自動連接
+        /// </summary>
+        public bool AutoConnectEnabled { get; set; } = true;
+
+        /// <summary>
+        /// 是否啟用通訊日誌記錄
+        /// </summary>
+        public bool LoggingEnabled { get; set; } = false;
+
+        /// <summary>
+        /// 選擇的通訊協定 ("UART" 或 "I2C")
+        /// </summary>
+        public string SelectedProtocol { get; set; } = "UART";
+
+        /// <summary>
+        /// 選擇的傳輸層 ("USB-HID" 或 "USB-CDC")
+        /// </summary>
+        public string SelectedTransport { get; set; } = "USB-HID";
+    }
+
+    /// <summary>
+    /// 視窗佈局設定 (OPT-5: 配置持久化)
+    /// </summary>
+    public class WindowLayoutSettings
+    {
+        /// <summary>
+        /// 主視窗位置與大小
+        /// </summary>
+        public WindowPosition MainWindow { get; set; } = new();
+
+        /// <summary>
+        /// 控制台視窗位置與大小
+        /// </summary>
+        public WindowPosition ConsoleWindow { get; set; } = new();
+
+        /// <summary>
+        /// 控制台視窗是否可見
+        /// </summary>
+        public bool ConsoleWindowVisible { get; set; } = true;
+    }
+
+    /// <summary>
+    /// 視窗位置資訊 (OPT-5: 配置持久化)
+    /// </summary>
+    public class WindowPosition
+    {
+        /// <summary>
+        /// 視窗左側位置 (NaN 表示使用預設值)
+        /// </summary>
+        public double Left { get; set; } = double.NaN;
+
+        /// <summary>
+        /// 視窗頂部位置 (NaN 表示使用預設值)
+        /// </summary>
+        public double Top { get; set; } = double.NaN;
+
+        /// <summary>
+        /// 視窗寬度
+        /// </summary>
+        public double Width { get; set; } = 1200;
+
+        /// <summary>
+        /// 視窗高度
+        /// </summary>
+        public double Height { get; set; } = 800;
+
+        /// <summary>
+        /// 視窗狀態 (0=Normal, 1=Minimized, 2=Maximized)
+        /// </summary>
+        public int WindowState { get; set; } = 0;
     }
 }
