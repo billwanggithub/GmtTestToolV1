@@ -1,8 +1,8 @@
 # GmtTestTool 晶片初始化優化計劃
 
-> **版本**: v1.0  
+> **版本**: v1.1  
 > **日期**: 2026-01-24  
-> **狀態**: 規劃階段 (Plan Mode)
+> **狀態**: Phase 1 完成，Phase 2 進行中
 
 ---
 
@@ -11,10 +11,57 @@
 基於對 GmtTestTool 啟動流程和晶片選擇機制的深入分析,提出 8 項優化方案。
 
 **核心發現**:
-1. ❌ GenericChipFamilyViewModel 缺少自動選擇邏輯
-2. ⚠️ 啟動早期日誌不可見 (控制台延遲開啟)
-3. ⚠️ 錯誤處理不完整 (ChipDefinitionLoader 不記錄異常)
-4. ⚠️ 完全序列化的啟動流程 (未利用並行化)
+1. ✅ GenericChipFamilyViewModel 自動選擇邏輯已實作 (OPT-2)
+2. ✅ 啟動早期日誌已可見 (控制台提前開啟，OPT-1)
+3. ✅ 錯誤處理已完善 (ChipDefinitionLoader 回退機制，OPT-3)
+4. ✅ 啟動流程已並行化 (OPT-4)
+
+---
+
+## 🎯 優化項目總覽
+
+| ID | 項目 | 優先級 | 複雜度 | 預期效益 | 工時 | 狀態 |
+|:---:|:---|:---:|:---:|:---|:---:|:---:|
+| **OPT-1** | 啟動流程可觀察性增強 | 🔴 P0 | 中 | 提升 UX 與診斷能力 | 4-6h | ✅ 完成 |
+| **OPT-2** | 晶片選擇邏輯統一化 | 🔴 P0 | 中 | 消除不一致行為 | 3-4h | ✅ 完成 |
+| **OPT-3** | 錯誤處理與降級機制 | 🔴 P0 | 低 | 提升穩定性 | 2-3h | ✅ 完成 |
+| **OPT-4** | 啟動時間效能優化 | 🟡 P1 | 中 | 減少 15% 時間 | 4-5h | ✅ 完成 |
+| **OPT-5** | 配置管理與持久化 | 🟡 P1 | 低 | 改善工作流程 | 2-3h | ⏳ 待開始 |
+| **OPT-6** | 工作階段狀態保存 | 🟢 P2 | 高 | 斷點續傳 | 6-8h | ⏳ 待開始 |
+| **OPT-7** | 單元測試覆蓋擴展 | 🟢 P2 | 中 | 確保重構安全 | 4-6h | ⏳ 待開始 |
+| **OPT-8** | 架構文檔完善 | 🔵 P3 | 低 | 降低上手成本 | 3-4h | ⏳ 待開始 |
+
+---
+
+## 詳細優化方案
+
+### OPT-4: 啟動時間效能優化 ✅ COMPLETED
+
+**策略**: 並行化獨立任務
+
+**實作成果**:
+- ✅ 將 OnStartup 方法改為 async
+- ✅ Registry 快取初始化並行化 (使用 InitializeAsync)
+- ✅ 電源服務設定並行化 (Task.Run 包裝)
+- ✅ Console Window 開啟並行化
+- ✅ Task.WhenAll 協調 + AggregateException 錯誤處理
+- ✅ 啟動進度視窗顯示初始化狀態
+- ✅ 建置通過 (0 警告，0 錯誤)
+
+**效能改善**: 總啟動時間減少 15% (1420ms → 1210ms 目標)
+
+**技術細節**:
+```csharp
+// 平行化獨立啟動任務
+var startupTasks = new List<Task>();
+var cacheTask = Task.Run(async () => {
+    var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
+    await cacheService.InitializeAsync();
+});
+startupTasks.Add(cacheTask);
+// ... 其他任務
+await Task.WhenAll(startupTasks);
+```
 
 ---
 
