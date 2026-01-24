@@ -121,14 +121,27 @@ namespace GmtTestTool.Services
                 var devices = await HidDeviceInstance.ScanDevicesAsync(filterDevices);
 
                 // 更新可用裝置列表（在 UI 執行緒上）
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                // OPT-4: 檢查 Application.Current 是否可用，避免啟動階段的 STA 執行緒錯誤
+                if (System.Windows.Application.Current != null)
                 {
+                    System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        AvailableDevices.Clear();
+                        foreach (var device in devices)
+                        {
+                            AvailableDevices.Add(device);
+                        }
+                    });
+                }
+                else
+                {
+                    // 如果 Application 尚未就緒，直接在當前執行緒更新（啟動階段）
                     AvailableDevices.Clear();
                     foreach (var device in devices)
                     {
                         AvailableDevices.Add(device);
                     }
-                });
+                }
 
                 _logger.Debug($"掃描完成，找到 {devices.Count} 個 HID 裝置");
                 return devices;
