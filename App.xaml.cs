@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -79,8 +79,15 @@ namespace GmtTestTool
                 powerService.PreventSleep();
             }
 
-            // 從 DI 容器解析並顯示主窗口
+            // 從 DI 容器解析主窗口 (但先不顯示)
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
+
+            // OPT-1: 提早開啟 Console Window 以捕捉初始化日誌
+            // 在主窗口顯示之前先開啟控制台,讓使用者可以看到完整的啟動日誌
+            var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
+            mainViewModel.OpenConsoleCommand.Execute(null);
+
+            // 顯示主窗口
             mainWindow.Show();
         }
 
