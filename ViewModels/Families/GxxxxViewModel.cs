@@ -15,14 +15,9 @@ using System.Windows;
 
 namespace GmtTestTool.ViewModels.Families
 {
-    public partial class GxxxxViewModel : ObservableObject, Interfaces.IChipFamilyViewModel
+    public partial class GxxxxViewModel : ChipFamilyViewModelBase
     {
-        private readonly IServiceProvider _serviceProvider;
-        private readonly ChipDefinitionLoader _chipDefinitionLoader;
-        private readonly RegisterViewViewModel _registerViewViewModel;
-        private readonly IOperationModeService _operationModeService;
-        private readonly IChipStateService _chipStateService;
-        private readonly ILogger _logger;
+        // GXXXX-specific DI fields
         private readonly IMcuService _mcuService;
 
         // Track open register windows per chip to avoid duplicates
@@ -31,9 +26,13 @@ namespace GmtTestTool.ViewModels.Families
         // GPIO Control Window 實例
         private Window? _gpioControlWindow;
 
-        public string FamilyName => "GXXXX";
+        // Override base property
+        public override string FamilyName => "GXXXX";
 
-        public RegisterViewViewModel RegisterView
+        /// <summary>
+        /// Override RegisterView to support multi-chip mode
+        /// </summary>
+        public override RegisterViewViewModel RegisterView
         {
             get
             {
@@ -50,24 +49,14 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
-        [ObservableProperty]
-        private ISpecificChipViewModel? _currentChip;
+        // NOTE: CurrentChip, AvailableChips, SelectedChip, NavigationItems, IsBackDoorOrEngineeringMode 已在基類中定義
 
-        [ObservableProperty]
-        private ObservableCollection<ChipData> _availableChips = new();
-
-        [ObservableProperty]
-        private ChipData? _selectedChip;
-
+        // GXXXX-specific properties: Multi-chip mode support
         [ObservableProperty]
         private bool _isMultiChipMode;
 
         [ObservableProperty]
         private ObservableCollection<MultiChipTabItem> _multiChipTabs = new();
-
-        public ObservableCollection<string> NavigationItems { get; } = new();
-
-        public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
 
         // GPIO 相關屬性 - 只保留 PA4 (ENA)
         [ObservableProperty]
@@ -185,25 +174,89 @@ namespace GmtTestTool.ViewModels.Families
             IChipStateService chipStateService,
             ILogger logger,
             IMcuService mcuService)
+            : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, operationModeService, chipStateService, logger)
         {
-            _serviceProvider = serviceProvider;
-            _chipDefinitionLoader = chipDefinitionLoader;
-            _registerViewViewModel = registerViewViewModel;
-            _operationModeService = operationModeService;
-            _chipStateService = chipStateService;
-            _logger = logger;
             _mcuService = mcuService;
 
-            _chipStateService.ChipChanged += OnGlobalChipChanged;
-            _operationModeService.PropertyChanged += OnOperationModeChanged;
-
-            InitializeFamily();
+            // NOTE: 不再呼叫 InitializeFamily(),改由 MainViewModel 呼叫 InitializeAsync()
             InitializeGpio();
         }
 
+        #region Override Base Class Hooks
+
         /// <summary>
-        /// 初始化 GPIO - 只保留 PA4 (ENA)
+        /// Override: 晶片定義載入後檢查多晶片模式
         /// </summary>
+        protected override async Task OnAfterChipsLoadedAsync()
+        {
+            try
+            {
+                // 檢查是否啟用多晶片視圖
+                var settings = Models.SystemSettings.Load();
+                if (settings.MultiChipView?.Enabled == true && settings.MultiChipView.ChipNames.Any())
+                {
+                    _logger.Information("[GXXXX] Multi-chip mode enabled, skipping auto-selection");
+                    IsMultiChipMode = true;
+                    LoadMultiChipView(settings.MultiChipView.ChipNames);
+                    // Return early - skip auto-selection in multi-chip mode
+                    return;
+                }
+                else
+                {
+                    IsMultiChipMode = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[GXXXX] Failed to check multi-chip mode: {ex.Message}");
+            }
+
+            // Proceed with base class logic (auto-selection)
+            await base.OnAfterChipsLoadedAsync();
+        }
+
+        /// <summary>
+        /// Override: 晶片變更時執行 GXXXX 特定邏輯
+        /// </summary>
+        protected override async Task OnSelectedChipChangedCoreAsync(ChipData chipData)
+        {
+            try
+            {
+                _logger.Information($"[GXXXX] Switching to chip: {chipData.Name}");
+
+                // Dispose old chip
+                if (CurrentChip is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+
+                // Resolve GXXXX-specific ViewModel
+                CurrentChip = ResolveSpecificViewModel(chipData.Name);
+
+                if (CurrentChip is SpecificChipViewModelBase baseVm)
+                {
+                    baseVm.RegisterView = _registerViewViewModel;
+                }
+
+                // Select chip in RegisterView
+                await _registerViewViewModel.SelectChipByNameAsync(chipData.Name, FamilyName);
+
+                _logger.Debug($"[GXXXX] 晶片切換完成: {chipData.Name}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[GXXXX] Failed to switch chip: {ex.Message}");
+            }
+
+            await Task.CompletedTask;
+        }
+
+        #endregion
+
+        #region GXXXX-Specific Logic
+
+        // NOTE: InitializeFamily, OnGlobalChipChanged, OnOperationModeChanged, OnSelectedChipChanged 已移至基類或重寫為 Override
+
         /// <summary>
         /// 初始化 GPIO - 使用設定檔指定的 Pin (Tag: ENA, IO1, IO2)
         /// </summary>
@@ -224,15 +277,14 @@ namespace GmtTestTool.ViewModels.Families
                     Port = enaConfig.Port,
                     Pin = enaConfig.Pin,
                     Mode = enaConfig.Mode,
-                    Value = enaConfig.Value, // Initial value
+                    Value = enaConfig.Value,
                     Name = enaConfig.Name,
                     Tag = enaConfig.Tag
                 };
-                _logger.Information($"Initialized EnablePin from config: {enaConfig.Name} (Tag={enaConfig.Tag}, Port={enaConfig.Port}, Pin={enaConfig.Pin})");
+                _logger.Information($"Initialized EnablePin from config: {enaConfig.Name} (Tag={enaConfig.Tag})");
             }
             else
             {
-                // Fallback default
                 _logger.Warning("Config for ENA not found. Using default PA4.");
                 EnablePin = new GpioPinViewModel(_mcuService, _logger)
                 {
@@ -258,11 +310,10 @@ namespace GmtTestTool.ViewModels.Families
                     Name = io1Config.Name,
                     Tag = io1Config.Tag
                 };
-                _logger.Information($"Initialized Io1Pin from config: {io1Config.Name} (Tag={io1Config.Tag}, Port={io1Config.Port}, Pin={io1Config.Pin})");
+                _logger.Information($"Initialized IO1 Pin from config: {io1Config.Name}");
             }
             else
             {
-                // Fallback default
                 _logger.Warning("Config for IO1 not found. Using default PA2.");
                 Io1Pin = new GpioPinViewModel(_mcuService, _logger)
                 {
@@ -288,11 +339,10 @@ namespace GmtTestTool.ViewModels.Families
                     Name = io2Config.Name,
                     Tag = io2Config.Tag
                 };
-                _logger.Information($"Initialized Io2Pin from config: {io2Config.Name} (Tag={io2Config.Tag}, Port={io2Config.Port}, Pin={io2Config.Pin})");
+                _logger.Information($"Initialized IO2 Pin from config: {io2Config.Name}");
             }
             else
             {
-                // Fallback default
                 _logger.Warning("Config for IO2 not found. Using default PA3.");
                 Io2Pin = new GpioPinViewModel(_mcuService, _logger)
                 {
@@ -309,93 +359,6 @@ namespace GmtTestTool.ViewModels.Families
             PenControl = new PenControlViewModel(Io1Pin, Io2Pin, _logger);
             PenControl.Td1Duration = Td1Duration;
             PenControl.Td2Duration = Td2Duration;
-
-            _logger.Debug("GPIO EnablePin and PEN control pins initialized.");
-        }
-
-        private void InitializeFamily()
-        {
-            try
-            {
-                var devices = _chipDefinitionLoader.LoadDefinitions("GXXXX");
-                if (devices.Any())
-                {
-                    var allChips = devices.SelectMany(d => d.Chips).ToList();
-                    AvailableChips = new ObservableCollection<ChipData>(allChips);
-                }
-                else
-                {
-                    _logger.Warning("No chip definitions found for GXXXX.");
-                }
-
-                // 檢查是否啟用多晶片視圖
-                var settings = Models.SystemSettings.Load();
-                if (settings.MultiChipView?.Enabled == true && settings.MultiChipView.ChipNames.Any())
-                {
-                    IsMultiChipMode = true;
-                    LoadMultiChipView(settings.MultiChipView.ChipNames);
-                }
-                else
-                {
-                    IsMultiChipMode = false;
-                    SelectedChip = null;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"Failed to initialize GxxxxViewModel: {ex.Message}");
-            }
-        }
-
-        private void OnGlobalChipChanged(string? chipName, object sender)
-        {
-            if (sender == this || chipName == null) return;
-
-            var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-            if (match != null && SelectedChip != match)
-            {
-                _logger.Debug($"[{FamilyName}] Syncing to chip: {chipName}");
-                SelectedChip = match;
-            }
-        }
-
-        private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
-            {
-                OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
-            }
-        }
-
-        async partial void OnSelectedChipChanged(ChipData? value)
-        {
-            if (value == null)
-            {
-                if (CurrentChip is IDisposable d) d.Dispose();
-                CurrentChip = null;
-                return;
-            }
-
-            try
-            {
-                _logger.Information($"Switching to chip: {value.Name}");
-                _chipStateService.SelectChip(value.Name, this);
-
-                if (CurrentChip is IDisposable disposable) disposable.Dispose();
-
-                CurrentChip = ResolveSpecificViewModel(value.Name);
-
-                if (CurrentChip is SpecificChipViewModelBase baseVm)
-                {
-                    baseVm.RegisterView = _registerViewViewModel;
-                }
-
-                await _registerViewViewModel.SelectChipByNameAsync(value.Name, FamilyName);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"Failed to switch chip: {ex.Message}");
-            }
         }
 
         private ISpecificChipViewModel ResolveSpecificViewModel(string chipName)
@@ -409,22 +372,14 @@ namespace GmtTestTool.ViewModels.Families
             };
         }
 
-        public Task SelectChipAsync(string chipName)
+        // NOTE: SelectChipAsync 已在基類中實作
+
+        public override void Dispose()
         {
-            var target = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-            if (target != null) SelectedChip = target;
-            return Task.CompletedTask;
-        }
+            // Call base class disposal first
+            base.Dispose();
 
-        public void SelectChip(string chipName) => _ = SelectChipAsync(chipName);
-
-        public void Dispose()
-        {
-            _chipStateService.ChipChanged -= OnGlobalChipChanged;
-            _operationModeService.PropertyChanged -= OnOperationModeChanged;
-            if (CurrentChip is IDisposable d) d.Dispose();
-
-            // 清理所有開啟的暫存器視窗追蹤
+            // GXXXX-specific cleanup
             foreach (var window in _openRegisterWindows.Values)
             {
                 if (window.IsLoaded)
@@ -435,37 +390,7 @@ namespace GmtTestTool.ViewModels.Families
             _openRegisterWindows.Clear();
         }
 
-        [CommunityToolkit.Mvvm.Input.RelayCommand]
-        private async Task SaveSnapshotAsync()
-        {
-            if (_registerViewViewModel.SaveRegisterConfigCommand.CanExecute(null))
-                await _registerViewViewModel.SaveRegisterConfigCommand.ExecuteAsync(null);
-        }
-
-        [CommunityToolkit.Mvvm.Input.RelayCommand]
-        private async Task LoadSnapshotAsync()
-        {
-            if (_registerViewViewModel.LoadRegisterConfigCommand.CanExecute(null))
-                await _registerViewViewModel.LoadRegisterConfigCommand.ExecuteAsync(null);
-        }
-
-        [CommunityToolkit.Mvvm.Input.RelayCommand]
-        private void OpenRegisterView()
-        {
-            var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
-            if (registerViewWindow != null)
-            {
-                registerViewWindow.Show();
-                registerViewWindow.Activate();
-            }
-        }
-
-        [CommunityToolkit.Mvvm.Input.RelayCommand]
-        private void ShowSelectionDialog()
-        {
-            var dialog = new Views.Dialogs.ChipSelectionWindow(this);
-            dialog.ShowDialog();
-        }
+        // NOTE: SaveSnapshotAsync, LoadSnapshotAsync, OpenRegisterView, ShowSelectionDialog 已在基類中實作
 
         [CommunityToolkit.Mvvm.Input.RelayCommand]
         private async Task OpenRegister()
@@ -756,6 +681,8 @@ namespace GmtTestTool.ViewModels.Families
 
         // _previousTabIndex, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress 
         // 皆不再需要，因為現在是多實例並存，切換 Tab 只是切換顯示，不需要重新載入或保存快照
+
+        #endregion
     }
 
     /// <summary>
