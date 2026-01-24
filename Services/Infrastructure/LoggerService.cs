@@ -95,7 +95,7 @@ public class LoggerService : ILogger
         if (ShouldShowOnUI(message))
             _consoleViewModel.WriteLine(message, LogLevel.Information);
         
-        if (toFile && _isEncryptionEnabled)
+        if (toFile)
             _serilogLogger.Information(message);
     }
 
@@ -104,7 +104,7 @@ public class LoggerService : ILogger
         if (ShouldShowOnUI(message))
             _consoleViewModel.WriteLine(message, LogLevel.Notice);
         
-        if (toFile && _isEncryptionEnabled)
+        if (toFile)
             _serilogLogger.Information("[NOTICE] {Message}", message);
     }
 
@@ -113,7 +113,7 @@ public class LoggerService : ILogger
         if (ShouldShowOnUI(message))
             _consoleViewModel.WriteLine(message, LogLevel.Warning);
         
-        if (toFile && _isEncryptionEnabled)
+        if (toFile)
             _serilogLogger.Warning(message);
     }
 
@@ -122,7 +122,7 @@ public class LoggerService : ILogger
         if (ShouldShowOnUI(message))
             _consoleViewModel.WriteLine(message, LogLevel.Error);
         
-        if (toFile && _isEncryptionEnabled)
+        if (toFile)
             _serilogLogger.Error(message);
     }
 
@@ -132,7 +132,7 @@ public class LoggerService : ILogger
         if (ShouldShowOnUI(fullMessage))
             _consoleViewModel.WriteLine(fullMessage, LogLevel.Error);
         
-        if (toFile && _isEncryptionEnabled)
+        if (toFile)
             _serilogLogger.Error(ex, message);
     }
 
@@ -144,7 +144,7 @@ public class LoggerService : ILogger
             if (ShouldShowOnUI(message))
                 _consoleViewModel.WriteLine($"[DEBUG] {message}", LogLevel.Information);
             
-            if (toFile && _isEncryptionEnabled)
+            if (toFile)
                 _serilogLogger.Debug(message);
         }
 #endif
