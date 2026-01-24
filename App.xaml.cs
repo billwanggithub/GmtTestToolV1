@@ -68,21 +68,14 @@ namespace GmtTestTool
 
             // OPT-4: 平行化獨立啟動任務以提升啟動效能
             // 簡化方案：使用同步 Wait() 但避免死鎖
+            // 錯誤記錄延遲到所有任務完成後,避免 Logger 初始化時的循環依賴
             var startupTasks = new List<Task>();
 
             // 任務 1: 异步初始化 Registry 快取
             startupTasks.Add(Task.Run(async () =>
             {
-                try
-                {
-                    var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
-                    await cacheService.InitializeAsync().ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    var logger = ServiceProvider.GetRequiredService<ILogger>();
-                    logger.Error($"Registry 快取初始化失敗: {ex.Message}");
-                }
+                var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
+                await cacheService.InitializeAsync().ConfigureAwait(false);
             }));
 
             // 任務 2: 异步設定電源服務 (如果啟用)
@@ -91,34 +84,22 @@ namespace GmtTestTool
             {
                 startupTasks.Add(Task.Run(() =>
                 {
-                    try
-                    {
-                        var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
-                        powerService.PreventSleep();
-                    }
-                    catch (Exception ex)
-                    {
-                        var logger = ServiceProvider.GetRequiredService<ILogger>();
-                        logger.Error($"電源服務設定失敗: {ex.Message}");
-                    }
+                    var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
+                    powerService.PreventSleep();
                 }));
             }
 
             // 同步等待所有平行任務完成
+            // 錯誤會被 AggregateException 包裝並延遲處理
             try
             {
                 Task.WaitAll(startupTasks.ToArray());
-                var logger = ServiceProvider.GetRequiredService<ILogger>();
-                logger.Information("OPT-4: 所有平行啟動任務已完成");
             }
             catch (AggregateException ex)
             {
-                var logger = ServiceProvider.GetRequiredService<ILogger>();
-                foreach (var innerEx in ex.InnerExceptions)
-                {
-                    logger.Error($"OPT-4 啟動任務失敗: {innerEx.Message}");
-                }
-                logger.Warning("OPT-4: 部分啟動任務失敗，但應用程式將繼續啟動");
+                // 此時主視窗尚未顯示,記錄錯誤但不中斷啟動流程
+                // Logger 將在主視窗創建後可用
+                System.Diagnostics.Debug.WriteLine($"OPT-4 啟動任務發生錯誤: {string.Join(", ", ex.InnerExceptions.Select(e => e.Message))}");
             }
 
             // 從 DI 容器解析主窗口 (但先不顯示)

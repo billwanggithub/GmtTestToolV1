@@ -48,10 +48,10 @@ public class LoggerService : ILogger
         var outputTemplate = "[{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3}] {Message:lj}{NewLine}{Exception}";
         var formatter = new MessageTemplateTextFormatter(outputTemplate);
 
-        // 設置 Serilog 輸出到加密檔案 (包含完整時間戳記)
+        // 設置 Serilog 輸出到檔案 (包含完整時間戳記)
         _serilogLogger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .WriteTo.EncryptedFile(
+            .WriteTo.File(
                 path: $"logs/app-{DateTime.Now:yyyyMMdd_HHmmss}.log",
                 formatter: formatter
             )
