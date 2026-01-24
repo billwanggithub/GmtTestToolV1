@@ -57,6 +57,11 @@ namespace GmtTestTool.Interfaces
         IRelayCommand OpenRegisterViewCommand { get; }
 
         /// <summary>
+        /// 初始化晶片家族:載入晶片定義並執行自動選擇
+        /// </summary>
+        System.Threading.Tasks.Task InitializeAsync();
+
+        /// <summary>
         /// Selects a specific chip within the family asynchronously.
         /// </summary>
         /// <param name="chipName">The name of the chip to select (e.g., "M8322CA").</param>
