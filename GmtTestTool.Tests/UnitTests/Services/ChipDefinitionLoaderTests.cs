@@ -1,5 +1,6 @@
 using FluentAssertions;
 using GmtTestTool.Services.Data;
+using GmtTestTool.Services;
 using GmtTestTool.Models;
 using Moq;
 using Newtonsoft.Json;
@@ -13,6 +14,7 @@ namespace GmtTestTool.Tests.UnitTests.Services
     public class ChipDefinitionLoaderTests : IDisposable
     {
         private readonly string _testChipsDir;
+        private readonly Mock<ILogger> _mockLogger;
 
         public ChipDefinitionLoaderTests()
         {
@@ -22,6 +24,9 @@ namespace GmtTestTool.Tests.UnitTests.Services
             {
                 Directory.CreateDirectory(_testChipsDir);
             }
+
+            // Setup mock logger
+            _mockLogger = new Mock<ILogger>();
         }
 
         public void Dispose()
@@ -68,7 +73,7 @@ namespace GmtTestTool.Tests.UnitTests.Services
             // Arrange
             CreateTestChipFile("TestChip1.json", "Device1");
             CreateTestChipFile("TestChip2.json", "Device2");
-            var loader = new ChipDefinitionLoader();
+            var loader = new ChipDefinitionLoader(_mockLogger.Object);
 
             // Act
             var result = loader.LoadDefinitions();
@@ -85,7 +90,7 @@ namespace GmtTestTool.Tests.UnitTests.Services
             // Arrange
             CreateTestChipFile("TestChipTarget.json", "TargetDevice");
             CreateTestChipFile("TestChipOther.json", "OtherDevice");
-            var loader = new ChipDefinitionLoader();
+            var loader = new ChipDefinitionLoader(_mockLogger.Object);
 
             // Act
             var result = loader.LoadDefinitions("TestChipTarget.json");
@@ -101,7 +106,7 @@ namespace GmtTestTool.Tests.UnitTests.Services
         {
             // Arrange
             CreateTestChipFile("TestChipExt.json", "ExtDevice");
-            var loader = new ChipDefinitionLoader();
+            var loader = new ChipDefinitionLoader(_mockLogger.Object);
 
             // Act
             var result = loader.LoadDefinitions("TestChipExt"); // No .json
@@ -115,13 +120,19 @@ namespace GmtTestTool.Tests.UnitTests.Services
         public void LoadDefinitions_NonExistentFile_ReturnsEmpty()
         {
             // Arrange
-            var loader = new ChipDefinitionLoader();
+            var loader = new ChipDefinitionLoader(_mockLogger.Object);
 
             // Act
             var result = loader.LoadDefinitions("NoSuchFile.json");
 
             // Assert
             result.Should().BeEmpty();
+            
+            // Verify warning was logged
+            _mockLogger.Verify(
+                l => l.Warning(It.Is<string>(msg => msg.Contains("不存在")), It.IsAny<bool>()), 
+                Times.AtLeastOnce()
+            );
         }
 
 
