@@ -118,16 +118,19 @@ namespace GmtTestTool.Services
                         _cache[kvp.Key] = kvp.Value;
                     }
                     _isInitialized = true;
-                    Logger.Information($"Registry 快取初始化完成，載入 {result.Count} 個項目");
+                    // 避免啟動時死鎖：不在平行任務中調用 Logger (改用 Debug.WriteLine)
+                    System.Diagnostics.Debug.WriteLine($"[OPT-4] Registry 快取初始化完成，載入 {result.Count} 個項目");
                 }
                 else
                 {
-                    Logger.Warning("Registry 快取初始化超時，將使用預設值");
+                    // 避免啟動時死鎖：不在平行任務中調用 Logger
+                    System.Diagnostics.Debug.WriteLine("[OPT-4] Registry 快取初始化超時，將使用預設值");
                 }
             }
             catch (Exception ex)
             {
-                Logger.Error($"Registry 快取初始化失敗: {ex.Message}");
+                // 避免啟動時死鎖：不在平行任務中調用 Logger
+                System.Diagnostics.Debug.WriteLine($"[OPT-4] Registry 快取初始化失敗: {ex.Message}");
             }
         }
 

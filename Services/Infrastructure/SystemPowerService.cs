@@ -32,19 +32,20 @@ public class SystemPowerService : ISystemPowerService
     {
         try
         {
-            _logger.Information("正在設定系統電源狀態：防止休眠與螢幕保護程式");
+            // 避免啟動時死鎖：不在平行任務中調用 Logger
+            System.Diagnostics.Debug.WriteLine("[OPT-4] 正在設定系統電源狀態：防止休眠與螢幕保護程式");
             
             // 設定執行狀態：持續保持系統和顯示器喚醒
             uint previousState = SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
             
             if (previousState == 0)
             {
-                _logger.Warning("設定系統電源狀態可能失敗 (SetThreadExecutionState returned 0)");
+                System.Diagnostics.Debug.WriteLine("[OPT-4] 設定系統電源狀態可能失敗 (SetThreadExecutionState returned 0)");
             }
         }
         catch (Exception ex)
         {
-            _logger.Error($"設定系統電源狀態時發生錯誤: {ex.Message}");
+            System.Diagnostics.Debug.WriteLine($"[OPT-4] 設定系統電源狀態時發生錯誤: {ex.Message}");
         }
     }
 
