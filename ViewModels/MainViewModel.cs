@@ -14,6 +14,7 @@ using GmtTestTool.Helpers;
 using GmtTestTool.ViewModels.Families;
 using System.Linq;
 using GmtTestTool.Services.Data;
+using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.ViewModels;
 
@@ -188,18 +189,27 @@ public partial class MainViewModel : ObservableObject
                 {
                     CurrentFamilyViewModel = _serviceProvider.GetRequiredService<Families.MxxxxViewModel>();
                 }
+                else if (targetFamily.Equals("GXXXX", StringComparison.OrdinalIgnoreCase))
+                {
+                    CurrentFamilyViewModel = _serviceProvider.GetRequiredService<Families.GxxxxViewModel>();
+                }
                 else
                 {
-                    // 修正：提供正確的建構子參數並設定 FamilyName
-                    var genericVM = new Families.GenericChipFamilyViewModel(
+                    // Generic family - 手動建構並傳入 familyName
+                    CurrentFamilyViewModel = new Families.GenericChipFamilyViewModel(
                         _serviceProvider,
                         _serviceProvider.GetRequiredService<ChipDefinitionLoader>(),
                         _registerViewViewModel,
                         _operationModeService,
                         _chipStateService,
-                        _logger);
-                    genericVM.FamilyName = targetFamily;
-                    CurrentFamilyViewModel = genericVM;
+                        _logger,
+                        targetFamily);
+                }
+
+                // ⚠️ IMPORTANT: Call InitializeAsync() after family switch
+                if (CurrentFamilyViewModel != null)
+                {
+                    await CurrentFamilyViewModel.InitializeAsync();
                 }
             }
 
@@ -387,11 +397,23 @@ public partial class MainViewModel : ObservableObject
             }
             else
             {
-                // Fallback / Generic
-                var genericVM = _serviceProvider.GetRequiredService<GenericChipFamilyViewModel>();
-                genericVM.FamilyName = string.IsNullOrEmpty(chipFamily) ? "MXXXX" : chipFamily;
-                genericVM.Initialize();
-                CurrentFamilyViewModel = genericVM;
+                // Fallback / Generic - 手動建構並傳入 familyName
+                string targetFamily = string.IsNullOrEmpty(chipFamily) ? "MXXXX" : chipFamily;
+                CurrentFamilyViewModel = new Families.GenericChipFamilyViewModel(
+                    _serviceProvider,
+                    _serviceProvider.GetRequiredService<ChipDefinitionLoader>(),
+                    _registerViewViewModel,
+                    _operationModeService,
+                    _chipStateService,
+                    _logger,
+                    targetFamily);
+            }
+
+            // ⚠️ IMPORTANT: Call InitializeAsync() to trigger chip loading and auto-selection
+            // This is the unified initialization flow for ALL Family ViewModels (OPT-2)
+            if (CurrentFamilyViewModel != null)
+            {
+                await CurrentFamilyViewModel.InitializeAsync();
             }
 
             // 通知 GXXXX 相關屬性變更
