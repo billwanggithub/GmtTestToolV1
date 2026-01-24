@@ -334,7 +334,41 @@ private async Task SaveData()
 }
 ```
 
-### 3. 視窗管理規範
+### 3. 啟動時 Logger 使用規範 (OPT-4 經驗)
+
+⚠️ **禁止在平行啟動任務中調用 Logger**
+
+```csharp
+// ❌ 錯誤：啟動任務中調用 Logger 會導致死鎖
+Task.Run(async () => {
+    var service = ServiceProvider.GetRequiredService<IMyService>();
+    await service.InitializeAsync();
+    Logger.Information("初始化完成");  // 死鎖風險！
+});
+Task.WaitAll(tasks);  // UI Thread 被阻塞
+
+// ✅ 正確：使用 Debug.WriteLine 避免 UI Thread 依賴
+Task.Run(async () => {
+    var service = ServiceProvider.GetRequiredService<IMyService>();
+    await service.InitializeAsync();
+    System.Diagnostics.Debug.WriteLine("[Startup] 初始化完成");
+});
+Task.WaitAll(tasks);  // 安全
+```
+
+**原因**:
+- Logger 可能觸發 `ConsoleViewModel` 的 UI 更新
+- UI 更新需要 Dispatcher.Invoke 到 UI Thread
+- 如果 UI Thread 被 `Task.WaitAll()` 阻塞 → 死鎖
+
+**最佳實務**:
+1. 啟動階段使用 `Debug.WriteLine` 記錄關鍵事件
+2. 主視窗顯示後再使用 Logger 記錄摘要
+3. 或改用 `await Task.WhenAll()` (非阻塞) 取代 `Task.WaitAll()`
+
+**參考**: OPT-4 Deadlock Fix (Commits: fec98db, b4c6e52)
+
+### 4. 視窗管理規範
 
 **重要：子視窗不設定 Owner**
 

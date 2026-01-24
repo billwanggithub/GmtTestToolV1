@@ -31,6 +31,20 @@
 
 ### ✅ Recently Completed (最近完成)
 
+* [x] **OPT-4: Startup Performance Optimization - Deadlock Fix** (2026-01-24):
+  * **Problem**: Application hung indefinitely at `Task.WaitAll()` during startup due to classic WPF async deadlock.
+  * **Root Cause**: Logger calls in parallel startup tasks attempted to update `ConsoleViewModel` on UI Thread, which was blocked by `Task.WaitAll()` → deadlock.
+  * **Solution**: Replaced Logger calls with `System.Diagnostics.Debug.WriteLine()` in:
+    - `RegistryCacheService.InitializeAsync()`: Removed `Logger.Information/Warning/Error` calls
+    - `SystemPowerService.PreventSleep()`: Removed `Logger.Information/Warning/Error` calls
+  * **Testing Results**:
+    - ✅ Application starts successfully within 10 seconds
+    - ✅ Log files written correctly (972 bytes with full startup trace)
+    - ✅ Normal CPU/Memory usage (9s CPU time, 196 MB)
+    - ✅ No freezing or UI blocking
+  * **Key Learnings**: Never call UI-dependent services (like Logger with ViewModel binding) inside parallel tasks awaited synchronously on UI Thread.
+  * **Commits**: fec98db (fix), b4c6e52 (version bump)
+
 * [x] **OPT-2: Chip Selection Unification (Template Method Pattern)** (2026-01-24):
   * **Problem**: 三個 Family ViewModels (MxxxxViewModel, GxxxxViewModel, GenericChipFamilyViewModel) 存在 400+ 行重複的晶片初始化邏輯,且 GenericChipFamilyViewModel 的自動選擇功能完全不工作。
   * **Solution**: 實施 Template Method Pattern,建立 `ChipFamilyViewModelBase` 統一晶片載入與選擇邏輯。

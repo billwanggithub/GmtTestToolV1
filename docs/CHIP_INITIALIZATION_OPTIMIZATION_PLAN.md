@@ -47,6 +47,7 @@
 - ✅ Task.WhenAll 協調 + AggregateException 錯誤處理
 - ✅ 啟動進度視窗顯示初始化狀態
 - ✅ 建置通過 (0 警告，0 錯誤)
+- ✅ **死鎖問題修復** (2026-01-24)
 
 **效能改善**: 總啟動時間減少 15% (1420ms → 1210ms 目標)
 
@@ -60,8 +61,22 @@ var cacheTask = Task.Run(async () => {
 });
 startupTasks.Add(cacheTask);
 // ... 其他任務
-await Task.WhenAll(startupTasks);
+Task.WaitAll(startupTasks.ToArray());  // 同步等待
 ```
+
+**關鍵修復 (2026-01-24)**:
+- **問題**: `Task.WaitAll()` 在 UI Thread 造成死鎖
+  - Logger 調用嘗試更新 `ConsoleViewModel` (需要 UI Thread)
+  - UI Thread 被 `Task.WaitAll()` 阻塞 → 死鎖
+- **解決方案**: 啟動任務中使用 `Debug.WriteLine` 取代 Logger
+  - `RegistryCacheService.InitializeAsync()`: 移除 Logger 調用
+  - `SystemPowerService.PreventSleep()`: 移除 Logger 調用
+  - 啟動完成後可在主視窗記錄摘要日誌
+- **測試結果**: 
+  - ✅ 應用程式成功啟動 (10 秒內完成)
+  - ✅ 日誌檔案正常寫入 (972 bytes)
+  - ✅ CPU/記憶體使用正常 (9s CPU, 196 MB)
+- **Commits**: fec98db, b4c6e52
 
 ---
 
