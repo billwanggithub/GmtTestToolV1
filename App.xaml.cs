@@ -15,6 +15,7 @@ namespace GmtTestTool
     public partial class App : Application
     {
         private static Mutex? _mutex;
+        private readonly CancellationTokenSource _appShutdownCts = new();
 
         /// <summary>
         /// DI 服務提供者
@@ -24,7 +25,7 @@ namespace GmtTestTool
         /// <summary>
         /// 應用程式啟動時設置 DI 容器
         /// </summary>
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
             try
             {
@@ -67,7 +68,7 @@ namespace GmtTestTool
             ServiceProvider = services.BuildServiceProvider();
 
             // 方案 C: OPT-1 改進 - 在平行化任務之前開啟 ConsoleWindow
-            // 目的：確保 Logger 和 ConsoleWindow 在 Task.WaitAll() 之前就緒
+            // 目的：確保 Logger 和 ConsoleWindow 在 Task.WhenAll() 之前就緒
             // 這樣平行任務就可以安全調用 Logger，不會造成死鎖
             var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
             mainViewModel.OpenConsoleCommand.Execute(null);
@@ -86,7 +87,7 @@ namespace GmtTestTool
             {
                 var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
                 await cacheService.InitializeAsync().ConfigureAwait(false);
-            }));
+            }, _appShutdownCts.Token));
 
             // 任務 2: 异步設定電源服務 (如果啟用)
             var systemSettings = SystemSettings.Load();
@@ -96,13 +97,13 @@ namespace GmtTestTool
                 {
                     var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
                     powerService.PreventSleep();
-                }));
+                }, _appShutdownCts.Token));
             }
 
-            // 同步等待所有平行任務完成
+            // 非同步等待所有平行任務完成 (避免 UI Thread 死鎖)
             try
             {
-                Task.WaitAll(startupTasks.ToArray());
+                await Task.WhenAll(startupTasks);
                 logger.Information("所有平行化啟動任務已完成");
             }
             catch (AggregateException ex)
@@ -249,7 +250,13 @@ namespace GmtTestTool
         {
             try
             {
-                // 1. 取得 USB 管理器並強制斷線 (雙重保險，Manager 內部已有 Dispose 邏輯)
+                // 1. 取消所有背景任務 (優先執行，避免背景執行緒繼續運行)
+                if (!_appShutdownCts.IsCancellationRequested)
+                {
+                    _appShutdownCts.Cancel();
+                }
+
+                // 2. 取得 USB 管理器並強制斷線 (雙重保險，Manager 內部已有 Dispose 邏輯)
                 var usbManager = ServiceProvider?.GetService<UsbDeviceManager>();
                 if (usbManager != null)
                 {
@@ -257,7 +264,7 @@ namespace GmtTestTool
                     usbManager.Dispose();
                 }
 
-                // 2. 確保所有子視窗已關閉 (雙重保險)
+                // 3. 確保所有子視窗已關閉 (雙重保險)
                 // 此時 MainWindow 可能已經關閉
                 var windows = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Cast<Window>(Application.Current.Windows));
                 foreach (Window window in windows)
@@ -267,8 +274,6 @@ namespace GmtTestTool
                         try { window.Close(); } catch { /* Ignore */ }
                     }
                 }
-
-
 
                 // 4. 恢復系統休眠設定
                 if (ServiceProvider != null)
@@ -285,7 +290,10 @@ namespace GmtTestTool
                     _mutex = null;
                 }
 
-                // 6. 釋放 DI 容器資源 (觸發所有 Singleton 的 Dispose)
+                // 6. 釋放 CancellationTokenSource
+                _appShutdownCts.Dispose();
+
+                // 7. 釋放 DI 容器資源 (觸發所有 Singleton 的 Dispose)
                 if (ServiceProvider is IDisposable disposable)
                 {
                     disposable.Dispose();

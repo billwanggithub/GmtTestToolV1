@@ -32,7 +32,7 @@ namespace GmtTestTool.Services
         /// 設定並儲存值（非同步寫入 Registry）
         /// </summary>
         void SetValue<T>(string key, T value);
-        
+
         /// <summary>
         /// 快取是否已就緒
         /// </summary>
@@ -118,19 +118,19 @@ namespace GmtTestTool.Services
                         _cache[kvp.Key] = kvp.Value;
                     }
                     _isInitialized = true;
-                    // 避免啟動時死鎖：不在平行任務中調用 Logger (改用 Debug.WriteLine)
-                    System.Diagnostics.Debug.WriteLine($"[OPT-4] Registry 快取初始化完成，載入 {result.Count} 個項目");
+                    // [Plan C] ConsoleWindow 已在平行任務前開啟，可安全使用 Logger
+                    Logger.Information($"Registry 快取初始化完成，載入 {result.Count} 個項目");
                 }
                 else
                 {
-                    // 避免啟動時死鎖：不在平行任務中調用 Logger
-                    System.Diagnostics.Debug.WriteLine("[OPT-4] Registry 快取初始化超時，將使用預設值");
+                    // [Plan C] ConsoleWindow 已在平行任務前開啟，可安全使用 Logger
+                    Logger.Warning("[OPT-4] Registry 快取初始化超時，將使用預設值");
                 }
             }
             catch (Exception ex)
             {
-                // 避免啟動時死鎖：不在平行任務中調用 Logger
-                System.Diagnostics.Debug.WriteLine($"[OPT-4] Registry 快取初始化失敗: {ex.Message}");
+                // [Plan C] ConsoleWindow 已在平行任務前開啟，可安全使用 Logger
+                Logger.Error($"[OPT-4] Registry 快取初始化失敗: {ex.Message}");
             }
         }
 
@@ -169,7 +169,7 @@ namespace GmtTestTool.Services
                     {
                         object valToSave = value;
                         if (value is bool b) valToSave = b ? 1 : 0;
-                        
+
                         regKey.SetValue(key, valToSave);
                     }
                 }

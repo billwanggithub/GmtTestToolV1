@@ -33,6 +33,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IHardwareInitializationService _hardwareInitializationService;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
+    private readonly UserPreferencesService _preferencesService;
 
     // --- Window Management Properties ---
     [ObservableProperty]
@@ -264,11 +265,13 @@ public partial class MainViewModel : ObservableObject
         _hardwareInitializationService = hardwareInitializationService;
         _chipStateService = chipStateService;
         _messenger = messenger;
+        _preferencesService = serviceProvider.GetRequiredService<UserPreferencesService>();
 
         // 訂閱全域晶片變更事件 (用於處理跨系列導航)
         _chipStateService.ChipChanged += OnGlobalChipChanged;
 
         // 從設定載入初始值
+        // OPT-5: 初始值先從 SystemSettings 同步讀取，後續由 UserPreferencesService 管理
         _preventSleepMode = SystemSettings.Load().PreventSleepMode;
 
         // 訂閱操作模式變更
@@ -516,9 +519,9 @@ public partial class MainViewModel : ObservableObject
         else
             powerService.RestoreSleep();
 
-        var settings = SystemSettings.Load();
-        settings.PreventSleepMode = value;
-        SystemSettings.Save(settings);
+        // OPT-5: 使用 UserPreferencesService 持久化設定
+        // 使用 Fire-and-forget 模式，因為這是屬性變更回調
+        _ = _preferencesService.UpdatePreventSleepModeAsync(value, sender: this);
     }
 
     // --- UI State Properties ---

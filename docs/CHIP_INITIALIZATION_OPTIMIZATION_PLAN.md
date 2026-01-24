@@ -165,6 +165,10 @@ Task.WaitAll(startupTasks.ToArray());  // 同步等待
   - 保存使用者手動調整的位置
   - 支援多螢幕場景
 
+- ✅ **MainViewModel 配置持久化** (2026-01-24)
+  - 注入 UserPreferencesService
+  - 實作 `PreventSleepMode` 持久化 (自動保存到 system.json)
+
 - ✅ **建置測試**
   - 建置通過（0 警告，0 錯誤）
   - 所有配置項正確序列化/反序列化
@@ -239,4 +243,3 @@ partial void OnVendorIdChanged(string value)
 - 啟動時間基於 OPT-4 優化後的目標值 (1420ms → 1210ms)
 - 晶片選擇一致性已透過 OPT-2 實作驗證
 - 錯誤恢復率需要在各種異常場景下進行系統性測試
-
