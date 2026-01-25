@@ -60,7 +60,7 @@ MainWindow 採用 DockPanel 佈局，分為以下主要區塊：
 | 項目 | Command | Visibility 控制 | 說明 |
 |------|---------|----------------|------|
 | Load Register Definition(_O)... | `LoadFileCommand` | `ShowModeSensitiveMenu` | 載入暫存器定義檔 |
-| Security Tools ➜ | (Sub-menu) | `ShowModeSensitiveMenu` | 加密工具集 |
+| Security Tools ➜ | (Sub-menu) | `IsEngineeringMode` | 加密工具集（Engineering Mode 限定） |
 | ├─ Encrypt File... | `EncryptFileCommand` | - | 加密檔案 |
 | ├─ Decrypt File... | `DecryptFileCommand` | - | 解密檔案 |
 | └─ Encryption Mode ➜ | - | - | 選擇加密方法 |
@@ -73,6 +73,31 @@ Encryption Mode:
   ├─ AES (Advanced)     [IsCheckable, IsChecked=IsAesMethodSelected]
   └─ XOR (Stream)       [IsCheckable, IsChecked=IsXorMethodSelected]
 ```
+
+#### 加密方法說明
+
+**AES (Advanced Encryption Standard)**:
+- **用途**：暫存器配置檔案的預設加密方法
+- **適用場景**：
+  - 讀取/寫入暫存器數值快照 (Snapshot)
+  - 加密/解密檔案操作 (Encrypt/Decrypt File)
+  - 暫存器配置的安全儲存
+- **安全性**：高安全性，適合敏感數據保護
+- **模式限制**：User Mode 強制使用 AES 加密處理所有暫存器檔案
+
+**XOR (Stream Cipher)**:
+- **用途**：**僅限日誌檔案加密**
+- **適用場景**：
+  - 加密除錯/診斷日誌檔案
+  - 非關鍵資料的快速加密
+- **安全性**：較低，僅適合非敏感資料
+- **模式限制**：僅在 Engineering Mode 可選用
+- **重要提醒**：**不適用於暫存器數值加密**
+
+**預設行為**:
+- **User Mode**：強制使用 AES 加密處理所有暫存器檔案
+- **BackDoor/Engineering Mode**：使用者可自由選擇加密方法
+- **日誌檔案**：可使用 XOR 進行快速加密（Engineering Mode 限定）
 
 ---
 
@@ -299,10 +324,10 @@ public bool ShowUartTests
 | 功能 | User Mode | BackDoor Mode | Engineering Mode | 備註 |
 |------|-----------|---------------|------------------|------|
 | **Menu: File** | | | | |
-| Load Register Definition | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | GXXXX 根據 `ShowModeSensitiveMenu` |
-| Security Tools | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | GXXXX 根據 `ShowModeSensitiveMenu` |
-| Encrypt/Decrypt File | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | Security Tools 子選單 |
-| Encryption Mode | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | AES/XOR 切換 |
+| Load Register Definition | ❌ | ❌ (GXXXX)<br>✅ (Others) | ✅ | GXXXX 根據 `ShowModeSensitiveMenu` |
+| Security Tools | ❌ | ❌ | ✅ | **Engineering Mode 限定** |
+| Encrypt/Decrypt File | ❌ | ❌ | ✅ | Security Tools 子選單 |
+| Encryption Mode | ❌ | ❌ | ✅ | AES (暫存器) / XOR (日誌) |
 | Save/Load Snapshot | ✅ | ✅ | ✅ | 所有模式都顯示 |
 | **Menu: Tools** | | | | |
 | View & Edit | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | GXXXX 根據 `ShowModeSensitiveMenu` |
@@ -344,7 +369,7 @@ public bool ShowUartTests
 | 功能 | MXXXX | GXXXX | 其他系列 |
 |------|-------|-------|---------|
 | Load Register Definition | ✅ | ❌ | ✅ |
-| Security Tools | ✅ | ❌ | ✅ |
+| Security Tools | ❌ | ❌ | ❌ |
 | View & Edit | ✅ | ❌ | ✅ |
 | I2C Test | ✅ | ✅ | ✅ |
 | UART Tests | **✅** | ❌ | ✅ |
@@ -352,7 +377,9 @@ public bool ShowUartTests
 | GPIO Test | ✅ | ✅ | ✅ |
 | Chip Selection | ✅ | ✅* | ✅ |
 
-**重點差異**: MXXXX 在 BackDoor Mode 顯示 UART Tests，但 GXXXX 仍然隱藏（需 Engineering Mode）
+**重點差異**: 
+- **MXXXX** 在 BackDoor Mode 顯示 UART Tests，但 GXXXX 仍然隱藏（需 Engineering Mode）
+- **Security Tools** 在所有晶片系列的 BackDoor Mode 均隱藏，僅在 Engineering Mode 顯示
 
 ---
 
@@ -584,7 +611,7 @@ MainViewModel 訂閱以下事件：
 | v1.0 | 2026-01-25 | 初始版本，完整整理 MainWindow UI 結構 |
 | v1.1 | 2026-01-25 | **更新 ShowUartTests 邏輯**：<br>- 新增 MXXXX 晶片專屬判斷<br>- MXXXX 在 BackDoor Mode 顯示 UART Tests<br>- 更新事件訂閱說明：PropertyChanged 通知所有選單控制屬性<br>- 新增 BackDoor Mode 晶片系列分類表 |
 | v1.2 | 2026-01-25 | **核心服務與初始化流程更新**：<br>- 新增 ConfigurationManager 整合說明 (配置遷移機制)<br>- 新增 UserPreferencesService 持久化設定 (PreventSleepMode)<br>- 新增 ConnectedFirmwareVersion 屬性<br>- 強化事件訂閱說明 (冷卻時間、Fire-and-forget 模式)<br>- 更新啟動流程細節 (跳過 BOOT 模式裝置韌體檢查)<br>- 新增 Security Tools 子選單項目 (Encrypt/Decrypt File, Encryption Mode) |
-| v1.3 | 2026-01-25 | **UI 結構簡化**：<br>- 取消 Secondary Toolbar (次級工具列)<br>- 將 Chip Selection 和 Registers Button 移至 Top Area<br>- 簡化整體佈局結構，減少層級<br>- 更新整體結構圖與 Toolbar 章節說明 |
+| v1.3 | 2026-01-25 | **UI 結構簡化**：<br>- 取消 Secondary Toolbar (次級工具列)<br>- 將 Chip Selection 和 Registers Button 移至 Top Area<br>- 簡化整體佈局結構，減少層級<br>- 更新整體結構圖與 Toolbar 章節說明<br>**加密方法說明文件化**：<br>- 新增「加密方法說明」章節<br>- 釐清 AES vs XOR 使用場景與限制<br>- AES：暫存器配置檔預設加密方法（User Mode 強制）<br>- XOR：僅限日誌檔案加密（Engineering Mode 限定） |
 
 ---
 
