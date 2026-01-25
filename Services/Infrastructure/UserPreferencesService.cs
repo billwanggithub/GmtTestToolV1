@@ -87,25 +87,7 @@ public class UserPreferencesService
                 LoggingEnabled = _settings.UsbConnection.LoggingEnabled,
                 SelectedProtocol = _settings.UsbConnection.SelectedProtocol,
                 SelectedTransport = _settings.UsbConnection.SelectedTransport
-            },
-            WindowLayout = new WindowLayoutSettings
-            {
-                ConsoleWindowVisible = _settings.WindowLayout.ConsoleWindowVisible,
-                MainWindow = CloneWindowPosition(_settings.WindowLayout.MainWindow),
-                ConsoleWindow = CloneWindowPosition(_settings.WindowLayout.ConsoleWindow)
             }
-        };
-    }
-
-    private WindowPosition CloneWindowPosition(WindowPosition pos)
-    {
-        return new WindowPosition
-        {
-            Left = pos.Left,
-            Top = pos.Top,
-            Width = pos.Width,
-            Height = pos.Height,
-            WindowState = pos.WindowState
         };
     }
 
@@ -223,68 +205,6 @@ public class UserPreferencesService
             {
                 _settings.UsbConnection.SelectedTransport = transport;
                 await SaveAndNotifyAsync("UsbConnection.SelectedTransport", sender);
-            }
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
-    }
-
-    #endregion
-
-    #region 視窗佈局設定更新方法
-
-    /// <summary>
-    /// 儲存視窗位置
-    /// </summary>
-    /// <param name="windowName">視窗名稱 ("MainWindow" 或 "ConsoleWindow")</param>
-    /// <param name="position">視窗位置資訊</param>
-    public async Task SaveWindowPositionAsync(string windowName, WindowPosition position, object? sender = null)
-    {
-        await _semaphore.WaitAsync();
-        try
-        {
-            WindowPosition? target = windowName switch
-            {
-                "MainWindow" => _settings.WindowLayout.MainWindow,
-                "ConsoleWindow" => _settings.WindowLayout.ConsoleWindow,
-                _ => null
-            };
-
-            if (target != null)
-            {
-                bool changed = false;
-                if (target.Left != position.Left) { target.Left = position.Left; changed = true; }
-                if (target.Top != position.Top) { target.Top = position.Top; changed = true; }
-                if (target.Width != position.Width) { target.Width = position.Width; changed = true; }
-                if (target.Height != position.Height) { target.Height = position.Height; changed = true; }
-                if (target.WindowState != position.WindowState) { target.WindowState = position.WindowState; changed = true; }
-
-                if (changed)
-                {
-                    await SaveAndNotifyAsync($"WindowLayout.{windowName}", sender);
-                }
-            }
-        }
-        finally
-        {
-            _semaphore.Release();
-        }
-    }
-
-    /// <summary>
-    /// 更新控制台視窗可見性
-    /// </summary>
-    public async Task UpdateConsoleWindowVisibleAsync(bool visible, object? sender = null)
-    {
-        await _semaphore.WaitAsync();
-        try
-        {
-            if (_settings.WindowLayout.ConsoleWindowVisible != visible)
-            {
-                _settings.WindowLayout.ConsoleWindowVisible = visible;
-                await SaveAndNotifyAsync("WindowLayout.ConsoleWindowVisible", sender);
             }
         }
         finally

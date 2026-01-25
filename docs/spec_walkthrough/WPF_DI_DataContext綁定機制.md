@@ -16,16 +16,19 @@
 
 ### Q: MainViewModel 在哪裡被分配給 MainWindow 的 DataContext？
 
-**A**: 在 `MainWindow.xaml.cs` 建構函式的第 20 行：
+**A**: 在 `MainWindow.xaml.cs` 建構函式：
 
 ```csharp
-public MainWindow(MainViewModel viewModel)
+public MainWindow(MainViewModel mainViewModel)
 {
     InitializeComponent();
 
-    DataContext = viewModel;  // ← 這裡！
+    // MainWindow 使用 MainViewModel
+    DataContext = mainViewModel;  // ← 這裡！
 
-    RegisterView.ViewModel = viewModel;
+    // 訂閱視窗事件
+    Loaded += MainWindow_Loaded;
+    Closing += MainWindow_Closing;
 }
 ```
 
@@ -184,67 +187,63 @@ public partial class MainViewModel : ObservableObject
 
 ### 步驟 4: MainWindow 的建構函式（接收注入的 ViewModel）
 
-**檔案**: `MainWindow.xaml.cs`
+**檔案**: `Views/MainWindow.xaml.cs`
 
 ```csharp
 using System.Windows;
 using GmtTestTool.ViewModels;
 
-namespace GmtTestTool;
+namespace GmtTestTool.Views;
 
 /// <summary>
 /// MainWindow.xaml 的互動邏輯
-/// 主視窗僅作為承載 RegisterViewUserControl 的容器
+/// 主視窗包含工具列和應用程式入口
 /// </summary>
 public partial class MainWindow : Window
 {
     /// <summary>
     /// 建構函式：使用 DI 注入 MainViewModel
     /// </summary>
-    public MainWindow(MainViewModel viewModel)
+    public MainWindow(MainViewModel mainViewModel)
     {
         InitializeComponent();
 
-        // 設置 DataContext（啟用 XAML 數據綁定）
-        DataContext = viewModel;
+        // MainWindow 使用 MainViewModel
+        DataContext = mainViewModel;  // ← 設置 DataContext（啟用 XAML 數據綁定）
 
-        // 將 ViewModel 傳遞給 RegisterViewUserControl
-        RegisterView.ViewModel = viewModel;
-
-        // 視窗載入後自動打開控制台
+        // 訂閱視窗事件
         Loaded += MainWindow_Loaded;
-
-        // 視窗關閉時自動關閉控制台
         Closing += MainWindow_Closing;
     }
 
+    /// <summary>
+    /// 視窗載入時設定固定位置 (左上角)
+    /// </summary>
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        // 取得 MainViewModel 並自動打開控制台
-        if (DataContext is MainViewModel viewModel)
-        {
-            // 延遲一點點時間以確保主視窗完全載入
-            Dispatcher.InvokeAsync(() =>
-            {
-                viewModel.OpenConsoleCommand.Execute(null);
-            }, System.Windows.Threading.DispatcherPriority.Loaded);
-        }
+        // 固定位置在螢幕左上角
+        const int margin = 50; // 與螢幕邊緣保持 50px 距離
+        Left = SystemParameters.VirtualScreenLeft + margin;
+        Top = SystemParameters.VirtualScreenTop + margin;
     }
 
+    /// <summary>
+    /// 視窗關閉時清理子視窗
+    /// </summary>
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        // 取得 MainViewModel 並關閉控制台窗口
+        // 調用原有的 CleanupCommand（透過 ViewModel）
         if (DataContext is MainViewModel viewModel)
         {
-            var consoleWindow = viewModel.GetConsoleWindow();
-            if (consoleWindow != null && consoleWindow.IsLoaded)
-            {
-                consoleWindow.Close();
-            }
+            viewModel.CloseAllChildWindows();
         }
     }
 }
 ```
+
+**關鍵變更**：
+- 視窗位置管理簡化：移除持久化機制，改為固定啟動位置（左上角 + 50px margin）
+- 建構子參數：僅需 `MainViewModel`（移除 `UserPreferencesService`）
 
 ---
 
@@ -301,16 +300,31 @@ private void OpenConsole()
         // 從 DI 容器獲取 ConsoleWindow
         _consoleWindow = _serviceProvider.GetRequiredService<ConsoleWindow>();
 
-        // 設置主窗口為 Owner
-        _consoleWindow.Owner = System.Windows.Application.Current.MainWindow;
-
+        // 註冊關閉事件
         _consoleWindow.Closed += (s, e) =>
         {
             _logger.UnregisterConsole();
             _logger.Information("控制台窗口已關閉");
             _consoleWindow = null;
         };
+        
+        // 顯示視窗
         _consoleWindow.Show();
+
+        // 三重觸發定位機制 (OPT-6: 確保定位到 MainWindow 右側)
+        PositionConsoleWindowToRightOfMainWindow(); // 1. 立即執行
+        
+        void OnConsoleLoaded(object? sender, RoutedEventArgs e) // 2. Loaded 事件
+        {
+            PositionConsoleWindowToRightOfMainWindow();
+            _consoleWindow.Loaded -= OnConsoleLoaded;
+        }
+        _consoleWindow.Loaded += OnConsoleLoaded;
+        
+        _consoleWindow.Dispatcher.BeginInvoke(new Action(() => // 3. 延遲執行 (備援)
+        {
+            PositionConsoleWindowToRightOfMainWindow();
+        }), System.Windows.Threading.DispatcherPriority.ContextIdle);
 
         // 註冊日誌服務
         _logger.RegisterConsole(_consoleWindow.ViewModel);
@@ -323,11 +337,76 @@ private void OpenConsole()
         _consoleWindow.Activate();
     }
 }
+
+/// <summary>
+/// 定位 ConsoleWindow 到 MainWindow 右側 (10px 間距)
+/// 智慧定位策略：優先右側 → 回退左側 → 螢幕邊緣
+/// </summary>
+private void PositionConsoleWindowToRightOfMainWindow()
+{
+    if (_consoleWindow == null) return;
+
+    const int spacing = 10;
+    var mainWindow = Application.Current.MainWindow;
+    
+    if (mainWindow != null && mainWindow.IsLoaded)
+    {
+        var screenLeft = SystemParameters.VirtualScreenLeft;
+        var screenWidth = SystemParameters.VirtualScreenWidth;
+        var screenTop = SystemParameters.VirtualScreenTop;
+        var screenHeight = SystemParameters.VirtualScreenHeight;
+        
+        // 策略 1: 嘗試定位在 MainWindow 右側
+        double rightSideLeft = mainWindow.Left + mainWindow.ActualWidth + spacing;
+        double rightSideRight = rightSideLeft + _consoleWindow.ActualWidth;
+        
+        if (rightSideRight <= screenLeft + screenWidth)
+        {
+            // 右側有足夠空間
+            _consoleWindow.Left = rightSideLeft;
+            _consoleWindow.Top = mainWindow.Top;
+            _logger.Debug($"ConsoleWindow 定位在 MainWindow 右側: Left={rightSideLeft}, Top={mainWindow.Top}");
+        }
+        else
+        {
+            // 策略 2: 右側空間不足，嘗試左側
+            double leftSideLeft = mainWindow.Left - _consoleWindow.ActualWidth - spacing;
+            if (leftSideLeft >= screenLeft)
+            {
+                _consoleWindow.Left = leftSideLeft;
+                _consoleWindow.Top = mainWindow.Top;
+                _logger.Debug($"ConsoleWindow 定位在 MainWindow 左側: Left={leftSideLeft}");
+            }
+            else
+            {
+                // 策略 3: 左右都沒空間，緊貼螢幕右邊緣
+                _consoleWindow.Left = screenLeft + screenWidth - _consoleWindow.ActualWidth - spacing;
+                _consoleWindow.Top = mainWindow.Top;
+                _logger.Debug($"ConsoleWindow 緊貼螢幕右邊緣: Left={_consoleWindow.Left}");
+            }
+        }
+        
+        // 垂直方向邊界檢查
+        if (_consoleWindow.Top + _consoleWindow.ActualHeight > screenTop + screenHeight)
+        {
+            _consoleWindow.Top = screenTop + screenHeight - _consoleWindow.ActualHeight - spacing;
+        }
+        if (_consoleWindow.Top < screenTop)
+        {
+            _consoleWindow.Top = screenTop + spacing;
+        }
+    }
+}
 ```
 
 **ConsoleWindow 建構函式**：
 
 ```csharp
+using System.Windows;
+using GmtTestTool.ViewModels;
+
+namespace GmtTestTool.Views;
+
 /// <summary>
 /// 建構函式：使用 DI 注入 ConsoleViewModel
 /// </summary>
@@ -338,9 +417,39 @@ public ConsoleWindow(ConsoleViewModel viewModel)
 
     // 將 ViewModel 傳遞給 UserControl
     ConsoleControl.ViewModel = viewModel;
-
-    Loaded += OnLoaded;
 }
+```
+
+**重要變更 (OPT-6)**:
+- ConsoleWindow 的定位邏輯已從建構子/Loaded 事件移至 `MainViewModel.PositionConsoleWindowToRightOfMainWindow()`
+- 採用**三重觸發機制**確保定位成功：
+  1. `Show()` 後立即執行
+  2. `Loaded` 事件觸發時執行
+  3. `Dispatcher.BeginInvoke` 延遲執行（備援）
+- 此設計解決了 ConsoleWindow 在 MainWindow 位置未確定時定位失敗的問題
+
+**視窗定位策略 (OPT-6: 時序修復)**：
+
+**問題根源**:
+- 原先 `App.xaml.cs` 在 MainWindow 創建之前就執行 `OpenConsoleCommand`
+- ConsoleWindow 嘗試定位時，MainWindow 尚未顯示或位置未確定
+- 導致 ConsoleWindow 定位到錯誤位置（螢幕右上角或重疊）
+
+**解決方案**:
+1. **啟動順序調整**: `App.xaml.cs` 中先 `mainWindow.Show()`，再執行 `OpenConsoleCommand`
+2. **MainWindow 固定定位**: 建構子中立即設定位置 (50, 50)，`WindowStartupLocation="Manual"`
+3. **三重觸發定位**: ConsoleWindow 使用三個時機點嘗試定位，確保成功
+
+**智慧定位邏輯**:
+- **優先右側**: 嘗試定位在 MainWindow 右側（10px 間距）
+- **回退左側**: 右側空間不足時，嘗試左側
+- **強制邊緣**: 左右都沒空間時，緊貼螢幕右邊緣
+- **邊界檢查**: 確保視窗完全在螢幕可見範圍內
+
+**實作位置**:
+- ConsoleWindow 不設定 `Owner` property（避免關閉主視窗時強制關閉子視窗）
+- 定位邏輯在 `MainViewModel.PositionConsoleWindowToRightOfMainWindow()` 中實現
+- 在 `OpenConsole()` 命令中觸發三次（立即 + Loaded + Dispatcher 延遲）
 ```
 
 ---
@@ -350,10 +459,15 @@ public ConsoleWindow(ConsoleViewModel viewModel)
 | 組件 | 生命週期 | 註冊方式 | 用途 | 創建時機 |
 |------|---------|---------|------|----------|
 | `LoggerService` | Singleton | `AddSingleton<ILogger, LoggerService>()` | 全應用日誌輸出 | 首次被請求時 |
+| `UserPreferencesService` | Singleton | `AddSingleton<UserPreferencesService>()` | 管理 USB 連接、韌體版本、晶片配置等持久化設定 | 首次被請求時 |
 | `MainViewModel` | Singleton | `AddSingleton<MainViewModel>()` | 主視窗業務邏輯 | MainWindow 被創建時 |
 | `ConsoleViewModel` | Singleton | `AddSingleton<ConsoleViewModel>()` | 控制台視窗業務邏輯 | ConsoleWindow 被創建時 |
 | `MainWindow` | Transient | `AddTransient<MainWindow>()` | 主視窗 UI | 應用啟動時 |
 | `ConsoleWindow` | Transient | `AddTransient<ConsoleWindow>()` | 控制台視窗 UI | OpenConsole 命令執行時 |
+
+**注意**：
+- `UserPreferencesService` 用於管理 `system.json` 配置檔案，包括 USB 連接參數、韌體版本、晶片選擇等
+- **視窗位置持久化功能已移除**：MainWindow 和 ConsoleWindow 使用固定位置策略，不再依賴 UserPreferencesService
 
 ---
 

@@ -15,7 +15,7 @@
     Title="{Binding WindowTitle}"
     Width="1024"
     Height="768"
-    WindowStartupLocation="CenterScreen"
+    WindowStartupLocation="Manual"
     mc:Ignorable="d">
 
     <Window.Resources>

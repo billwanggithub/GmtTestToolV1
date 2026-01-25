@@ -73,19 +73,12 @@ namespace GmtTestTool
             await configManager.InitializeAsync();
             System.Diagnostics.Debug.WriteLine("[App] 配置初始化完成");
 
-            // 方案 C: OPT-1 改進 - 在平行化任務之前開啟 ConsoleWindow
-            // 目的：確保 Logger 和 ConsoleWindow 在 Task.WhenAll() 之前就緒
-            // 這樣平行任務就可以安全調用 Logger，不會造成死鎖
-            var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
-            mainViewModel.OpenConsoleCommand.Execute(null);
-
             // 取得 Logger 以記錄後續啟動流程
             var logger = ServiceProvider.GetRequiredService<ILogger>();
             logger.Information("=== 應用程式啟動：DI 容器已就緒 ===");
             logger.Information("開始執行平行化啟動任務...");
 
             // OPT-4: 平行化獨立啟動任務以提升啟動效能
-            // 現在可以安全使用 Logger，因為 ConsoleWindow 已在主執行緒開啟
             var startupTasks = new List<Task>();
 
             // 任務 1: 异步初始化 Registry 快取
@@ -126,9 +119,13 @@ namespace GmtTestTool
             logger.Information("建立主視窗...");
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
 
-            // 顯示主窗口
+            // ✅ 先顯示主窗口（確保 MainWindow 位置已設定）
             mainWindow.Show();
             logger.Information("=== 應用程式啟動完成 ===");
+
+            // ✅ 在 MainWindow 顯示後才打開 ConsoleWindow（確保定位正確）
+            var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
+            mainViewModel.OpenConsoleCommand.Execute(null);
         }
 
         private void RegisterGlobalKeys()

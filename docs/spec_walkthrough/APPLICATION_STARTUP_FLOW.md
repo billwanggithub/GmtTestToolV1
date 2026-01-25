@@ -234,46 +234,79 @@ System.Diagnostics.Debug.WriteLine("[Startup] Registry 快取初始化完成");
 
 ## 階段 4: 主視窗與控制台開啟
 
-### 4.1 主視窗建立 (但不顯示)
+### 4.1 主視窗建立與初始定位
 
 ```csharp
 var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
 ```
 
-**初始化內容**:
-- 注入 `MainViewModel`
-- 注入 `UserPreferencesService` (OPT-5)
-- 訂閱 `Loaded` 和 `Closing` 事件
-- 恢復視窗位置/大小/狀態 (OPT-5)
+**MainWindow 建構子中的初始化**:
+```csharp
+public MainWindow(MainViewModel mainViewModel)
+{
+    InitializeComponent();
+    DataContext = mainViewModel;
+
+    // OPT-6: 在建構子中立即設定固定位置（左上角 + 50px margin）
+    const int margin = 50;
+    Left = SystemParameters.VirtualScreenLeft + margin;
+    Top = SystemParameters.VirtualScreenTop + margin;
+
+    Loaded += MainWindow_Loaded;
+    Closing += MainWindow_Closing;
+}
+```
+
+**XAML 配置**:
+```xml
+<Window WindowStartupLocation="Manual" ...>
+```
+
+**關鍵設計 (OPT-6)**:
+- `WindowStartupLocation="Manual"` 防止 WPF 覆蓋程式設定的位置
+- 建構子中立即設定位置，不依賴 Loaded 事件
+- Loaded 事件中的備援檢查確保位置正確
 
 ---
 
-### 4.2 控制台視窗提前開啟 (OPT-1)
+### 4.2 主視窗顯示
+
+```csharp
+mainWindow.Show();
+logger.Information("=== 應用程式啟動完成 ===");
+```
+
+**此時 MainWindow**:
+- 位置已確定在 (50, 50)
+- 視窗已完全渲染並可見
+- 可作為 ConsoleWindow 定位的參考點
+
+---
+
+### 4.3 控制台視窗開啟 (OPT-6: 時序修復)
 
 ```csharp
 var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
 mainViewModel.OpenConsoleCommand.Execute(null);
 ```
 
-**目的**: 在主視窗顯示之前開啟控制台，讓使用者可以看到完整的啟動日誌
+**關鍵變更**:
+- ⚠️ **必須在 `mainWindow.Show()` 之後執行**
+- 原先在 MainWindow 創建前就開啟，導致定位失敗
+- 現在確保 MainWindow 位置已確定後才開啟
 
-**位置策略**:
-1. **優先**: 從 `system.json` (WindowLayout.ConsoleWindow) 恢復位置 (OPT-5)
-2. **回退**: 自動計算定位到 MainWindow 左側
+**ConsoleWindow 定位機制**:
+1. **立即觸發**: `Show()` 後立即執行 `PositionConsoleWindowToRightOfMainWindow()`
+2. **Loaded 事件**: 訂閱 Loaded 事件再次執行定位
+3. **延遲觸發**: 使用 `Dispatcher.BeginInvoke` (ContextIdle 優先級) 作為備援
 
----
-
-### 4.3 主視窗顯示
-
-```csharp
-mainWindow.Show();
+**智慧定位策略**:
 ```
-
-**XAML 觸發的命令**:
-```xml
-<i:EventTrigger EventName="Loaded">
-    <i:InvokeCommandAction Command="{Binding InitializeCommand}" />
-</i:EventTrigger>
+優先: MainWindow 右側 (10px 間距)
+  ↓ (空間不足)
+回退: MainWindow 左側 (10px 間距)
+  ↓ (仍不足)
+強制: 螢幕右邊緣 (10px 間距)
 ```
 
 ---
@@ -768,16 +801,114 @@ sequenceDiagram
 
 ### 🚀 OPT-1: 啟動流程可觀察性增強
 
-**問題**: 控制台延遲開啟，早期日誌不可見
+**~~問題~~**: ~~控制台延遲開啟，早期日誌不可見~~
+**已過時**: OPT-6 調整了啟動順序，控制台現在在 MainWindow 之後開啟
 
-**解決方案**:
+**OPT-6 新設計**:
 ```csharp
-// App.xaml.cs Line 110-111
+// App.xaml.cs Line 125-136
+var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
+mainWindow.Show();  // 先顯示 MainWindow
+logger.Information("=== 應用程式啟動完成 ===");
+
 var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
-mainViewModel.OpenConsoleCommand.Execute(null);  // 在主視窗顯示前開啟
+mainViewModel.OpenConsoleCommand.Execute(null);  // 再開啟 ConsoleWindow
 ```
 
-**效益**: 使用者可以看到完整的啟動日誌，改善除錯體驗
+**效益**: 
+- 使用者可以看到完整的啟動日誌
+- ConsoleWindow 能正確定位到 MainWindow 右側
+- 改善除錯體驗
+
+---
+
+### 🚀 OPT-6: 視窗定位時序修復 (NEW)
+
+**問題**: ConsoleWindow 定位到錯誤位置（螢幕右上角或與 MainWindow 重疊）
+
+**根本原因**:
+- `App.xaml.cs` Line 80 原先在 MainWindow 創建之前執行 `OpenConsoleCommand`
+- ConsoleWindow 嘗試讀取 `Application.Current.MainWindow.Left` 時，MainWindow 尚未顯示
+- MainWindow 的位置可能尚未確定或為預設值 (0, 0)
+
+**解決方案**:
+
+1. **啟動順序調整** (`App.xaml.cs`):
+   ```csharp
+   // ✅ 正確順序
+   var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
+   mainWindow.Show();  // 先顯示 MainWindow，確保位置已設定
+   
+   var mainViewModel = ServiceProvider.GetRequiredService<MainViewModel>();
+   mainViewModel.OpenConsoleCommand.Execute(null);  // 再開啟 ConsoleWindow
+   ```
+
+2. **MainWindow 固定定位** (`MainWindow.xaml.cs`):
+   ```csharp
+   public MainWindow(MainViewModel mainViewModel)
+   {
+       InitializeComponent();
+       DataContext = mainViewModel;
+       
+       // 建構子中立即設定位置
+       const int margin = 50;
+       Left = SystemParameters.VirtualScreenLeft + margin;
+       Top = SystemParameters.VirtualScreenTop + margin;
+   }
+   ```
+   
+   **XAML**:
+   ```xml
+   <Window WindowStartupLocation="Manual" ...>
+   ```
+
+3. **三重觸發定位機制** (`MainViewModel.cs`):
+   ```csharp
+   [RelayCommand]
+   private void OpenConsole()
+   {
+       // ... 創建 ConsoleWindow ...
+       _consoleWindow.Show();
+       
+       // 1. 立即觸發
+       PositionConsoleWindowToRightOfMainWindow();
+       
+       // 2. Loaded 事件觸發
+       void OnConsoleLoaded(object? sender, RoutedEventArgs e)
+       {
+           PositionConsoleWindowToRightOfMainWindow();
+           _consoleWindow.Loaded -= OnConsoleLoaded;
+       }
+       _consoleWindow.Loaded += OnConsoleLoaded;
+       
+       // 3. 延遲觸發 (備援)
+       _consoleWindow.Dispatcher.BeginInvoke(
+           new Action(PositionConsoleWindowToRightOfMainWindow),
+           DispatcherPriority.ContextIdle);
+   }
+   ```
+
+**定位邏輯** (`PositionConsoleWindowToRightOfMainWindow`):
+- **策略 1**: 嘗試定位在 MainWindow 右側 (10px 間距)
+- **策略 2**: 右側空間不足時，嘗試左側
+- **策略 3**: 左右都沒空間時，緊貼螢幕右邊緣
+- **邊界檢查**: 確保視窗完全在螢幕可見範圍內
+
+**效益**:
+- ✅ ConsoleWindow 正確定位到 MainWindow 右側
+- ✅ 解決視窗重疊問題
+- ✅ 三重觸發機制確保定位成功（容錯性高）
+- ✅ 詳細日誌記錄便於偵錯
+
+**影響的檔案**:
+- `App.xaml.cs` (Line 125-136)
+- `Views/MainWindow.xaml` (`WindowStartupLocation="Manual"`)
+- `Views/MainWindow.xaml.cs` (建構子設定位置)
+- `ViewModels/MainViewModel.cs` (`OpenConsole()`, `PositionConsoleWindowToRightOfMainWindow()`)
+
+---
+
+### 🚀 OPT-1: 啟動流程可觀察性增強 (已整合至 OPT-6)
 
 ---
 

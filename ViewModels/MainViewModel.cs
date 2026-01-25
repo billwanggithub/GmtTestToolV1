@@ -880,7 +880,120 @@ public partial class MainViewModel : ObservableObject
     private void OpenRegisterTestWindow() => OpenWindow(_registerTestWindow, w => _registerTestWindow = w);
 
     [RelayCommand]
-    private void OpenConsole() => OpenWindow(_consoleWindow, w => _consoleWindow = w);
+    private void OpenConsole()
+    {
+        if (_consoleWindow == null || !_consoleWindow.IsLoaded)
+        {
+            _consoleWindow = _serviceProvider.GetRequiredService<ConsoleWindow>();
+            _consoleWindow.Closed += (s, e) =>
+            {
+                _consoleWindow = null;
+            };
+
+            // 先顯示視窗
+            _consoleWindow.Show();
+
+            // 使用多重時機確保定位執行
+            // 1. 立即執行一次（可能 ActualWidth 還是 0，但至少嘗試）
+            PositionConsoleWindowToRightOfMainWindow();
+
+            // 2. 使用 Loaded 事件再執行一次（確保佈局完成）
+            void OnConsoleLoaded(object? sender, RoutedEventArgs e)
+            {
+                PositionConsoleWindowToRightOfMainWindow();
+                _consoleWindow.Loaded -= OnConsoleLoaded;
+            }
+            _consoleWindow.Loaded += OnConsoleLoaded;
+
+            // 3. 使用 Dispatcher 延遲執行（最後防線）
+            _consoleWindow.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                PositionConsoleWindowToRightOfMainWindow();
+            }), System.Windows.Threading.DispatcherPriority.ContextIdle);
+
+            _logger.Notice("控制台已啟動");
+        }
+        else
+        {
+            _consoleWindow.Activate();
+            if (_consoleWindow.WindowState == WindowState.Minimized)
+                _consoleWindow.WindowState = WindowState.Normal;
+        }
+    }
+
+    /// <summary>
+    /// 將 ConsoleWindow 定位到 MainWindow 右側
+    /// </summary>
+    private void PositionConsoleWindowToRightOfMainWindow()
+    {
+        if (_consoleWindow == null)
+        {
+            _logger.Warning("PositionConsoleWindow: _consoleWindow is null");
+            return;
+        }
+
+        var mainWindow = Application.Current.MainWindow;
+        if (mainWindow == null)
+        {
+            _logger.Warning("PositionConsoleWindow: MainWindow is null");
+            return;
+        }
+
+        const int spacing = 10;
+        var screenLeft = SystemParameters.VirtualScreenLeft;
+        var screenTop = SystemParameters.VirtualScreenTop;
+        var screenWidth = SystemParameters.VirtualScreenWidth;
+        var screenHeight = SystemParameters.VirtualScreenHeight;
+
+        double consoleWidth = _consoleWindow.ActualWidth > 0 ? _consoleWindow.ActualWidth : _consoleWindow.Width;
+        double consoleHeight = _consoleWindow.ActualHeight > 0 ? _consoleWindow.ActualHeight : _consoleWindow.Height;
+        double mainWidth = mainWindow.ActualWidth > 0 ? mainWindow.ActualWidth : mainWindow.Width;
+
+        _logger.Debug($"PositionConsoleWindow: MainWindow.Left={mainWindow.Left}, MainWindow.Width={mainWidth}, ConsoleWindow.Width={consoleWidth}");
+
+        // 計算 MainWindow 右側位置
+        double rightSideLeft = mainWindow.Left + mainWidth + spacing;
+        double rightSideRight = rightSideLeft + consoleWidth;
+
+        _logger.Debug($"PositionConsoleWindow: rightSideLeft={rightSideLeft}, rightSideRight={rightSideRight}, screenWidth={screenWidth}");
+
+        // 優先嘗試右側定位
+        if (rightSideRight <= screenLeft + screenWidth)
+        {
+            _consoleWindow.Left = rightSideLeft;
+            _consoleWindow.Top = mainWindow.Top;
+            _logger.Information($"ConsoleWindow 定位在 MainWindow 右側: Left={_consoleWindow.Left}, Top={_consoleWindow.Top}");
+        }
+        else
+        {
+            // 右側空間不夠，嘗試左側
+            double leftSideLeft = mainWindow.Left - consoleWidth - spacing;
+            if (leftSideLeft >= screenLeft)
+            {
+                _consoleWindow.Left = leftSideLeft;
+                _consoleWindow.Top = mainWindow.Top;
+                _logger.Information($"ConsoleWindow 定位在 MainWindow 左側: Left={_consoleWindow.Left}, Top={_consoleWindow.Top}");
+            }
+            else
+            {
+                // 左右都沒空間，緊貼螢幕右邊緣
+                _consoleWindow.Left = screenLeft + screenWidth - consoleWidth - spacing;
+                _consoleWindow.Top = mainWindow.Top;
+                _logger.Warning($"ConsoleWindow 緊貼螢幕右邊緣: Left={_consoleWindow.Left}, Top={_consoleWindow.Top}");
+            }
+        }
+
+        // 垂直方向邊界檢查
+        if (_consoleWindow.Top + consoleHeight > screenTop + screenHeight)
+        {
+            _consoleWindow.Top = screenTop + screenHeight - consoleHeight - spacing;
+        }
+
+        if (_consoleWindow.Top < screenTop)
+        {
+            _consoleWindow.Top = screenTop + spacing;
+        }
+    }
 
     [RelayCommand]
     private void OpenM8322caTest() => OpenWindow(_m8322caTestWindow, w => _m8322caTestWindow = w, () =>

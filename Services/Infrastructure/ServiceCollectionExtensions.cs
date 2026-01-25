@@ -72,7 +72,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PwmConfigService>();
         services.AddSingleton<ConfigurationManager>();
 
-        // 註冊使用者偏好設定服務（Singleton - OPT-5: 配置持久化）
+        // 註冊使用者偏好設定服務（Singleton - 管理 USB 連接、韌體版本、晶片配置等持久化設定）
+        // 注意：視窗位置持久化已移除，改為固定位置策略
         services.AddSingleton<UserPreferencesService>();
 
         // 註冊操作模式服務 (Singleton - 全域存取)

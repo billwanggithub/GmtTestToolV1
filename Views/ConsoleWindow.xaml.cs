@@ -1,7 +1,4 @@
-using System;
 using System.Windows;
-using GmtTestTool.Models;
-using GmtTestTool.Services;
 using GmtTestTool.ViewModels;
 
 namespace GmtTestTool.Views;
@@ -12,139 +9,90 @@ namespace GmtTestTool.Views;
 public partial class ConsoleWindow : Window
 {
     public ConsoleViewModel ViewModel { get; }
-    private readonly UserPreferencesService _preferencesService;
-    private bool _hasRestoredPosition = false;  // 標記是否已從配置恢復位置
 
     /// <summary>
-    /// 建構函式：使用 DI 注入 ConsoleViewModel 和 UserPreferencesService
+    /// 建構函式：使用 DI 注入 ConsoleViewModel
     /// </summary>
-    public ConsoleWindow(ConsoleViewModel viewModel, UserPreferencesService preferencesService)
+    public ConsoleWindow(ConsoleViewModel viewModel)
     {
         InitializeComponent();
         ViewModel = viewModel;
-        _preferencesService = preferencesService;
 
         // 將 ViewModel 傳遞給 UserControl
         ConsoleControl.ViewModel = viewModel;
 
         Loaded += OnLoaded;
-        Closing += OnClosing;
     }
 
     /// <summary>
-    /// OPT-5: 視窗載入時優先恢復配置位置，否則使用自動計算
+    /// 視窗載入時設定固定位置 (MainWindow 右側)
     /// </summary>
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        try
+        // 使用 Dispatcher 確保佈局完成後再定位
+        Dispatcher.BeginInvoke(new Action(() =>
         {
-            var settings = await _preferencesService.GetSettingsAsync();
-            var pos = settings.WindowLayout.ConsoleWindow;
-
-            // 檢查是否有有效的保存位置
-            if (!double.IsNaN(pos.Left) && !double.IsNaN(pos.Top))
-            {
-                // 邊界檢查
-                var screenWidth = SystemParameters.VirtualScreenWidth;
-                var screenHeight = SystemParameters.VirtualScreenHeight;
-
-                if (pos.Left >= 0 && pos.Left < screenWidth && pos.Top >= 0 && pos.Top < screenHeight)
-                {
-                    Left = pos.Left;
-                    Top = pos.Top;
-                    _hasRestoredPosition = true;
-                }
-            }
-
-            if (pos.Width > 0 && pos.Height > 0)
-            {
-                Width = pos.Width;
-                Height = pos.Height;
-            }
-
-            if (pos.WindowState >= 0 && pos.WindowState <= 2)
-            {
-                WindowState = (WindowState)pos.WindowState;
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[ConsoleWindow] 恢復視窗位置失敗: {ex.Message}");
-        }
-
-        // 如果沒有從配置恢復位置，則使用自動計算定位
-        if (!_hasRestoredPosition)
-        {
-            PositionWindowToLeftOfMainWindow();
-        }
+            PositionWindowToRightOfMainWindow();
+        }), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     /// <summary>
-    /// OPT-5: 視窗關閉時保存位置
+    /// 將窗口定位到主窗口右側，不重疊
+    /// 策略：優先定位在 MainWindow 右側，如果空間不夠則定位在左側
     /// </summary>
-    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
-    {
-        try
-        {
-            var position = new WindowPosition
-            {
-                Left = WindowState == WindowState.Normal ? Left : RestoreBounds.Left,
-                Top = WindowState == WindowState.Normal ? Top : RestoreBounds.Top,
-                Width = WindowState == WindowState.Normal ? Width : RestoreBounds.Width,
-                Height = WindowState == WindowState.Normal ? Height : RestoreBounds.Height,
-                WindowState = (int)WindowState
-            };
-
-            // 非同步保存（不等待完成）
-            _ = _preferencesService.SaveWindowPositionAsync("ConsoleWindow", position, sender: this);
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[ConsoleWindow] 保存視窗位置失敗: {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// 將窗口定位到主窗口左側，不重疊
-    /// </summary>
-    private void PositionWindowToLeftOfMainWindow()
+    private void PositionWindowToRightOfMainWindow()
     {
         var mainWindow = Application.Current.MainWindow;
         if (mainWindow == null || mainWindow == this)
             return;
 
-        // 計算位置：主窗口左邊界 - 本窗口寬度 - 間距
         const int spacing = 10; // 窗口間距
-
-        // 左側定位
-        Left = mainWindow.Left - ActualWidth - spacing;
-        Top = mainWindow.Top;
-
-        // 確保不超出螢幕邊界
         var screenLeft = SystemParameters.VirtualScreenLeft;
-        if (Left < screenLeft)
-        {
-            // 如果左側空間不夠，放在主窗口右側
-            Left = mainWindow.Left + mainWindow.ActualWidth + spacing;
-        }
-
-        // 確保在螢幕範圍內
+        var screenTop = SystemParameters.VirtualScreenTop;
         var screenWidth = SystemParameters.VirtualScreenWidth;
         var screenHeight = SystemParameters.VirtualScreenHeight;
 
-        if (Left + ActualWidth > screenWidth)
+        // 使用 Width/Height 而不是 ActualWidth/ActualHeight（後者可能為 0）
+        double consoleWidth = Width > 0 ? Width : 900;
+        double consoleHeight = Height > 0 ? Height : 600;
+        double mainWidth = mainWindow.ActualWidth > 0 ? mainWindow.ActualWidth : mainWindow.Width;
+
+        // 計算 MainWindow 右側位置
+        double rightSideLeft = mainWindow.Left + mainWidth + spacing;
+        double rightSideRight = rightSideLeft + consoleWidth;
+
+        // 計算 MainWindow 左側位置
+        double leftSideLeft = mainWindow.Left - consoleWidth - spacing;
+
+        // 優先嘗試右側定位
+        if (rightSideRight <= screenLeft + screenWidth)
         {
-            Left = screenWidth - ActualWidth - spacing;
+            // 右側有足夠空間，定位在右側
+            Left = rightSideLeft;
+            Top = mainWindow.Top;
+        }
+        else if (leftSideLeft >= screenLeft)
+        {
+            // 右側空間不夠，但左側有空間，定位在左側
+            Left = leftSideLeft;
+            Top = mainWindow.Top;
+        }
+        else
+        {
+            // 左右都沒空間，強制定位在右側但緊貼螢幕右邊緣
+            Left = screenLeft + screenWidth - consoleWidth - spacing;
+            Top = mainWindow.Top;
         }
 
-        if (Top + ActualHeight > screenHeight)
+        // 確保垂直方向在螢幕範圍內
+        if (Top + consoleHeight > screenTop + screenHeight)
         {
-            Top = screenHeight - ActualHeight - spacing;
+            Top = screenTop + screenHeight - consoleHeight - spacing;
         }
 
-        if (Top < SystemParameters.VirtualScreenTop)
+        if (Top < screenTop)
         {
-            Top = SystemParameters.VirtualScreenTop + spacing;
+            Top = screenTop + spacing;
         }
     }
 
@@ -184,3 +132,4 @@ public partial class ConsoleWindow : Window
     /// </summary>
     public void WriteInformation(string text) => ViewModel.WriteInformation(text);
 }
+
