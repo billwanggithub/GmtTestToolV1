@@ -898,6 +898,16 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ### 2026-01-25
 
+**v3.7.0: 日誌檔案自動加密功能**
+- 根據操作模式自動加密日誌: User/BackDoor Mode (XOR 加密), Engineering Mode (明文)
+- 新增 `XorEncryptedFileSink`: 繞過 StreamWriter 緩衝,直接控制加密過程
+- 修復 StreamWriter 緩衝導致的 XOR key 索引錯位問題
+- 增強 `AutoDetectAndDecrypt`: 支援日誌檔案 (非 JSON) 解密
+- 新增 `IsReadableText()` 檢查: 控制字元 <10% 判定為可讀文字
+- 動態日誌引擎: 模式切換時自動關閉舊日誌並創建新日誌
+- **BREAKING CHANGE**: 舊的加密日誌無法解密 (需重新產生)
+- Commit: c167739 (8 files, +1251/-71 lines)
+
 **OPT-6: 配置整合架構與死鎖修復**
 - 統一 I2C/UART/PWM 配置到 `system.json`,建立 `BaseConfigService<T>` 抽象基類
 - 修復 `SemaphoreSlim` 重複鎖定死鎖:使用 "Core" 模式分離帶鎖和不帶鎖的實現
@@ -923,5 +933,5 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
-**最後更新**：2026-01-25
+**最後更新**：2026-01-25 20:40
 **維護者**：開發團隊

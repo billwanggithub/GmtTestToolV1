@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-25 13:31
-> **Current Phase:** Architecture Optimization & Code Quality
+> **Last Updated:** 2026-01-25 20:40
+> **Current Phase:** Security Enhancement & Log Management
 
 ## 🛠 Technical Context (Environment)
 
@@ -18,6 +18,7 @@
 
 ### 🔄 In Progress (正在進行)
 
+* [ ] **日誌自動加密功能測試**: 驗證 User/BackDoor/Engineering 模式的日誌加密切換 (v3.7.0)
 * [ ] **OPT-2 手動測試**: 執行測試場景 T1-T8,驗證晶片選擇統一化功能 (參見 `docs/OPT2_TESTING_GUIDE.md`)
 * [ ] **M8322CA UI 微調**: 檢查紫色標籤在 different system scaling 下的對齊情況。
 * [ ] 韌體更新實測與時序微調 (待硬體回饋)
@@ -30,6 +31,25 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **v3.7.0: 日誌檔案自動加密功能** (2026-01-25):
+  * **Feature**: 根據操作模式自動加密應用程式日誌 (User/BackDoor Mode: XOR 加密, Engineering Mode: 明文)
+  * **Implementation**:
+    - 新增 `XorEncryptedFileSink`: 自訂 Serilog Sink,繞過 StreamWriter 緩衝,直接控制 XOR 加密過程
+    - 新增 `XorEncryptionStream`: Stream Wrapper (已棄用,保留供參考)
+    - 重構 `LoggerService`: 動態日誌引擎,模式切換時自動關閉舊日誌並創建新日誌
+    - 增強 `FileHelper.AutoDetectAndDecrypt`: 支援日誌檔案解密 (非 JSON 格式)
+  * **Bug Fixes**:
+    - ✅ 修復 `logs/` 資料夾不存在錯誤
+    - ✅ 修復 StreamWriter 緩衝導致的 XOR key 索引錯位
+    - ✅ 修復 AutoDetectAndDecrypt 只接受 JSON 的問題
+  * **Documentation**: 新增 3 份文件 (實作指南、程式碼更新總結、UI 結構 v1.5)
+  * **Key Technical Details**:
+    - XOR Key 索引計算: 使用全域 `_totalBytesWritten` 追蹤確保加密一致性
+    - 偵測順序: JSON → AES → XOR (LOG) → 明文 → 未知
+    - 新增 `IsReadableText()` 檢查 (控制字元 <10%)
+  * **Commit**: c167739 (8 files, +1251/-71 lines)
+  * **BREAKING CHANGE**: 舊的加密日誌無法解密 (需重新產生)
 
 * [x] **OPT-6: 配置整合架構與死鎖修復** (2026-01-25):
   * **Problem**: 應用程式啟動時卡住,兩個進度對話框重疊顯示,`BaseConfigService<T>` 的 `UpdateConfigAsync()` 造成重複鎖定死鎖。

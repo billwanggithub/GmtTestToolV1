@@ -106,7 +106,7 @@ Low-level (HidDeviceInstance, SerialPort)
 - 使用 `SemaphoreSlim` 實現事件驅動的佇列存取
 - **零 CPU 使用率**：閒置時完全不消耗 CPU，資料到達時立即回應
 
-### 6. 測試工具集
+### 6. 測試工具集與安全性
 
 - **零警告編譯**：全面優化 Nullability 與類型匹配
 - **CRC 穩定性與同步**：
@@ -115,6 +115,15 @@ Low-level (HidDeviceInstance, SerialPort)
   - 批次操作時的 CRC 更新抑制，提升 UI 流暢度
 - **代碼重構**：核心暫存器模型簡化 (`ValueFormatter`) 與硬體服務層導入 Guarded Execution 模式
 - **智慧型檔名命名規則**：根據操作模式自動建議檔名
+- **日誌自動加密** (v3.7.0):
+  - User/BackDoor Mode: 自動使用 XOR 加密日誌 (`app-{timestamp}_encrypted.log`)
+  - Engineering Mode: 明文日誌方便除錯 (`app-{timestamp}.log`)
+  - 模式切換時自動關閉舊日誌並創建新日誌
+  - 支援加密日誌解密 (File → Security Tools → Decrypt File)
+- **安全工具**:
+  - AES 加密/解密 (用於暫存器配置檔案)
+  - XOR 加密/解密 (用於日誌和文字檔案)
+  - 自動偵測加密方法並解密
 - **I2C 測試視窗**：獨立的 I2C 讀寫測試工具，與暫存器視圖參數同步
 - **控制台視窗**：即時顯示 Serilog 日誌訊息
 - **WebView 自動化測試**：基於 Playwright + Pytest 的嵌入式 Web UI 自動化測試方案 (詳見 `WEBVIEW_DEBUG_TUTORIAL.md`)
@@ -233,6 +242,8 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 - **速度曲線優化**：`docs/M8322CA_SpeedCurve_UI_Update_Report.md`
 - **繪圖互動設計**：`docs/plot_interaction_design_guide.md`
 - **新增晶片流程**：`docs/ADD_NEW_CHIP_INSTRUCTION.md`
+- **日誌自動加密**：`docs/spec_walkthrough/LOG_AUTO_ENCRYPTION_IMPLEMENTATION.md`
+- **主視窗 UI 結構**：`docs/spec_walkthrough/MAINWINDOW_UI_STRUCTURE.md`
 
 ## 🛠️ 開發工具
 
@@ -286,6 +297,6 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-25 13:31
+**最後更新**：2026-01-25 20:40
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.6.2 (Configuration Integration & UI Documentation)
+**版本**：v3.7.0 (Log Auto-Encryption & Security Enhancement)
