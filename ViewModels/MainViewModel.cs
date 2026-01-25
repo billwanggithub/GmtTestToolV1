@@ -287,6 +287,14 @@ public partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
                 OnPropertyChanged(nameof(IsEngineeringMode));
                 OnPropertyChanged(nameof(IsChipSelectionVisible));
+                
+                // 通知選單顯示相關屬性變更
+                OnPropertyChanged(nameof(ShowGxxxxEngineeringMenu));
+                OnPropertyChanged(nameof(ShowModeSensitiveMenu));
+                OnPropertyChanged(nameof(ShowI2cTest));
+                OnPropertyChanged(nameof(ShowGpioTest));
+                OnPropertyChanged(nameof(ShowUartTests));
+                OnPropertyChanged(nameof(ShowPwmTest));
 
                 if (_operationModeService.CurrentMode == OperationMode.UserMode)
                 {
@@ -613,9 +621,27 @@ public partial class MainViewModel : ObservableObject
     public bool ShowGpioTest => IsGxxxxChipSelected ? true : IsBackDoorOrEngineeringMode;
 
     /// <summary>
-    /// UART Tests 顯示控制：GXXXX 晶片只在 Engineering Mode 顯示，其他晶片維持原邏輯（BackDoor/Engineering）
+    /// UART Tests 顯示控制：
+    /// - GXXXX 晶片：只在 Engineering Mode 顯示
+    /// - MXXXX 晶片：在 BackDoor Mode 或 Engineering Mode 都顯示
+    /// - 其他晶片：在 BackDoor/Engineering 模式都顯示
     /// </summary>
-    public bool ShowUartTests => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+    public bool ShowUartTests
+    {
+        get
+        {
+            // GXXXX 晶片：只在 Engineering Mode 顯示
+            if (IsGxxxxChipSelected)
+                return ShowGxxxxEngineeringMenu;
+            
+            // MXXXX 晶片：在 BackDoor Mode 或 Engineering Mode 都顯示
+            if (CurrentFamilyViewModel is Families.MxxxxViewModel)
+                return IsBackDoorOrEngineeringMode;
+            
+            // 其他晶片：維持原邏輯（BackDoor/Engineering 都顯示）
+            return IsBackDoorOrEngineeringMode;
+        }
+    }
 
     /// <summary>
     /// PWM Test 顯示控制：GXXXX 晶片只在 Engineering Mode 顯示，其他晶片維持原邏輯（BackDoor/Engineering）

@@ -1,9 +1,9 @@
 {
   "firmwareVersion": "26010200",
-  "chipFamily": "MXXXX",
+  "chipFamily": "GXXXX",
   "chipName": "M8322CA",
   "multiChipView": {
-    "enabled": false,
+    "enabled": true,
     "chipNames": [
       "G8202P",
       "G8202L"
