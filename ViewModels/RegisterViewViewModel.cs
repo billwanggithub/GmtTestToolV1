@@ -15,6 +15,7 @@ using GmtTestTool.Helpers;
 
 using GmtTestTool.Interfaces;
 using GmtTestTool.Services.Data;
+using GmtTestTool.Services.Infrastructure;
 
 namespace GmtTestTool.ViewModels;
 
@@ -376,7 +377,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         _operationModeService.PropertyChanged += OnOperationModeChanged;
 
         // 訂閱 I2C 配置變更事件（實現與 I2C Test View 的雙向同步）
-        _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
+        _i2cConfigService.I2cConfigChanged += OnI2cConfigChanged;
 
         // 初始化硬體服務（預設 UART）
         _currentProtocol = ProtocolType.UART;
@@ -483,6 +484,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
             // 載入檔案
             await LoadFile(filePath);
+
+            // 延遲 500ms，確保進度對話框已完全關閉
+            await Task.Delay(500);
 
             // 在載入的 chips 中尋找 targetChipName 並選中
             if (!string.IsNullOrEmpty(targetChipName))

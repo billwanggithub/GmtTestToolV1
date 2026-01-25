@@ -22,13 +22,18 @@ namespace GmtTestTool.ViewModels
         private readonly IUartProtocolService _uartService;
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
-        private static readonly string ConfigFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "uartconfig.json");
+        private readonly Services.Infrastructure.UartConfigService _uartConfigService;
 
-        public UartTestViewModel(IUartProtocolService uartService, UsbDeviceManager usbDeviceManager, ILogger logger)
+        public UartTestViewModel(
+            IUartProtocolService uartService,
+            UsbDeviceManager usbDeviceManager,
+            ILogger logger,
+            Services.Infrastructure.UartConfigService uartConfigService)
         {
             _uartService = uartService ?? throw new ArgumentNullException(nameof(uartService));
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _uartConfigService = uartConfigService ?? throw new ArgumentNullException(nameof(uartConfigService));
 
             // 初始化選項列表
             ParityList = new ObservableCollection<string> { "None", "Odd", "Even" };
@@ -44,7 +49,7 @@ namespace GmtTestTool.ViewModels
             OutputFormatList = new ObservableCollection<string> { "NONE", "BINARY", "TEXT" };
             
             // 載入配置
-            LoadConfig();
+            _ = LoadConfig();
             
             // 套用初始參數
             UpdateServiceSettings();
@@ -660,25 +665,22 @@ namespace GmtTestTool.ViewModels
         /// 儲存配置
         /// </summary>
         [RelayCommand]
-        private void SaveConfig()
+        private async Task SaveConfig()
         {
             try
             {
-                var config = new UartConfig
-                {
-                    BaudRate = (int)BaudRate,
-                    Parity = ParityList[ParityIndex].ToLower(), // "none", "odd", "even"
-                    StopBits = StopBitsIndex + 1, // 0->1, 1->2
-                    AddressSize = (int)AddressSize,
-                    ValueSize = (int)ValueSize,
-                    ReadDelay = ReadDelay,
-                    WriteDelay = WriteDelay,
-                    ReadTimeout = ReadTimeout,
-                    WriteTimeout = WriteTimeout,
-                    BytesPerPage = BytesPerPage
-                };
-                
-                config.SaveToFile(ConfigFilePath);
+                // 更新所有配置參數
+                await _uartConfigService.UpdateBaudRateAsync((int)BaudRate);
+                await _uartConfigService.UpdateParityAsync(ParityList[ParityIndex].ToLower());
+                await _uartConfigService.UpdateStopBitsAsync(StopBitsIndex + 1);
+                await _uartConfigService.UpdateAddressSizeAsync((int)AddressSize);
+                await _uartConfigService.UpdateValueSizeAsync((int)ValueSize);
+                await _uartConfigService.UpdateReadDelayAsync(ReadDelay);
+                await _uartConfigService.UpdateWriteDelayAsync(WriteDelay);
+                await _uartConfigService.UpdateReadTimeoutAsync(ReadTimeout);
+                await _uartConfigService.UpdateWriteTimeoutAsync(WriteTimeout);
+                await _uartConfigService.UpdateBytesPerPageAsync(BytesPerPage);
+
                 UpdateStatus("配置已儲存", Brushes.Green);
             }
             catch (Exception ex)
@@ -691,14 +693,14 @@ namespace GmtTestTool.ViewModels
         /// 載入配置
         /// </summary>
         [RelayCommand]
-        private void LoadConfig()
+        private async Task LoadConfig()
         {
             try
             {
-                var config = UartConfig.LoadFromFile(ConfigFilePath);
-                
+                var config = _uartConfigService.CurrentConfig;
+
                 BaudRate = (uint)config.BaudRate;
-                
+
                 // Map Parity
                 string p = config.Parity.ToLower();
                 if (p.Contains("odd")) ParityIndex = 1;
@@ -715,13 +717,16 @@ namespace GmtTestTool.ViewModels
                 ReadTimeout = config.ReadTimeout;
                 WriteTimeout = config.WriteTimeout;
                 BytesPerPage = config.BytesPerPage;
-                
+
                 UpdateStatus("配置已載入", Brushes.Green);
             }
             catch (Exception ex)
             {
                 _logger.Warning($"載入配置失敗: {ex.Message}");
+                UpdateStatus("載入配置失敗", Brushes.Red);
             }
+
+            await Task.CompletedTask; // 保持非同步簽名
         }
 
         #endregion

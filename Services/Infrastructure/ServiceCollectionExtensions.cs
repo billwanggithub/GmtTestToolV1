@@ -66,8 +66,11 @@ public static class ServiceCollectionExtensions
         // 註冊韌體更新服務 (Singleton - 全應用唯一)
         services.AddSingleton<IFirmwareUpdateService, FirmwareUpdateService>();
 
-        // 註冊 I2C 配置共享服務（Singleton - 實現視圖間參數同步）
+        // 註冊配置服務（Singleton - OPT-6: 配置整合）
         services.AddSingleton<I2cConfigService>();
+        services.AddSingleton<UartConfigService>();
+        services.AddSingleton<PwmConfigService>();
+        services.AddSingleton<ConfigurationManager>();
 
         // 註冊使用者偏好設定服務（Singleton - OPT-5: 配置持久化）
         services.AddSingleton<UserPreferencesService>();

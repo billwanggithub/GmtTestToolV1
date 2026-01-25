@@ -67,6 +67,12 @@ namespace GmtTestTool
             // 建立服務提供者
             ServiceProvider = services.BuildServiceProvider();
 
+            // OPT-6: 初始化配置管理器（含自動遷移）
+            System.Diagnostics.Debug.WriteLine("[App] 開始初始化配置...");
+            var configManager = ServiceProvider.GetRequiredService<Services.Infrastructure.ConfigurationManager>();
+            await configManager.InitializeAsync();
+            System.Diagnostics.Debug.WriteLine("[App] 配置初始化完成");
+
             // 方案 C: OPT-1 改進 - 在平行化任務之前開啟 ConsoleWindow
             // 目的：確保 Logger 和 ConsoleWindow 在 Task.WhenAll() 之前就緒
             // 這樣平行任務就可以安全調用 Logger，不會造成死鎖

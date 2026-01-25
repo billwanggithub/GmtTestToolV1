@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
+using GmtTestTool.Services.Infrastructure;
 
 namespace GmtTestTool.ViewModels
 {
@@ -78,7 +79,7 @@ namespace GmtTestTool.ViewModels
             }
 
             // 訂閱 I2C 配置變更事件（實現與 Register View 的雙向同步）
-            _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
+            _i2cConfigService.I2cConfigChanged += OnI2cConfigChanged;
 
             // 載入配置（從 I2C 配置服務）
             _ = LoadConfig();

@@ -40,6 +40,24 @@ namespace GmtTestTool.Models
         /// </summary>
         public WindowLayoutSettings WindowLayout { get; set; } = new();
 
+        /// <summary>
+        /// I2C 配置 (OPT-6: 配置整合)
+        /// </summary>
+        [JsonProperty("i2c")]
+        public I2cConfig I2c { get; set; } = new();
+
+        /// <summary>
+        /// UART 配置 (OPT-6: 配置整合)
+        /// </summary>
+        [JsonProperty("uart")]
+        public UartConfig Uart { get; set; } = new();
+
+        /// <summary>
+        /// PWM 配置 (OPT-6: 配置整合)
+        /// </summary>
+        [JsonProperty("pwm")]
+        public PwmConfig Pwm { get; set; } = new();
+
         public static SystemSettings Load(string? filePath = null)
         {
             filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "system.json");
