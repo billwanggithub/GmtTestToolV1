@@ -744,7 +744,13 @@ public partial class MainViewModel : ObservableObject
             {
                 await Task.Run(() => FileHelper.EncryptFile(inputFile, outputFile));
             }
-            CustomMessageBox.Show($"Encryption Successful ({SelectedEncryptionMethod})\n\nEncrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
+            
+            // 只在非 User Mode 顯示加密方法
+            string message = IsBackDoorOrEngineeringMode
+                ? $"Encryption Successful ({SelectedEncryptionMethod})\n\nEncrypted file saved to:\n{outputFile}"
+                : $"Encryption Successful\n\nEncrypted file saved to:\n{outputFile}";
+            
+            CustomMessageBox.Show(message, "Success", MsgBoxButton.OK, MsgBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -787,8 +793,19 @@ public partial class MainViewModel : ObservableObject
 
             await File.WriteAllTextAsync(outputFile, decryptedContent);
             
-            string methodInfo = detectedMethod == "None" ? "Unencrypted" : $"Decrypted using {detectedMethod}";
-            CustomMessageBox.Show($"Decryption Successful\n\nMethod: {methodInfo}\nDecrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
+            // 只在非 User Mode 顯示加密方法
+            string message;
+            if (IsBackDoorOrEngineeringMode)
+            {
+                string methodInfo = detectedMethod == "None" ? "Unencrypted" : $"Decrypted using {detectedMethod}";
+                message = $"Decryption Successful\n\nMethod: {methodInfo}\nDecrypted file saved to:\n{outputFile}";
+            }
+            else
+            {
+                message = $"Decryption Successful\n\nDecrypted file saved to:\n{outputFile}";
+            }
+            
+            CustomMessageBox.Show(message, "Success", MsgBoxButton.OK, MsgBoxImage.Information);
         }
         catch (Exception ex)
         {
