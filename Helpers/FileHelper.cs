@@ -73,13 +73,21 @@ namespace GmtTestTool.Helpers
         /// </summary>
         public static string? ShowSaveFileDialog(string? fileType = "log", string? title = "儲存檔案", string? fileName = null)
         {
+            string filter = fileType switch
+            {
+                "log" => GlobalConstants.UI.LogFileFilter,
+                "enc" => GlobalConstants.UI.EncryptedFileFilter,
+                "encrypt" => GlobalConstants.UI.EncryptDecryptFileFilter,
+                _ => GlobalConstants.UI.EncryptedFileFilter
+            };
+
             SaveFileDialog saveFileDialog = new SaveFileDialog
             {
                 RestoreDirectory = true,
                 Title = title,
                 DefaultExt = $".{fileType}",
                 FileName = fileName,
-                Filter = fileType == "log" ? GlobalConstants.UI.LogFileFilter : GlobalConstants.UI.EncryptedFileFilter
+                Filter = filter
             };
 
             Window? owner = Application.Current?.MainWindow;
@@ -214,6 +222,105 @@ namespace GmtTestTool.Helpers
             {
                 // 忽略錯誤或由呼叫者處理
             }
+        }
+
+        /// <summary>
+        /// 自動檢測檔案是否加密，並返回解密後的內容
+        /// 支援未加密、AES 加密、XOR 加密三種格式
+        /// </summary>
+        /// <param name="filePath">檔案路徑</param>
+        /// <returns>(content, encryptionType) - 內容和加密類型 (None/AES/XOR)</returns>
+        public static async Task<(string? Content, string EncryptionType)> AutoDetectAndDecrypt(string filePath)
+        {
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
+                return (null, "None");
+
+            try
+            {
+                byte[] fileData = await File.ReadAllBytesAsync(filePath);
+                
+                if (fileData.Length == 0)
+                    return (null, "None");
+
+                // 1. 檢查是否為未加密檔案 (第一個 byte 為 '{' 或 '[')
+                if (fileData[0] == '{' || fileData[0] == '[')
+                {
+                    string content = Encoding.UTF8.GetString(fileData);
+                    if (IsValidJson(content))
+                        return (content, "None");
+                }
+
+                // 2. 嘗試 AES 解密
+                try
+                {
+                    using (Aes aes = Aes.Create())
+                    {
+                        aes.Key = Encoding.UTF8.GetBytes(Key.PadRight(32).Substring(0, 32));
+                        aes.IV = Encoding.UTF8.GetBytes(IV);
+
+                        using (MemoryStream ms = new MemoryStream(fileData))
+                        using (CryptoStream cs = new CryptoStream(ms, aes.CreateDecryptor(), CryptoStreamMode.Read))
+                        using (StreamReader sr = new StreamReader(cs))
+                        {
+                            string decrypted = sr.ReadToEnd();
+                            if (IsValidJson(decrypted))
+                                return (decrypted, "AES");
+                        }
+                    }
+                }
+                catch
+                {
+                    // AES 解密失敗，繼續嘗試 XOR
+                }
+
+                // 3. 嘗試 XOR 解密
+                try
+                {
+                    byte[] decryptedData = Xor(fileData);
+                    if (decryptedData.Length > 0 && (decryptedData[0] == '{' || decryptedData[0] == '['))
+                    {
+                        string decrypted = Encoding.UTF8.GetString(decryptedData);
+                        if (IsValidJson(decrypted))
+                            return (decrypted, "XOR");
+                    }
+                }
+                catch
+                {
+                    // XOR 解密失敗
+                }
+
+                // 4. 所有方法都失敗，返回原始內容
+                return (Encoding.UTF8.GetString(fileData), "None");
+            }
+            catch (Exception)
+            {
+                return (null, "None");
+            }
+        }
+
+        /// <summary>
+        /// 檢查字串是否為有效的 JSON 格式
+        /// </summary>
+        private static bool IsValidJson(string content)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+                return false;
+
+            content = content.Trim();
+            if ((content.StartsWith("{") && content.EndsWith("}")) ||
+                (content.StartsWith("[") && content.EndsWith("]")))
+            {
+                try
+                {
+                    Newtonsoft.Json.Linq.JToken.Parse(content);
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+            return false;
         }
     }
 }

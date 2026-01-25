@@ -726,7 +726,10 @@ public partial class MainViewModel : ObservableObject
         string? inputFile = FileHelper.ShowLoadFileDialog("encrypt", $"Select file to Encrypt ({SelectedEncryptionMethod})");
         if (string.IsNullOrEmpty(inputFile)) return;
 
-        string? outputFile = FileHelper.ShowSaveFileDialog("enc", "Save Encrypted File As", Path.GetFileNameWithoutExtension(inputFile) + ".enc");
+        // 保持原始副檔名
+        string originalExt = Path.GetExtension(inputFile);
+        string outputFileName = Path.GetFileNameWithoutExtension(inputFile) + "_encrypted" + originalExt;
+        string? outputFile = FileHelper.ShowSaveFileDialog("encrypt", "Save Encrypted File As", outputFileName);
         if (string.IsNullOrEmpty(outputFile)) return;
 
         try
@@ -741,7 +744,7 @@ public partial class MainViewModel : ObservableObject
             {
                 await Task.Run(() => FileHelper.EncryptFile(inputFile, outputFile));
             }
-            CustomMessageBox.Show($"Encryption Successful\n\nEncrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
+            CustomMessageBox.Show($"Encryption Successful ({SelectedEncryptionMethod})\n\nEncrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -753,39 +756,44 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task DecryptFileAsync()
     {
-        string? inputFile = FileHelper.ShowLoadFileDialog("enc", $"Select file to Decrypt ({SelectedEncryptionMethod})");
+        string? inputFile = FileHelper.ShowLoadFileDialog("encrypt", $"Select Encrypted File to Decrypt");
         if (string.IsNullOrEmpty(inputFile)) return;
 
-        // 根據原檔案副檔名決定輸出檔案類型
-        string originalExt = Path.GetExtension(inputFile).ToLower();
-        string suggestedExt = originalExt == ".enc" ? ".log" : originalExt; // 如果是 .enc 則建議 .log，否則保留原副檔名
-        string? outputFile = FileHelper.ShowSaveFileDialog("encrypt", "Save Decrypted File As", Path.GetFileNameWithoutExtension(inputFile) + "_dec" + suggestedExt);
+        // 保持原始副檔名，移除 _encrypted 後綴 (如果有)
+        string originalExt = Path.GetExtension(inputFile);
+        string fileName = Path.GetFileNameWithoutExtension(inputFile);
+        if (fileName.EndsWith("_encrypted"))
+            fileName = fileName.Substring(0, fileName.Length - 10); // 移除 "_encrypted"
+        
+        string outputFileName = fileName + "_decrypted" + originalExt;
+        string? outputFile = FileHelper.ShowSaveFileDialog("encrypt", "Save Decrypted File As", outputFileName);
         if (string.IsNullOrEmpty(outputFile)) return;
 
         try
         {
-            if (SelectedEncryptionMethod == EncryptionMethod.XOR)
-            {
-                byte[] encryptedData = await Task.Run(() => File.ReadAllBytes(inputFile));
-                byte[] decryptedData = FileHelper.Xor(encryptedData);
-                await File.WriteAllBytesAsync(outputFile, decryptedData);
-            }
-            else
-            {
-                bool success = await Task.Run(() => FileHelper.DecryptFile(inputFile, outputFile));
-                if (!success)
-                {
-                    CustomMessageBox.Show("Decryption Failed - file may not be encrypted with AES or key mismatch", "Error", MsgBoxButton.OK, MsgBoxImage.Error);
-                    return;
-                }
-            }
+            // 自動檢測加密方法並解密
+            var (decryptedContent, detectedMethod) = await FileHelper.AutoDetectAndDecrypt(inputFile);
             
-            CustomMessageBox.Show($"Decryption Successful\n\nDecrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
+            if (decryptedContent == null)
+            {
+                CustomMessageBox.Show("Failed to decrypt file. File may be corrupted or use an unsupported encryption method.", "Decryption Error", MsgBoxButton.OK, MsgBoxImage.Error);
+                return;
+            }
+
+            if (detectedMethod == "None")
+            {
+                CustomMessageBox.Show("Warning: File appears to be unencrypted. Saving as-is.", "Not Encrypted", MsgBoxButton.OK, MsgBoxImage.Warning);
+            }
+
+            await File.WriteAllTextAsync(outputFile, decryptedContent);
+            
+            string methodInfo = detectedMethod == "None" ? "Unencrypted" : $"Decrypted using {detectedMethod}";
+            CustomMessageBox.Show($"Decryption Successful\n\nMethod: {methodInfo}\nDecrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
         }
         catch (Exception ex)
         {
-            _logger.Exception($"解密失敗 (Method: {SelectedEncryptionMethod})", ex);
-            CustomMessageBox.Show($"Decryption Failed\n\nFile may not be encrypted with {SelectedEncryptionMethod}, or key mismatch.\n\nTechnical details: {ex.Message}", "Decryption Error", MsgBoxButton.OK, MsgBoxImage.Error);
+            _logger.Exception($"解密失敗", ex);
+            CustomMessageBox.Show($"Decryption Failed\n\nTechnical details: {ex.Message}", "Decryption Error", MsgBoxButton.OK, MsgBoxImage.Error);
         }
     }
 
