@@ -72,65 +72,122 @@
                 </ContextMenu>
             </DockPanel.ContextMenu>
 
-            <!--  Top Area: Menu & Logo  -->
+            <!--  Top Area: Menu, Chip Selection, Registers Button & Logo  -->
             <DockPanel
                 Background="#F8F8F8"
                 DockPanel.Dock="Top"
                 LastChildFill="False">
+                
+                <!--  Right Side: Logo  -->
                 <Image
-                    Height="40"
-                    Margin="10,0"
+                    Height="36"
+                    Margin="12,6"
                     DockPanel.Dock="Right"
                     Source="/Assets/gmt_horizonaltal_logo.png"
                     Stretch="Uniform" />
 
-                <!--  Right: CRC Displays (Moved from Secondary)  -->
+                <!--  Right Side: CRC Displays  -->
                 <StackPanel
-                    Margin="10,0"
+                    Margin="8,6"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Right"
                     Orientation="Horizontal">
                     <Border
-                        Margin="0,0,5,0"
-                        Padding="10,4"
+                        Margin="0,0,6,0"
+                        Padding="10,5"
                         Background="#888"
-                        CornerRadius="4"
+                        CornerRadius="3"
                         Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                        <StackPanel Orientation="Horizontal">
-
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                FontSize="11"
-                                FontWeight="Bold"
-                                Foreground="White"
-                                Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
-                        </StackPanel>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="11"
+                            FontWeight="Bold"
+                            Foreground="White"
+                            Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
                     </Border>
                     <Border
-                        Padding="10,4"
+                        Padding="10,5"
                         Background="{StaticResource PrimaryBrush}"
-                        CornerRadius="4"
+                        CornerRadius="3"
                         Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                        <StackPanel Orientation="Horizontal">
-
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                FontSize="11"
-                                FontWeight="Bold"
-                                Foreground="White"
-                                Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
-                        </StackPanel>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="11"
+                            FontWeight="Bold"
+                            Foreground="White"
+                            Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
                     </Border>
                 </StackPanel>
 
-                <Menu VerticalAlignment="Center" Background="Transparent">
+                <!--  Right Side: Registers Button (Blue, Prominent)  -->
+                <Button
+                    Height="32"
+                    Margin="8,6"
+                    Padding="14,0"
+                    VerticalAlignment="Center"
+                    Background="{StaticResource PrimaryBrush}"
+                    BorderThickness="0"
+                    Command="{Binding OpenRegisterViewCommand}"
+                    DockPanel.Dock="Right"
+                    Foreground="White"
+                    ToolTip="Open Register View"
+                    Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="15"
+                            Text="&#xE8A7;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Text="Registers" />
+                    </StackPanel>
+                </Button>
+
+                <!--  Right Side: Chip Selection  -->
+                <StackPanel
+                    Margin="8,6"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    Orientation="Horizontal"
+                    Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        Foreground="#555"
+                        Text="Chip:" />
+                    <ComboBox
+                        Width="150"
+                        Height="32"
+                        Padding="8,0"
+                        VerticalContentAlignment="Center"
+                        IsEnabled="{Binding IsChipSelectionEnabled}"
+                        ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
+                        SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock FontWeight="Medium" Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <!--  Left Side: Main Menu  -->
+                <Menu
+                    Margin="4,0"
+                    VerticalAlignment="Center"
+                    Background="Transparent">
                     <MenuItem Header="File(_F)">
                         <MenuItem
                             Command="{Binding LoadFileCommand}"
                             Header="Load Register Definition(_O)..."
                             Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <Separator Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="Security Tools" Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <MenuItem Header="Security Tools" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem Command="{Binding EncryptFileCommand}" Header="Encrypt File..." />
                             <MenuItem Command="{Binding DecryptFileCommand}" Header="Decrypt File..." />
                             <Separator />
@@ -223,10 +280,11 @@
 
                 </Menu>
 
-                <!--  Firmware Button (Orange, Prominent)  -->
+                <!--  Left Side: Firmware Button (Orange, Prominent)  -->
                 <Button
-                    Margin="10,5"
-                    Padding="12,6"
+                    Height="32"
+                    Margin="8,6"
+                    Padding="14,0"
                     VerticalAlignment="Center"
                     Background="#FF9800"
                     BorderThickness="0"
@@ -236,77 +294,18 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock
                             Margin="0,0,6,0"
+                            VerticalAlignment="Center"
                             FontFamily="Segoe MDL2 Assets"
                             FontSize="16"
                             Text="&#xE895;" />
                         <TextBlock
+                            VerticalAlignment="Center"
                             FontSize="13"
                             FontWeight="SemiBold"
                             Text="Firmware" />
                     </StackPanel>
                 </Button>
             </DockPanel>
-
-            <!--  Secondary Toolbar: Chip, Registers, CRC  -->
-            <Border
-                Padding="10,5"
-                Background="White"
-                BorderBrush="#DDD"
-                BorderThickness="0,0,0,1"
-                DockPanel.Dock="Top">
-                <DockPanel LastChildFill="False">
-                    <!--  Left: Chip Selection  -->
-                    <StackPanel
-                        VerticalAlignment="Center"
-                        DockPanel.Dock="Left"
-                        Orientation="Horizontal"
-                        Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <TextBlock
-                            Margin="0,0,10,0"
-                            VerticalAlignment="Center"
-                            Foreground="#666"
-                            Text="Chip:" />
-                        <ComboBox
-                            Width="150"
-                            Height="28"
-                            Margin="0,0,10,0"
-                            VerticalContentAlignment="Center"
-                            IsEnabled="{Binding IsChipSelectionEnabled}"
-                            ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
-                            SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock FontWeight="Medium" Text="{Binding Name}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-
-                    <!--  Center: Registers Button (Blue, Prominent)  -->
-                    <Button
-                        Padding="14,6"
-                        Background="{StaticResource PrimaryBrush}"
-                        BorderThickness="0"
-                        Command="{Binding OpenRegisterViewCommand}"
-                        Foreground="White"
-                        ToolTip="Open Register View"
-                        Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock
-                                Margin="0,0,6,0"
-                                FontFamily="Segoe MDL2 Assets"
-                                FontSize="15"
-                                Text="&#xE8A7;" />
-                            <TextBlock
-                                FontSize="13"
-                                FontWeight="SemiBold"
-                                Text="Registers" />
-                        </StackPanel>
-                    </Button>
-
-
-                </DockPanel>
-            </Border>
 
             <!--  Bottom Area: Status Bar  -->
             <StatusBar Background="#F0F0F0" DockPanel.Dock="Bottom">

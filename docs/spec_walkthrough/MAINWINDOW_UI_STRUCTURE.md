@@ -1,8 +1,8 @@
 # MainWindow UI 結構整理
 
 **建立日期**: 2026-01-25  
-**版本**: v1.0  
-**適用版本**: GmtTestTool v3.6.1+
+**版本**: v1.3  
+**適用版本**: GmtTestTool v3.6.2+
 
 ---
 
@@ -24,15 +24,14 @@ MainWindow 採用 DockPanel 佈局，分為以下主要區塊：
 
 ```
 ┌─────────────────────────────────────────────────┐
-│  Top Area: Menu & Logo (DockPanel)             │
+│  Top Area: Menu, Chip Selection, Registers &   │
+│            Logo (DockPanel)                     │
 │  - Menu Bar (Left)                              │
 │  - Firmware Button (Left)                       │
+│  - Chip Selection (Right)                       │
+│  - Registers Button (Right)                     │
 │  - CRC Displays (Right)                         │
 │  - Logo (Right)                                 │
-├─────────────────────────────────────────────────┤
-│  Secondary Toolbar: Chip Selection & Registers │
-│  - Chip ComboBox (Left)                         │
-│  - Registers Button (Center)                    │
 ├─────────────────────────────────────────────────┤
 │                                                 │
 │  Main Content Area (ContentControl)             │
@@ -140,16 +139,20 @@ Encryption Mode:
 
 ### Top Area Toolbar
 
-#### 左側區域
-1. **Menu Bar** (見上方 Menu 選單)
+**左側區域** (DockPanel.Dock="Left" 或預設填充):
+1. **Menu Bar** (見下方 Menu 選單章節)
 2. **Firmware Button** (橙色醒目按鈕)
    - Command: `OpenFirmwareUpdateCommand`
    - 樣式: 橙色背景 (#FF9800)、無邊框
    - 圖示: &#xE895; (Segoe MDL2 Assets)
    - 文字: "Firmware"
 
-#### 右側區域
-1. **CRC Displays** (兩個並排的 Badge)
+**右側區域** (DockPanel.Dock="Right"，按從右到左順序排列):
+1. **Logo**
+   - 圖片: `/Assets/gmt_horizonaltal_logo.png`
+   - 高度: 40px
+   
+2. **CRC Displays** (兩個並排的 Badge)
    - **FileCRC** (灰色 Badge #888)
      - Binding: `CurrentFamilyViewModel.RegisterView.FileCrc`
      - Visibility: `NotNullToVisibilityConverter`
@@ -157,18 +160,19 @@ Encryption Mode:
      - Binding: `CurrentFamilyViewModel.RegisterView.ChipCrc`
      - Visibility: `NotNullToVisibilityConverter`
 
-2. **Logo**
-   - 圖片: `/Assets/gmt_horizonaltal_logo.png`
-   - 高度: 40px
+3. **Registers Button** (藍色醒目按鈕)
+   - Command: `OpenRegisterViewCommand`
+   - Visibility: `IsChipSelectionVisible`
+   - 樣式: 藍色背景 (PrimaryBrush)、無邊框
+   - 圖示: &#xE8A7; (Segoe MDL2 Assets)
+   - 文字: "Registers"
 
----
-
-### Secondary Toolbar (次級工具列)
-
-| 元件 | Binding | Visibility/IsEnabled 控制 | 說明 |
-|------|---------|---------------------------|------|
-| Chip ComboBox | `CurrentFamilyViewModel.AvailableChips` (ItemsSource)<br>`CurrentFamilyViewModel.SelectedChip` (SelectedItem) | Visibility: `IsChipSelectionVisible`<br>IsEnabled: `IsChipSelectionEnabled` | 晶片選擇下拉式選單 |
-| Registers Button | `OpenRegisterViewCommand` | Visibility: `IsChipSelectionVisible` | 開啟暫存器視窗 (藍色按鈕) |
+4. **Chip Selection** (ComboBox + Label)
+   - Visibility: `IsChipSelectionVisible`
+   - IsEnabled: `IsChipSelectionEnabled`
+   - ItemsSource: `CurrentFamilyViewModel.AvailableChips`
+   - SelectedItem: `CurrentFamilyViewModel.SelectedChip`
+   - Width: 150px
 
 ---
 
@@ -297,6 +301,8 @@ public bool ShowUartTests
 | **Menu: File** | | | | |
 | Load Register Definition | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | GXXXX 根據 `ShowModeSensitiveMenu` |
 | Security Tools | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | GXXXX 根據 `ShowModeSensitiveMenu` |
+| Encrypt/Decrypt File | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | Security Tools 子選單 |
+| Encryption Mode | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | AES/XOR 切換 |
 | Save/Load Snapshot | ✅ | ✅ | ✅ | 所有模式都顯示 |
 | **Menu: Tools** | | | | |
 | View & Edit | ❌ (GXXXX)<br>✅ (Others) | ✅ | ✅ | GXXXX 根據 `ShowModeSensitiveMenu` |
@@ -307,6 +313,8 @@ public bool ShowUartTests
 | PWM Test | ❌ (GXXXX)<br>❌ (Others) | ✅ (Others) | ✅ | GXXXX 只在 Engineering 顯示 |
 | GPIO Test | ✅ (GXXXX)<br>❌ (Others) | ✅ | ✅ | GXXXX 所有模式都顯示 |
 | Test Menu | ❌ | ❌ | ✅ | 只有 Engineering |
+| System | ✅ | ✅ | ✅ | 所有模式都顯示 |
+| Settings | ✅ | ✅ | ✅ | Prevent Sleep Mode 選項 |
 | Console | ✅ | ✅ | ✅ | 所有模式都顯示 |
 | **Context Menu** | | | | |
 | Edit Mode | ❌ | ✅ | ✅ | BackDoor/Engineering |
@@ -353,10 +361,11 @@ public bool ShowUartTests
 ### MainViewModel 核心屬性
 
 #### 視窗管理
-- `WindowTitle` (string): 視窗標題
+- `WindowTitle` (string): 視窗標題 (包含版本號與韌體版本)
 - `IsBusy` (bool): 載入中狀態
 - `IsEditMode` (bool): 編輯模式開關
 - `IsFirmwareMismatch` (bool): 韌體版本不符標記
+- `FirmwareUpdateVM` (FirmwareUpdateViewModel?): 韌體更新 ViewModel
 
 #### 內容導航
 - `CurrentFamilyViewModel` (IChipFamilyViewModel): 當前晶片系列 ViewModel
@@ -386,6 +395,7 @@ public bool ShowUartTests
 - `UsbIsConnected` (bool): USB 連線狀態
 - `UsbConnectionStatusText` (string): USB 連線狀態文字
 - `UsbConnectionDetails` (string): USB 連線詳細資訊
+- `ConnectedFirmwareVersion` (string?): 目前連線裝置的韌體版本
 
 #### 加密設定 (UI State)
 - `SelectedEncryptionMethod` (EncryptionMethod): 選擇的加密方法 (AES/XOR)
@@ -394,7 +404,7 @@ public bool ShowUartTests
 - `IsLogEncryptionEnabled` (bool): 是否啟用日誌加密
 
 #### 系統設定
-- `PreventSleepMode` (bool): 防止系統休眠
+- `PreventSleepMode` (bool): 防止系統休眠 (使用 `UserPreferencesService` 持久化)
 
 ---
 
@@ -471,6 +481,28 @@ Grid (Panel.ZIndex=1000, Background=#AA000000)
 
 ## 附錄
 
+### 核心服務依賴 (MainViewModel Constructor)
+
+MainViewModel 透過建構子注入以下核心服務：
+
+| 服務 | 介面/類型 | Lifetime | 職責 |
+|------|----------|----------|------|
+| **ILogger** | `ILogger` | Singleton | 結構化日誌記錄 (Serilog) |
+| **IServiceProvider** | `IServiceProvider` | - | 服務定位器，用於建立子視窗與 ViewModel |
+| **RegisterViewViewModel** | `RegisterViewViewModel` | Singleton | 暫存器檢視核心引擎 |
+| **UsbConnectionViewModel** | `UsbConnectionViewModel` | Singleton | USB 連線狀態管理 |
+| **IOperationModeService** | `IOperationModeService` | Singleton | 操作模式管理 (User/BackDoor/Engineering) |
+| **LayoutSerializationService** | `LayoutSerializationService` | Singleton | XAML 佈局序列化與匯出 |
+| **IHardwareInitializationService** | `IHardwareInitializationService` | Singleton | 硬體初始化協調器 |
+| **IChipStateService** | `IChipStateService` | Singleton | 全域晶片狀態管理與變更通知 |
+| **IMessenger** | `IMessenger` | Singleton | MVVM 訊息傳遞 (CommunityToolkit) |
+| **ConfigurationManager** | `ConfigurationManager` | Singleton | 統一配置管理器 (i2c/uart/pwm 配置遷移) |
+| **UserPreferencesService** | `UserPreferencesService` | Singleton | 使用者偏好設定持久化 (PreventSleepMode 等) |
+
+**服務取得方式**:
+- 大部分透過建構子注入
+- `UserPreferencesService` 透過 `_serviceProvider.GetRequiredService<UserPreferencesService>()` 延遲載入
+
 ### Converter 清單
 
 MainWindow 使用以下轉換器：
@@ -500,38 +532,48 @@ MainViewModel 訂閱以下事件：
 1. **IOperationModeService.PropertyChanged**
    - 監聽: `CurrentMode`, `ModeStatusText`
    - 更新: 操作模式相關屬性、所有選單顯示控制屬性 (`ShowGxxxxEngineeringMenu`, `ShowModeSensitiveMenu`, `ShowI2cTest`, `ShowGpioTest`, `ShowUartTests`, `ShowPwmTest`)
+   - 觸發: 當切換到 `UserMode` 時自動關閉編輯模式 (`IsEditMode = false`)
 
 2. **UsbConnectionViewModel.PropertyChanged**
    - 監聽: `IsConnected`, `ConnectedDeviceName`, `ConnectionStatus`, `FirmwareVersion`
    - 更新: USB 狀態、視窗標題、韌體版本檢查
+   - 觸發: 韌體版本變更時執行自動版本比對 (跳過更新中與 BOOT 模式裝置)
 
 3. **IChipStateService.ChipChanged**
    - 監聽: 全域晶片變更事件
-   - 觸發: 跨系列晶片切換導航
+   - 觸發: 跨系列晶片切換導航 (`GlobalSelectChipAsync`)
+   - 保護: 2 秒冷卻時間防止重複觸發
 
 4. **IMessenger (WeakReferenceMessenger)**
    - `AddRegisterToTestMessage`: 自動開啟 Register Test Window
-   - `PlotMessage`: 處理繪圖視窗開啟請求
+   - `PlotMessage`: 處理繪圖視窗開啟請求 (RPM Plot Window)
+   - `EditModeChangedMessage`: 廣播編輯模式變更 (由 `IsEditMode` 屬性觸發)
 
 5. **CurrentFamilyViewModel.PropertyChanged**
    - 監聽: `RegisterView`, `IsMultiChipMode`, `MultiChipTabs`
    - 更新: RegisterView 代理、Chip Selection 可見性
+
+6. **UserPreferencesService (間接)**
+   - `PreventSleepMode` 屬性變更時透過 `UserPreferencesService` 持久化設定
+   - 使用 Fire-and-forget 模式避免阻塞 UI
 
 ### 初始化流程
 
 **InitializeAsync() 執行順序**:
 1. 開啟控制台視窗 (用於捕捉啟動日誌)
 2. 執行啟動流程 (`PerformStartupFlowAsync`)
-   - USB 自動偵測
-   - 韌體版本檢查
-   - 硬體初始化
+   - **Configuration Manager 初始化**：載入並遷移配置檔案 (i2c, uart, pwm)
+   - **USB 自動偵測**：掃描並連接 HID 裝置
+   - **韌體版本檢查**：查詢硬體版本並與目標版本比對 (跳過 BOOT 模式裝置)
+   - **硬體初始化**：透過 `IHardwareInitializationService` 初始化硬體
+   - **暫存器引擎初始化**：初始化 `RegisterViewViewModel`
 3. 導航至晶片系列 (`RouteToChipFamilyAsync`)
-   - 根據 SystemSettings 載入對應的 Family ViewModel
+   - 根據 `SystemSettings.ChipFamily` 載入對應的 Family ViewModel
    - 呼叫 `CurrentFamilyViewModel.InitializeAsync()` (OPT-2 統一初始化)
 
 **CleanupCommand 清理流程**:
 1. 關閉所有子視窗 (`CloseAllChildWindows`)
-2. 恢復系統休眠設定 (`RestoreSleep`)
+2. 恢復系統休眠設定 (`RestoreSleep` via `ISystemPowerService`)
 
 ---
 
@@ -541,6 +583,8 @@ MainViewModel 訂閱以下事件：
 |------|------|---------|
 | v1.0 | 2026-01-25 | 初始版本，完整整理 MainWindow UI 結構 |
 | v1.1 | 2026-01-25 | **更新 ShowUartTests 邏輯**：<br>- 新增 MXXXX 晶片專屬判斷<br>- MXXXX 在 BackDoor Mode 顯示 UART Tests<br>- 更新事件訂閱說明：PropertyChanged 通知所有選單控制屬性<br>- 新增 BackDoor Mode 晶片系列分類表 |
+| v1.2 | 2026-01-25 | **核心服務與初始化流程更新**：<br>- 新增 ConfigurationManager 整合說明 (配置遷移機制)<br>- 新增 UserPreferencesService 持久化設定 (PreventSleepMode)<br>- 新增 ConnectedFirmwareVersion 屬性<br>- 強化事件訂閱說明 (冷卻時間、Fire-and-forget 模式)<br>- 更新啟動流程細節 (跳過 BOOT 模式裝置韌體檢查)<br>- 新增 Security Tools 子選單項目 (Encrypt/Decrypt File, Encryption Mode) |
+| v1.3 | 2026-01-25 | **UI 結構簡化**：<br>- 取消 Secondary Toolbar (次級工具列)<br>- 將 Chip Selection 和 Registers Button 移至 Top Area<br>- 簡化整體佈局結構，減少層級<br>- 更新整體結構圖與 Toolbar 章節說明 |
 
 ---
 
@@ -554,5 +598,5 @@ MainViewModel 訂閱以下事件：
 
 ---
 
-**最後更新**: 2026-01-25  
+**最後更新**: 2026-01-25 13:31  
 **維護者**: Development Team
