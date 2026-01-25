@@ -123,6 +123,19 @@ Encryption Mode:
 
 ---
 
+依晶片家族和操作模式分類
+| 選單項目 | 晶片家族 | User Mode | BackDoor Mode | Engineering Mode |
+|---------|---------|-----------|---------------|------------------|
+| I2C Test | GXXXX | ✅ VISIBLE | ✅ VISIBLE | ✅ VISIBLE |
+| | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| UART Test (HID) | GXXXX | ❌ Hidden | ❌ Hidden | ✅ VISIBLE |
+| | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| UART Test (CDC) | GXXXX | ❌ Hidden | ❌ Hidden | ✅ VISIBLE |
+| | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+
 ## Toolbar 工具列
 
 ### Top Area Toolbar
