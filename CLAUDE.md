@@ -894,5 +894,34 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
-**最後更新**：2026-01-23
+## Latest Updates (最新更新)
+
+### 2026-01-25
+
+**OPT-6: 配置整合架構與死鎖修復**
+- 統一 I2C/UART/PWM 配置到 `system.json`,建立 `BaseConfigService<T>` 抽象基類
+- 修復 `SemaphoreSlim` 重複鎖定死鎖:使用 "Core" 模式分離帶鎖和不帶鎖的實現
+- 實作 `ConfigurationManager` 自動遷移舊配置檔案
+- 完成 `PwmTestViewModel` 遷移到 `PwmConfigService`
+
+**MainWindow UI 結構文件與選單控制優化**
+- 建立完整的 `MAINWINDOW_UI_STRUCTURE.md` (545 lines),涵蓋選單、工具列、狀態列和 Visibility 控制矩陣
+- 優化 `ShowUartTests` 邏輯:新增 MXXXX 晶片專屬判斷 (BackDoor Mode 顯示)
+- 修正 PropertyChanged 通知邏輯:Operation Mode 變更時通知所有選單控制屬性
+
+### 2026-01-24
+
+**OPT-4: 啟動死鎖修復**
+- 修復 `Task.WaitAll()` 導致的 UI Thread 死鎖
+- 移除啟動任務中的 Logger 調用,改用 `Debug.WriteLine`
+- 關鍵經驗:避免在平行啟動任務中調用 UI 依賴的服務
+
+**OPT-2: 晶片選擇統一化**
+- 實施 Template Method Pattern,建立 `ChipFamilyViewModelBase`
+- 修復 `GenericChipFamilyViewModel` 自動選擇不工作的問題
+- 消除 400+ 行重複代碼,整體減少 27%
+
+---
+
+**最後更新**：2026-01-25
 **維護者**：開發團隊

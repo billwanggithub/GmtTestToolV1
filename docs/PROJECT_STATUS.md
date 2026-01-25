@@ -1,6 +1,6 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-24 11:46
+> **Last Updated:** 2026-01-25 13:31
 > **Current Phase:** Architecture Optimization & Code Quality
 
 ## 🛠 Technical Context (Environment)
@@ -30,6 +30,34 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **OPT-6: 配置整合架構與死鎖修復** (2026-01-25):
+  * **Problem**: 應用程式啟動時卡住,兩個進度對話框重疊顯示,`BaseConfigService<T>` 的 `UpdateConfigAsync()` 造成重複鎖定死鎖。
+  * **Root Cause**: `SemaphoreSlim` 不是可重入鎖 (non-recursive lock),在 `UpdateConfigAsync()` 中已獲取鎖後,內部調用 `SaveAsync()` 又嘗試獲取同一個鎖,導致死鎖。
+  * **Solution**: 建立不帶鎖的核心方法 `SaveAsyncCore()`,分離帶鎖和不帶鎖的實現:
+    - `SaveAsync()`: 公開 API,包含鎖保護
+    - `SaveAsyncCore()`: 內部核心實現,不包含鎖
+    - `UpdateConfigAsync()`: 獲取鎖後調用 `SaveAsyncCore()`
+  * **Architecture Benefits**:
+    - 統一配置檔案: I2C/UART/PWM 整合到 `system.json`
+    - 模組化設計: `BaseConfigService<T>` 抽象基類 + 具體服務
+    - 事件驅動同步: 跨視圖參數自動同步
+    - 自動遷移: 向後兼容舊配置檔案 (i2cconfig.json, uartconfig.json, pwmconfig.json)
+  * **Testing Results**:
+    - ✅ 啟動正常 (無死鎖)
+    - ✅ 配置載入成功
+    - ✅ 跨視圖同步正常
+  * **Key Learnings**: 在非同步方法中使用 `SemaphoreSlim` 時,務必避免在鎖內部調用其他也會獲取同一個鎖的方法。使用 "Core" 模式分離帶鎖和不帶鎖的實現。
+  * **Commits**: 83a2d94 (Refactor), 6f83ba7 (PwmTestViewModel migration)
+
+* [x] **MainWindow UI 結構文件與選單控制優化** (2026-01-25):
+  * **Documentation**: 建立完整的 `MAINWINDOW_UI_STRUCTURE.md` 文件,涵蓋選單、工具列、狀態列和 Visibility 控制邏輯。
+  * **ShowUartTests 優化**: 新增 MXXXX 晶片專屬判斷:
+    - GXXXX 晶片: 只在 Engineering Mode 顯示 UART Tests
+    - **MXXXX 晶片**: 在 BackDoor Mode 或 Engineering Mode 都顯示 UART Tests (新增)
+    - 其他晶片: 維持原邏輯 (BackDoor/Engineering 都顯示)
+  * **PropertyChanged 通知優化**: Operation Mode 變更時通知所有選單顯示相關屬性 (`ShowGxxxxEngineeringMenu`, `ShowModeSensitiveMenu`, `ShowI2cTest`, `ShowGpioTest`, `ShowUartTests`, `ShowPwmTest`)
+  * **Commits**: bd4dbad (docs + fix)
 
 * [x] **OPT-4: Startup Performance Optimization - Deadlock Fix** (2026-01-24):
   * **Problem**: Application hung indefinitely at `Task.WaitAll()` during startup due to classic WPF async deadlock.
@@ -217,6 +245,22 @@
 ## 📝 Handoff Notes (交接筆記)
 
 ### 重要架構決策
+
+* **OPT-6: 統一配置服務架構** (2026-01-25):
+  * **ConfigurationManager**: 負責統一初始化和自動遷移,在 `App.xaml.cs` 啟動時調用。
+  * **BaseConfigService<T>**: 抽象基礎類別,提供共用的載入/儲存/事件邏輯。
+  * **具體服務**: `I2cConfigService`, `UartConfigService`, `PwmConfigService` 繼承基類。
+  * **配置儲存**: 統一儲存在 `system.json` 的巢狀屬性 (`I2c`, `Uart`, `Pwm`)。
+  * **遷移策略**: 首次啟動時自動偵測舊配置檔案並遷移,將舊檔案備份為 `.bak`。
+  * **死鎖修復經驗**: 使用 "Core" 模式分離帶鎖和不帶鎖的實現,避免 `SemaphoreSlim` 重複鎖定。
+
+* **MainWindow 選單控制邏輯** (2026-01-25):
+  * **晶片系列差異化**: GXXXX/MXXXX/其他晶片的選單顯示邏輯不同:
+    - `ShowModeSensitiveMenu`: GXXXX 只在 Engineering 顯示,其他晶片在 BackDoor/Engineering 都顯示
+    - `ShowI2cTest`: GXXXX 所有模式都顯示,其他晶片只在 BackDoor/Engineering 顯示
+    - `ShowUartTests`: GXXXX 只在 Engineering 顯示,**MXXXX 在 BackDoor/Engineering 顯示**,其他晶片在 BackDoor/Engineering 顯示
+    - `ShowPwmTest`: GXXXX 只在 Engineering 顯示,其他晶片在 BackDoor/Engineering 顯示
+  * **屬性通知**: 晶片切換和模式切換時,必須通知所有選單控制屬性,確保 UI 即時更新。
 
 * **Register View Synchronization (Shared Cache)** (2026-01-20):
   * **ChipModelCacheService**: 暫存器數據模型 (`PeripheralModel`) 改為 Single Source of Truth。多視窗模式下，不再為每個視窗建立新的 Model，而是從 Cache 獲取共享實例。
