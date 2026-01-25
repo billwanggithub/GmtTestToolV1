@@ -42,27 +42,28 @@ namespace GmtTestTool.ViewModels
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
         private readonly IPwmService? _pwmService;
-        private readonly IOperationModeService _operationModeService; // New Service
-        private readonly string _configPath;
+        private readonly IOperationModeService _operationModeService;
+        private readonly Services.Infrastructure.PwmConfigService _pwmConfigService;
         private PwmConfig _pwmConfig;
         private bool _isInitializing = true; // 標記是否正在初始化（避免載入時觸發自動保存）
 
-        public PwmTestViewModel(UsbDeviceManager usbDeviceManager, ILogger logger, IServiceProvider serviceProvider)
+        public PwmTestViewModel(
+            UsbDeviceManager usbDeviceManager,
+            ILogger logger,
+            IServiceProvider serviceProvider,
+            Services.Infrastructure.PwmConfigService pwmConfigService)
         {
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            _operationModeService = serviceProvider.GetRequiredService<IOperationModeService>(); // Resolve Service
+            _pwmConfigService = pwmConfigService ?? throw new ArgumentNullException(nameof(pwmConfigService));
+            _operationModeService = serviceProvider.GetRequiredService<IOperationModeService>();
 
             // 訂閱操作模式變更
             _operationModeService.PropertyChanged += OnOperationModeChanged;
 
-
-            // 設定檔路徑
-            _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "pwmconfig.json");
-
-            // 載入配置（啟動時自動載入）
-            _pwmConfig = PwmConfig.LoadFromFile(_configPath);
-            _logger.Information($"已從 pwmconfig.json 載入 PWM 配置：頻率={_pwmConfig.Frequency}Hz, 佔空比={_pwmConfig.Duty}%, 反相={_pwmConfig.IsInverted}");
+            // 從 PwmConfigService 載入配置
+            _pwmConfig = _pwmConfigService.CurrentConfig;
+            _logger.Information($"已從 PwmConfigService 載入 PWM 配置：頻率={_pwmConfig.Frequency}Hz, 佔空比={_pwmConfig.Duty}%, 反相={_pwmConfig.IsInverted}");
 
             // 從 DI 獲取 PWM 服務
             _pwmService = serviceProvider.GetService(typeof(IPwmService)) as IPwmService;

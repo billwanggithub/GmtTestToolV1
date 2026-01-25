@@ -1,0 +1,15 @@
+
+ ▐▛███▜▌   Claude Code v2.0.37
+▝▜█████▛▘  Sonnet 4.5 · Claude Pro
+  ▘▘ ▝▝    D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1
+══════════════════════════════════════ Conversation compacted · ctrl+o for history ═════════════════════════════════════
+  ⎿  Referenced file ViewModels\PwmTestViewModel.cs
+  ⎿  Read configuration\system.json (73 lines)
+  ⎿  Read Services\Infrastructure\BaseConfigService.cs (137 lines)
+  ⎿  Referenced file ViewModels\UartTestViewModel.cs
+  ⎿  Referenced file ViewModels\RegisterViewViewModel.cs
+  ⎿  Spending cap reached resets 2pm
+     /upgrade to increase your usage limit.
+
+
+
