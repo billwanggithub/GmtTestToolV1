@@ -173,28 +173,28 @@ namespace GmtTestTool.ViewModels
         /// <summary>
         /// 自動儲存預設值 (僅儲存預設值列表，不更新頻率、佔空比)
         /// </summary>
-        private void AutoSavePresets()
+        private async void AutoSavePresets()
         {
             _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
             _pwmConfig.PresetFrequencies = FrequencyPresetItems.Select(x => x.Value).ToList();
-            _pwmConfig.SaveToFile(_configPath);
+            await _pwmConfigService.UpdatePresetDutiesAsync(_pwmConfig.PresetDuties, this);
+            await _pwmConfigService.UpdatePresetFrequenciesAsync(_pwmConfig.PresetFrequencies, this);
         }
 
         /// <summary>
-        /// 自動儲存完整配置（包含頻率、佔空比、反相設定）
+        /// 自動儲存完整配置（包含頻率、佔空比、反相設定)
         /// </summary>
-        private void AutoSaveConfig()
+        private async void AutoSaveConfig()
         {
             try
             {
-                _pwmConfig.Frequency = Frequency;
-                _pwmConfig.Duty = Duty;
-                _pwmConfig.IsInverted = IsInverted;
-                _pwmConfig.FrequencyStep = FrequencyStep;
-                _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
-                _pwmConfig.PresetFrequencies = FrequencyPresetItems.Select(x => x.Value).ToList();
-                _pwmConfig.SaveToFile(_configPath);
-                _logger.Debug("已自動儲存 PWM 配置到 pwmconfig.json");
+                await _pwmConfigService.UpdateFrequencyAsync(Frequency, this);
+                await _pwmConfigService.UpdateDutyAsync(Duty, this);
+                await _pwmConfigService.UpdateIsInvertedAsync(IsInverted, this);
+                await _pwmConfigService.UpdateFrequencyStepAsync(FrequencyStep, this);
+                await _pwmConfigService.UpdatePresetDutiesAsync(PresetItems.Select(x => x.Value).ToList(), this);
+                await _pwmConfigService.UpdatePresetFrequenciesAsync(FrequencyPresetItems.Select(x => x.Value).ToList(), this);
+                _logger.Debug("已自動儲存 PWM 配置到 system.json");
             }
             catch (Exception ex)
             {
@@ -206,11 +206,13 @@ namespace GmtTestTool.ViewModels
         /// 載入配置命令 (手動)
         /// </summary>
         [RelayCommand]
-        private void LoadConfig()
+        private async Task LoadConfig()
         {
             try
             {
-                _pwmConfig = PwmConfig.LoadFromFile(_configPath);
+                // 從 PwmConfigService 重新載入配置
+                await _pwmConfigService.LoadAsync();
+                _pwmConfig = _pwmConfigService.CurrentConfig;
 
                 Frequency = _pwmConfig.Frequency;
                 Duty = _pwmConfig.Duty;
@@ -249,18 +251,18 @@ namespace GmtTestTool.ViewModels
         /// 儲存配置命令 (手動，包含頻率與佔空比)
         /// </summary>
         [RelayCommand]
-        private void SaveConfig()
+        private async Task SaveConfig()
         {
             try
             {
-                _pwmConfig.Frequency = Frequency;
-                _pwmConfig.Duty = Duty;
-                _pwmConfig.IsInverted = IsInverted;
-                _pwmConfig.FrequencyStep = FrequencyStep;
-                _pwmConfig.PresetDuties = PresetItems.Select(x => x.Value).ToList();
-                _pwmConfig.PresetFrequencies = FrequencyPresetItems.Select(x => x.Value).ToList();
-
-                _pwmConfig.SaveToFile(_configPath);
+                // 使用 PwmConfigService 更新所有配置
+                await _pwmConfigService.UpdateFrequencyAsync(Frequency, this);
+                await _pwmConfigService.UpdateDutyAsync(Duty, this);
+                await _pwmConfigService.UpdateIsInvertedAsync(IsInverted, this);
+                await _pwmConfigService.UpdateFrequencyStepAsync(FrequencyStep, this);
+                await _pwmConfigService.UpdatePresetDutiesAsync(PresetItems.Select(x => x.Value).ToList(), this);
+                await _pwmConfigService.UpdatePresetFrequenciesAsync(FrequencyPresetItems.Select(x => x.Value).ToList(), this);
+                
                 _logger.Information("已手動儲存 PWM 配置 (含頻率/佔空比)");
             }
             catch (Exception ex)

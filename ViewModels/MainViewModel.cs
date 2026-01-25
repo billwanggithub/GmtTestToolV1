@@ -34,6 +34,7 @@ public partial class MainViewModel : ObservableObject
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
     private readonly UserPreferencesService _preferencesService;
+    private readonly GmtTestTool.Services.Infrastructure.ConfigurationManager _configurationManager;
 
     // --- Window Management Properties ---
     [ObservableProperty]
@@ -254,7 +255,8 @@ public partial class MainViewModel : ObservableObject
                         GmtTestTool.Services.Infrastructure.LayoutSerializationService layoutSerializationService,
                         IHardwareInitializationService hardwareInitializationService,
                         GmtTestTool.Services.Interfaces.IChipStateService chipStateService,
-                        CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
+                        CommunityToolkit.Mvvm.Messaging.IMessenger messenger,
+                        GmtTestTool.Services.Infrastructure.ConfigurationManager configurationManager)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
@@ -265,6 +267,7 @@ public partial class MainViewModel : ObservableObject
         _hardwareInitializationService = hardwareInitializationService;
         _chipStateService = chipStateService;
         _messenger = messenger;
+        _configurationManager = configurationManager;
         _preferencesService = serviceProvider.GetRequiredService<UserPreferencesService>();
 
         // 訂閱全域晶片變更事件 (用於處理跨系列導航)
@@ -437,6 +440,9 @@ public partial class MainViewModel : ObservableObject
 
     public async Task PerformStartupFlowAsync()
     {
+        _logger.Debug("Step 0: Initializing Configuration Manager...");
+        await _configurationManager.InitializeAsync();
+
         _logger.Debug("Step 1: USB Auto-detection...");
         await _usbConnectionViewModel.InitialDetectionTask;
 
