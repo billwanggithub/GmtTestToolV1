@@ -1,7 +1,7 @@
 # MainWindow UI 結構整理
 
 **建立日期**: 2026-01-25  
-**版本**: v1.3  
+**版本**: v1.5  
 **適用版本**: GmtTestTool v3.6.2+
 
 ---
@@ -86,18 +86,115 @@ Encryption Mode:
 - **模式限制**：User Mode 強制使用 AES 加密處理所有暫存器檔案
 
 **XOR (Stream Cipher)**:
-- **用途**：**僅限日誌檔案加密**
+- **用途**：**日誌檔案自動加密**
 - **適用場景**：
-  - 加密除錯/診斷日誌檔案
+  - **自動加密**：應用程式日誌檔案（User/BackDoor Mode 自動啟用）
+  - **手動加密**：加密除錯/診斷日誌檔案（Engineering Mode 可選用）
   - 非關鍵資料的快速加密
 - **安全性**：較低，僅適合非敏感資料
-- **模式限制**：僅在 Engineering Mode 可選用
+- **模式限制**：
+  - **自動加密**：User/BackDoor Mode 強制啟用（無法關閉）
+  - **手動加密**：僅在 Engineering Mode 可選用
 - **重要提醒**：**不適用於暫存器數值加密**
 
 **預設行為**:
-- **User Mode**：強制使用 AES 加密處理所有暫存器檔案
-- **BackDoor/Engineering Mode**：使用者可自由選擇加密方法
-- **日誌檔案**：可使用 XOR 進行快速加密（Engineering Mode 限定）
+- **User Mode**：
+  - 暫存器檔案：強制使用 AES 加密
+  - **應用程式日誌：自動使用 XOR 加密**（檔名格式：`app-{timestamp}_encrypted.log`）
+- **BackDoor Mode**：
+  - 暫存器檔案：使用者可自由選擇加密方法
+  - **應用程式日誌：自動使用 XOR 加密**（檔名格式：`app-{timestamp}_encrypted.log`）
+- **Engineering Mode**：
+  - 暫存器檔案：使用者可自由選擇加密方法
+  - **應用程式日誌：明文輸出**（檔名格式：`app-{timestamp}.log`）
+  - 手動加密日誌檔案：可選擇 XOR 進行快速加密
+
+---
+
+#### 加密/解密功能流程
+
+##### Encrypt File 加密流程
+
+**檔案類型支援**: `.log`, `.json`（透過 `EncryptDecryptFileFilter`）
+
+**執行步驟**:
+1. **檔案選擇**: 開啟檔案選擇對話框
+2. **加密狀態檢查**: 使用 `FileHelper.AutoDetectAndDecrypt()` 檢測檔案是否已加密
+   - **已加密**: 顯示警告並停止操作
+     - User Mode: "This file is already encrypted."
+     - BackDoor/Engineering Mode: "This file is already encrypted using AES/XOR."
+   - **未加密**: 繼續加密流程
+3. **加密執行**: 使用使用者選擇的加密方法（`SelectedEncryptionMethod`）
+   - **AES**: 呼叫 `FileHelper.EncryptFile(inputFile, outputFile)`
+   - **XOR**: 呼叫 `FileHelper.Xor(fileData)`
+4. **檔名處理**: 自動產生輸出檔名
+   - 格式: `{原始檔名}_encrypted{原始副檔名}`
+   - 範例: `test.json` → `test_encrypted.json`
+5. **成功訊息**:
+   - User Mode: 隱藏加密方法技術細節
+   - BackDoor/Engineering Mode: 顯示使用的加密方法
+
+**防呆機制**:
+- ✅ **重複加密保護**: 防止對已加密檔案再次加密
+- ✅ **副檔名保留**: 保持原始副檔名（`.log`, `.json`），不強制使用 `.enc`
+
+---
+
+##### Decrypt File 解密流程
+
+**檔案類型支援**: `.log`, `.json`, `.*`（透過 `EncryptDecryptFileFilter`）
+
+**執行步驟**:
+1. **檔案選擇**: 開啟檔案選擇對話框
+2. **自動偵測加密**: 使用 `FileHelper.AutoDetectAndDecrypt()` 自動識別加密類型
+   - **偵測順序**:
+     1. 未加密的 JSON 檔案（開頭為 `{` 或 `[`，且格式有效）
+     2. AES 加密的 JSON 檔案（解密後為有效 JSON）
+     3. XOR 加密的 LOG、文字檔案（解密後為可讀文字）
+     4. 未加密的文字檔案（可讀文字，控制字元 <10%）
+     5. 無法識別的格式（可能損壞或不支援）
+3. **狀態判斷**:
+   - **未加密 (`None`)**: 顯示警告並停止操作
+     - "This file is not encrypted.\n\nPlease select an encrypted file to decrypt."
+   - **無法識別 (`Unknown`)**: 顯示錯誤訊息
+     - "Failed to decrypt file. The file may be:\n• Corrupted\n• Using an unsupported encryption method\n• Not a valid encrypted file"
+   - **已加密 (`AES`/`XOR`)**: 繼續解密流程
+4. **解密執行**: 使用偵測到的加密方法自動解密（無需使用者選擇）
+5. **檔名處理**: 智慧產生輸出檔名
+   - 自動移除 `_encrypted` 後綴（如果存在）
+   - 格式: `{處理後檔名}_decrypted{原始副檔名}`
+   - 範例: `test_encrypted.json` → `test_decrypted.json`
+6. **成功訊息**:
+   - User Mode: 隱藏技術細節
+   - BackDoor/Engineering Mode: 顯示偵測到的加密方法
+
+**智慧功能**:
+- ✅ **自動偵測加密方法**: 無需使用者手動選擇 AES/XOR
+- ✅ **支援混合格式**: JSON 與文字檔案自動識別
+- ✅ **檔名智慧處理**: 自動移除 `_encrypted` 後綴
+- ✅ **副檔名保留**: 保持原始副檔名（`.log`, `.json`）
+- ✅ **防呆機制**: 防止解密未加密檔案、檢測損壞檔案
+
+**技術實作**:
+- 核心引擎: `FileHelper.AutoDetectAndDecrypt()`
+- 驗證工具: `FileHelper.IsValidJson()`, `FileHelper.IsReadableText()`
+- 支援格式: JSON (`.json`), 文字檔案 (`.log`)
+
+---
+
+#### 加密/解密訊息顯示策略
+
+| 操作 | 狀態 | User Mode 訊息 | BackDoor/Engineering Mode 訊息 |
+|------|------|----------------|-------------------------------|
+| **Encrypt** | 已加密 | "This file is already encrypted." | "This file is already encrypted using AES/XOR." |
+| **Encrypt** | 成功 | "Encryption Successful\n\nEncrypted file saved to:\n{path}" | "Encryption Successful (AES/XOR)\n\nEncrypted file saved to:\n{path}" |
+| **Decrypt** | 未加密 | "This file is not encrypted.\n\nPlease select an encrypted file to decrypt." | 同左 |
+| **Decrypt** | 成功 | "Decryption Successful\n\nDecrypted file saved to:\n{path}" | "Decryption Successful\n\nMethod: Decrypted using AES/XOR\nDecrypted file saved to:\n{path}" |
+| **Decrypt** | 無法識別 | "Failed to decrypt file. The file may be:\n• Corrupted\n• Using an unsupported encryption method\n• Not a valid encrypted file" | 同左 |
+
+**設計原則**:
+- **User Mode**: 隱藏所有技術細節（加密方法、演算法名稱）
+- **BackDoor/Engineering Mode**: 顯示完整技術資訊供偵錯使用
 
 ---
 
@@ -148,17 +245,18 @@ Encryption Mode:
 ---
 
 依晶片家族和操作模式分類
+
 | 選單項目 | 晶片家族 | User Mode | BackDoor Mode | Engineering Mode |
 |---------|---------|-----------|---------------|------------------|
 | I2C Test | GXXXX | ✅ VISIBLE | ✅ VISIBLE | ✅ VISIBLE |
-| | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
-| | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| I2C Test | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| I2C Test | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
 | UART Test (HID) | GXXXX | ❌ Hidden | ❌ Hidden | ✅ VISIBLE |
-| | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
-| | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| UART Test (HID) | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| UART Test (HID) | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
 | UART Test (CDC) | GXXXX | ❌ Hidden | ❌ Hidden | ✅ VISIBLE |
-| | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
-| | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| UART Test (CDC) | MXXXX | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
+| UART Test (CDC) | Others | ❌ Hidden | ✅ VISIBLE | ✅ VISIBLE |
 
 ## Toolbar 工具列
 
@@ -604,6 +702,73 @@ MainViewModel 訂閱以下事件：
 
 ---
 
+## 日誌檔案自動加密
+
+### 加密行為
+
+**應用程式日誌檔案根據操作模式自動加密**：
+
+| 操作模式 | 加密方法 | 檔名格式 | 說明 |
+|---------|---------|---------|------|
+| **User Mode** | **XOR** | `app-{timestamp}_encrypted.log` | 自動加密，無法關閉 |
+| **BackDoor Mode** | **XOR** | `app-{timestamp}_encrypted.log` | 自動加密，無法關閉 |
+| **Engineering Mode** | **無** | `app-{timestamp}.log` | 明文輸出，方便除錯 |
+
+### 實作細節
+
+**技術架構**:
+- **LoggerService 動態切換**：根據操作模式動態創建加密/明文日誌引擎
+- **XorEncryptedFileSink**：自訂 Serilog Sink，直接控制 XOR 加密過程
+- **模式切換即時生效**：切換操作模式時立即關閉舊日誌檔案，創建新日誌檔案
+
+**XOR 加密實作**:
+```csharp
+// 核心引擎：XorEncryptedFileSink
+// - 繞過 StreamWriter 緩衝問題
+// - 直接控制加密過程，確保 byte 對齊
+// - 使用 GlobalConstants.Security.DefaultAESKey 作為 XOR key
+
+public void Emit(LogEvent logEvent)
+{
+    // 格式化日誌到記憶體 StringWriter
+    using (var stringWriter = new StringWriter())
+    {
+        _formatter.Format(logEvent, stringWriter);
+        byte[] plainBytes = Encoding.UTF8.GetBytes(stringWriter.ToString());
+        
+        // XOR 加密（與 FileHelper.Xor 一致）
+        byte[] encryptedBytes = new byte[plainBytes.Length];
+        for (int i = 0; i < plainBytes.Length; i++)
+        {
+            encryptedBytes[i] = (byte)(plainBytes[i] ^ _xorKey[(_totalBytesWritten + i) % _xorKey.Length]);
+        }
+        
+        _fileStream.Write(encryptedBytes, 0, encryptedBytes.Length);
+        _totalBytesWritten += plainBytes.Length;
+    }
+}
+```
+
+**關鍵技術決策**:
+- ✅ **繞過 StreamWriter 緩衝**：直接寫入加密 bytes，避免緩衝區導致 key 索引錯位
+- ✅ **全域位置追蹤**：`_totalBytesWritten` 追蹤檔案寫入位置，確保 XOR key stream 連續性
+- ✅ **與 FileHelper.Xor 一致**：使用相同的 key 處理邏輯（`PadRight(16).Substring(0, 16)`）
+
+**模式切換流程**:
+1. **LoggerService 訂閱 `IOperationModeService.PropertyChanged`**
+2. **偵測到模式變更**：
+   - 關閉舊日誌引擎（`Dispose()`）
+   - 判斷新模式是否需要加密（`shouldEncrypt = CurrentMode != EngineeringMode`）
+   - 創建新日誌引擎（`InitializeLogger(shouldEncrypt)`）
+   - 記錄模式切換日誌：`[SYSTEM] Log encryption mode switched to: Encrypted (XOR) / Plaintext`
+
+**解密加密日誌**:
+- 使用「File → Security Tools → Decrypt File」功能
+- `AutoDetectAndDecrypt()` 自動識別 XOR 加密
+- 支援日誌檔案解密（非 JSON 格式的可讀文字）
+
+---
+
 ## 版本歷史
 
 | 版本 | 日期 | 變更內容 |
@@ -612,6 +777,8 @@ MainViewModel 訂閱以下事件：
 | v1.1 | 2026-01-25 | **更新 ShowUartTests 邏輯**：<br>- 新增 MXXXX 晶片專屬判斷<br>- MXXXX 在 BackDoor Mode 顯示 UART Tests<br>- 更新事件訂閱說明：PropertyChanged 通知所有選單控制屬性<br>- 新增 BackDoor Mode 晶片系列分類表 |
 | v1.2 | 2026-01-25 | **核心服務與初始化流程更新**：<br>- 新增 ConfigurationManager 整合說明 (配置遷移機制)<br>- 新增 UserPreferencesService 持久化設定 (PreventSleepMode)<br>- 新增 ConnectedFirmwareVersion 屬性<br>- 強化事件訂閱說明 (冷卻時間、Fire-and-forget 模式)<br>- 更新啟動流程細節 (跳過 BOOT 模式裝置韌體檢查)<br>- 新增 Security Tools 子選單項目 (Encrypt/Decrypt File, Encryption Mode) |
 | v1.3 | 2026-01-25 | **UI 結構簡化**：<br>- 取消 Secondary Toolbar (次級工具列)<br>- 將 Chip Selection 和 Registers Button 移至 Top Area<br>- 簡化整體佈局結構，減少層級<br>- 更新整體結構圖與 Toolbar 章節說明<br>**加密方法說明文件化**：<br>- 新增「加密方法說明」章節<br>- 釐清 AES vs XOR 使用場景與限制<br>- AES：暫存器配置檔預設加密方法（User Mode 強制）<br>- XOR：僅限日誌檔案加密（Engineering Mode 限定） |
+| v1.4 | 2026-01-25 | **加密/解密功能完整流程文件化**：<br>- 新增「加密/解密功能流程」完整章節<br>- **Encrypt File 流程**：檔案狀態檢查、防呆機制、檔名處理<br>- **Decrypt File 流程**：自動偵測加密方法、智慧檔名處理、支援混合格式<br>- **AutoDetectAndDecrypt 偵測順序**：JSON → AES → XOR (LOG/文字) → 文字檔案 → Unknown<br>- **訊息顯示策略**：User Mode 隱藏技術細節 vs BackDoor/Engineering Mode 顯示完整資訊<br>- **技術實作細節**：`FileHelper.IsValidJson()`, `FileHelper.IsReadableText()` 驗證機制 |
+| v1.5 | 2026-01-25 | **日誌檔案自動加密功能**：<br>- 新增「日誌檔案自動加密」完整章節<br>- **User/BackDoor Mode**：應用程式日誌自動使用 XOR 加密（`app-{timestamp}_encrypted.log`）<br>- **Engineering Mode**：明文輸出日誌（`app-{timestamp}.log`）<br>- **LoggerService 動態切換**：模式變更時即時關閉舊日誌並創建新日誌<br>- **XorEncryptedFileSink 實作**：自訂 Serilog Sink，繞過 StreamWriter 緩衝問題<br>- **關鍵技術決策**：全域位置追蹤（`_totalBytesWritten`）、與 FileHelper.Xor 算法一致<br>- **XOR 加密方法說明更新**：從「僅限手動加密」改為「自動加密 + 手動加密」 |
 
 ---
 
@@ -622,8 +789,12 @@ MainViewModel 訂閱以下事件：
 - `WPF_DI_DataContext綁定機制.md` - DI 架構說明
 - `MainViewModel.cs` - 主 ViewModel 實作
 - `MainWindow.xaml` - 主視窗 XAML 定義
+- `Helpers/FileHelper.cs` - 加密/解密核心引擎與自動偵測邏輯
+- `Services/Infrastructure/LoggerService.cs` - 動態日誌引擎與模式切換邏輯
+- `Helpers/XorEncryptedFileSink.cs` - 自訂 Serilog Sink，實作 XOR 加密
+- `Helpers/XorEncryptionStream.cs` - XOR 加密 Stream Wrapper（未使用，已被 XorEncryptedFileSink 取代）
 
 ---
 
-**最後更新**: 2026-01-25 13:31  
+**最後更新**: 2026-01-25 19:30  
 **維護者**: Development Team

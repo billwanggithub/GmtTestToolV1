@@ -227,9 +227,16 @@ namespace GmtTestTool.Helpers
         /// <summary>
         /// 自動檢測檔案是否加密，並返回解密後的內容
         /// 支援未加密、AES 加密、XOR 加密三種格式
+        /// 
+        /// 偵測順序：
+        /// 1. 未加密的 JSON 檔案（開頭為 { 或 [，且格式有效）
+        /// 2. AES 加密的 JSON 檔案（解密後為有效 JSON）
+        /// 3. XOR 加密的 LOG、文字檔案（解密後為可讀文字）
+        /// 4. 未加密的文字檔案（可讀文字，控制字元 <10%）
+        /// 5. 無法識別的格式（可能損壞或不支援）
         /// </summary>
         /// <param name="filePath">檔案路徑</param>
-        /// <returns>(content, encryptionType) - 內容和加密類型 (None/AES/XOR)</returns>
+        /// <returns>(content, encryptionType) - 內容和加密類型 (None/AES/XOR/Unknown)</returns>
         public static async Task<(string? Content, string EncryptionType)> AutoDetectAndDecrypt(string filePath)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
@@ -242,7 +249,7 @@ namespace GmtTestTool.Helpers
                 if (fileData.Length == 0)
                     return (null, "None");
 
-                // 1. 檢查是否為未加密檔案 (第一個 byte 為 '{' 或 '[')
+                // 1. 檢查是否為未加密的 JSON 檔案
                 if (fileData[0] == '{' || fileData[0] == '[')
                 {
                     string content = Encoding.UTF8.GetString(fileData);
@@ -263,8 +270,12 @@ namespace GmtTestTool.Helpers
                         using (StreamReader sr = new StreamReader(cs))
                         {
                             string decrypted = sr.ReadToEnd();
-                            if (IsValidJson(decrypted))
-                                return (decrypted, "AES");
+                            if (!string.IsNullOrWhiteSpace(decrypted))
+                            {
+                                // 驗證解密結果是否為有效 JSON
+                                if (IsValidJson(decrypted))
+                                    return (decrypted, "AES");
+                            }
                         }
                     }
                 }
@@ -273,15 +284,20 @@ namespace GmtTestTool.Helpers
                     // AES 解密失敗，繼續嘗試 XOR
                 }
 
-                // 3. 嘗試 XOR 解密
+                // 3. 嘗試 XOR 解密（主要用於 LOG 和文字檔案）
                 try
                 {
                     byte[] decryptedData = Xor(fileData);
-                    if (decryptedData.Length > 0 && (decryptedData[0] == '{' || decryptedData[0] == '['))
+                    if (decryptedData.Length > 0)
                     {
                         string decrypted = Encoding.UTF8.GetString(decryptedData);
-                        if (IsValidJson(decrypted))
-                            return (decrypted, "XOR");
+                        if (!string.IsNullOrWhiteSpace(decrypted))
+                        {
+                            // XOR 加密主要用於日誌檔案和文字檔案
+                            // 檢查解密後是否為可讀文字（控制字元 <10%）
+                            if (IsReadableText(decrypted))
+                                return (decrypted, "XOR");
+                        }
                     }
                 }
                 catch
@@ -289,13 +305,47 @@ namespace GmtTestTool.Helpers
                     // XOR 解密失敗
                 }
 
-                // 4. 所有方法都失敗，返回原始內容
-                return (Encoding.UTF8.GetString(fileData), "None");
+                // 4. 嘗試作為未加密的非 JSON 文字檔案讀取
+                try
+                {
+                    string content = Encoding.UTF8.GetString(fileData);
+                    // 如果是可讀的文字檔案（例如 .log），視為未加密
+                    if (!string.IsNullOrWhiteSpace(content) && IsReadableText(content))
+                        return (content, "None");
+                }
+                catch
+                {
+                    // 無法以文字形式讀取
+                }
+
+                // 5. 無法識別的格式
+                return (null, "Unknown");
             }
             catch (Exception)
             {
-                return (null, "None");
+                return (null, "Unknown");
             }
+        }
+
+        /// <summary>
+        /// 檢查字串是否為可讀的文字內容（排除亂碼）
+        /// </summary>
+        private static bool IsReadableText(string content)
+        {
+            if (string.IsNullOrWhiteSpace(content))
+                return false;
+
+            // 檢查是否包含過多控制字元或不可見字元（排除換行、tab、空格）
+            int controlCharCount = 0;
+            foreach (char c in content)
+            {
+                if (char.IsControl(c) && c != '\n' && c != '\r' && c != '\t')
+                    controlCharCount++;
+            }
+
+            // 如果控制字元超過 10%，視為亂碼（可能是加密資料）
+            double controlCharRatio = (double)controlCharCount / content.Length;
+            return controlCharRatio < 0.1;
         }
 
         /// <summary>
