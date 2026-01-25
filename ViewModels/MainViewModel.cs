@@ -723,7 +723,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task EncryptFileAsync()
     {
-        string? inputFile = FileHelper.ShowLoadFileDialog("log", $"Select file to Encrypt ({SelectedEncryptionMethod})");
+        string? inputFile = FileHelper.ShowLoadFileDialog("encrypt", $"Select file to Encrypt ({SelectedEncryptionMethod})");
         if (string.IsNullOrEmpty(inputFile)) return;
 
         string? outputFile = FileHelper.ShowSaveFileDialog("enc", "Save Encrypted File As", Path.GetFileNameWithoutExtension(inputFile) + ".enc");
@@ -741,10 +741,11 @@ public partial class MainViewModel : ObservableObject
             {
                 await Task.Run(() => FileHelper.EncryptFile(inputFile, outputFile));
             }
-            CustomMessageBox.Show("Encryption Successful", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
+            CustomMessageBox.Show($"Encryption Successful\n\nEncrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
         }
         catch (Exception ex)
         {
+            _logger.Exception("檔案加密失敗", ex);
             CustomMessageBox.Show($"Encryption Failed: {ex.Message}", "Error", MsgBoxButton.OK, MsgBoxImage.Error);
         }
     }
@@ -752,33 +753,39 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task DecryptFileAsync()
     {
-        string? inputFile = FileHelper.ShowLoadFileDialog("log", $"Select file to Decrypt ({SelectedEncryptionMethod})");
+        string? inputFile = FileHelper.ShowLoadFileDialog("enc", $"Select file to Decrypt ({SelectedEncryptionMethod})");
         if (string.IsNullOrEmpty(inputFile)) return;
 
-        string? outputFile = FileHelper.ShowSaveFileDialog("log", "Save Decrypted File As", Path.GetFileNameWithoutExtension(inputFile) + "_dec.log");
+        // 根據原檔案副檔名決定輸出檔案類型
+        string originalExt = Path.GetExtension(inputFile).ToLower();
+        string suggestedExt = originalExt == ".enc" ? ".log" : originalExt; // 如果是 .enc 則建議 .log，否則保留原副檔名
+        string? outputFile = FileHelper.ShowSaveFileDialog("encrypt", "Save Decrypted File As", Path.GetFileNameWithoutExtension(inputFile) + "_dec" + suggestedExt);
         if (string.IsNullOrEmpty(outputFile)) return;
 
         try
         {
-            bool success = false;
             if (SelectedEncryptionMethod == EncryptionMethod.XOR)
             {
                 byte[] encryptedData = await Task.Run(() => File.ReadAllBytes(inputFile));
                 byte[] decryptedData = FileHelper.Xor(encryptedData);
                 await File.WriteAllBytesAsync(outputFile, decryptedData);
-                success = true;
             }
             else
             {
-                success = await Task.Run(() => FileHelper.DecryptFile(inputFile, outputFile));
+                bool success = await Task.Run(() => FileHelper.DecryptFile(inputFile, outputFile));
+                if (!success)
+                {
+                    CustomMessageBox.Show("Decryption Failed - file may not be encrypted with AES or key mismatch", "Error", MsgBoxButton.OK, MsgBoxImage.Error);
+                    return;
+                }
             }
-
-            if (success) CustomMessageBox.Show("Decryption Successful", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
-            else CustomMessageBox.Show("Decryption Failed", "Error", MsgBoxButton.OK, MsgBoxImage.Error);
+            
+            CustomMessageBox.Show($"Decryption Successful\n\nDecrypted file saved to:\n{outputFile}", "Success", MsgBoxButton.OK, MsgBoxImage.Information);
         }
         catch (Exception ex)
         {
-            CustomMessageBox.Show($"Error: {ex.Message}", "Error", MsgBoxButton.OK, MsgBoxImage.Error);
+            _logger.Exception($"解密失敗 (Method: {SelectedEncryptionMethod})", ex);
+            CustomMessageBox.Show($"Decryption Failed\n\nFile may not be encrypted with {SelectedEncryptionMethod}, or key mismatch.\n\nTechnical details: {ex.Message}", "Decryption Error", MsgBoxButton.OK, MsgBoxImage.Error);
         }
     }
 

@@ -43,12 +43,20 @@ namespace GmtTestTool.Helpers
         /// </summary>
         public static string? ShowLoadFileDialog(string? fileType = "log", string? title = "開啟檔案", string? fileName = null)
         {
+            string filter = fileType switch
+            {
+                "log" => GlobalConstants.UI.LogFileFilter,
+                "enc" => GlobalConstants.UI.EncryptedFileFilter,
+                "encrypt" => GlobalConstants.UI.EncryptDecryptFileFilter,
+                _ => GlobalConstants.UI.EncryptedFileFilter
+            };
+
             OpenFileDialog openFileDialog = new OpenFileDialog
             {
                 RestoreDirectory = true,
                 Title = title,
                 DefaultExt = $".{fileType}",
-                Filter = fileType == "log" ? GlobalConstants.UI.LogFileFilter : GlobalConstants.UI.EncryptedFileFilter,
+                Filter = filter,
                 FileName = fileName,
                 CheckFileExists = true,
                 CheckPathExists = true

@@ -37,6 +37,7 @@ namespace GmtTestTool.Models
         {
             public const string LogFileFilter = "Log Files (*.log)|*.log|All Files (*.*)|*.*";
             public const string EncryptedFileFilter = "Encrypted Files (*.enc;*.log)|*.enc;*.log|All Files (*.*)|*.*";
+            public const string EncryptDecryptFileFilter = "Encryptable Files (*.log;*.json)|*.log;*.json|Log Files (*.log)|*.log|JSON Files (*.json)|*.json|All Files (*.*)|*.*";
             public const string CheckBox_AesEncryption = "AES 加密";
         }
 
