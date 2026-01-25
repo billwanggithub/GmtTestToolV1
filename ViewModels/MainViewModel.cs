@@ -124,7 +124,7 @@ public partial class MainViewModel : ObservableObject
     private const int CHIP_CHANGE_COOLDOWN_MS = 2000; // 2秒冷卻時間
 
     // --- Encryption Settings (UI State) ---
-    private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.XOR;
+    private EncryptionMethod _selectedEncryptionMethod = EncryptionMethod.AES;
 
     private void OnGlobalChipChanged(string? chipName, object sender)
     {
