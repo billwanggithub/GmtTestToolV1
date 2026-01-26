@@ -7,8 +7,8 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <UseWPF>true</UseWPF>
-    <AssemblyVersion>1.0.9521.27</AssemblyVersion>
-    <FileVersion>1.0.9521.27</FileVersion>
+    <AssemblyVersion>1.0.9522.28</AssemblyVersion>
+    <FileVersion>1.0.9522.28</FileVersion>
   </PropertyGroup>
 
   <ItemGroup>
