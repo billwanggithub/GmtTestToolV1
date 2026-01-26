@@ -247,6 +247,53 @@ _childWindow.Show();
 _childWindow.Owner = Application.Current.MainWindow;
 ```
 
+**智慧視窗定位與記憶** - Console 和 PWM 測試視窗具備自動定位與記憶功能：
+
+```csharp
+// 記憶欄位（僅在應用程式執行期間有效）
+private double? _rememberedConsoleLeft;
+private double? _rememberedConsoleTop;
+private double? _rememberedConsoleWidth;
+private double? _rememberedConsoleHeight;
+
+// 首次開啟：自動定位到主視窗右側
+if (!_rememberedConsoleLeft.HasValue)
+{
+    PositionConsoleWindowToRightOfMainWindow();
+}
+// 重新開啟：恢復記住的位置和大小
+else
+{
+    _consoleWindow.Left = _rememberedConsoleLeft.Value;
+    _consoleWindow.Top = _rememberedConsoleTop.Value;
+    _consoleWindow.Width = _rememberedConsoleWidth.Value;
+    _consoleWindow.Height = _rememberedConsoleHeight.Value;
+}
+
+// 關閉時記住當前狀態
+_consoleWindow.Closed += (s, e) =>
+{
+    _rememberedConsoleLeft = _consoleWindow.Left;
+    _rememberedConsoleTop = _consoleWindow.Top;
+    _rememberedConsoleWidth = _consoleWindow.ActualWidth;
+    _rememberedConsoleHeight = _consoleWindow.ActualHeight;
+    _consoleWindow = null;
+};
+```
+
+**視窗定位特性**：
+- **首次開啟**：使用 XAML 設計大小，自動置於主視窗右側並排
+- **記憶機制**：關閉時記住位置和大小，重新開啟時恢復
+- **會話限定**：記憶僅在應用程式執行期間有效（私有欄位），重啟後清空
+- **螢幕適應**：智慧判斷螢幕空間，右側不足時選擇左側或邊緣定位
+- **適用視窗**：Console Window (900x600)、PWM Test Window (480x350)
+
+**XAML 設定要求**：
+```xml
+<!-- 必須設為 Manual 才能使用自訂定位邏輯 -->
+<Window WindowStartupLocation="Manual" Width="900" Height="600">
+```
+
 ### 10. Testing
 
 **Framework**: xUnit + Moq + FluentAssertions
@@ -446,5 +493,5 @@ public partial class MyViewModel : ObservableObject
 
 ---
 
-**Last Updated**: 2026-01-25
+**Last Updated**: 2026-01-26
 **Maintainer**: Development Team

@@ -906,6 +906,67 @@ mainViewModel.OpenConsoleCommand.Execute(null);  // 再開啟 ConsoleWindow
 - `Views/MainWindow.xaml.cs` (建構子設定位置)
 - `ViewModels/MainViewModel.cs` (`OpenConsole()`, `PositionConsoleWindowToRightOfMainWindow()`)
 
+#### OPT-6.1: 視窗位置和大小記憶 (2026-01-26)
+
+**新增功能**: Console Window 和 PWM Test Window 現在支援位置和大小記憶
+
+**實作機制**:
+
+1. **記憶欄位** (`MainViewModel.cs`):
+   ```csharp
+   // Console Window 記憶設定（僅在應用程式執行期間有效）
+   private double? _rememberedConsoleLeft;
+   private double? _rememberedConsoleTop;
+   private double? _rememberedConsoleWidth;
+   private double? _rememberedConsoleHeight;
+   
+   // PWM Test Window 記憶設定（僅在應用程式執行期間有效）
+   private double? _rememberedPwmLeft;
+   private double? _rememberedPwmTop;
+   private double? _rememberedPwmWidth;
+   private double? _rememberedPwmHeight;
+   ```
+
+2. **記憶邏輯** (關閉時):
+   ```csharp
+   _consoleWindow.Closed += (s, e) =>
+   {
+       if (_consoleWindow != null)
+       {
+           _rememberedConsoleLeft = _consoleWindow.Left;
+           _rememberedConsoleTop = _consoleWindow.Top;
+           _rememberedConsoleWidth = _consoleWindow.ActualWidth;
+           _rememberedConsoleHeight = _consoleWindow.ActualHeight;
+       }
+       _consoleWindow = null;
+   };
+   ```
+
+3. **恢復邏輯** (重新開啟時):
+   ```csharp
+   if (_rememberedConsoleLeft.HasValue && _rememberedConsoleTop.HasValue &&
+       _rememberedConsoleWidth.HasValue && _rememberedConsoleHeight.HasValue)
+   {
+       // 使用記住的位置和大小
+       // (使用 Loaded 事件 + Dispatcher 確保執行)
+   }
+   else
+   {
+       // 第一次開啟，使用 OPT-6 自動定位邏輯
+   }
+   ```
+
+**特性**:
+- ✅ **會話內記憶**: 在應用程式執行期間記住視窗調整
+- ✅ **重啟清空**: 應用程式重啟後恢復預設設定
+- ✅ **無持久化**: 使用私有欄位，不寫入檔案或登錄檔
+- ✅ **雙視窗支援**: Console (900x600) 和 PWM Test (480x350)
+
+**使用情境**:
+1. **首次開啟**: 自動定位到主視窗右側（OPT-6 邏輯）
+2. **調整後重開**: 恢復到上次的位置和大小
+3. **應用程式重啟**: 清空記憶，重新使用預設定位
+
 ---
 
 ### 🚀 OPT-1: 啟動流程可觀察性增強 (已整合至 OPT-6)

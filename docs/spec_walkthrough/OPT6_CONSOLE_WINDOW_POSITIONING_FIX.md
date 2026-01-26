@@ -424,6 +424,200 @@ public ConsoleWindow(ConsoleViewModel viewModel)
 
 ---
 
+## 🆕 OPT-6.1: 視窗位置和大小記憶功能 (2026-01-26)
+
+### 需求背景
+
+在 OPT-6 實作了視窗自動定位功能後，使用者希望：
+1. **記住調整**：關閉視窗後，能記住使用者調整的位置和大小
+2. **快速恢復**：重新開啟時自動恢復到上次的位置和大小
+3. **會話限定**：應用程式重啟後，恢復預設設定（不持久化）
+
+### 實作範圍
+
+| 視窗 | 預設大小 | 記憶功能 | 備註 |
+|------|---------|---------|------|
+| Console Window | 900x600 | ✅ 已實作 | 首次自動定位到主視窗右側 |
+| PWM Test Window | 480x350 | ✅ 已實作 | 首次自動定位到主視窗右側 |
+
+---
+
+### 實作細節
+
+#### 1. 記憶欄位 (`ViewModels/MainViewModel.cs`)
+
+```csharp
+// --- Console Window 記憶設定（僅在應用程式執行期間有效）---
+private double? _rememberedConsoleLeft;
+private double? _rememberedConsoleTop;
+private double? _rememberedConsoleWidth;
+private double? _rememberedConsoleHeight;
+
+// --- PWM Test Window 記憶設定（僅在應用程式執行期間有效）---
+private double? _rememberedPwmLeft;
+private double? _rememberedPwmTop;
+private double? _rememberedPwmWidth;
+private double? _rememberedPwmHeight;
+```
+
+**設計要點**：
+- 使用 `nullable double` 以判斷是否有記憶的值
+- 私有欄位，不持久化到檔案或登錄檔
+- 應用程式重啟後自動清空
+
+---
+
+#### 2. 開啟邏輯增強 (`OpenConsole()` 範例)
+
+```csharp
+[RelayCommand]
+private void OpenConsole()
+{
+    if (_consoleWindow == null || !_consoleWindow.IsLoaded)
+    {
+        _consoleWindow = _serviceProvider.GetRequiredService<ConsoleWindow>();
+        
+        // 設定 Closed 事件：記住當前位置和大小
+        _consoleWindow.Closed += (s, e) =>
+        {
+            if (_consoleWindow != null)
+            {
+                _rememberedConsoleLeft = _consoleWindow.Left;
+                _rememberedConsoleTop = _consoleWindow.Top;
+                _rememberedConsoleWidth = _consoleWindow.ActualWidth;
+                _rememberedConsoleHeight = _consoleWindow.ActualHeight;
+                
+                _logger.Debug($"ConsoleWindow 關閉，記住位置和大小: " +
+                            $"Left={_rememberedConsoleLeft:F0}, Top={_rememberedConsoleTop:F0}, " +
+                            $"Width={_rememberedConsoleWidth:F0}, Height={_rememberedConsoleHeight:F0}");
+            }
+            _consoleWindow = null;
+        };
+
+        _consoleWindow.Show();
+
+        // 檢查是否有記住的位置和大小
+        if (_rememberedConsoleLeft.HasValue && _rememberedConsoleTop.HasValue &&
+            _rememberedConsoleWidth.HasValue && _rememberedConsoleHeight.HasValue)
+        {
+            // 使用記住的位置和大小
+            _logger.Information($"ConsoleWindow 使用記住的位置和大小...");
+            
+            // 使用 Loaded 事件和 Dispatcher 確保恢復執行
+            void RestoreRememberedPosition(object? sender, RoutedEventArgs e)
+            {
+                if (_consoleWindow != null)
+                {
+                    _consoleWindow.Left = _rememberedConsoleLeft.Value;
+                    _consoleWindow.Top = _rememberedConsoleTop.Value;
+                    _consoleWindow.Width = _rememberedConsoleWidth.Value;
+                    _consoleWindow.Height = _rememberedConsoleHeight.Value;
+                }
+                if (_consoleWindow != null)
+                    _consoleWindow.Loaded -= RestoreRememberedPosition;
+            }
+            _consoleWindow.Loaded += RestoreRememberedPosition;
+            
+            _consoleWindow.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_consoleWindow != null)
+                {
+                    _consoleWindow.Left = _rememberedConsoleLeft.Value;
+                    _consoleWindow.Top = _rememberedConsoleTop.Value;
+                    _consoleWindow.Width = _rememberedConsoleWidth.Value;
+                    _consoleWindow.Height = _rememberedConsoleHeight.Value;
+                }
+            }), System.Windows.Threading.DispatcherPriority.ContextIdle);
+        }
+        else
+        {
+            // 第一次開啟，使用預設定位邏輯（OPT-6 原有功能）
+            _logger.Notice("控制台已啟動（第一次開啟，使用預設位置）");
+            PositionConsoleWindowToRightOfMainWindow();
+            // ... (三重觸發機制)
+        }
+    }
+    else
+    {
+        _consoleWindow.Activate();
+        if (_consoleWindow.WindowState == WindowState.Minimized)
+            _consoleWindow.WindowState = WindowState.Normal;
+    }
+}
+```
+
+---
+
+### 使用情境流程
+
+#### 情境 1: 首次開啟（無記憶）
+
+1. 使用者開啟 Console 視窗
+2. `_rememberedConsoleLeft` 為 `null`（無記憶）
+3. 執行 OPT-6 自動定位邏輯
+4. 視窗顯示在主視窗右側（900x600）
+
+#### 情境 2: 調整後重新開啟（有記憶）
+
+1. 使用者調整視窗大小為 1200x800
+2. 使用者移動視窗到新位置
+3. 使用者關閉視窗 → 觸發 `Closed` 事件，記住 (Left, Top, 1200, 800)
+4. 使用者重新開啟視窗
+5. 檢測到有記憶值，恢復為 1200x800 和記住的位置
+
+#### 情境 3: 應用程式重啟（清空記憶）
+
+1. 使用者關閉應用程式
+2. 私有欄位被清空（C# 記憶體釋放）
+3. 使用者重啟應用程式
+4. `_rememberedConsoleLeft` 為 `null`（記憶已清空）
+5. 執行 OPT-6 自動定位邏輯（重新開始）
+
+---
+
+### 技術要點
+
+#### 1. 為什麼使用私有欄位而非持久化？
+
+**優點**：
+- ✅ 簡單：無需處理檔案 I/O 或登錄檔存取
+- ✅ 安全：不會因檔案損壞導致應用程式異常
+- ✅ 清潔：每次啟動都是乾淨的初始狀態
+- ✅ 符合需求：使用者明確要求「重啟後恢復預設」
+
+**權衡**：
+- ❌ 不跨會話：重啟後記憶清空（但這正是需求）
+
+#### 2. 為什麼使用 Loaded 事件 + Dispatcher？
+
+**原因**：
+- WPF 視窗的 `Width` 和 `Height` 屬性在 `Show()` 後可能尚未最終確定
+- 使用雙重機制確保恢復邏輯一定執行
+
+**策略**：
+- **Loaded 事件**：視窗佈局完成後執行
+- **Dispatcher.BeginInvoke**：排入訊息佇列末尾，確保 UI 渲染完成
+
+#### 3. PWM Test Window 大小調整
+
+原始大小從 960x700 縮小為 **480x350**（1/4），原因：
+- 更適合快速測試的視窗大小
+- 不佔用過多螢幕空間
+- 與 Console Window 並排時更合理
+
+---
+
+### 效益
+
+| 項目 | 改善 |
+|------|------|
+| **使用者體驗** | 視窗位置和大小在會話內記住，減少重複調整 |
+| **簡潔性** | 無持久化機制，程式碼簡單易維護 |
+| **一致性** | Console 和 PWM Test 視窗行為一致 |
+| **可預測性** | 重啟後恢復預設，避免意外的視窗位置 |
+
+---
+
 ## 📚 相關文件
 
 | 文件 | 路徑 | 說明 |
@@ -476,10 +670,11 @@ if (Math.Abs(_consoleWindow.Left - newLeft) > 1 ||
 
 | 版本 | 日期 | 變更內容 | 作者 |
 |:---:|:---|:---|:---|
+| 1.1 | 2026-01-26 | 新增 OPT-6.1：視窗位置和大小記憶功能 | Claude Code |
 | 1.0 | 2026-01-26 | 初始版本，記錄 OPT-6 修復內容 | Claude Code |
 
 ---
 
 **文件維護者**: Claude Code  
 **最後更新**: 2026-01-26  
-**版本**: 1.0
+**版本**: 1.1

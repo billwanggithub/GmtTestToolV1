@@ -117,6 +117,18 @@ public partial class MainViewModel : ObservableObject
     private MxxxxApiTestWindow? _mxxxxApiTestWindow;
     private RpmPlotWindow? _rpmPlotWindow;
 
+    // --- Console Window 記憶設定（僅在應用程式執行期間有效）---
+    private double? _rememberedConsoleLeft;
+    private double? _rememberedConsoleTop;
+    private double? _rememberedConsoleWidth;
+    private double? _rememberedConsoleHeight;
+
+    // --- PWM Test Window 記憶設定（僅在應用程式執行期間有效）---
+    private double? _rememberedPwmLeft;
+    private double? _rememberedPwmTop;
+    private double? _rememberedPwmWidth;
+    private double? _rememberedPwmHeight;
+
     private bool _isCheckingFirmware = false;
     private bool _isFirmwareUpdating = false;  // 韌體更新中，禁用自動偵測
     private string? _lastGlobalChipChange = null; // 防止重複的晶片變更事件
@@ -885,33 +897,86 @@ public partial class MainViewModel : ObservableObject
         if (_consoleWindow == null || !_consoleWindow.IsLoaded)
         {
             _consoleWindow = _serviceProvider.GetRequiredService<ConsoleWindow>();
+            
+            // 設定 Closed 事件：記住當前位置和大小
             _consoleWindow.Closed += (s, e) =>
             {
+                if (_consoleWindow != null)
+                {
+                    _rememberedConsoleLeft = _consoleWindow.Left;
+                    _rememberedConsoleTop = _consoleWindow.Top;
+                    _rememberedConsoleWidth = _consoleWindow.ActualWidth;
+                    _rememberedConsoleHeight = _consoleWindow.ActualHeight;
+                    
+                    _logger.Debug($"ConsoleWindow 關閉，記住位置和大小: " +
+                                $"Left={_rememberedConsoleLeft:F0}, Top={_rememberedConsoleTop:F0}, " +
+                                $"Width={_rememberedConsoleWidth:F0}, Height={_rememberedConsoleHeight:F0}");
+                }
                 _consoleWindow = null;
             };
 
             // 先顯示視窗
             _consoleWindow.Show();
 
-            // 使用多重時機確保定位執行
-            // 1. 立即執行一次（可能 ActualWidth 還是 0，但至少嘗試）
-            PositionConsoleWindowToRightOfMainWindow();
-
-            // 2. 使用 Loaded 事件再執行一次（確保佈局完成）
-            void OnConsoleLoaded(object? sender, RoutedEventArgs e)
+            // 檢查是否有記住的位置和大小
+            if (_rememberedConsoleLeft.HasValue && _rememberedConsoleTop.HasValue &&
+                _rememberedConsoleWidth.HasValue && _rememberedConsoleHeight.HasValue)
             {
-                PositionConsoleWindowToRightOfMainWindow();
-                _consoleWindow.Loaded -= OnConsoleLoaded;
+                // 使用記住的位置和大小
+                _logger.Information($"ConsoleWindow 使用記住的位置和大小: " +
+                                  $"Left={_rememberedConsoleLeft:F0}, Top={_rememberedConsoleTop:F0}, " +
+                                  $"Width={_rememberedConsoleWidth:F0}, Height={_rememberedConsoleHeight:F0}");
+                
+                void RestoreRememberedPosition(object? sender, RoutedEventArgs e)
+                {
+                    if (_consoleWindow != null)
+                    {
+                        _consoleWindow.Left = _rememberedConsoleLeft.Value;
+                        _consoleWindow.Top = _rememberedConsoleTop.Value;
+                        _consoleWindow.Width = _rememberedConsoleWidth.Value;
+                        _consoleWindow.Height = _rememberedConsoleHeight.Value;
+                    }
+                    if (_consoleWindow != null)
+                        _consoleWindow.Loaded -= RestoreRememberedPosition;
+                }
+                _consoleWindow.Loaded += RestoreRememberedPosition;
+                
+                // 使用 Dispatcher 確保執行
+                _consoleWindow.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (_consoleWindow != null)
+                    {
+                        _consoleWindow.Left = _rememberedConsoleLeft.Value;
+                        _consoleWindow.Top = _rememberedConsoleTop.Value;
+                        _consoleWindow.Width = _rememberedConsoleWidth.Value;
+                        _consoleWindow.Height = _rememberedConsoleHeight.Value;
+                    }
+                }), System.Windows.Threading.DispatcherPriority.ContextIdle);
             }
-            _consoleWindow.Loaded += OnConsoleLoaded;
-
-            // 3. 使用 Dispatcher 延遲執行（最後防線）
-            _consoleWindow.Dispatcher.BeginInvoke(new Action(() =>
+            else
             {
+                // 第一次開啟，使用預設定位邏輯
+                _logger.Notice("控制台已啟動（第一次開啟，使用預設位置）");
+                
+                // 使用多重時機確保定位執行
+                // 1. 立即執行一次（可能 ActualWidth 還是 0，但至少嘗試）
                 PositionConsoleWindowToRightOfMainWindow();
-            }), System.Windows.Threading.DispatcherPriority.ContextIdle);
 
-            _logger.Notice("控制台已啟動");
+                // 2. 使用 Loaded 事件再執行一次（確保佈局完成）
+                void OnConsoleLoaded(object? sender, RoutedEventArgs e)
+                {
+                    PositionConsoleWindowToRightOfMainWindow();
+                    if (_consoleWindow != null)
+                        _consoleWindow.Loaded -= OnConsoleLoaded;
+                }
+                _consoleWindow.Loaded += OnConsoleLoaded;
+
+                // 3. 使用 Dispatcher 延遲執行（最後防線）
+                _consoleWindow.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    PositionConsoleWindowToRightOfMainWindow();
+                }), System.Windows.Threading.DispatcherPriority.ContextIdle);
+            }
         }
         else
         {
@@ -995,6 +1060,80 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// 將 PwmTestWindow 定位到 MainWindow 右側
+    /// </summary>
+    private void PositionPwmTestWindowToRightOfMainWindow()
+    {
+        if (_pwmTestWindow == null)
+        {
+            _logger.Warning("PositionPwmTestWindow: _pwmTestWindow is null");
+            return;
+        }
+
+        var mainWindow = Application.Current.MainWindow;
+        if (mainWindow == null)
+        {
+            _logger.Warning("PositionPwmTestWindow: MainWindow is null");
+            return;
+        }
+
+        const int spacing = 10;
+        var screenLeft = SystemParameters.VirtualScreenLeft;
+        var screenTop = SystemParameters.VirtualScreenTop;
+        var screenWidth = SystemParameters.VirtualScreenWidth;
+        var screenHeight = SystemParameters.VirtualScreenHeight;
+
+        double pwmWidth = _pwmTestWindow.ActualWidth > 0 ? _pwmTestWindow.ActualWidth : _pwmTestWindow.Width;
+        double pwmHeight = _pwmTestWindow.ActualHeight > 0 ? _pwmTestWindow.ActualHeight : _pwmTestWindow.Height;
+        double mainWidth = mainWindow.ActualWidth > 0 ? mainWindow.ActualWidth : mainWindow.Width;
+
+        _logger.Debug($"PositionPwmTestWindow: MainWindow.Left={mainWindow.Left}, MainWindow.Width={mainWidth}, PwmTestWindow.Width={pwmWidth}");
+
+        // 計算 MainWindow 右側位置
+        double rightSideLeft = mainWindow.Left + mainWidth + spacing;
+        double rightSideRight = rightSideLeft + pwmWidth;
+
+        _logger.Debug($"PositionPwmTestWindow: rightSideLeft={rightSideLeft}, rightSideRight={rightSideRight}, screenWidth={screenWidth}");
+
+        // 優先嘗試右側定位
+        if (rightSideRight <= screenLeft + screenWidth)
+        {
+            _pwmTestWindow.Left = rightSideLeft;
+            _pwmTestWindow.Top = mainWindow.Top;
+            _logger.Information($"PwmTestWindow 定位在 MainWindow 右側: Left={_pwmTestWindow.Left}, Top={_pwmTestWindow.Top}");
+        }
+        else
+        {
+            // 右側空間不夠，嘗試左側
+            double leftSideLeft = mainWindow.Left - pwmWidth - spacing;
+            if (leftSideLeft >= screenLeft)
+            {
+                _pwmTestWindow.Left = leftSideLeft;
+                _pwmTestWindow.Top = mainWindow.Top;
+                _logger.Information($"PwmTestWindow 定位在 MainWindow 左側: Left={_pwmTestWindow.Left}, Top={_pwmTestWindow.Top}");
+            }
+            else
+            {
+                // 左右都沒空間，緊貼螢幕右邊緣
+                _pwmTestWindow.Left = screenLeft + screenWidth - pwmWidth - spacing;
+                _pwmTestWindow.Top = mainWindow.Top;
+                _logger.Warning($"PwmTestWindow 緊貼螢幕右邊緣: Left={_pwmTestWindow.Left}, Top={_pwmTestWindow.Top}");
+            }
+        }
+
+        // 垂直方向邊界檢查
+        if (_pwmTestWindow.Top + pwmHeight > screenTop + screenHeight)
+        {
+            _pwmTestWindow.Top = screenTop + screenHeight - pwmHeight - spacing;
+        }
+
+        if (_pwmTestWindow.Top < screenTop)
+        {
+            _pwmTestWindow.Top = screenTop + spacing;
+        }
+    }
+
     [RelayCommand]
     private void OpenM8322caTest() => OpenWindow(_m8322caTestWindow, w => _m8322caTestWindow = w, () =>
     {
@@ -1028,7 +1167,99 @@ public partial class MainViewModel : ObservableObject
     private void OpenUartCdc() => OpenWindow(_uartCdcWindow, w => _uartCdcWindow = w);
 
     [RelayCommand]
-    private void OpenPwmTest() => OpenWindow(_pwmTestWindow, w => _pwmTestWindow = w);
+    private void OpenPwmTest()
+    {
+        if (_pwmTestWindow == null || !_pwmTestWindow.IsLoaded)
+        {
+            _pwmTestWindow = _serviceProvider.GetRequiredService<PwmTestWindow>();
+            
+            // 設定 Closed 事件：記住當前位置和大小
+            _pwmTestWindow.Closed += (s, e) =>
+            {
+                if (_pwmTestWindow != null)
+                {
+                    _rememberedPwmLeft = _pwmTestWindow.Left;
+                    _rememberedPwmTop = _pwmTestWindow.Top;
+                    _rememberedPwmWidth = _pwmTestWindow.ActualWidth;
+                    _rememberedPwmHeight = _pwmTestWindow.ActualHeight;
+                    
+                    _logger.Debug($"PwmTestWindow 關閉，記住位置和大小: " +
+                                $"Left={_rememberedPwmLeft:F0}, Top={_rememberedPwmTop:F0}, " +
+                                $"Width={_rememberedPwmWidth:F0}, Height={_rememberedPwmHeight:F0}");
+                }
+                _pwmTestWindow = null;
+            };
+            
+            // 先顯示視窗
+            _pwmTestWindow.Show();
+            
+            // 檢查是否有記住的位置和大小
+            if (_rememberedPwmLeft.HasValue && _rememberedPwmTop.HasValue &&
+                _rememberedPwmWidth.HasValue && _rememberedPwmHeight.HasValue)
+            {
+                // 使用記住的位置和大小
+                _logger.Information($"PwmTestWindow 使用記住的位置和大小: " +
+                                  $"Left={_rememberedPwmLeft:F0}, Top={_rememberedPwmTop:F0}, " +
+                                  $"Width={_rememberedPwmWidth:F0}, Height={_rememberedPwmHeight:F0}");
+                
+                void RestoreRememberedPosition(object? sender, RoutedEventArgs e)
+                {
+                    if (_pwmTestWindow != null)
+                    {
+                        _pwmTestWindow.Left = _rememberedPwmLeft.Value;
+                        _pwmTestWindow.Top = _rememberedPwmTop.Value;
+                        _pwmTestWindow.Width = _rememberedPwmWidth.Value;
+                        _pwmTestWindow.Height = _rememberedPwmHeight.Value;
+                    }
+                    if (_pwmTestWindow != null)
+                        _pwmTestWindow.Loaded -= RestoreRememberedPosition;
+                }
+                _pwmTestWindow.Loaded += RestoreRememberedPosition;
+                
+                // 使用 Dispatcher 確保執行
+                _pwmTestWindow.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (_pwmTestWindow != null)
+                    {
+                        _pwmTestWindow.Left = _rememberedPwmLeft.Value;
+                        _pwmTestWindow.Top = _rememberedPwmTop.Value;
+                        _pwmTestWindow.Width = _rememberedPwmWidth.Value;
+                        _pwmTestWindow.Height = _rememberedPwmHeight.Value;
+                    }
+                }), System.Windows.Threading.DispatcherPriority.ContextIdle);
+            }
+            else
+            {
+                // 第一次開啟，使用預設定位邏輯
+                _logger.Information("PwmTestWindow 第一次開啟，使用預設位置（MainWindow 右側）");
+                
+                // 使用多重時機確保定位執行
+                // 1. 立即執行一次（可能 ActualWidth 還是 0，但至少嘗試）
+                PositionPwmTestWindowToRightOfMainWindow();
+                
+                // 2. 使用 Loaded 事件再執行一次（確保佈局完成）
+                void OnPwmTestLoaded(object? sender, RoutedEventArgs e)
+                {
+                    PositionPwmTestWindowToRightOfMainWindow();
+                    if (_pwmTestWindow != null)
+                        _pwmTestWindow.Loaded -= OnPwmTestLoaded;
+                }
+                _pwmTestWindow.Loaded += OnPwmTestLoaded;
+                
+                // 3. 使用 Dispatcher 延遲執行（最後防線）
+                _pwmTestWindow.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    PositionPwmTestWindowToRightOfMainWindow();
+                }), System.Windows.Threading.DispatcherPriority.ContextIdle);
+            }
+        }
+        else
+        {
+            _pwmTestWindow.Activate();
+            if (_pwmTestWindow.WindowState == WindowState.Minimized)
+                _pwmTestWindow.WindowState = WindowState.Normal;
+        }
+    }
 
     [RelayCommand]
     private void OpenGpioTest() => OpenWindow(_gpioTestWindow, w => _gpioTestWindow = w);

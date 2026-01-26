@@ -450,6 +450,12 @@ public ConsoleWindow(ConsoleViewModel viewModel)
 - ConsoleWindow 不設定 `Owner` property（避免關閉主視窗時強制關閉子視窗）
 - 定位邏輯在 `MainViewModel.PositionConsoleWindowToRightOfMainWindow()` 中實現
 - 在 `OpenConsole()` 命令中觸發三次（立即 + Loaded + Dispatcher 延遲）
+
+**OPT-6.1: 視窗位置和大小記憶** (2026-01-26):
+- **記憶機制**: 關閉視窗時記住位置和大小，重新開啟時恢復
+- **會話限定**: 使用私有欄位（`_rememberedConsoleLeft` 等），應用程式重啟後清空
+- **適用視窗**: Console Window (900x600)、PWM Test Window (480x350)
+- **智慧判斷**: 首次開啟使用自動定位，重新開啟使用記憶值
 ```
 
 ---
