@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
     x:Class="GmtTestTool.Views.PwmTestUserControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -319,47 +319,38 @@
                     <StackPanel>
 
                         <DockPanel Margin="0,10,0,20" LastChildFill="True">
-                            <!--  Fine Tune Buttons (Right)  -->
+                            <!--  Duty Cycle Presets (Right)  -->
                             <GroupBox
                                 Margin="20,0,0,0"
                                 BorderBrush="#BDC3C7"
                                 DockPanel.Dock="Right"
-                                Header="Fine Tune">
-                                <UniformGrid Margin="5" Rows="2">
-                                    <!--  Top Row: Additive  -->
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="+0.1"
-                                        Content="+0.1"
-                                        Style="{StaticResource PositiveTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="+1"
-                                        Content="+1"
-                                        Style="{StaticResource PositiveTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="+10"
-                                        Content="+10"
-                                        Style="{StaticResource PositiveTuneButtonStyle}" />
-
-                                    <!--  Bottom Row: Subtractive  -->
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="-0.1"
-                                        Content="-0.1"
-                                        Style="{StaticResource NegativeTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="-1"
-                                        Content="-1"
-                                        Style="{StaticResource NegativeTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="-10"
-                                        Content="-10"
-                                        Style="{StaticResource NegativeTuneButtonStyle}" />
-                                </UniformGrid>
+                                Header="Duty Presets">
+                                <ItemsControl ItemsSource="{Binding PresetItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Rows="3" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="1" Orientation="Horizontal">
+                                                <TextBox
+                                                    HorizontalContentAlignment="Center"
+                                                    KeyDown="TextBox_KeyDown"
+                                                    Style="{StaticResource InputTextBoxStyle}"
+                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
+                                                    ToolTip="Press Enter/Tab to Save" />
+                                                <Button
+                                                    Margin="2,0,0,0"
+                                                    Command="{Binding DataContext.SetPwmCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Value}"
+                                                    Content="Set"
+                                                    DockPanel.Dock="Right"
+                                                    Style="{StaticResource ActionButtonStyle}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </GroupBox>
 
                             <!--  Main Duty Slider & Text (Fill)  -->
@@ -414,40 +405,47 @@
                             </StackPanel>
                         </DockPanel>
 
-                        <!--  Presets (Stacked)  -->
+                        <!--  Fine Tune Buttons (Bottom)  -->
                         <StackPanel>
-
-                            <!--  Duty Cycle Presets  -->
                             <GroupBox
                                 Margin="0,0,0,0"
                                 BorderBrush="#BDC3C7"
-                                Header="Duty Presets">
-                                <ItemsControl ItemsSource="{Binding PresetItems}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Rows="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="1" Orientation="Horizontal">
-                                                <TextBox
-                                                    HorizontalContentAlignment="Center"
-                                                    KeyDown="TextBox_KeyDown"
-                                                    Style="{StaticResource InputTextBoxStyle}"
-                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
-                                                    ToolTip="Press Enter/Tab to Save" />
-                                                <Button
-                                                    Margin="2,0,0,0"
-                                                    Command="{Binding DataContext.SetPwmCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding Value}"
-                                                    Content="Set"
-                                                    DockPanel.Dock="Right"
-                                                    Style="{StaticResource ActionButtonStyle}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                Header="Fine Tune">
+                                <UniformGrid Margin="5" Rows="2">
+                                    <!--  Top Row: Additive  -->
+                                    <Button
+                                        Command="{Binding FineTunePwmCommand}"
+                                        CommandParameter="+0.1"
+                                        Content="+0.1"
+                                        Style="{StaticResource PositiveTuneButtonStyle}" />
+                                    <Button
+                                        Command="{Binding FineTunePwmCommand}"
+                                        CommandParameter="+1"
+                                        Content="+1"
+                                        Style="{StaticResource PositiveTuneButtonStyle}" />
+                                    <Button
+                                        Command="{Binding FineTunePwmCommand}"
+                                        CommandParameter="+10"
+                                        Content="+10"
+                                        Style="{StaticResource PositiveTuneButtonStyle}" />
+
+                                    <!--  Bottom Row: Subtractive  -->
+                                    <Button
+                                        Command="{Binding FineTunePwmCommand}"
+                                        CommandParameter="-0.1"
+                                        Content="-0.1"
+                                        Style="{StaticResource NegativeTuneButtonStyle}" />
+                                    <Button
+                                        Command="{Binding FineTunePwmCommand}"
+                                        CommandParameter="-1"
+                                        Content="-1"
+                                        Style="{StaticResource NegativeTuneButtonStyle}" />
+                                    <Button
+                                        Command="{Binding FineTunePwmCommand}"
+                                        CommandParameter="-10"
+                                        Content="-10"
+                                        Style="{StaticResource NegativeTuneButtonStyle}" />
+                                </UniformGrid>
                             </GroupBox>
                         </StackPanel>
 

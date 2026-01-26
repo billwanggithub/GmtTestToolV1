@@ -49,15 +49,12 @@
     "duty": 0.0,
     "isInverted": false,
     "presetDuties": [
+      0.0,
       10.0,
-      20.0,
-      30.0,
-      40.0,
+      25.0,
       50.0,
-      60.0,
-      70.0,
-      80.0,
-      90.0
+      75.0,
+      100.0
     ],
     "frequencyStep": 1000.0,
     "presetFrequencies": [
