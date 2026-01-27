@@ -9,7 +9,8 @@
       "Bash(else echo \"configuration/system.json 不存在\")",
       "Bash(fi)",
       "Bash(dotnet build:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []
