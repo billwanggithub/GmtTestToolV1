@@ -150,7 +150,7 @@ Task.WaitAll(startupTasks.ToArray());  // 同步等待
 
 - ✅ **整合 UsbConnectionViewModel**
   - 注入 UserPreferencesService
-  - 啟動時從 system.json 載入 VID/PID/AutoConnect/Logging
+  - 啟動時從 appsettings.json 載入 VID/PID/AutoConnect/Logging
   - 屬性變更時自動保存（`partial void OnPropertyChanged`）
   - 使用 `_isLoadingFromService` 標記防止循環保存
 
@@ -167,7 +167,7 @@ Task.WaitAll(startupTasks.ToArray());  // 同步等待
 
 - ✅ **MainViewModel 配置持久化** (2026-01-24)
   - 注入 UserPreferencesService
-  - 實作 `PreventSleepMode` 持久化 (自動保存到 system.json)
+  - 實作 `PreventSleepMode` 持久化 (自動保存到 appsettings.json)
 
 - ✅ **建置測試**
   - 建置通過（0 警告，0 錯誤）
@@ -205,7 +205,7 @@ partial void OnVendorIdChanged(string value)
 }
 ```
 
-**向後相容性**: 舊版 system.json 仍可正常載入，缺失欄位使用預設值
+**向後相容性**: 舊版 appsettings.json 仍可正常載入，缺失欄位使用預設值
 
 ---
 

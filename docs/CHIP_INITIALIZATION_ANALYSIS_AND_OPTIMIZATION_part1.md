@@ -30,7 +30,7 @@ App.xaml.cs::OnStartup()
     ├─ 4. RegisterGlobalKeys()
     ├─ 5. BuildServiceProvider() (DI 容器建立)
     │   ├─ ChipStateService 初始化
-    │   │   └─ 讀取 system.json + Registry → CurrentChipName
+    │   │   └─ 讀取 appsettings.json + Registry → CurrentChipName
     │   └─ UsbConnectionViewModel 初始化
     │       └─ 啟動 USB 裝置監控
     ├─ 6. Show MainWindow
@@ -42,7 +42,7 @@ App.xaml.cs::OnStartup()
     │       │   ├─ CheckForFirmwareUpdateAsync()
     │       │   └─ HardwareInitialization (100-300ms)
     │       └─ RouteToChipFamilyAsync()
-    │           ├─ 讀取 system.json::chipFamily
+    │           ├─ 讀取 appsettings.json::chipFamily
     │           ├─ 創建對應的 FamilyViewModel
     │           │   ├─ MXXXX → MxxxxViewModel
     │           │   ├─ GXXXX → GxxxxViewModel
@@ -89,9 +89,9 @@ public ChipStateService(IRegistryCacheService registryCache, IOperationModeServi
     _registryCache = registryCache;
     _operationModeService = operationModeService;
 
-    // 初始化邏輯：優先順序 system.json > 註冊表 > null
+    // 初始化邏輯：優先順序 appsettings.json > 註冊表 > null
     
-    // 1. 優先使用 system.json 的 chipName
+    // 1. 優先使用 appsettings.json 的 chipName
     var settings = SystemSettings.Load();
     if (!string.IsNullOrEmpty(settings.ChipName))
     {
@@ -119,7 +119,7 @@ public ChipStateService(IRegistryCacheService registryCache, IOperationModeServi
                  │
                  ▼
       ┌──────────────────────┐
-      │ 讀取 system.json      │
+      │ 讀取 appsettings.json      │
       │ chipName 欄位         │
       └──────┬───────────────┘
              │

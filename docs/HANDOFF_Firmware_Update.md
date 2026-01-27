@@ -20,7 +20,7 @@ MCU 裝置有兩種運作模式，系統需根據 PID 進行區分處理：
   - 若偵測到 **Normal** 裝置 → 發送 `VERSION?` 查詢版本。
   - 若偵測到 **Boot** 裝置 → **跳過**查詢（防止與燒錄流程衝突）。
 - **比對邏輯**:
-  - 當收到版本號時，與 `system.json` 的 `FirmwareVersion` 比對。
+  - 當收到版本號時，與 `appsettings.json` 的 `FirmwareVersion` 比對。
   - 若不符 → 設置 `IsFirmwareMismatch = true` 並觸發自動更新。
 
 ---

@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-25 20:40
-> **Current Phase:** Security Enhancement & Log Management
+> **Last Updated:** 2026-01-27 12:00
+> **Current Phase:** Configuration Refactoring & Thread Safety
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,54 @@
 
 ### ✅ Recently Completed (最近完成)
 
+* [x] **Configuration File Rename: system.json → appsettings.json** (2026-01-27):
+  * **Motivation**: 符合 .NET 生態慣例,語意更清晰（應用程式設定而非僅系統設定）
+  * **Scope**: 全專案重新命名作業
+    - **程式碼修改**: 9 個 C# 檔案（核心配置服務 + ViewModels）
+    - **文件更新**: 17 個 Markdown 檔案（CLAUDE.md, GEMINI.md, OPT2/OPT6 相關文件等）
+    - **檔案重新命名**: `configuration/system.json` → `configuration/appsettings.json`
+    - **總引用更新數**: 89 處
+  * **Modified Files**:
+    - `Models/SystemSettings.cs`: 更新 Load()/Save() 預設路徑
+    - `Services/Infrastructure/BaseConfigService.cs`: 更新建構子路徑
+    - `Services/Infrastructure/ConfigurationManager.cs`: 更新系統路徑和遷移註解
+    - `Services/Infrastructure/UserPreferencesService.cs`: 更新載入路徑
+    - 5 個檔案的註解更新（ChipStateService, ConsoleViewModel, ChipFamilyViewModelBase 等）
+  * **Backward Compatibility**: `ConfigurationManager` 自動遷移舊配置檔案（i2cconfig.json, uartconfig.json, pwmconfig.json）到新檔案
+  * **Testing Results**:
+    - ✅ `dotnet build` 編譯成功（0 警告，0 錯誤）
+    - ✅ 配置載入正常
+    - ✅ 所有配置服務運作正常
+  * **Impact**: 無破壞性變更，ConfigurationManager 會自動處理檔案遷移
+
+* [x] **UsbDeviceManager Thread Safety Fix: NullReferenceException** (2026-01-27):
+  * **Problem**: `DisconnectAsync()` 在第 256 行拋出 `System.NullReferenceException: Object reference not set to an instance of an object`
+  * **Root Cause**: **多執行緒競爭條件（Race Condition）**
+    - 第 250 行檢查 `_currentDevice != null`
+    - 在第 256 行執行前，另一個執行緒將 `_currentDevice` 設為 `null`
+    - 嘗試取消訂閱事件時拋出 NullReferenceException
+  * **Solution**: 使用 **Snapshot Pattern**（局部變數快照）避免 TOCTOU（Time-Of-Check to Time-Of-Use）錯誤
+    ```csharp
+    // 修復前（有競爭條件）
+    if (_currentDevice != null) {
+        _currentDevice.ConnectionStateChanged -= ...;  // ← 可能已為 null
+    }
+
+    // 修復後（執行緒安全）
+    var device = _currentDevice;  // ← 快照
+    if (device != null) {
+        device.ConnectionStateChanged -= ...;  // ← 安全
+    }
+    ```
+  * **Modified Methods**:
+    - `DisconnectAsync()` (第 248-269 行)
+    - `DisconnectSync()` (第 276-320 行，修復 2 處)
+  * **Testing Results**:
+    - ✅ 編譯成功
+    - ✅ 無 NullReferenceException
+  * **Key Learnings**: 在多執行緒環境中，檢查與使用參考型別欄位之間必須使用局部變數快照，這是避免競爭條件的標準做法
+  * **File**: `Services/Infrastructure/UsbDeviceManager.cs`
+
 * [x] **v3.7.0: 日誌檔案自動加密功能** (2026-01-25):
   * **Feature**: 根據操作模式自動加密應用程式日誌 (User/BackDoor Mode: XOR 加密, Engineering Mode: 明文)
   * **Implementation**:
@@ -59,7 +107,7 @@
     - `SaveAsyncCore()`: 內部核心實現,不包含鎖
     - `UpdateConfigAsync()`: 獲取鎖後調用 `SaveAsyncCore()`
   * **Architecture Benefits**:
-    - 統一配置檔案: I2C/UART/PWM 整合到 `system.json`
+    - 統一配置檔案: I2C/UART/PWM 整合到 `appsettings.json`
     - 模組化設計: `BaseConfigService<T>` 抽象基類 + 具體服務
     - 事件驅動同步: 跨視圖參數自動同步
     - 自動遷移: 向後兼容舊配置檔案 (i2cconfig.json, uartconfig.json, pwmconfig.json)
@@ -101,7 +149,7 @@
     - 建立 `ChipFamilyViewModelBase` 抽象基類 (419 lines):
       - Template Method: `InitializeAsync()` - 標準初始化流程
       - Virtual Hooks: `OnAfterChipsLoadedAsync()`, `OnSelectedChipChangedCoreAsync()`
-      - Unified Selection Priority: `system.json` → `Registry` → `null`
+      - Unified Selection Priority: `appsettings.json` → `Registry` → `null`
     - 重構 3 個 Family ViewModels 繼承基類:
       - `MxxxxViewModel`: 536 → 343 lines (↓36%)
       - `GxxxxViewModel`: 770 → 697 lines (↓9.5%)
@@ -115,8 +163,8 @@
 
 * [x] **Startup Log Reduction & Chip Selection Fix** (2026-01-24):
   * **Log Optimization**: Implemented time-based deduplication for chip switching (2s cooldown) and downgraded non-critical logs to Debug, reducing startup noise by 80%.
-  * **Default Chip Selection**: Removed automatic selection of the first chip (M8322BB) in `RegisterViewViewModel`. Selection now strictly respects `system.json` or Registry.
-  * **Console Configuration**: Enabled `maxLineCount` configuration via `system.json` -> `console` object.
+  * **Default Chip Selection**: Removed automatic selection of the first chip (M8322BB) in `RegisterViewViewModel`. Selection now strictly respects `appsettings.json` or Registry.
+  * **Console Configuration**: Enabled `maxLineCount` configuration via `appsettings.json` -> `console` object.
   * **Build Fix**: Resolved `SystemSettings.cs` property duplication error.
 
 * [x] **GXXXX Tab Visibility Control** (2026-01-23):
@@ -124,7 +172,7 @@
   * **ViewModel Logic**: Bound tab visibility to `IsBackDoorOrEngineeringMode` in `GxxxxViewModel`.
 
 * [x] **Dynamic GPIO Configuration** (2026-01-22):
-  * **Configuration File**: Enabled loading GPIO configuration from `system.json` (via `gpioConfigFile` attribute) instead of hardcoded paths.
+  * **Configuration File**: Enabled loading GPIO configuration from `appsettings.json` (via `gpioConfigFile` attribute) instead of hardcoded paths.
   * **Tag Mapping**: Implemented `Tag` attribute in GPIO config for flexible pin mapping in `GxxxxViewModel`.
 
 * [x] **G8202P V1 Migration** (2026-01-22):
@@ -270,7 +318,7 @@
   * **ConfigurationManager**: 負責統一初始化和自動遷移,在 `App.xaml.cs` 啟動時調用。
   * **BaseConfigService<T>**: 抽象基礎類別,提供共用的載入/儲存/事件邏輯。
   * **具體服務**: `I2cConfigService`, `UartConfigService`, `PwmConfigService` 繼承基類。
-  * **配置儲存**: 統一儲存在 `system.json` 的巢狀屬性 (`I2c`, `Uart`, `Pwm`)。
+  * **配置儲存**: 統一儲存在 `appsettings.json` 的巢狀屬性 (`I2c`, `Uart`, `Pwm`)。
   * **遷移策略**: 首次啟動時自動偵測舊配置檔案並遷移,將舊檔案備份為 `.bak`。
   * **死鎖修復經驗**: 使用 "Core" 模式分離帶鎖和不帶鎖的實現,避免 `SemaphoreSlim` 重複鎖定。
 

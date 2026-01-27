@@ -34,7 +34,7 @@ public class AddRegisterToTestMessage : ValueChangedMessage<RegisterItemViewMode
 }
 
 /// <summary>
-/// Message sent when the firmware version has been queried and needs to be checked against system.json.
+/// Message sent when the firmware version has been queried and needs to be checked against appsettings.json.
 /// </summary>
 public class FirmwareVersionChangedMessage : ValueChangedMessage<string>
 {

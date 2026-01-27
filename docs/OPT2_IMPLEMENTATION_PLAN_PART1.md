@@ -10,7 +10,7 @@
 
 ## 📋 執行摘要
 
-**問題**: `GenericChipFamilyViewModel` 缺少自動選擇邏輯,導致使用自定義晶片家族時,即使 `system.json::chipName` 已設定,仍需手動選擇晶片。同時, `MxxxxViewModel` 與 `GxxxxViewModel` 包含約 200 行重複的初始化代碼。
+**問題**: `GenericChipFamilyViewModel` 缺少自動選擇邏輯,導致使用自定義晶片家族時,即使 `appsettings.json::chipName` 已設定,仍需手動選擇晶片。同時, `MxxxxViewModel` 與 `GxxxxViewModel` 包含約 200 行重複的初始化代碼。
 
 **解決方案**: 使用 **Template Method Pattern** 建立抽象基類 `ChipFamilyViewModelBase`,統一晶片載入與自動選擇邏輯。
 
@@ -44,7 +44,7 @@ ChipFamilyViewModelBase (Abstract Base Class) ← NEW
 ### 晶片選擇優先級 (統一實作於基類)
 
 ```
-Priority 1: system.json → chipName field
+Priority 1: appsettings.json → chipName field
     ↓ (if empty or not found)
 Priority 2: Registry → LastSelectedChip (only in Engineering/BackDoor Mode)
     ↓ (if empty or not found)

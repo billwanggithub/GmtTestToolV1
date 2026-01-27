@@ -6,13 +6,13 @@
 
 | ID | Scenario | Expected Behavior | 測試配置 | Priority | Status |
 |:---:|:---|:---|:---|:---:|:---:|
-| **T1** | MXXXX auto-select | 啟動後自動選擇 M8322CA | `system.json`: `chipFamily="MXXXX"`, `chipName="M8322CA"` | 🔴 P0 | Pending |
-| **T2** | GXXXX single-chip auto-select | 啟動後自動選擇 G8202L | `system.json`: `chipFamily="GXXXX"`, `chipName="G8202L"`, `multiChipView.enabled=false` | 🔴 P0 | Pending |
-| **T3** | GXXXX multi-chip mode | 顯示 Tabs,不執行自動選擇 | `system.json`: `chipFamily="GXXXX"`, `multiChipView.enabled=true` | 🔴 P0 | Pending |
-| **T4** | **Generic Family auto-select** | 啟動後自動選擇 T1234 | `system.json`: `chipFamily="TXXXX"`, `chipName="T1234"` | 🔴 P0 | **🆕 NEW** |
+| **T1** | MXXXX auto-select | 啟動後自動選擇 M8322CA | `appsettings.json`: `chipFamily="MXXXX"`, `chipName="M8322CA"` | 🔴 P0 | Pending |
+| **T2** | GXXXX single-chip auto-select | 啟動後自動選擇 G8202L | `appsettings.json`: `chipFamily="GXXXX"`, `chipName="G8202L"`, `multiChipView.enabled=false` | 🔴 P0 | Pending |
+| **T3** | GXXXX multi-chip mode | 顯示 Tabs,不執行自動選擇 | `appsettings.json`: `chipFamily="GXXXX"`, `multiChipView.enabled=true` | 🔴 P0 | Pending |
+| **T4** | **Generic Family auto-select** | 啟動後自動選擇 T1234 | `appsettings.json`: `chipFamily="TXXXX"`, `chipName="T1234"` | 🔴 P0 | **🆕 NEW** |
 | **T5** | Cross-family switching | MXXXX ↔ GXXXX ↔ Generic 切換正常 | UI 操作 | 🟡 P1 | Pending |
 | **T6** | UserMode restrictions | UserMode: Registry 不載入 | 模式切換 | 🟡 P1 | Pending |
-| **T7** | Chip not found handling | 記錄警告,不選擇晶片 | `system.json`: `chipName="NonExistent"` | 🟢 P2 | Pending |
+| **T7** | Chip not found handling | 記錄警告,不選擇晶片 | `appsettings.json`: `chipName="NonExistent"` | 🟢 P2 | Pending |
 | **T8** | JSON load failure | 使用嵌入式資源回退 | 刪除 `chips/*.json` | 🟢 P2 | Pending |
 
 ### 測試步驟
@@ -37,17 +37,17 @@ dotnet build
 dotnet run
 
 # 4. 測試 T1
-# - 配置: system.json → chipFamily="MXXXX", chipName="M8322CA"
+# - 配置: appsettings.json → chipFamily="MXXXX", chipName="M8322CA"
 # - 預期: 啟動後自動載入 M8322CA
 
 # 5. 測試 T5 (MXXXX → GXXXX)
-# - 操作: 修改 system.json → chipFamily="GXXXX"
+# - 操作: 修改 appsettings.json → chipFamily="GXXXX"
 # - 重啟應用程式
 # - 預期: 正常切換
 
 # 6. 測試 T6 (UserMode)
 # - 操作: 切換到 UserMode
-# - 配置: system.json → chipName="" (清空)
+# - 配置: appsettings.json → chipName="" (清空)
 # - 預期: 不從 Registry 載入,需手動選擇
 
 # 7. 檢查日誌
@@ -61,16 +61,16 @@ dotnet run
 dotnet build
 
 # 3. 測試 T2 (Single-chip mode)
-# - 配置: system.json → chipFamily="GXXXX", chipName="G8202L", multiChipView.enabled=false
+# - 配置: appsettings.json → chipFamily="GXXXX", chipName="G8202L", multiChipView.enabled=false
 # - 預期: 自動選擇 G8202L
 
 # 4. 測試 T3 (Multi-chip mode) ⚠️ CRITICAL
-# - 配置: system.json → chipFamily="GXXXX", multiChipView.enabled=true
+# - 配置: appsettings.json → chipFamily="GXXXX", multiChipView.enabled=true
 # - 預期: 顯示 Tabs,不執行自動選擇
 # - 檢查日誌: 應看到 "Return early to skip auto-selection"
 
 # 5. 測試 T5 (GXXXX → MXXXX)
-# - 操作: 修改 system.json → chipFamily="MXXXX"
+# - 操作: 修改 appsettings.json → chipFamily="MXXXX"
 # - 重啟應用程式
 # - 預期: 正常切換
 ```
@@ -83,12 +83,12 @@ dotnet build
 
 # 3. 測試 T4 (Generic Family auto-select) 🎯 KEY TEST
 # - 前置作業: 確保有 chips/TXXXX.json (或建立測試用 JSON)
-# - 配置: system.json → chipFamily="TXXXX", chipName="T1234"
+# - 配置: appsettings.json → chipFamily="TXXXX", chipName="T1234"
 # - 預期: 啟動後自動選擇 T1234 ✅
-# - 檢查日誌: "[TXXXX] Priority 1: system.json → 'T1234'"
+# - 檢查日誌: "[TXXXX] Priority 1: appsettings.json → 'T1234'"
 
 # 4. 測試 T7 (Chip not found)
-# - 配置: system.json → chipName="NonExistent9999"
+# - 配置: appsettings.json → chipName="NonExistent9999"
 # - 預期: 日誌警告 "晶片 'NonExistent9999' 未在 AvailableChips 中找到"
 # - 預期: SelectedChip = null
 
@@ -128,7 +128,7 @@ dotnet test
 
 ### 測試用配置檔案範例
 
-**T4 測試配置** (`configuration/system.json`):
+**T4 測試配置** (`configuration/appsettings.json`):
 ```json
 {
   "chipFamily": "TXXXX",
@@ -200,7 +200,7 @@ git checkout main
 
 3. **Feature Flag** (過度設計,不建議):
 ```csharp
-// configuration/system.json
+// configuration/appsettings.json
 {
   "experimental": {
     "useChipFamilyViewModelBase": false
@@ -273,7 +273,7 @@ BREAKING CHANGE: All IChipFamilyViewModel implementations must implement Initial
 git commit -m "feat(opt2): add ChipFamilyViewModelBase abstract class with Template Method Pattern
 
 - Implement Template Method Pattern for chip initialization
-- Unified selection priority: system.json → Registry → null
+- Unified selection priority: appsettings.json → Registry → null
 - Provide virtual hooks: OnAfterChipsLoadedAsync(), OnSelectedChipChangedCoreAsync()
 - Implement common logic: LoadChipDefinitionsAsync(), AutoSelectChipAsync()
 - Add Registry management, event handlers, and proxy commands

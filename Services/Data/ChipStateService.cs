@@ -33,8 +33,8 @@ namespace GmtTestTool.Services.Data
             _registryCache = registryCache;
             _operationModeService = operationModeService;
 
-            // 初始化邏輯：優先順序 system.json > 註冊表 > null
-            // 1. 優先使用 system.json 的 chipName
+            // 初始化邏輯：優先順序 appsettings.json > 註冊表 > null
+            // 1. 優先使用 appsettings.json 的 chipName
             var settings = SystemSettings.Load();
             if (!string.IsNullOrEmpty(settings.ChipName))
             {

@@ -118,7 +118,7 @@ GxxxxViewModel.InitializeAsync()
   LoadDefinitions("GXXXX")
          │
          ▼
-  讀取 system.json.multiChipView
+  讀取 appsettings.json.multiChipView
          │
          ▼
     ┌─────────────┐
@@ -187,7 +187,7 @@ async partial void OnSelectedChipChanged(ChipData? value)
 
 **問題點總結**:
 - ❌ 沒有讀取 `ChipStateService.CurrentChipName` 並嘗試自動選擇
-- ❌ 如果 `system.json` 中有設定晶片名稱,Generic Family 不會自動載入
+- ❌ 如果 `appsettings.json` 中有設定晶片名稱,Generic Family 不會自動載入
 - ❌ 用戶必須每次手動選擇,即使配置檔案已指定
 - ⚠️ 與 MXXXX/GXXXX 的行為不一致
 
@@ -307,9 +307,9 @@ public async Task<bool> GlobalSelectChipAsync(string chipTag)
 
 ### 2.4 不同場景的處理邏輯總結表
 
-| 場景 | system.json chipName | Registry LastSelectedChip | OperationMode | 實際行為 | 結果 |
+| 場景 | appsettings.json chipName | Registry LastSelectedChip | OperationMode | 實際行為 | 結果 |
 |:---|:---:|:---:|:---:|:---|:---:|
-| **場景 1** | `"M8322CA"` | `"M8322BB"` | UserMode | system.json 優先 | ✅ 自動選擇 M8322CA |
+| **場景 1** | `"M8322CA"` | `"M8322BB"` | UserMode | appsettings.json 優先 | ✅ 自動選擇 M8322CA |
 | **場景 2** | `null` | `"M8322BB"` | UserMode | UserMode 忽略 Registry | ❌ 不自動選擇 |
 | **場景 3** | `null` | `"M8322BB"` | Engineering | Engineering 讀取 Registry | ✅ 自動選擇 M8322BB |
 | **場景 4** | `null` | `null` | UserMode | 無任何配置 | ❌ 等待手動選擇 |

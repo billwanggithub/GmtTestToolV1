@@ -130,7 +130,7 @@ namespace GmtTestTool.ViewModels.Families
 
         /// <summary>
         /// 自動選擇晶片 (Unified selection priority)
-        /// Priority 1: system.json → chipName
+        /// Priority 1: appsettings.json → chipName
         /// Priority 2: Registry → LastSelectedChip (only in Engineering/BackDoor Mode)
         /// Priority 3: null (user must manually select)
         /// </summary>
@@ -138,12 +138,12 @@ namespace GmtTestTool.ViewModels.Families
         {
             string? targetChipName = null;
 
-            // Priority 1: system.json configuration
+            // Priority 1: appsettings.json configuration
             var settings = SystemSettings.Load();
             if (!string.IsNullOrEmpty(settings.ChipName))
             {
                 targetChipName = settings.ChipName;
-                _logger.Debug($"[{FamilyName}] Priority 1: 從 system.json 載入晶片 '{targetChipName}'");
+                _logger.Debug($"[{FamilyName}] Priority 1: 從 appsettings.json 載入晶片 '{targetChipName}'");
             }
 
             // Priority 2: Registry Memory (Fallback if Config is empty AND !UserMode)

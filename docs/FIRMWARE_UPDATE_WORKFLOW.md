@@ -11,7 +11,7 @@
 
 ### 版本比對邏輯
 1. **讀取當前版本**：從 `UsbConnectionViewModel.FirmwareVersion` 取得硬體回傳的版本號。
-2. **讀取目標版本**：從 `configuration/system.json` (透過 `SystemSettings.Load()`) 取得預期版本。
+2. **讀取目標版本**：從 `configuration/appsettings.json` (透過 `SystemSettings.Load()`) 取得預期版本。
 3. **判斷不符**：若 `當前版本 != 目標版本` 且當前版本不為空，則觸發更新流程。
 
 ---

@@ -348,7 +348,7 @@ private async Task InitializeAsync()
 
 ### 5.3 晶片系列路由 (`RouteToChipFamilyAsync`)
 
-**目的**: 根據 `system.json` 載入對應的晶片系列
+**目的**: 根據 `appsettings.json` 載入對應的晶片系列
 
 ```csharp
 var settings = SystemSettings.Load();
@@ -423,7 +423,7 @@ private async Task ScanDevicesAsync()
 
 ### 6.3 全域 USB 監控 (`TryStartGlobalMonitoringAsync`)
 
-**條件**: `IsAutoConnectEnabled = true` (從 `system.json` 載入，OPT-5)
+**條件**: `IsAutoConnectEnabled = true` (從 `appsettings.json` 載入，OPT-5)
 
 ```csharp
 private async Task TryStartGlobalMonitoringAsync()
@@ -1043,7 +1043,7 @@ Task.WaitAll(startupTasks.ToArray());
 
 | 檔案 | 路徑 | 用途 | 載入時機 |
 |:---|:---|:---|:---|
-| `system.json` | `configuration/` | 系統全域設定 (晶片、USB、視窗) | App 啟動 |
+| `appsettings.json` | `configuration/` | 系統全域設定 (晶片、USB、視窗) | App 啟動 |
 | `usbconfig.json` | `configuration/` | USB 裝置掃描列表 | UsbConnectionViewModel 建構 |
 | `i2cconfig.json` | `configuration/` | I2C 參數配置 | I2cConfigService 建構 |
 | `pwmconfig.json` | `configuration/` | PWM 參數配置 | PWM TIMER 0 初始化 |
@@ -1102,11 +1102,11 @@ Task.WaitAll(startupTasks.ToArray());
 ### 問題 3: USB 裝置無法自動連接
 
 **可能原因**:
-1. `system.json` 中 `autoConnectEnabled = false`
+1. `appsettings.json` 中 `autoConnectEnabled = false`
 2. `usbconfig.json` 缺少裝置定義
 
 **解決方案**:
-- 檢查 `system.json` 的 `usbConnection.autoConnectEnabled` 欄位
+- 檢查 `appsettings.json` 的 `usbConnection.autoConnectEnabled` 欄位
 - 確認 `usbconfig.json` 的 `scanDevices` 列表包含目標裝置
 
 ---

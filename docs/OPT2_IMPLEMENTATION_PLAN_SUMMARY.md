@@ -70,7 +70,7 @@ ChipFamilyViewModelBase (Abstract)
 
 **晶片選擇優先級** (在基類中實作):
 ```
-Priority 1: system.json → chipName
+Priority 1: appsettings.json → chipName
     ↓ (if empty or not found)
 Priority 2: Registry → LastSelectedChip (only in Engineering/BackDoor Mode)
     ↓ (if empty or not found)
@@ -134,7 +134,7 @@ Priority 3: null (user must manually select)
 
 ### 測試工具準備
 
-**T4 測試配置** (`configuration/system.json`):
+**T4 測試配置** (`configuration/appsettings.json`):
 ```json
 {
   "chipFamily": "TXXXX",

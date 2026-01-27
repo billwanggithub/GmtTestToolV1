@@ -5,7 +5,7 @@
 ## 1. 導航層級架構 (Navigation Hierarchy)
 
 應用程式採用「系列 (Family) -> 具體型號 (Chip)」的兩層式動態路由架構：
-1.  **MainViewModel**: 讀取 `system.json`，載入對應的 Family Controller。
+1.  **MainViewModel**: 讀取 `appsettings.json`，載入對應的 Family Controller。
 2.  **Family Controller**: 載入 JSON 定義檔，並根據選中型號建立特定的具體 ViewModel。
 
 ---

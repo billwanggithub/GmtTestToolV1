@@ -73,12 +73,12 @@ protected virtual async Task AutoSelectChipAsync()
 {
     string? targetChipName = null;
 
-    // Priority 1: system.json
+    // Priority 1: appsettings.json
     var settings = SystemSettings.Load();
     if (!string.IsNullOrEmpty(settings.ChipName))
     {
         targetChipName = settings.ChipName;
-        _logger.Debug($"[{FamilyName}] Priority 1: system.json → '{targetChipName}'");
+        _logger.Debug($"[{FamilyName}] Priority 1: appsettings.json → '{targetChipName}'");
     }
 
     // Priority 2: Registry (only in Engineering/BackDoor Mode)

@@ -1,7 +1,15 @@
 {
   "permissions": {
     "allow": [
-      "Bash(powershell.exe -Command \"Get-ChildItem configuration\\*.bak | Select-Object Name\")"
+      "Bash(powershell -Command \"(Get-Content ''CLAUDE.md'' -Raw) -replace ''system\\.json'', ''appsettings.json'' | Set-Content ''CLAUDE.md'' -NoNewline\")",
+      "Bash(powershell -Command \"(Get-Content ''GEMINI.md'' -Raw) -replace ''system\\.json'', ''appsettings.json'' | Set-Content ''GEMINI.md'' -NoNewline\")",
+      "Bash(powershell -Command:*)",
+      "Bash(if [ -f \"configuration/system.json\" ])",
+      "Bash(then mv \"configuration/system.json\" \"configuration/appsettings.json\")",
+      "Bash(else echo \"configuration/system.json 不存在\")",
+      "Bash(fi)",
+      "Bash(dotnet build:*)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []

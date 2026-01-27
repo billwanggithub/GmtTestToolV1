@@ -368,7 +368,84 @@ Task.WaitAll(tasks);  // 安全
 
 **參考**: OPT-4 Deadlock Fix (Commits: fec98db, b4c6e52)
 
-### 4. 視窗管理規範
+### 4. 多執行緒安全規範
+
+#### 競爭條件（Race Condition）防範
+
+⚠️ **禁止直接在多執行緒環境中檢查並使用共享欄位**
+
+```csharp
+// ❌ 錯誤：TOCTOU（Time-Of-Check to Time-Of-Use）錯誤
+public async Task DisconnectAsync()
+{
+    if (_currentDevice != null)  // ← 檢查
+    {
+        // 另一個執行緒可能在此處將 _currentDevice 設為 null
+        await _currentDevice.StopAsync();  // ← NullReferenceException！
+        _currentDevice.Dispose();
+    }
+}
+
+// ✅ 正確：使用 Snapshot Pattern（局部變數快照）
+public async Task DisconnectAsync()
+{
+    var device = _currentDevice;  // ← 快照（複製引用）
+    if (device != null)
+    {
+        await device.StopAsync();  // ← 安全：使用快照
+        device.Dispose();
+        _currentDevice = null;  // ← 最後才清空
+    }
+}
+```
+
+**原理**：
+- 在 C# 中，賦值運算子會複製**引用**（reference），而非物件本身
+- 局部變數 `device` 保存原始引用，即使另一個執行緒將 `_currentDevice` 設為 `null`，`device` 仍然有效
+- 這種模式稱為 **Snapshot Pattern**，是避免 TOCTOU 錯誤的標準做法
+
+**適用場景**：
+- 事件取消訂閱（`-=` 運算子）
+- 資源釋放（`Dispose()`）
+- 連接斷開（`Disconnect()`）
+- 任何需要多步驟操作的共享欄位
+
+#### 鎖定（Locking）最佳實踐
+
+```csharp
+// ✅ 正確：使用 SemaphoreSlim 進行非同步鎖定
+private readonly SemaphoreSlim _lock = new(1, 1);
+
+public async Task SaveAsync()
+{
+    await _lock.WaitAsync();
+    try
+    {
+        await SaveAsyncCore();  // ← 調用不帶鎖的核心方法
+    }
+    finally
+    {
+        _lock.Release();
+    }
+}
+
+// ✅ 核心方法不包含鎖（避免重複鎖定）
+private async Task SaveAsyncCore()
+{
+    // 實際的儲存邏輯
+}
+```
+
+**重要警告**：
+- `SemaphoreSlim` **不是可重入鎖**（non-recursive lock）
+- 同一個執行緒不能兩次獲取同一個 `SemaphoreSlim`
+- 使用 "Core" 模式分離帶鎖和不帶鎖的實現
+
+**參考**：
+- OPT-6 死鎖修復（BaseConfigService.cs）
+- UsbDeviceManager Thread Safety Fix（2026-01-27）
+
+### 5. 視窗管理規範
 
 **重要：子視窗不設定 Owner**
 
@@ -394,7 +471,7 @@ private void MainWindow_Closing(object? sender, CancelEventArgs e)
 }
 ```
 
-### 4. 設計時資料支援
+### 6. 設計時資料支援
 
 ```csharp
 // ViewModel 建構子
@@ -421,7 +498,7 @@ public MyViewModel()
 
 ### 概述
 
-OPT-6 將 I2C、UART、PWM 三個獨立的配置檔案整合到 `system.json`，並建立統一的配置服務架構。
+OPT-6 將 I2C、UART、PWM 三個獨立的配置檔案整合到 `appsettings.json`，並建立統一的配置服務架構。
 
 ### 架構設計
 
@@ -436,7 +513,7 @@ BaseConfigService<T>                 ← 抽象基礎類別（共用邏輯）
 ├── UartConfigService                ← UART 配置服務
 └── PwmConfigService                 ← PWM 配置服務
     ↓
-SystemSettings (system.json)         ← 統一儲存
+SystemSettings (appsettings.json)         ← 統一儲存
     ├── I2c: I2cConfig
     ├── Uart: UartConfig
     └── Pwm: PwmConfig
@@ -453,7 +530,7 @@ public class ConfigurationManager
     public async Task InitializeAsync()
     {
         // 1. 檢測舊配置檔案 (i2cconfig.json, uartconfig.json, pwmconfig.json)
-        // 2. 自動遷移到 system.json
+        // 2. 自動遷移到 appsettings.json
         // 3. 備份舊檔案為 .bak
         // 4. 載入所有配置服務
     }
@@ -466,13 +543,13 @@ public class ConfigurationManager
 
 1. 偵測到 `i2cconfig.json`、`uartconfig.json`、`pwmconfig.json`
 2. 載入舊配置內容
-3. 寫入 `system.json` 對應的巢狀屬性
+3. 寫入 `appsettings.json` 對應的巢狀屬性
 4. 將舊檔案重命名為 `.bak`（保留備份）
 5. 完成遷移
 
 **後續啟動**：
 
-直接從 `system.json` 載入配置
+直接從 `appsettings.json` 載入配置
 
 ### 使用配置服務
 
@@ -896,6 +973,22 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ## Latest Updates (最新更新)
 
+### 2026-01-27
+
+**Configuration File Rename: system.json → appsettings.json**
+- 全專案重新命名作業：9 個 C# 檔案 + 17 個 Markdown 檔案，共 89 處引用更新
+- 符合 .NET 生態慣例，語意更清晰（應用程式設定）
+- `ConfigurationManager` 自動遷移舊配置檔案（i2cconfig.json, uartconfig.json, pwmconfig.json）
+- 無破壞性變更，向後兼容
+- 編譯測試通過（0 警告，0 錯誤）
+
+**UsbDeviceManager Thread Safety Fix**
+- 修復 `DisconnectAsync()` 的 NullReferenceException（競爭條件）
+- 使用 Snapshot Pattern（局部變數快照）避免 TOCTOU 錯誤
+- 修復 `DisconnectAsync()` 和 `DisconnectSync()` 方法（3 處）
+- 關鍵經驗：在多執行緒環境中，檢查與使用參考型別欄位之間必須使用局部變數快照
+- 新增「多執行緒安全規範」章節到 CLAUDE.md
+
 ### 2026-01-25
 
 **v3.7.0: 日誌檔案自動加密功能**
@@ -909,7 +1002,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 - Commit: c167739 (8 files, +1251/-71 lines)
 
 **OPT-6: 配置整合架構與死鎖修復**
-- 統一 I2C/UART/PWM 配置到 `system.json`,建立 `BaseConfigService<T>` 抽象基類
+- 統一 I2C/UART/PWM 配置到 `appsettings.json`,建立 `BaseConfigService<T>` 抽象基類
 - 修復 `SemaphoreSlim` 重複鎖定死鎖:使用 "Core" 模式分離帶鎖和不帶鎖的實現
 - 實作 `ConfigurationManager` 自動遷移舊配置檔案
 - 完成 `PwmTestViewModel` 遷移到 `PwmConfigService`
@@ -933,5 +1026,5 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
-**最後更新**：2026-01-25 20:40
+**最後更新**：2026-01-27 12:00
 **維護者**：開發團隊

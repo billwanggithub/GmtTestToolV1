@@ -6,7 +6,7 @@ The goal is to decentralize chip selection and navigation from the global `MainW
 
 ### MainViewModel (Shell Router)
 *   **Responsibility**: Application shell (Menu, Status Bar) and high-level routing.
-*   **Data Source**: Reads `system.json`.
+*   **Data Source**: Reads `appsettings.json`.
 *   **Routing Logic**:
     *   `chipFamily == "MXXXX"` -> Resolves `MxxxxViewModel`.
     *   `chipFamily == "GXXXX"` -> Resolves `GxxxxViewModel` (or Generic).
@@ -17,7 +17,7 @@ The goal is to decentralize chip selection and navigation from the global `MainW
 *   **Responsibility**: Manages the "MXXXX" family context (Toolbars, Navigation, Chip Switching).
 *   **Data Source**: `chips/MXXXX.json` (Parsed via `ChipDefinitionLoader`).
 *   **Selection Priority**:
-    1.  **System Config**: `system.json` -> `ChipName`.
+    1.  **System Config**: `appsettings.json` -> `ChipName`.
     2.  **Registry Memory**: If Config is empty AND `!UserMode` -> `Registry["LastSelectedChip"]`.
     3.  **Default**: `null` (Wait for user selection).
 *   **State Management**:

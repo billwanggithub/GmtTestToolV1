@@ -142,7 +142,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 
 ## 📂 檔案結構與資源 (Resources)
 
-- **配置路徑**: 所有設定檔 (`usbconfig.json`, `i2cconfig.json`, `system.json`, `pwmconfig.json`) 皆位於 `configuration/` 資料夾。
+- **配置路徑**: 所有設定檔 (`usbconfig.json`, `i2cconfig.json`, `appsettings.json`, `pwmconfig.json`) 皆位於 `configuration/` 資料夾。
 - **晶片定義**: `chips/` 下的 JSON 檔案定義了暫存器結構。**優先級**: 檔案系統 `chips/` > 嵌入式資源 (Embedded Resource)。
 - **動態表達式**: `JsonParser` 支援 `optionsFormula` (C# 腳本)，並在單一檔案發布時具備 Regex 備援機制。
 
@@ -153,7 +153,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 ### 1. 啟動與連線流程 (Smart Startup Flow)
 
 1. **USB 偵測**: 掃描 `usbconfig.json` 中的 VID/PID (由 `UsbDeviceManager` 背景監控，500ms 間隔)。
-2. **韌體檢查**: 連接後比對 `system.json` 版本的韌體。
+2. **韌體檢查**: 連接後比對 `appsettings.json` 版本的韌體。
 3. **硬體初始化**: 執行 `HardwareInitializationService` 定義的初始化序列。
 4. **JSON 載入**: 初始化 `RegisterViewViewModel` 並載入晶片定義。
 
@@ -281,8 +281,8 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
 
 - **啟動日誌優化與 M8322BB 誤選修復**:
   - **日誌減量**: 在 `MainViewModel` 引入 2 秒冷卻機制，防止晶片切換循環；在 `M8322caViewModel` 將非關鍵欄位變更日誌降為 Debug。
-  - **預設晶片邏輯**: `RegisterViewViewModel` 不再自動選中第一個晶片 (M8322BB)。現僅依據 `system.json` 或 Registry 設定進行選擇，若無設定則保持 `null`，解決啟動時因為預設選中而觸發的錯誤廣播。
-  - **控制台配置**: 恢復了從 `system.json` 下的 `console.maxLineCount` 讀取控制台行數限制的功能。
+  - **預設晶片邏輯**: `RegisterViewViewModel` 不再自動選中第一個晶片 (M8322BB)。現僅依據 `appsettings.json` 或 Registry 設定進行選擇，若無設定則保持 `null`，解決啟動時因為預設選中而觸發的錯誤廣播。
+  - **控制台配置**: 恢復了從 `appsettings.json` 下的 `console.maxLineCount` 讀取控制台行數限制的功能。
   - **建置修復**: 修正 `SystemSettings` 重複屬性導致的編譯錯誤。
 
 ## 📋 最近更新 (Latest Updates: 2026-01-13)
@@ -339,7 +339,7 @@ taggedVM.RegisterAction("MotorControl", field => { ... });
   - **G8202P 摺疊選單**: 為 "Fault Flags", "Bypass Flags", "PG Sel" 等群組新增 Expander 控制項 (預設收合)，優化空間利用。
 
 - **新功能與架構遷移 (Features & Migration)**:
-  - **動態 GPIO 配置**: 系統現支援由 `system.json` 動態載入 GPIO 設定檔，並透過 `Tag` 屬性進行彈性映射，不再寫死於程式碼中。
+  - **動態 GPIO 配置**: 系統現支援由 `appsettings.json` 動態載入 GPIO 設定檔，並透過 `Tag` 屬性進行彈性映射，不再寫死於程式碼中。
   - **G8202P V1 遷移**: 完成了舊版 `G8202PPage` 到 V1 架構 (`G8202pUserControl`) 的完整遷移與綁定實作。
 
 - **系統穩定性與修復 (Stability & Fixes)**:

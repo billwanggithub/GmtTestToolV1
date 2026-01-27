@@ -247,19 +247,21 @@ namespace GmtTestTool.Services
         /// </summary>
         public async Task DisconnectAsync()
         {
-            if (_currentDevice != null)
+            // 使用局部變數快照避免多執行緒競爭條件
+            var device = _currentDevice;
+            if (device != null)
             {
                 // 停止背景讀取（等待完成以確保迴圈完全停止）
-                await _currentDevice.StopBackgroundReadingAsync().ConfigureAwait(false);
+                await device.StopBackgroundReadingAsync().ConfigureAwait(false);
 
                 // 取消訂閱事件
-                _currentDevice.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
-                _currentDevice.AuthenticationFailed -= OnDeviceAuthenticationFailed;
-                _currentDevice.LogMessageReceived -= OnDeviceLogMessageReceived;
+                device.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
+                device.AuthenticationFailed -= OnDeviceAuthenticationFailed;
+                device.LogMessageReceived -= OnDeviceLogMessageReceived;
 
                 // 斷開連接並釋放資源
-                _currentDevice.Disconnect();
-                _currentDevice.Dispose();
+                device.Disconnect();
+                device.Dispose();
                 _currentDevice = null;
                 ConnectedDeviceName = null;
 
@@ -273,7 +275,9 @@ namespace GmtTestTool.Services
         /// </summary>
         private void DisconnectSync()
         {
-            if (_currentDevice != null)
+            // 使用局部變數快照避免多執行緒競爭條件
+            var device = _currentDevice;
+            if (device != null)
             {
                 try
                 {
@@ -283,14 +287,15 @@ namespace GmtTestTool.Services
                     {
                         _logger.Warning("警告：斷開連接超時（5秒），強制繼續清理");
 
-                        // 超時後強制清理
-                        if (_currentDevice != null)
+                        // 超時後強制清理（再次獲取快照）
+                        device = _currentDevice;
+                        if (device != null)
                         {
-                            _currentDevice.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
-                            _currentDevice.AuthenticationFailed -= OnDeviceAuthenticationFailed;
-                            _currentDevice.LogMessageReceived -= OnDeviceLogMessageReceived;
-                            _currentDevice.Disconnect();
-                            _currentDevice.Dispose();
+                            device.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
+                            device.AuthenticationFailed -= OnDeviceAuthenticationFailed;
+                            device.LogMessageReceived -= OnDeviceLogMessageReceived;
+                            device.Disconnect();
+                            device.Dispose();
                             _currentDevice = null;
                         }
                     }
@@ -303,14 +308,15 @@ namespace GmtTestTool.Services
                         _logger.Error($"斷開連接時發生錯誤：{ex.InnerException?.Message ?? ex.Message}");
                     }
 
-                    // 確保清理
-                    if (_currentDevice != null)
+                    // 確保清理（再次獲取快照）
+                    device = _currentDevice;
+                    if (device != null)
                     {
-                        _currentDevice.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
-                        _currentDevice.AuthenticationFailed -= OnDeviceAuthenticationFailed;
-                        _currentDevice.LogMessageReceived -= OnDeviceLogMessageReceived;
-                        _currentDevice.Disconnect();
-                        _currentDevice.Dispose();
+                        device.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
+                        device.AuthenticationFailed -= OnDeviceAuthenticationFailed;
+                        device.LogMessageReceived -= OnDeviceLogMessageReceived;
+                        device.Disconnect();
+                        device.Dispose();
                         _currentDevice = null;
                     }
                 }

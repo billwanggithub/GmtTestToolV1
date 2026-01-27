@@ -119,7 +119,7 @@ namespace GmtTestTool.Services
 
             try
             {
-                // 嘗試從 gpioconfig.json 或 system.json 指定的檔案載入配置
+                // 嘗試從 gpioconfig.json 或 appsettings.json 指定的檔案載入配置
                 var gpioConfigs = Helpers.GpioConfigLoader.Load();
                 bool loadedFromFile = gpioConfigs != null && gpioConfigs.Count > 0;
 

@@ -29,7 +29,7 @@ App.xaml.cs::OnStartup()
     ├─ 4. RegisterGlobalKeys()
     ├─ 5. BuildServiceProvider() (DI 容器建立)
     │   ├─ ChipStateService 初始化
-    │   │   └─ 讀取 system.json + Registry → CurrentChipName
+    │   │   └─ 讀取 appsettings.json + Registry → CurrentChipName
     │   └─ UsbConnectionViewModel 初始化
     │       └─ 啟動 USB 裝置監控
     ├─ 6. Show MainWindow
@@ -40,7 +40,7 @@ App.xaml.cs::OnStartup()
     │       │   ├─ Firmware Query (200-500ms)
     │       │   └─ Hardware Init (100-300ms)
     │       └─ RouteToChipFamilyAsync()
-    │           ├─ 讀取 system.json::chipFamily
+    │           ├─ 讀取 appsettings.json::chipFamily
     │           ├─ 創建 FamilyViewModel
     │           └─ FamilyViewModel.InitializeAsync()
     │               ├─ LoadDefinitions() (50-100ms)
@@ -73,7 +73,7 @@ App.xaml.cs::OnStartup()
 public ChipStateService(IRegistryCacheService registryCache, 
                        IOperationModeService operationModeService)
 {
-    // 優先順序: system.json > Registry > null
+    // 優先順序: appsettings.json > Registry > null
     
     var settings = SystemSettings.Load();
     if (!string.IsNullOrEmpty(settings.ChipName))
@@ -94,7 +94,7 @@ public ChipStateService(IRegistryCacheService registryCache,
 ### 決策流程圖
 
 ```
-讀取 system.json::chipName
+讀取 appsettings.json::chipName
          │
          ▼
     ┌─────────┐
@@ -124,7 +124,7 @@ public ChipStateService(IRegistryCacheService registryCache,
 
 ### 場景總結表
 
-| 場景 | system.json | Registry | OperationMode | 結果 |
+| 場景 | appsettings.json | Registry | OperationMode | 結果 |
 |:---|:---:|:---:|:---:|:---|
 | **1** | `"M8322CA"` | `"M8322BB"` | UserMode | ✅ 自動選 M8322CA |
 | **2** | `null` | `"M8322BB"` | UserMode | ❌ 不自動選 |

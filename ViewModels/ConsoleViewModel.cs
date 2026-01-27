@@ -32,14 +32,14 @@ public partial class ConsoleViewModel : ObservableObject
     private string _defaultFontFamily = "Consolas";
 
     /// <summary>
-    /// 最大行數限制,預設從 system.json 讀取 (預設為 5000 行)
+    /// 最大行數限制,預設從 appsettings.json 讀取 (預設為 5000 行)
     /// </summary>
     [ObservableProperty]
     private int _maxLineCount;
 
     public ConsoleViewModel()
     {
-        // 從 system.json 載入最大行數設定
+        // 從 appsettings.json 載入最大行數設定
         try
         {
             var settings = SystemSettings.Load();

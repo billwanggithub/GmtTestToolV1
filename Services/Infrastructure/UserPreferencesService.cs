@@ -28,7 +28,7 @@ public class UserPreferencesService
     public UserPreferencesService(ILogger logger)
     {
         _logger = logger;
-        _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "system.json");
+        _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "appsettings.json");
 
         try
         {
@@ -37,7 +37,7 @@ public class UserPreferencesService
         }
         catch (Exception ex)
         {
-            _logger.Warning($"載入 system.json 失敗，使用預設值: {ex.Message}");
+            _logger.Warning($"載入 appsettings.json 失敗，使用預設值: {ex.Message}");
             _settings = new SystemSettings();
         }
     }

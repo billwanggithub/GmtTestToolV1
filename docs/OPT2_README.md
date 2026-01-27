@@ -217,7 +217,7 @@
 3. **使用斷點**: 在 `InitializeAsync()`, `OnAfterChipsLoadedAsync()`, `AutoSelectChipAsync()` 設置斷點
 
 ### 測試技巧
-1. **準備測試配置**: 提前建立不同的 `system.json` 版本
+1. **準備測試配置**: 提前建立不同的 `appsettings.json` 版本
 2. **清理 Registry**: 測試前清空 Registry 中的 `LastSelectedChip`
 3. **日誌比對**: 測試前後日誌輸出應一致
 

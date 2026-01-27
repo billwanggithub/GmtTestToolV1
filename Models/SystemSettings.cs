@@ -6,7 +6,7 @@ using Newtonsoft.Json;
 namespace GmtTestTool.Models
 {
     /// <summary>
-    /// 系統全域設定 - 對應 system.json
+    /// 系統全域設定 - 對應 appsettings.json
     /// </summary>
     public class SystemSettings
     {
@@ -55,7 +55,7 @@ namespace GmtTestTool.Models
 
         public static SystemSettings Load(string? filePath = null)
         {
-            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "system.json");
+            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "appsettings.json");
             if (!File.Exists(filePath))
             {
                 var settings = new SystemSettings();
@@ -76,7 +76,7 @@ namespace GmtTestTool.Models
 
         public static void Save(SystemSettings settings, string? filePath = null)
         {
-            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "system.json");
+            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "appsettings.json");
             try
             {
                 var json = JsonConvert.SerializeObject(settings, Formatting.Indented);

@@ -30,7 +30,7 @@
 **目的**: 驗證 MXXXX 家族的自動選擇功能
 
 **前置作業**:
-1. 編輯 `configuration/system.json`:
+1. 編輯 `configuration/appsettings.json`:
    ```json
    {
      "chipFamily": "MXXXX",
@@ -44,7 +44,7 @@
 
 **預期結果**:
 - ✅ 主視窗自動顯示 M8322CA 晶片介面
-- ✅ 日誌顯示: `[MXXXX] Priority 1: 從 system.json 載入晶片 'M8322CA'`
+- ✅ 日誌顯示: `[MXXXX] Priority 1: 從 appsettings.json 載入晶片 'M8322CA'`
 - ✅ 日誌顯示: `[MXXXX] 成功切換至晶片: M8322CA`
 
 **失敗指標**:
@@ -58,7 +58,7 @@
 **目的**: 驗證 GXXXX 家族單晶片模式的自動選擇
 
 **前置作業**:
-1. 編輯 `configuration/system.json`:
+1. 編輯 `configuration/appsettings.json`:
    ```json
    {
      "chipFamily": "GXXXX",
@@ -75,7 +75,7 @@
 
 **預期結果**:
 - ✅ 主視窗自動顯示 G8202L 晶片介面
-- ✅ 日誌顯示: `[GXXXX] Priority 1: 從 system.json 載入晶片 'G8202L'`
+- ✅ 日誌顯示: `[GXXXX] Priority 1: 從 appsettings.json 載入晶片 'G8202L'`
 - ✅ 日誌顯示: `[GXXXX] 成功切換至晶片: G8202L`
 
 ---
@@ -85,7 +85,7 @@
 **目的**: 驗證 GXXXX 多晶片模式跳過自動選擇
 
 **前置作業**:
-1. 編輯 `configuration/system.json`:
+1. 編輯 `configuration/appsettings.json`:
    ```json
    {
      "chipFamily": "GXXXX",
@@ -138,7 +138,7 @@
    }
    ```
 
-2. 編輯 `configuration/system.json`:
+2. 編輯 `configuration/appsettings.json`:
    ```json
    {
      "chipFamily": "TXXXX",
@@ -153,7 +153,7 @@
 **預期結果** (修復後):
 - ✅ 主視窗自動顯示 T1234 晶片介面
 - ✅ 日誌顯示: `[TXXXX] 開始初始化晶片家族...`
-- ✅ 日誌顯示: `[TXXXX] Priority 1: 從 system.json 載入晶片 'T1234'`
+- ✅ 日誌顯示: `[TXXXX] Priority 1: 從 appsettings.json 載入晶片 'T1234'`
 - ✅ 日誌顯示: `[TXXXX] 成功切換至晶片: T1234`
 
 **失敗指標** (修復前的行為):
@@ -169,7 +169,7 @@
 
 **測試步驟**:
 1. 啟動應用程式 (MXXXX 家族)
-2. 修改 `system.json` → `chipFamily="GXXXX"`
+2. 修改 `appsettings.json` → `chipFamily="GXXXX"`
 3. 重啟應用程式
 4. 觀察是否正常切換到 GXXXX
 5. 重複測試: GXXXX → TXXXX → MXXXX
@@ -186,7 +186,7 @@
 **目的**: 驗證 UserMode 下不從 Registry 載入晶片
 
 **前置作業**:
-1. 編輯 `configuration/system.json`:
+1. 編輯 `configuration/appsettings.json`:
    ```json
    {
      "chipFamily": "MXXXX",
@@ -211,7 +211,7 @@
 **目的**: 驗證晶片未找到時的錯誤處理
 
 **前置作業**:
-1. 編輯 `configuration/system.json`:
+1. 編輯 `configuration/appsettings.json`:
    ```json
    {
      "chipFamily": "MXXXX",
@@ -259,7 +259,7 @@
 |:---|:---|:---|
 | `開始初始化晶片家族` | Template Method 開始執行 | InitializeAsync() |
 | `成功載入 X 個晶片定義` | 晶片定義載入成功 | LoadChipDefinitionsAsync() |
-| `Priority 1: 從 system.json 載入晶片` | 使用配置檔案自動選擇 | AutoSelectChipAsync() |
+| `Priority 1: 從 appsettings.json 載入晶片` | 使用配置檔案自動選擇 | AutoSelectChipAsync() |
 | `Priority 2: 從 Registry 載入晶片` | 使用 Registry 記憶自動選擇 | AutoSelectChipAsync() |
 | `Priority 3: 無預設晶片` | 等待手動選擇 | AutoSelectChipAsync() |
 | `多晶片模式啟用，跳過自動選擇` | GXXXX 多晶片模式 | OnAfterChipsLoadedAsync() |

@@ -67,14 +67,14 @@ namespace GmtTestTool.Services.Infrastructure
         }
 
         /// <summary>
-        /// 遷移舊配置檔案到 system.json
+        /// 遷移舊配置檔案到 appsettings.json
         /// </summary>
         private async Task MigrateConfigsIfNeededAsync()
         {
             var i2cPath = Path.Combine(_configDirectory, "i2cconfig.json");
             var uartPath = Path.Combine(_configDirectory, "uartconfig.json");
             var pwmPath = Path.Combine(_configDirectory, "pwmconfig.json");
-            var systemPath = Path.Combine(_configDirectory, "system.json");
+            var systemPath = Path.Combine(_configDirectory, "appsettings.json");
 
             bool needsMigration = File.Exists(i2cPath) || File.Exists(uartPath) || File.Exists(pwmPath);
 
