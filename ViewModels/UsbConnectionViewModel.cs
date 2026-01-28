@@ -525,45 +525,42 @@ public partial class UsbConnectionViewModel : ObservableObject
     {
         try
         {
-            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
-            if (File.Exists(configPath))
+            // 從檔案系統或嵌入式資源載入配置
+            var sysCfg = SystemConfigLoader.Load();
+
+            // 載入全局設定
+            IsAutoConnectEnabled = sysCfg.EnableAutoConnect;
+            IsLoggingEnabled = sysCfg.EnableLogging;
+
+            // 如果有 ScanDevices 列表，從第一個裝置載入 UI 顯示資料
+            if (sysCfg.ScanDevices != null && sysCfg.ScanDevices.Count > 0)
             {
-                var sysCfg = SystemConfigLoader.Load();
+                var firstDevice = sysCfg.ScanDevices[0];
 
-                // 載入全局設定
-                IsAutoConnectEnabled = sysCfg.EnableAutoConnect;
-                IsLoggingEnabled = sysCfg.EnableLogging;
+                // 更新 UI 顯示
+                VendorId = $"0x{firstDevice.Vid:X4}";
+                ProductId = $"0x{firstDevice.Pid:X4}";
 
-                // 如果有 ScanDevices 列表，從第一個裝置載入 UI 顯示資料
-                if (sysCfg.ScanDevices != null && sysCfg.ScanDevices.Count > 0)
+                // 載入認證參數（如果有設定）
+                if (!string.IsNullOrWhiteSpace(firstDevice.AuthCommand))
                 {
-                    var firstDevice = sysCfg.ScanDevices[0];
-
-                    // 更新 UI 顯示
-                    VendorId = $"0x{firstDevice.Vid:X4}";
-                    ProductId = $"0x{firstDevice.Pid:X4}";
-
-                    // 載入認證參數（如果有設定）
-                    if (!string.IsNullOrWhiteSpace(firstDevice.AuthCommand))
-                    {
-                        AuthCommand = firstDevice.AuthCommand;
-                    }
-                    if (!string.IsNullOrWhiteSpace(firstDevice.AuthResponse))
-                    {
-                        AuthResponse = firstDevice.AuthResponse;
-                    }
-
-                    _logger.Debug($"已從 usbconfig.json 載入配置: {sysCfg.ScanDevices.Count} 個裝置, 第一個裝置 VID={VendorId}, PID={ProductId}, AutoConnect={IsAutoConnectEnabled}");
+                    AuthCommand = firstDevice.AuthCommand;
                 }
-                else
+                if (!string.IsNullOrWhiteSpace(firstDevice.AuthResponse))
                 {
-                    _logger.Warning("usbconfig.json 中未設定 ScanDevices 列表");
+                    AuthResponse = firstDevice.AuthResponse;
                 }
+
+                _logger.Debug($"已從 usbconfig.json 載入配置: {sysCfg.ScanDevices.Count} 個裝置, 第一個裝置 VID={VendorId}, PID={ProductId}, AutoConnect={IsAutoConnectEnabled}");
             }
             else
             {
-                _logger.Warning("usbconfig.json 檔案不存在，使用預設值");
+                _logger.Warning("usbconfig.json 中未設定 ScanDevices 列表");
             }
+        }
+        catch (FileNotFoundException ex)
+        {
+            _logger.Warning($"usbconfig.json 不存在（檔案系統或嵌入式資源），使用預設值: {ex.Message}");
         }
         catch (Exception ex)
         {
@@ -589,14 +586,7 @@ public partial class UsbConnectionViewModel : ObservableObject
             // 等待一小段時間，確保掃描完全完成
             await Task.Delay(500);
 
-            // 從 usbconfig.json 載入設備列表
-            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
-            if (!File.Exists(configPath))
-            {
-                _logger.Warning("usbconfig.json 檔案不存在，跳過全域監控");
-                return;
-            }
-
+            // 從檔案系統或嵌入式資源載入配置
             var config = SystemConfigLoader.Load();
             if (config.ScanDevices == null || config.ScanDevices.Count == 0)
             {
@@ -608,6 +598,10 @@ public partial class UsbConnectionViewModel : ObservableObject
             _usbDeviceManager.StartGlobalMonitoring(config.ScanDevices, autoConnect: true);
 
             _logger.Debug($"全域 USB 監控已啟動，監控 {config.ScanDevices.Count} 個裝置，等待裝置插入事件...");
+        }
+        catch (FileNotFoundException ex)
+        {
+            _logger.Warning($"usbconfig.json 不存在（檔案系統或嵌入式資源），跳過全域監控: {ex.Message}");
         }
         catch (Exception ex)
         {
@@ -749,14 +743,7 @@ public partial class UsbConnectionViewModel : ObservableObject
     {
         try
         {
-            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
-            if (!File.Exists(configPath))
-            {
-                ConnectionStatus = "usbconfig.json 檔案不存在";
-                _logger.Warning("usbconfig.json 檔案不存在");
-                return;
-            }
-
+            // 從檔案系統或嵌入式資源載入配置
             var sysCfg = SystemConfigLoader.Load();
             VendorId = $"0x{sysCfg.Vid:X4}";
             ProductId = $"0x{sysCfg.Pid:X4}";
@@ -770,6 +757,11 @@ public partial class UsbConnectionViewModel : ObservableObject
 
             ConnectionStatus = "已載入 usbconfig.json 配置";
             _logger.Debug($"已從 usbconfig.json 載入配置: VID={VendorId}, PID={ProductId}");
+        }
+        catch (FileNotFoundException ex)
+        {
+            ConnectionStatus = "usbconfig.json 不存在（檔案系統或嵌入式資源）";
+            _logger.Warning($"usbconfig.json 不存在: {ex.Message}");
         }
         catch (Exception ex)
         {

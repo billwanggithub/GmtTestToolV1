@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-27 12:00
-> **Current Phase:** Configuration Refactoring & Thread Safety
+> **Last Updated:** 2026-01-28 16:30
+> **Current Phase:** Configuration Architecture Optimization
 
 ## 🛠 Technical Context (Environment)
 
@@ -31,6 +31,30 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **配置檔案架構優化與 OPT-6 遷移完成** (2026-01-28):
+  * **appsettings.json 位置變更**: 從 `configuration/` 移至專案根目錄
+    - **Modified Files**: `SystemSettings.cs`, `BaseConfigService.cs`, `ConfigurationManager.cs`, `GmtTestTool.csproj`
+    - **New Structure**:
+      - 專案根目錄: `appsettings.json` (主要配置)
+      - 輸出目錄: `bin/Debug/net9.0-windows/appsettings.json` (自動複製)
+    - **Benefits**: 簡化專案結構，符合 .NET 專案慣例
+  * **usbconfig.json 嵌入式資源化**:
+    - 設為嵌入式資源，不再複製到輸出目錄
+    - 擴展 `EmbeddedResourceHelper` 支援 `configuration` 資料夾
+    - 移除 `UsbDeviceManager` 和 `UsbConnectionViewModel` 中的 `File.Exists()` 檢查
+    - 支援使用者覆蓋：可在輸出目錄放置自訂 `usbconfig.json`
+  * **RegisterViewViewModel UART 配置遷移**: 完成 OPT-6 架構遷移
+    - 移除直接存取 `uartconfig.json` 的程式碼 (`SaveUartSettings()` 方法)
+    - 注入 `UartConfigService`，使用統一配置服務架構
+    - 新增 `UartConfigChanged` 事件和 `UartConfigChangedEventArgs` 類別
+    - 更新屬性變更處理器使用 `UartConfigService.UpdateXxxAsync()`
+    - 實現跨視圖參數自動同步（RegisterView ↔ UART Test View）
+  * **Testing Results**:
+    - ✅ `dotnet build` 編譯成功（0 警告，0 錯誤）
+    - ✅ appsettings.json 位於正確位置（專案根目錄和輸出根目錄）
+    - ✅ usbconfig.json 嵌入式資源載入正常
+    - ✅ 所有配置服務運作正常
 
 * [x] **Configuration File Rename: system.json → appsettings.json** (2026-01-27):
   * **Motivation**: 符合 .NET 生態慣例,語意更清晰（應用程式設定而非僅系統設定）

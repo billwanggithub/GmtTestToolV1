@@ -86,30 +86,26 @@ namespace GmtTestTool.Services
         {
             try
             {
-                // 嘗試從 usbconfig.json 讀取掃描過濾列表
+                // 嘗試從 usbconfig.json 讀取掃描過濾列表（文件系統或嵌入式資源）
                 List<(int vid, int pid)>? filterDevices = null;
                 try
                 {
-                    string configPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
-                    if (System.IO.File.Exists(configPath))
+                    var config = Models.SystemConfigLoader.Load();
+                    if (config.ScanDevices != null && config.ScanDevices.Count > 0)
                     {
-                        var config = Models.SystemConfigLoader.Load();
-                        if (config.ScanDevices != null && config.ScanDevices.Count > 0)
-                        {
-                            filterDevices = config.ScanDevices
-                                .Select(d => (d.Vid, d.Pid))
-                                .ToList();
+                        filterDevices = config.ScanDevices
+                            .Select(d => (d.Vid, d.Pid))
+                            .ToList();
 
-                            _logger.Debug($"已載入掃描過濾列表，包含 {filterDevices.Count} 個裝置：");
-                            foreach (var device in config.ScanDevices)
-                            {
-                                _logger.Debug($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
-                            }
-                        }
-                        else
+                        _logger.Debug($"已載入掃描過濾列表，包含 {filterDevices.Count} 個裝置：");
+                        foreach (var device in config.ScanDevices)
                         {
-                            _logger.Information("未設定掃描過濾列表，將掃描所有 HID 裝置");
+                            _logger.Debug($"  - VID=0x{device.Vid:X4}, PID=0x{device.Pid:X4} ({device.Description ?? "無描述"})");
                         }
+                    }
+                    else
+                    {
+                        _logger.Information("未設定掃描過濾列表，將掃描所有 HID 裝置");
                     }
                 }
                 catch (Exception ex)

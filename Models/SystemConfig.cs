@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using GmtTestTool.Helpers;
 
 namespace GmtTestTool.Models
 {
@@ -75,7 +76,7 @@ namespace GmtTestTool.Models
         private static readonly string DefaultConfigFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "usbconfig.json");
 
         /// <summary>
-        /// 從 JSON 檔案載入系統配置
+        /// 從 JSON 檔案載入系統配置（文件系統優先，嵌入式資源備援）
         /// </summary>
         /// <param name="filePath">配置檔案路徑 (預設: usbconfig.json)</param>
         /// <returns>系統配置物件</returns>
@@ -83,10 +84,9 @@ namespace GmtTestTool.Models
         public static SystemConfig Load(string? filePath = null)
         {
             filePath ??= DefaultConfigFile;
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException($"系統配置檔案不存在: {filePath}");
 
-            var json = File.ReadAllText(filePath);
+            // 使用 EmbeddedResourceHelper 載入（文件系統優先，嵌入式資源備援）
+            var json = EmbeddedResourceHelper.LoadJsonFile(filePath, "configuration");
             var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
 

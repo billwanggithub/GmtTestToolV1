@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9522.407</AssemblyVersion>
-    <FileVersion>1.0.9522.406</FileVersion>
+    <AssemblyVersion>1.0.9524.415</AssemblyVersion>
+    <FileVersion>1.0.9524.414</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -53,10 +53,18 @@
     </EmbeddedResource>
     <EmbeddedResource Include="chips\MXXXX.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-     </EmbeddedResource><!-- 圖片與圖示資源 -->
+     </EmbeddedResource>
+    <!-- configuration 資料夾的 JSON 文件作為嵌入式資源 -->
+    <EmbeddedResource Include="configuration\usbconfig.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <!-- 圖片與圖示資源 -->
      <Resource Include="Assets\**" />
   </ItemGroup>
   <ItemGroup><!-- firmware 檔案和設定檔複製到輸出目錄 -->
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="firmware\GMT_FW_25101500.bin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -71,6 +79,20 @@
     </None>
     <None Update="scripts\**">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="configuration\usbconfig.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="configuration\i2cconfig.json.bak">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="configuration\pwmconfig.json.bak">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="configuration\uartconfig.json.bak">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
   </ItemGroup>
 </Project>

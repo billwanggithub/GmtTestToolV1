@@ -11,6 +11,23 @@ namespace GmtTestTool.Services.Infrastructure
     public class UartConfigService : BaseConfigService<UartConfig>
     {
         /// <summary>
+        /// 當 UART 配置變更時觸發的事件
+        /// </summary>
+        public event EventHandler<UartConfigChangedEventArgs>? UartConfigChanged;
+
+        /// <summary>
+        /// 建構函式
+        /// </summary>
+        public UartConfigService()
+        {
+            // 訂閱基礎配置變更事件，轉發為 UartConfigChanged 事件
+            ConfigChanged += (sender, e) =>
+            {
+                UartConfigChanged?.Invoke(sender, new UartConfigChangedEventArgs(e.NewConfig));
+            };
+        }
+
+        /// <summary>
         /// 從 SystemSettings 取得 UART 配置
         /// </summary>
         protected override UartConfig GetConfigFromSettings(SystemSettings settings)
@@ -124,6 +141,26 @@ namespace GmtTestTool.Services.Infrastructure
         public async Task UpdateValueSizeAsync(int valueSize, object? sender = null)
         {
             await UpdateConfigAsync(config => config.ValueSize = valueSize, sender);
+        }
+    }
+
+    /// <summary>
+    /// UART 配置變更事件參數
+    /// </summary>
+    public class UartConfigChangedEventArgs : EventArgs
+    {
+        /// <summary>
+        /// 新的 UART 配置
+        /// </summary>
+        public UartConfig Config { get; }
+
+        /// <summary>
+        /// 建構函式
+        /// </summary>
+        /// <param name="config">新的配置</param>
+        public UartConfigChangedEventArgs(UartConfig config)
+        {
+            Config = config;
         }
     }
 }

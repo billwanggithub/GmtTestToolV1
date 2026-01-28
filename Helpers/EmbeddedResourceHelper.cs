@@ -19,6 +19,18 @@ namespace GmtTestTool.Helpers
         /// <exception cref="FileNotFoundException">當文件系統和嵌入式資源都找不到文件時拋出</exception>
         public static string LoadJsonFile(string filePath)
         {
+            return LoadJsonFile(filePath, "chips");
+        }
+
+        /// <summary>
+        /// 載入 JSON 文件內容（文件系統優先，嵌入式資源備援）
+        /// </summary>
+        /// <param name="filePath">文件路徑（可以是相對或絕對路徑）</param>
+        /// <param name="resourceFolder">嵌入式資源的資料夾名稱（預設: chips）</param>
+        /// <returns>JSON 文件內容</returns>
+        /// <exception cref="FileNotFoundException">當文件系統和嵌入式資源都找不到文件時拋出</exception>
+        public static string LoadJsonFile(string filePath, string resourceFolder)
+        {
             // 1. 優先從文件系統載入（允許用戶覆蓋內建的晶片定義）
             if (File.Exists(filePath))
             {
@@ -27,7 +39,7 @@ namespace GmtTestTool.Helpers
 
             // 2. 回退到嵌入式資源
             string fileName = Path.GetFileName(filePath);
-            string resourceName = $"GmtTestTool.chips.{fileName}";
+            string resourceName = $"GmtTestTool.{resourceFolder}.{fileName}";
 
             var assembly = Assembly.GetExecutingAssembly();
             using var stream = assembly.GetManifestResourceStream(resourceName);
@@ -48,7 +60,18 @@ namespace GmtTestTool.Helpers
         /// <returns>JSON 文件內容</returns>
         public static async Task<string> LoadJsonFileAsync(string filePath)
         {
-            return await Task.Run(() => LoadJsonFile(filePath));
+            return await Task.Run(() => LoadJsonFile(filePath, "chips"));
+        }
+
+        /// <summary>
+        /// 非同步載入 JSON 文件內容
+        /// </summary>
+        /// <param name="filePath">文件路徑（可以是相對或絕對路徑）</param>
+        /// <param name="resourceFolder">嵌入式資源的資料夾名稱（預設: chips）</param>
+        /// <returns>JSON 文件內容</returns>
+        public static async Task<string> LoadJsonFileAsync(string filePath, string resourceFolder)
+        {
+            return await Task.Run(() => LoadJsonFile(filePath, resourceFolder));
         }
     }
 }

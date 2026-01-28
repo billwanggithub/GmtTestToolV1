@@ -32,6 +32,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private readonly UsbDeviceManager _usbDeviceManager;
     private readonly IServiceProvider _serviceProvider;
     private readonly I2cConfigService _i2cConfigService;
+    private readonly UartConfigService _uartConfigService;
     private readonly RegisterTestViewModel _registerTestViewModel;
     private readonly IOperationModeService _operationModeService;
     private readonly IRegistryCacheService _registryCache;
@@ -339,6 +340,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         UsbDeviceManager usbDeviceManager,
         IServiceProvider serviceProvider,
         I2cConfigService i2cConfigService,
+        UartConfigService uartConfigService,
         RegisterTestViewModel registerTestViewModel,
         IOperationModeService operationModeService,
         IHardwareControlService hardwareControlService,
@@ -356,6 +358,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         _usbDeviceManager = usbDeviceManager;
         _serviceProvider = serviceProvider;
         _i2cConfigService = i2cConfigService;
+        _uartConfigService = uartConfigService;
         _registerTestViewModel = registerTestViewModel;
         _operationModeService = operationModeService;
         _hardwareControlService = hardwareControlService;
@@ -378,6 +381,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         // 訂閱 I2C 配置變更事件（實現與 I2C Test View 的雙向同步）
         _i2cConfigService.I2cConfigChanged += OnI2cConfigChanged;
+
+        // 訂閱 UART 配置變更事件（實現與 UART Test View 的雙向同步）
+        _uartConfigService.UartConfigChanged += OnUartConfigChanged;
 
         // 初始化硬體服務（預設 UART）
         _currentProtocol = ProtocolType.UART;
@@ -532,8 +538,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
             _isUpdatingFromService = false;
 
-            // 載入 UART 配置
-            var uartConfig = UartConfig.LoadFromFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "uartconfig.json"));
+            // 從 UART 配置服務載入配置（避免循環通知）
+            _isUpdatingFromService = true;
+
+            var uartConfig = _uartConfigService.CurrentConfig;
             UartReadDelay = uartConfig.ReadDelay;
             UartWriteDelay = uartConfig.WriteDelay;
             UartBaudRate = uartConfig.BaudRate;
@@ -542,6 +550,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             UartReadTimeout = uartConfig.ReadTimeout;
             UartWriteTimeout = uartConfig.WriteTimeout;
             UartBytesPerPage = uartConfig.BytesPerPage;
+
+            _isUpdatingFromService = false;
 
             // 同步到硬體服務
             SyncSettingsToHardwareService();
@@ -771,7 +781,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             uartService.DefaultReadDelay = value;
         }
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateReadDelayAsync(value, sender: this);
+        }
     }
 
     /// <summary>UART 寫入延遲變更時</summary>
@@ -781,7 +794,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             uartService.DefaultWriteDelay = value;
         }
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateWriteDelayAsync(value, sender: this);
+        }
     }
 
     /// <summary>UART 讀取超時變更時</summary>
@@ -791,7 +807,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             uartService.DefaultReadTimeout = value;
         }
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateReadTimeoutAsync(value, sender: this);
+        }
     }
 
     /// <summary>UART 寫入超時變更時</summary>
@@ -801,33 +820,48 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             uartService.DefaultWriteTimeout = value;
         }
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateWriteTimeoutAsync(value, sender: this);
+        }
     }
 
     /// <summary>UART 每頁位元組數變更時</summary>
     partial void OnUartBytesPerPageChanged(int value)
     {
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateBytesPerPageAsync(value, sender: this);
+        }
     }
 
     /// <summary>UART 波特率變更時</summary>
     partial void OnUartBaudRateChanged(int value)
     {
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateBaudRateAsync(value, sender: this);
+        }
         _ = ApplyUartSettingsAsync();
     }
 
     /// <summary>UART 停止位變更時</summary>
     partial void OnUartStopBitsChanged(int value)
     {
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateStopBitsAsync(value, sender: this);
+        }
         _ = ApplyUartSettingsAsync();
     }
 
     /// <summary>UART 同位檢查變更時</summary>
     partial void OnUartParityChanged(string value)
     {
-        SaveUartSettings();
+        if (!_isUpdatingFromService)
+        {
+            _ = _uartConfigService.UpdateParityAsync(value, sender: this);
+        }
         _ = ApplyUartSettingsAsync();
     }
 
@@ -895,30 +929,28 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     }
 
     /// <summary>
-    /// 儲存 UART 設定到 uartconfig.json
+    /// UART 配置變更事件處理（來自 UartConfigService，用於跨視圖同步）
     /// </summary>
-    private void SaveUartSettings()
+    private void OnUartConfigChanged(object? sender, UartConfigChangedEventArgs e)
     {
-        try
-        {
-            string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "uartconfig.json");
-            var config = UartConfig.LoadFromFile(configPath);
-            config.ReadDelay = UartReadDelay;
-            config.WriteDelay = UartWriteDelay;
-            config.BaudRate = UartBaudRate;
-            config.StopBits = UartStopBits;
-            config.Parity = UartParity;
-            config.ReadTimeout = UartReadTimeout;
-            config.WriteTimeout = UartWriteTimeout;
-            config.BytesPerPage = UartBytesPerPage;
-            config.SaveToFile(configPath);
+        // 如果變更來自自己，則不處理（避免循環更新）
+        if (sender == this) return;
 
-            _logger.Debug($"已儲存 UART 配置：讀取延遲={UartReadDelay}ms, 寫入延遲={UartWriteDelay}ms, Baud={UartBaudRate}");
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"儲存 UART 配置失敗：{ex.Message}");
-        }
+        // 更新 UI（避免觸發儲存）
+        _isUpdatingFromService = true;
+
+        UartReadDelay = e.Config.ReadDelay;
+        UartWriteDelay = e.Config.WriteDelay;
+        UartBaudRate = e.Config.BaudRate;
+        UartStopBits = e.Config.StopBits;
+        UartParity = e.Config.Parity;
+        UartReadTimeout = e.Config.ReadTimeout;
+        UartWriteTimeout = e.Config.WriteTimeout;
+        UartBytesPerPage = e.Config.BytesPerPage;
+
+        _isUpdatingFromService = false;
+
+        _logger.Debug($"已同步 UART 配置變更（來源: {sender?.GetType().Name ?? "Unknown"}）");
     }
 
     /// <summary>

@@ -716,6 +716,76 @@ protected async Task UpdateConfigAsync(Action<T> updateAction, object? sender = 
 - 使用 "Core" 模式分離帶鎖和不帶鎖的實現
 - C# 的 `lock` 關鍵字是可重入的，但 `SemaphoreSlim` 不是
 
+### 配置檔案架構（2026-01-28 更新）
+
+#### appsettings.json 位置變更
+
+`appsettings.json` 已從 `configuration/` 資料夾移至專案根目錄：
+
+```
+專案結構：
+GmtTestTool/
+├── appsettings.json              ← 主要配置檔（OPT-6 統一配置）
+├── configuration/
+│   ├── usbconfig.json            ← USB 配置（嵌入式資源）
+│   ├── gpioconfig.json           ← GPIO 配置
+│   └── *.json.bak                ← 遷移備份
+
+輸出目錄：
+bin/Debug/net9.0-windows/
+├── appsettings.json              ← 從根目錄複製
+└── configuration/
+    └── gpioconfig.json           ← GPIO 配置
+```
+
+**影響的檔案**：
+- `Models/SystemSettings.cs`: 預設路徑更新為 `BaseDirectory/appsettings.json`
+- `Services/Infrastructure/BaseConfigService.cs`: 配置檔案路徑更新
+- `Services/Infrastructure/ConfigurationManager.cs`: 遷移目標路徑更新
+- `GmtTestTool.csproj`: 新增根目錄 `appsettings.json` 複製規則
+
+#### usbconfig.json 嵌入式資源
+
+`configuration/usbconfig.json` 已設為嵌入式資源，不再複製到輸出目錄：
+
+**配置**：
+```xml
+<!-- GmtTestTool.csproj -->
+<EmbeddedResource Include="configuration\usbconfig.json">
+  <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+</EmbeddedResource>
+
+<None Update="configuration\usbconfig.json">
+  <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+</None>
+```
+
+**載入機制**：
+- 優先從檔案系統載入（允許使用者覆蓋）
+- 若檔案不存在，從嵌入式資源載入
+- 使用 `EmbeddedResourceHelper.LoadJsonFile(filePath, "configuration")`
+
+**影響的檔案**：
+- `Helpers/EmbeddedResourceHelper.cs`: 新增 `resourceFolder` 參數支援
+- `Models/SystemConfig.cs`: 使用 `EmbeddedResourceHelper` 載入配置
+- `Services/Infrastructure/UsbDeviceManager.cs`: 移除 `File.Exists()` 檢查
+- `ViewModels/UsbConnectionViewModel.cs`: 移除 `File.Exists()` 檢查
+
+#### RegisterViewViewModel UART 配置遷移
+
+`RegisterViewViewModel` 已完成 OPT-6 遷移，不再直接存取 `uartconfig.json`：
+
+**變更**：
+- ❌ 移除：`SaveUartSettings()` 方法（直接檔案存取）
+- ✅ 新增：注入 `UartConfigService`
+- ✅ 新增：`OnUartConfigChanged()` 事件處理器
+- ✅ 更新：屬性變更處理器使用 `UartConfigService.UpdateXxxAsync()`
+
+**優點**：
+- 統一使用 OPT-6 配置服務架構
+- 跨視圖參數自動同步（RegisterView ↔ UART Test View）
+- 配置持久化到 `appsettings.json`
+
 ---
 
 ## 常見工作流程
@@ -973,6 +1043,26 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ## Latest Updates (最新更新)
 
+### 2026-01-28
+
+**配置檔案架構優化**
+- `appsettings.json` 從 `configuration/` 移至專案根目錄，簡化專案結構
+- 更新 `SystemSettings.cs`、`BaseConfigService.cs`、`ConfigurationManager.cs` 的預設路徑
+- 更新 `GmtTestTool.csproj` 新增根目錄 `appsettings.json` 複製規則
+
+**usbconfig.json 嵌入式資源化**
+- `configuration/usbconfig.json` 設為嵌入式資源，不再複製到輸出目錄
+- 擴展 `EmbeddedResourceHelper` 支援 `configuration` 資料夾的嵌入式資源
+- 更新 `SystemConfigLoader`、`UsbDeviceManager`、`UsbConnectionViewModel` 移除 `File.Exists()` 檢查
+- 支援使用者覆蓋：可在輸出目錄放置 `configuration/usbconfig.json` 覆蓋嵌入式資源
+
+**RegisterViewViewModel UART 配置遷移完成**
+- 完成 OPT-6 遷移，移除直接存取 `uartconfig.json` 的程式碼
+- 注入 `UartConfigService`，使用統一配置服務架構
+- 新增 `UartConfigChanged` 事件和 `UartConfigChangedEventArgs` 類別
+- 移除 `SaveUartSettings()` 方法，屬性變更改用 `UartConfigService.UpdateXxxAsync()`
+- 實現跨視圖參數自動同步（RegisterView ↔ UART Test View）
+
 ### 2026-01-27
 
 **Configuration File Rename: system.json → appsettings.json**
@@ -1026,5 +1116,5 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
-**最後更新**：2026-01-27 12:00
+**最後更新**：2026-01-28 16:30
 **維護者**：開發團隊

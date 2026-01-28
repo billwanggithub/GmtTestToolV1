@@ -74,7 +74,7 @@ namespace GmtTestTool.Services.Infrastructure
             var i2cPath = Path.Combine(_configDirectory, "i2cconfig.json");
             var uartPath = Path.Combine(_configDirectory, "uartconfig.json");
             var pwmPath = Path.Combine(_configDirectory, "pwmconfig.json");
-            var systemPath = Path.Combine(_configDirectory, "appsettings.json");
+            var systemPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.json");
 
             bool needsMigration = File.Exists(i2cPath) || File.Exists(uartPath) || File.Exists(pwmPath);
 

@@ -35,7 +35,6 @@ namespace GmtTestTool.Services.Infrastructure
         {
             _configFilePath = Path.Combine(
                 AppDomain.CurrentDomain.BaseDirectory,
-                "configuration",
                 "appsettings.json"
             );
         }

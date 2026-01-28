@@ -55,7 +55,7 @@ namespace GmtTestTool.Models
 
         public static SystemSettings Load(string? filePath = null)
         {
-            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "appsettings.json");
+            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.json");
             if (!File.Exists(filePath))
             {
                 var settings = new SystemSettings();
@@ -76,7 +76,7 @@ namespace GmtTestTool.Models
 
         public static void Save(SystemSettings settings, string? filePath = null)
         {
-            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "appsettings.json");
+            filePath ??= Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.json");
             try
             {
                 var json = JsonConvert.SerializeObject(settings, Formatting.Indented);
