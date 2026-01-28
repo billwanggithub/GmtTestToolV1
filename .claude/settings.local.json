@@ -1,16 +1,14 @@
 {
   "permissions": {
     "allow": [
-      "Bash(powershell -Command \"(Get-Content ''CLAUDE.md'' -Raw) -replace ''system\\.json'', ''appsettings.json'' | Set-Content ''CLAUDE.md'' -NoNewline\")",
-      "Bash(powershell -Command \"(Get-Content ''GEMINI.md'' -Raw) -replace ''system\\.json'', ''appsettings.json'' | Set-Content ''GEMINI.md'' -NoNewline\")",
-      "Bash(powershell -Command:*)",
-      "Bash(if [ -f \"configuration/system.json\" ])",
-      "Bash(then mv \"configuration/system.json\" \"configuration/appsettings.json\")",
-      "Bash(else echo \"configuration/system.json 不存在\")",
-      "Bash(fi)",
-      "Bash(dotnet build:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(dir:*)",
+      "Bash(powershell -ExecutionPolicy Bypass -File \"verify_resources.ps1\")",
+      "Bash(del verify_resources.ps1)",
+      "Bash(powershell -ExecutionPolicy Bypass -File \"verify_embedded.ps1\")",
+      "Bash(powershell:*)",
+      "Bash(csc:*)",
+      "Bash(dotnet run:*)",
+      "Bash(git rm:*)"
     ],
     "deny": [],
     "ask": []

@@ -1,7 +1,7 @@
 # GmtTestTool 應用程式啟動流程
 
-> **版本**: 1.0
-> **日期**: 2026-01-24
+> **版本**: 1.1
+> **日期**: 2026-01-28
 > **說明**: 詳細記錄應用程式從啟動到完整初始化的完整流程
 
 ---
@@ -374,6 +374,11 @@ else
 **ViewModel**: `UsbConnectionViewModel`
 **初始化時機**: DI 容器建立時 (Singleton)
 
+**重要更新 (2026-01-27)**: UsbDeviceManager 執行緒安全修復
+- 修復 `DisconnectAsync()` 的 NullReferenceException（競爭條件）
+- 使用 **Snapshot Pattern**（局部變數快照）避免 TOCTOU 錯誤
+- 關鍵經驗：在多執行緒環境中，檢查與使用參考型別欄位之間必須使用局部變數快照
+
 ### 6.1 建構函式初始化
 
 ```csharp
@@ -388,7 +393,7 @@ public UsbConnectionViewModel(...)
     // OPT-5: 從 UserPreferencesService 載入使用者偏好
     LoadPreferencesFromService();
 
-    // 從 usbconfig.json 載入裝置掃描列表
+    // 從 usbconfig.json 載入裝置掃描列表 (嵌入式資源)
     LoadVidPidFromSystemConfig();
 
     // 啟動時自動掃描裝置
@@ -430,7 +435,7 @@ private async Task TryStartGlobalMonitoringAsync()
 {
     if (!IsAutoConnectEnabled) return;
 
-    // 從 usbconfig.json 載入設備列表
+    // 從 usbconfig.json 載入設備列表 (優先檔案系統，回退嵌入式資源)
     var config = SystemConfigLoader.Load();
 
     // 啟動全域監控
@@ -607,7 +612,10 @@ public async Task<bool> InitializeI2cAsync(...)
 }
 ```
 
-**I2C 配置來源**: `configuration/i2cconfig.json`
+**I2C 配置來源**: `appsettings.json` (OPT-6: 統一配置整合)
+- 已從 `configuration/i2cconfig.json` 遷移至 `appsettings.json`
+- 由 `I2cConfigService` 統一管理
+- 支援跨視圖參數自動同步（RegisterView ↔ I2C Test View）
 
 ---
 
@@ -616,7 +624,7 @@ public async Task<bool> InitializeI2cAsync(...)
 ```csharp
 public async Task<bool> InitializePwmTimer0Async(...)
 {
-    // 從 pwmconfig.json 載入配置
+    // 從 appsettings.json 載入配置 (OPT-6)
     PwmConfig pwmConfig = PwmConfig.LoadFromFile(configPath);
 
     await _mcuService.InitPwmAsync(
@@ -627,7 +635,9 @@ public async Task<bool> InitializePwmTimer0Async(...)
 }
 ```
 
-**PWM 配置來源**: `configuration/pwmconfig.json`
+**PWM 配置來源**: `appsettings.json` (OPT-6: 統一配置整合)
+- 已從 `configuration/pwmconfig.json` 遷移至 `appsettings.json`
+- 由 `PwmConfigService` 統一管理
 
 ---
 
@@ -1043,10 +1053,11 @@ Task.WaitAll(startupTasks.ToArray());
 
 | 檔案 | 路徑 | 用途 | 載入時機 |
 |:---|:---|:---|:---|
-| `appsettings.json` | `configuration/` | 系統全域設定 (晶片、USB、視窗) | App 啟動 |
-| `usbconfig.json` | `configuration/` | USB 裝置掃描列表 | UsbConnectionViewModel 建構 |
-| `i2cconfig.json` | `configuration/` | I2C 參數配置 | I2cConfigService 建構 |
-| `pwmconfig.json` | `configuration/` | PWM 參數配置 | PWM TIMER 0 初始化 |
+| `appsettings.json` | 專案根目錄 | 系統全域設定 (晶片、USB、視窗、I2C、UART、PWM) | App 啟動 |
+| `usbconfig.json` | 嵌入式資源 (`configuration/`) | USB 裝置掃描列表 | UsbConnectionViewModel 建構 |
+| ~~`i2cconfig.json`~~ | ~~`configuration/`~~ | ~~已遷移至 `appsettings.json`~~ | ~~已淘汰 (OPT-6)~~ |
+| ~~`uartconfig.json`~~ | ~~`configuration/`~~ | ~~已遷移至 `appsettings.json`~~ | ~~已淘汰 (OPT-6)~~ |
+| ~~`pwmconfig.json`~~ | ~~`configuration/`~~ | ~~已遷移至 `appsettings.json`~~ | ~~已淘汰 (OPT-6)~~ |
 | `gpioconfig.json` | `configuration/` | GPIO 配置 | GPIO 初始化 |
 | `MXXXX.json` | `chips/` | MXXXX 晶片定義 | MxxxxViewModel 初始化 |
 | `GXXXX.json` | `chips/` | GXXXX 晶片定義 | GxxxxViewModel 初始化 |
@@ -1103,11 +1114,12 @@ Task.WaitAll(startupTasks.ToArray());
 
 **可能原因**:
 1. `appsettings.json` 中 `autoConnectEnabled = false`
-2. `usbconfig.json` 缺少裝置定義
+2. `usbconfig.json` 缺少裝置定義（嵌入式資源或檔案系統覆蓋）
 
 **解決方案**:
 - 檢查 `appsettings.json` 的 `usbConnection.autoConnectEnabled` 欄位
 - 確認 `usbconfig.json` 的 `scanDevices` 列表包含目標裝置
+- 注意：`usbconfig.json` 已設為嵌入式資源，可在輸出目錄放置覆蓋檔案
 
 ---
 
@@ -1139,5 +1151,27 @@ Task.WaitAll(startupTasks.ToArray());
 ---
 
 **文件維護者**: Claude Code
-**最後更新**: 2026-01-24
-**版本**: 1.0
+**最後更新**: 2026-01-28
+**版本**: 1.1
+
+---
+
+## 版本歷史
+
+### v1.1 (2026-01-28)
+- ✅ 更新配置檔案架構（OPT-6: 統一配置整合）
+  - `appsettings.json` 位置變更：`configuration/` → 專案根目錄
+  - I2C/UART/PWM 配置已整合至 `appsettings.json`
+  - 舊配置檔案（`i2cconfig.json`, `uartconfig.json`, `pwmconfig.json`）已淘汰
+- ✅ 更新 `usbconfig.json` 為嵌入式資源
+  - 不再複製到輸出目錄
+  - 支援使用者覆蓋（可在輸出目錄放置覆蓋檔案）
+- ✅ 新增 UsbDeviceManager 執行緒安全修復說明
+  - Snapshot Pattern 使用範例
+  - TOCTOU 錯誤防範
+- ✅ 新增 RegisterViewViewModel UART 配置遷移說明
+  - 完成 OPT-6 遷移，移除直接存取 `uartconfig.json`
+  - 改用 `UartConfigService` 統一管理
+
+### v1.0 (2026-01-24)
+- 初始版本，詳細記錄應用程式啟動流程

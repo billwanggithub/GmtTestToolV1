@@ -1,7 +1,7 @@
 # WPF 應用中的 DI 與 DataContext 綁定機制
 
 **作者**: Bill Wang
-**日期**: 2025-12-31
+**日期**: 2026-01-28
 **專案**: GmtTestTool - 微控制器暫存器檢視器
 
 ---
@@ -472,7 +472,7 @@ public ConsoleWindow(ConsoleViewModel viewModel)
 | `ConsoleWindow` | Transient | `AddTransient<ConsoleWindow>()` | 控制台視窗 UI | OpenConsole 命令執行時 |
 
 **注意**：
-- `UserPreferencesService` 用於管理 `system.json` 配置檔案，包括 USB 連接參數、韌體版本、晶片選擇等
+- `UserPreferencesService` 用於管理 `appsettings.json` 配置檔案，包括 USB 連接參數、韌體版本、晶片選擇等
 - **視窗位置持久化功能已移除**：MainWindow 和 ConsoleWindow 使用固定位置策略，不再依賴 UserPreferencesService
 
 ---
