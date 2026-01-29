@@ -9,7 +9,13 @@
       "Bash(csc:*)",
       "Bash(dotnet run:*)",
       "Bash(git rm:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(find:*)",
+      "Bash(dotnet build:*)",
+      "SlashCommand(/update-docs)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)"
     ],
     "deny": [],
     "ask": []
