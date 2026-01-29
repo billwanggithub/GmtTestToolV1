@@ -8,7 +8,8 @@
       "Bash(powershell:*)",
       "Bash(csc:*)",
       "Bash(dotnet run:*)",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(git log:*)"
     ],
     "deny": [],
     "ask": []

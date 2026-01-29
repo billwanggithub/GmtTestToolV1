@@ -29,7 +29,7 @@ description: 全面的工作流程，更新專案文件（README、PROJECT_STATU
 - **Performance**：如果進行了效能優化，在「Performance Optimization」部分記錄它們
 
 ### 4. 其他相關文件
-- 檢查 `docs/` 資料夾中可能受近期變更影響的其他特定文件（例如：`docs/M8322CA_SpeedCurve_UI_Update_Report.md`、`CLAUDE.md`）
+- 檢查 `docs/` 資料夾中可能受近期變更影響的其他特定文件（例如：`docs/*.md`、`docs/spec_walkthrough/*.md`）
 
 ## 執行流程
 
