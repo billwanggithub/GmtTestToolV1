@@ -1802,13 +1802,24 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 _logger.Debug($"[載入進度] {message}");
             });
 
-            // 解析指定 Chip 的檔案（async 版本），使用 Cache Service 確保多視窗共享同一份 RegisterModel
-            // var peripherals = await _jsonParser.ParseJsonFileAsync(_currentFilePath, SelectedChip.Name, progress);
-            var peripherals = await _chipModelCacheService.GetOrLoadChipDataAsync(
-                SelectedChip.Name,
-                _currentFilePath,
-                _jsonParser,
-                progress);
+            // 解析指定 Chip 的檔案（async 版本）
+            // 獨立模式：不使用 Cache，避免多個 ViewModel 訂閱同一個 RegisterModel 造成重複操作
+            // 共享模式：使用 Cache 確保多視窗共享同一份 RegisterModel
+            List<PeripheralModel> peripherals;
+            if (_isIndependentMode)
+            {
+                _logger.Debug($"[獨立模式] 載入獨立的 RegisterModel 實例（不使用快取）");
+                peripherals = await _jsonParser.ParseJsonFileAsync(_currentFilePath, SelectedChip.Name, progress);
+            }
+            else
+            {
+                _logger.Debug($"[共享模式] 使用快取的 RegisterModel 實例");
+                peripherals = await _chipModelCacheService.GetOrLoadChipDataAsync(
+                    SelectedChip.Name,
+                    _currentFilePath,
+                    _jsonParser,
+                    progress);
+            }
 
             // 檢查任務是否已被取消
             if (token.IsCancellationRequested)
@@ -3236,8 +3247,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 更新 I2C 設備地址
         if (_hardwareService is II2cService i2cService)
         {
-            i2cService.DeviceAddress = effectiveAddress;
-            _logger.Debug($"已更新 I2C 設備地址: 0x{effectiveAddress:X2} (周邊: {peripheral?.Name ?? "Default"})");
+            // Only log if address actually changed to reduce log noise
+            if (i2cService.DeviceAddress != effectiveAddress)
+            {
+                i2cService.DeviceAddress = effectiveAddress;
+                _logger.Debug($"已更新 I2C 設備地址: 0x{effectiveAddress:X2} (周邊: {peripheral?.Name ?? "Default"})");
+            }
         }
     }
 

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Services.Data;
@@ -22,6 +23,9 @@ namespace GmtTestTool.ViewModels.Families
 
         // Track open register windows per chip to avoid duplicates
         private readonly Dictionary<string, Window> _openRegisterWindows = new();
+
+        // Track event handlers for proper cleanup
+        private readonly Dictionary<string, EventHandler> _windowClosedHandlers = new();
 
         // GPIO Control Window 實例
         private Window? _gpioControlWindow;
@@ -99,8 +103,18 @@ namespace GmtTestTool.ViewModels.Families
         // Property change notification for PEN control
         partial void OnIsPenEnabledChanged(bool value)
         {
-            // Fire and forget - UI binding triggers this synchronously
-            _ = ExecutePenControlAsync(value);
+            // Fire-and-forget with comprehensive error handling
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await ExecutePenControlAsync(value);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Error($"Unhandled exception in PEN control: {ex.Message}");
+                }
+            });
         }
 
         private async Task ExecutePenControlAsync(bool value)
@@ -160,9 +174,10 @@ namespace GmtTestTool.ViewModels.Families
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore if cannot force open console
+                // Expected failure - console may already be open or unavailable
+                _logger?.Debug($"無法自動開啟 Console 視窗: {ex.Message}");
             }
         }
 
@@ -179,6 +194,8 @@ namespace GmtTestTool.ViewModels.Families
             _mcuService = mcuService;
 
             // NOTE: 不再呼叫 InitializeFamily(),改由 MainViewModel 呼叫 InitializeAsync()
+            // TODO: Move InitializeGpio() to override InitializeAsync() for consistency with OPT-2 pattern
+            // Currently performs synchronous file I/O in constructor (GpioConfigLoader.Load())
             InitializeGpio();
         }
 
@@ -197,7 +214,7 @@ namespace GmtTestTool.ViewModels.Families
                 {
                     _logger.Information("[GXXXX] Multi-chip mode enabled, skipping auto-selection");
                     IsMultiChipMode = true;
-                    LoadMultiChipView(settings.MultiChipView.ChipNames);
+                    await LoadMultiChipViewAsync(settings.MultiChipView.ChipNames);
                     // Return early - skip auto-selection in multi-chip mode
                     return;
                 }
@@ -361,6 +378,11 @@ namespace GmtTestTool.ViewModels.Families
             PenControl.Td2Duration = Td2Duration;
         }
 
+        /// <summary>
+        /// Resolves chip-specific ViewModel from DI container
+        /// TODO: Extract to base class with strategy pattern or registration dictionary
+        /// (duplicated in MxxxxViewModel.cs:155-168)
+        /// </summary>
         private ISpecificChipViewModel ResolveSpecificViewModel(string chipName)
         {
             return chipName.ToUpper() switch
@@ -376,153 +398,250 @@ namespace GmtTestTool.ViewModels.Families
 
         public override void Dispose()
         {
-            // Call base class disposal first
-            base.Dispose();
-
-            // GXXXX-specific cleanup
-            foreach (var window in _openRegisterWindows.Values)
+            // Dispose CancellationTokenSource FIRST using Snapshot Pattern
+            var cts = _gpioCts;
+            if (cts != null)
             {
-                if (window.IsLoaded)
+                cts.Cancel();
+                cts.Dispose();
+                _gpioCts = null;
+            }
+
+            // Dispose multi-chip ViewModels to prevent memory leaks
+            foreach (var tab in MultiChipTabs)
+            {
+                // Dispose both the chip ViewModel and its independent RegisterView
+                if (tab.ViewModel is IDisposable chipVmDisposable)
                 {
-                    window.Close();
+                    chipVmDisposable.Dispose();
+                }
+
+                // Also dispose the independent RegisterView if it's IDisposable
+                if (tab.ViewModel is SpecificChipViewModelBase baseVm &&
+                    baseVm.RegisterView is IDisposable registerViewDisposable)
+                {
+                    registerViewDisposable.Dispose();
                 }
             }
+            MultiChipTabs.Clear();
+
+            // Call base class disposal
+            base.Dispose();
+
+            // GXXXX-specific cleanup - Unsubscribe event handlers first
+            foreach (var kvp in _windowClosedHandlers.ToList())
+            {
+                if (_openRegisterWindows.TryGetValue(kvp.Key, out var window))
+                {
+                    window.Closed -= kvp.Value;
+                }
+            }
+            _windowClosedHandlers.Clear();
+
+            // Use Snapshot Pattern for window dictionary
+            var windowsToClose = _openRegisterWindows.Values.ToArray();
             _openRegisterWindows.Clear();
+
+            foreach (var window in windowsToClose)
+            {
+                try
+                {
+                    if (window.IsLoaded && window.IsVisible)
+                    {
+                        window.Close();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Warning($"Failed to close register window during disposal: {ex.Message}");
+                }
+            }
+
+            // Dispose GPIO control window
+            var gpioWindow = _gpioControlWindow;
+            if (gpioWindow != null)
+            {
+                try
+                {
+                    if (gpioWindow.IsLoaded && gpioWindow.IsVisible)
+                    {
+                        gpioWindow.Close();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Warning($"Failed to close GPIO control window during disposal: {ex.Message}");
+                }
+                _gpioControlWindow = null;
+            }
         }
 
         // NOTE: SaveSnapshotAsync, LoadSnapshotAsync, OpenRegisterView, ShowSelectionDialog 已在基類中實作
 
-        [CommunityToolkit.Mvvm.Input.RelayCommand]
+        /// <summary>
+        /// NOTE: GXXXX overrides base class OpenRegisterView behavior with custom OpenRegister
+        /// command to support multi-chip mode window tracking (_openRegisterWindows dictionary).
+        /// In multi-chip mode, each tab gets its own independent register view window.
+        /// Base class provides single-window implementation via OpenRegisterViewCommand.
+        /// XAML Binding: OpenRegisterCommand (not OpenRegisterViewCommand)
+        /// </summary>
+        [RelayCommand]
         private async Task OpenRegister()
         {
-            if (IsMultiChipMode)
+            try
             {
-                // 多晶片模式:只為目前選取的 Tab 開啟暫存器視圖視窗
-                if (SelectedTabIndex >= 0 && SelectedTabIndex < MultiChipTabs.Count)
+                if (IsMultiChipMode)
                 {
-                    var selectedTab = MultiChipTabs[SelectedTabIndex];
-                    var chipName = selectedTab.ChipName;
-
-                    // 檢查是否已經有為此晶片開啟的視窗
-                    if (_openRegisterWindows.TryGetValue(chipName, out var existingWindow) &&
-                        existingWindow.IsLoaded && !existingWindow.IsVisible)
+                    // 多晶片模式:只為目前選取的 Tab 開啟暫存器視圖視窗
+                    if (SelectedTabIndex >= 0 && SelectedTabIndex < MultiChipTabs.Count)
                     {
-                        // 視窗已關閉但還在追蹤中，移除舊記錄
-                        _openRegisterWindows.Remove(chipName);
-                        existingWindow = null;
-                    }
+                        var selectedTab = MultiChipTabs[SelectedTabIndex];
+                        var chipName = selectedTab.ChipName;
 
-                    if (existingWindow != null)
-                    {
-                        // 視窗已存在，將其移至前景
-                        if (existingWindow.WindowState == WindowState.Minimized)
+                        // 檢查是否已經有為此晶片開啟的視窗
+                        if (_openRegisterWindows.TryGetValue(chipName, out var existingWindow) &&
+                            existingWindow.IsLoaded && !existingWindow.IsVisible)
                         {
-                            existingWindow.WindowState = WindowState.Normal;
-                        }
-                        existingWindow.Activate();
-                        existingWindow.Topmost = true; // 臨時置頂
-                        existingWindow.Topmost = false; // 恢復正常
-                        existingWindow.Focus();
-
-                        _logger.Information($"[MultiChipView] Activated existing register window for chip: {chipName}");
-                    }
-                    else
-                    {
-                        // 建立新視窗
-                        var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
-
-                        // 啟用獨立模式，禁用全域晶片同步
-                        viewModel.SetIndependentMode(true);
-
-                        // 先載入晶片定義到 ViewModel
-                        await viewModel.SelectChipByNameAsync(chipName, FamilyName);
-
-                        // 建立視窗（不傳入晶片名稱，因為已經載入）
-                        var registerViewWindow = new Views.RegisterViewWindow(viewModel);
-                        registerViewWindow.Title = $"Register View - {chipName}";
-
-                        // 當視窗關閉時，從追蹤清單中移除
-                        registerViewWindow.Closed += (sender, args) =>
-                        {
+                            // 視窗已關閉但還在追蹤中，移除舊記錄
                             _openRegisterWindows.Remove(chipName);
-                            _logger.Debug($"[MultiChipView] Removed closed register window for chip: {chipName}");
-                        };
+                            existingWindow = null;
+                        }
 
-                        // 加入追蹤清單
-                        _openRegisterWindows[chipName] = registerViewWindow;
+                        if (existingWindow != null)
+                        {
+                            // 視窗已存在，將其移至前景
+                            if (existingWindow.WindowState == WindowState.Minimized)
+                            {
+                                existingWindow.WindowState = WindowState.Normal;
+                            }
+                            existingWindow.Activate();
+                            existingWindow.Topmost = true; // 臨時置頂
+                            existingWindow.Topmost = false; // 恢復正常
+                            existingWindow.Focus();
 
+                            _logger.Information($"[MultiChipView] Activated existing register window for chip: {chipName}");
+                        }
+                        else
+                        {
+                            // 建立新視窗
+                            var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+
+                            // 啟用獨立模式，禁用全域晶片同步
+                            viewModel.SetIndependentMode(true);
+
+                            // 先載入晶片定義到 ViewModel
+                            await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+
+                            // 建立視窗（不傳入晶片名稱，因為已經載入）
+                            var registerViewWindow = new Views.RegisterViewWindow(viewModel);
+                            registerViewWindow.Title = $"Register View - {chipName}";
+
+                            // Create and store event handler for proper cleanup
+                            EventHandler closedHandler = (sender, args) =>
+                            {
+                                _openRegisterWindows.Remove(chipName);
+                                _windowClosedHandlers.Remove(chipName);
+                                _logger.Debug($"[MultiChipView] Removed closed register window for chip: {chipName}");
+                            };
+                            _windowClosedHandlers[chipName] = closedHandler;
+                            registerViewWindow.Closed += closedHandler;
+
+                            // 加入追蹤清單
+                            _openRegisterWindows[chipName] = registerViewWindow;
+
+                            registerViewWindow.Show();
+
+                            _logger.Information($"[MultiChipView] Opened new register window for chip: {chipName}");
+                        }
+                    }
+                }
+                else
+                {
+                    // 單一晶片模式:開啟一個暫存器視圖視窗
+                    var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
+                    if (registerViewWindow != null)
+                    {
                         registerViewWindow.Show();
-
-                        _logger.Information($"[MultiChipView] Opened new register window for chip: {chipName}");
+                        registerViewWindow.Activate();
                     }
                 }
             }
-            else
+            catch (Exception ex)
             {
-                // 單一晶片模式:開啟一個暫存器視圖視窗
-                var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
-                if (registerViewWindow != null)
-                {
-                    registerViewWindow.Show();
-                    registerViewWindow.Activate();
-                }
+                _logger.Error($"開啟暫存器視圖時發生錯誤: {ex.Message}");
             }
         }
 
         /// <summary>
         /// 載入多晶片視圖
         /// </summary>
-        private async void LoadMultiChipView(List<string> chipNames)
+        private async Task LoadMultiChipViewAsync(List<string> chipNames)
         {
-            MultiChipTabs.Clear();
-
-            foreach (var chipName in chipNames)
+            try
             {
-                var chipData = AvailableChips.FirstOrDefault(c =>
-                    c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+                MultiChipTabs.Clear();
 
-                if (chipData != null)
+                foreach (var chipName in chipNames)
                 {
-                    var viewModel = ResolveSpecificViewModel(chipName);
+                    var chipData = AvailableChips.FirstOrDefault(c =>
+                        c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
 
-                    // --- 關鍵修改: 為每個 Tab 建立獨立的 RegisterViewViewModel ---
-                    var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
-                    independentRegisterView.SetIndependentMode(true);
-                    independentRegisterView.HideChipSelectionToolbar();
-
-                    // 預先載入該晶片的定義
-                    await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
-
-                    // 將獨立的 RegisterView 指派給該晶片的 ViewModel
-                    if (viewModel is SpecificChipViewModelBase baseVm)
+                    if (chipData != null)
                     {
-                        baseVm.RegisterView = independentRegisterView;
+                        try
+                        {
+                            var viewModel = ResolveSpecificViewModel(chipName);
+
+                            // --- 關鍵修改: 為每個 Tab 建立獨立的 RegisterViewViewModel ---
+                            var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+                            independentRegisterView.SetIndependentMode(true);
+                            independentRegisterView.HideChipSelectionToolbar();
+
+                            // 預先載入該晶片的定義
+                            await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
+
+                            // 將獨立的 RegisterView 指派給該晶片的 ViewModel
+                            if (viewModel is SpecificChipViewModelBase baseVm)
+                            {
+                                baseVm.RegisterView = independentRegisterView;
+                            }
+
+                            var tabItem = new MultiChipTabItem
+                            {
+                                ChipName = chipName,
+                                ChipData = chipData,
+                                ViewModel = viewModel
+                                // RegisterSnapshot 不再需要，因為每個 Tab 都有活體的 ViewModel 保存狀態
+                            };
+                            MultiChipTabs.Add(tabItem);
+
+                            _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}");
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.Error($"[MultiChipView] Failed to load chip '{chipName}': {ex.Message}");
+                            // Continue loading other chips
+                        }
                     }
-
-                    var tabItem = new MultiChipTabItem
+                    else
                     {
-                        ChipName = chipName,
-                        ChipData = chipData,
-                        ViewModel = viewModel
-                        // RegisterSnapshot 不再需要，因為每個 Tab 都有活體的 ViewModel 保存狀態
-                    };
-                    MultiChipTabs.Add(tabItem);
-
-                    _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}");
+                        _logger.Warning($"[MultiChipView] Chip '{chipName}' not found in GXXXX.json");
+                    }
                 }
-                else
+
+                _logger.Information($"[MultiChipView] Loaded {MultiChipTabs.Count} chips in multi-chip view mode");
+
+                if (MultiChipTabs.Count > 0)
                 {
-                    _logger.Warning($"[MultiChipView] Chip '{chipName}' not found in GXXXX.json");
+                    SelectedTabIndex = 0;
+                    // 通知 MainViewModel IsChipSelectionVisible 已改變
+                    OnPropertyChanged(nameof(MultiChipTabs));
                 }
             }
-
-            _logger.Information($"[MultiChipView] Loaded {MultiChipTabs.Count} chips in multi-chip view mode");
-
-            if (MultiChipTabs.Count > 0)
+            catch (Exception ex)
             {
-                SelectedTabIndex = 0;
-                // 通知 MainViewModel IsChipSelectionVisible 已改變
-                OnPropertyChanged(nameof(MultiChipTabs));
+                _logger.Error($"[MultiChipView] Critical error loading multi-chip view: {ex.Message}");
+                IsMultiChipMode = false; // Fallback to single-chip mode
             }
         }
 
@@ -535,73 +654,104 @@ namespace GmtTestTool.ViewModels.Families
         [CommunityToolkit.Mvvm.Input.RelayCommand]
         private async Task StartEnableLoopAsync()
         {
-            _gpioCts = new System.Threading.CancellationTokenSource();
-            var ct = _gpioCts.Token;
-            EnableLoopValue = 0;
-            _logger.Information("Start GPIO Enable Loop");
-
-            // 檢查 EnablePin 是否存在
-            if (EnablePin == null)
+            try
             {
-                _logger.Warning("EnablePin (PA4) not initialized");
-                return;
-            }
-
-            var tasks = new List<Task>
-            {
-                // Task 1: 更新進度條
-                Task.Run(async () =>
+                // Dispose old CTS before creating new one (Snapshot Pattern)
+                var oldCts = _gpioCts;
+                if (oldCts != null)
                 {
-                    while (!ct.IsCancellationRequested)
-                    {
-                        EnableLoopValue = (EnableLoopValue + 1) % 11;
-                        await Task.Delay(1000, ct);
-                    }
-                }, ct),
+                    oldCts.Cancel();
+                    oldCts.Dispose();
+                }
 
-                // Task 2: GPIO 切換邏輯 (使用 GpioPinViewModel 自動觸發硬體操作)
-                Task.Run(async () =>
+                _gpioCts = new System.Threading.CancellationTokenSource();
+                var ct = _gpioCts.Token;
+                EnableLoopValue = 0;
+                _logger.Information("Start GPIO Enable Loop");
+
+                // 檢查 EnablePin 是否存在
+                if (EnablePin == null)
                 {
-                    try
+                    _logger.Warning("EnablePin (PA4) not initialized");
+                    return;
+                }
+
+                var tasks = new List<Task>
+                {
+                    // Task 1: 更新進度條
+                    Task.Run(async () =>
                     {
                         while (!ct.IsCancellationRequested)
                         {
-                            // High (自動觸發 WriteAsync)
-                            EnablePin.Value = true;
-                            await Task.Delay(EnableHighTime, ct);
-
-                            // Low (自動觸發 WriteAsync)
-                            EnablePin.Value = false;
-
-                            if (!IsGpioLoopRepeat)
-                            {
-                                _gpioCts?.Cancel();
-                                break;
-                            }
-
-                            await Task.Delay(EnableLowTime, ct);
+                            EnableLoopValue = (EnableLoopValue + 1) % 11;
+                            await Task.Delay(1000, ct);
                         }
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        // 正常取消，不需處理
-                    }
-                }, ct)
-            };
+                    }, ct),
 
-            try
-            {
-                await Task.WhenAll(tasks);
+                    // Task 2: GPIO 切換邏輯 (使用 GpioPinViewModel 自動觸發硬體操作)
+                    Task.Run(async () =>
+                    {
+                        try
+                        {
+                            while (!ct.IsCancellationRequested)
+                            {
+                                // High (自動觸發 WriteAsync)
+                                EnablePin.Value = true;
+                                await Task.Delay(EnableHighTime, ct);
+
+                                // Low (自動觸發 WriteAsync)
+                                EnablePin.Value = false;
+
+                                if (!IsGpioLoopRepeat)
+                                {
+                                    _gpioCts?.Cancel();
+                                    break;
+                                }
+
+                                await Task.Delay(EnableLowTime, ct);
+                            }
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            // 正常取消，不需處理
+                        }
+                    }, ct)
+                };
+
+                try
+                {
+                    await Task.WhenAll(tasks);
+                }
+                catch (OperationCanceledException)
+                {
+                    _logger.Information("GPIO Loop was canceled");
+                }
+
+                // 確保結束時為 LOW 狀態 (使用 Snapshot Pattern)
+                var enablePin = EnablePin;
+                if (enablePin != null)
+                {
+                    enablePin.Value = false;
+                }
+                EnableLoopValue = 0;
+                _logger.Information("Stop GPIO Enable Loop");
             }
             catch (OperationCanceledException)
             {
-                _logger.Information("GPIO Loop was canceled");
+                // Already handled, ensure cleanup
+                var enablePin = EnablePin;
+                if (enablePin != null)
+                    enablePin.Value = false;
+                EnableLoopValue = 0;
             }
-
-            // 確保結束時為 LOW 狀態
-            EnablePin.Value = false;
-            EnableLoopValue = 0;
-            _logger.Information("Stop GPIO Enable Loop");
+            catch (Exception ex)
+            {
+                _logger.Error($"GPIO Enable Loop 執行時發生錯誤: {ex.Message}");
+                var enablePin = EnablePin;
+                if (enablePin != null)
+                    enablePin.Value = false;
+                EnableLoopValue = 0;
+            }
         }
 
         /// <summary>
@@ -619,31 +769,31 @@ namespace GmtTestTool.ViewModels.Families
         [CommunityToolkit.Mvvm.Input.RelayCommand]
         private void OpenGpioControl()
         {
-            // 如果視窗已開啟，直接激活
-            if (_gpioControlWindow != null)
+            // Use Snapshot Pattern to avoid TOCTOU
+            var window = _gpioControlWindow;
+
+            if (window != null && window.IsVisible)
             {
-                if (_gpioControlWindow.IsVisible)
-                {
-                    _gpioControlWindow.Activate();
-                    _logger.Debug("GPIO Control Window already open, activating...");
-                    return;
-                }
+                window.Activate();
+                _logger.Debug("GPIO Control Window already open, activating...");
+                return;
             }
 
-            // 從 DI 容器取得視窗
-            _gpioControlWindow = _serviceProvider.GetRequiredService<Views.GpioControlWindow>();
+            // Create new window
+            var newWindow = _serviceProvider.GetRequiredService<Views.GpioControlWindow>();
+            newWindow.DataContext = this;
 
-            // 設定 DataContext 為當前 ViewModel
-            _gpioControlWindow.DataContext = this;
-
-            // 視窗關閉時清理引用
-            _gpioControlWindow.Closed += (s, e) =>
+            // Window closed event handler
+            newWindow.Closed += (s, e) =>
             {
                 _gpioControlWindow = null;
                 _logger.Debug("GPIO Control Window closed");
             };
 
-            _gpioControlWindow.Show();
+            // Assign to field AFTER event handler is registered
+            _gpioControlWindow = newWindow;
+
+            newWindow.Show();
             _logger.Information("GPIO Control Window opened");
         }
 

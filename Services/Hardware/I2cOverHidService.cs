@@ -321,7 +321,9 @@ namespace GmtTestTool.Services
             // 組合命令：I2C:get?:dd:addr:count:timeout\n（count 為總字節數，timeout 為讀取超時）
             string command = $"I2C:get?:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultReadTimeout}\n";
 
-            _logger.Debug($"發送 I2C 批次讀取命令：{command.TrimEnd()} (暫存器數={count})");
+            // Reduced verbosity: Only log for multi-register reads
+            if (count > 1)
+                _logger.Debug($"發送 I2C 批次讀取命令：{command.TrimEnd()} (暫存器數={count})");
 
             // 發送命令並讀取回應
             var (data, status) = await ReadI2cDataAsync(command, totalBytes);
@@ -364,10 +366,13 @@ namespace GmtTestTool.Services
                 uint address = startAddress + (uint)i;
                 string addrHex = address.ToString($"X{addressHexDigits}");
                 string valHex = results[i].ToString($"X{valueHexDigits}");
-                _logger.Debug($"  [批次讀取] 0x{addrHex} = 0x{valHex}");
+                // Reduced verbosity: Comment out per-register logging
+                // _logger.Debug($"  [批次讀取] 0x{addrHex} = 0x{valHex}");
             }
 
-            _logger.Debug($"I2C 批次讀取成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 讀取 {results.Length} 個暫存器");
+            // Reduced verbosity: Only log for multi-register reads
+            if (count > 1)
+                _logger.Debug($"I2C 批次讀取成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 讀取 {results.Length} 個暫存器");
             return results;
         }
 
@@ -409,7 +414,8 @@ namespace GmtTestTool.Services
                 int registersPerPage = BytesPerPage / bytesPerRegister;
                 int maxRegistersPerWrite = Math.Min(MaxBytesPerRead / bytesPerRegister, registersPerPage);
 
-                _logger.Debug($"I2C 批次寫入：總數={count}, BytesPerPage={BytesPerPage}, 每頁暫存器數={registersPerPage}");
+                // Reduced verbosity: Only log at TRACE level
+                // _logger.Debug($"I2C 批次寫入：總數={count}, BytesPerPage={BytesPerPage}, 每頁暫存器數={registersPerPage}");
 
                 int valueOffset = 0;
                 uint currentAddress = startAddress;
@@ -436,7 +442,8 @@ namespace GmtTestTool.Services
                     int batchTotalBytes = batchCount * bytesPerRegister;
 
                     string batchAddrHex = currentAddress.ToString($"X{addressHexDigits}");
-                    _logger.Debug($"寫入批次：位址 0x{batchAddrHex}，數量 {batchCount}，頁內偏移 {offsetInPage}");
+                    // Reduced verbosity: Only log for debugging complex batch operations
+                    // _logger.Debug($"寫入批次：位址 0x{batchAddrHex}，數量 {batchCount}，頁內偏移 {offsetInPage}");
 
                     // 執行寫入
                     await WriteBatchDirectly(
@@ -490,13 +497,16 @@ namespace GmtTestTool.Services
                 uint address = startAddress + (uint)i;
                 string addrHex = address.ToString($"X{addressHexDigits}");
                 string valHex = values[i].ToString($"X{valueHexDigits}");
-                _logger.Debug($"  [批次寫入] 0x{addrHex} = 0x{valHex}");
+                // Reduced verbosity: Comment out per-register logging
+                // _logger.Debug($"  [批次寫入] 0x{addrHex} = 0x{valHex}");
             }
 
             // 組合命令：I2C:setb:dd:addr:count:timeout\n（count 為總字節數，timeout 為寫入超時）
             string command = $"I2C:setb:{deviceAddrHex}:{regAddrHex}:{totalBytes}:{DefaultWriteTimeout}\n";
 
-            _logger.Debug($"發送 I2C 批次寫入命令：{command.TrimEnd()} (暫存器數={count})");
+            // Reduced verbosity: Only log for multi-register writes
+            if (count > 1)
+                _logger.Debug($"發送 I2C 批次寫入命令：{command.TrimEnd()} (暫存器數={count})");
 
             // 發送命令並寫入資料
             string? status = await WriteI2cDataAsync(command, allBytes);
@@ -509,7 +519,9 @@ namespace GmtTestTool.Services
                 throw new InvalidOperationException(errorMsg);
             }
 
-            _logger.Debug($"I2C 批次寫入成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 寫入 {count} 個暫存器");
+            // Reduced verbosity: Only log for multi-register writes
+            if (count > 1)
+                _logger.Debug($"I2C 批次寫入成功：設備=0x{deviceAddrHex}, 位址=0x{regAddrHex}, 寫入 {count} 個暫存器");
         }
 
         /// <summary>
