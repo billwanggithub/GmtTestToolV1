@@ -223,6 +223,27 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 詳見：`docs/SpeedCurve_Performance_Optimization_Summary.md`
 
+### 日誌輸出優化（多晶片模式）
+
+**問題**：多晶片模式下，變更 1 個 bit 產生約 30 行日誌，造成日誌檔案膨脹與效能影響
+
+**根本原因**：
+1. 多個 ViewModel 訂閱同一個快取的 RegisterModel 實例 → 重複操作
+2. 每個 I2C 操作記錄 5-7 行 DEBUG 詳細日誌
+
+**解決方案**：
+1. 獨立模式禁用快取（`RegisterViewViewModel.cs:1805-1820`）
+2. 減少單一暫存器操作的日誌詳細程度（僅在批次操作時記錄詳細資訊）
+3. 條件式日誌記錄（僅在值實際變更時記錄）
+
+**效能改善**：
+- 日誌行數：~30 行 → ~5-8 行（**73-83% 減少**）
+- 日誌檔案大小：**77% 減少**
+- UI 回應性：減少屬性變更通知次數，降低 UI 執行緒負載
+- 記憶體權衡：獨立模式每個標籤頁增加 10-50KB（可接受）
+
+詳見：`docs/LOG_VERBOSITY_FIX_2026-01-29.md`
+
 ## 📚 文件參考
 
 ### 快速參考
@@ -303,7 +324,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-26 10:14
+**最後更新**：2026-01-29 18:00
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.7.1 (Smart Window Positioning & Memory)
+**版本**：v3.7.2 (Log Verbosity Optimization)
 

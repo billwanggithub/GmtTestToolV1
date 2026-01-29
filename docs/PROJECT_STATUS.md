@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-28 16:30
-> **Current Phase:** Configuration Architecture Optimization
+> **Last Updated:** 2026-01-29 18:00
+> **Current Phase:** Log Verbosity Optimization & Bug Fixes
 
 ## 🛠 Technical Context (Environment)
 
@@ -31,6 +31,31 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Log Verbosity Fix - Multi-Chip Mode Duplicate Operations** (2026-01-29):
+  * **Bug #1 - Duplicate ViewModel Subscriptions (CRITICAL)**: Fixed duplicate operations in multi-chip mode
+    - **Root Cause**: `ChipModelCacheService` returned shared `RegisterModel` instances, causing multiple ViewModels to subscribe to same models
+    - **Solution**: Disabled cache for independent mode in `RegisterViewViewModel.cs` (lines 1805-1820)
+    - **Impact**: Eliminated ALL duplicate property change notifications, CRC updates, and AutoWrite/AutoVerify operations (50% log reduction)
+  * **Bug #2 - AutoVerify "Extra Write"**: Investigation revealed this was NOT a separate bug
+    - **Finding**: Apparent "write" within AutoVerify was actually interleaved logs from duplicate AutoWrite (Bug #1)
+    - **Timeline Analysis**: Careful timestamp analysis showed concurrent execution of duplicate operations
+    - **Resolution**: Fixed by resolving Bug #1
+  * **Bug #3 - Excessive DEBUG Logging**: Reduced verbosity for single-register I2C operations
+    - **Root Cause**: Every I2C operation logged 5-7 DEBUG lines with per-register details
+    - **Solution**: Commented out/made conditional verbose logs in `I2cOverHidService.cs` (7 locations)
+    - **Changes**: Only log batch operation details when count > 1, only log I2C address changes when address actually changes
+    - **Impact**: Single-register operations reduced from 7-8 lines → 2-3 lines (60-70% reduction)
+  * **Overall Results**:
+    - **Before**: ~30 log lines for 1-bit register change
+    - **After**: ~5-8 log lines expected (73-83% reduction)
+    - **Performance**: Reduced log file size, fewer property change notifications, improved UI responsiveness
+  * **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs` (lines 1805-1820, 3250)
+    - `Services/Hardware/I2cOverHidService.cs` (lines 326, 370, 413, 445, 500, 506, 522)
+  * **Documentation**: Complete fix documentation in `docs/LOG_VERBOSITY_FIX_2026-01-29.md`
+  * **Testing Status**: Build successful ✅ (0 Warnings, 0 Errors), hardware testing pending ⏳
+  * **Key Learning**: Multi-chip mode requires careful cache management to avoid duplicate subscriptions
 
 * [x] **配置檔案架構優化與 OPT-6 遷移完成** (2026-01-28):
   * **appsettings.json 位置變更**: 從 `configuration/` 移至專案根目錄

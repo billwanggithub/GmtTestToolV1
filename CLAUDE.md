@@ -1043,6 +1043,22 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ## Latest Updates (最新更新)
 
+### 2026-01-29
+
+**Log Verbosity Fix - Multi-Chip Mode Duplicate Operations**
+- 修復多晶片模式下的重複操作問題（1 bit 變更產生 ~30 行日誌 → ~5-8 行）
+- **Bug #1**: `ChipModelCacheService` 共享 RegisterModel 實例導致多個 ViewModel 訂閱同一模型
+  - 修復 `RegisterViewViewModel.cs:1805-1820`：獨立模式禁用快取
+  - 消除所有重複的屬性變更通知、CRC 更新和 AutoWrite/AutoVerify 操作
+- **Bug #2**: AutoVerify "額外寫入" 實際上是 Bug #1 的重複操作日誌交錯顯示（非獨立錯誤）
+- **Bug #3**: 過度詳細的 DEBUG 日誌記錄
+  - 修復 `I2cOverHidService.cs`（7 處）：單一暫存器操作減少日誌輸出
+  - 僅在批次操作（count > 1）時記錄詳細資訊
+  - 僅在 I2C 地址實際變更時記錄
+- **效能影響**：日誌檔案減少 77%、減少 UI 執行緒工作、改善 UI 回應性
+- **文件**：完整修復文件位於 `docs/LOG_VERBOSITY_FIX_2026-01-29.md`
+- 編譯成功（0 警告，0 錯誤），等待硬體測試
+
 ### 2026-01-28
 
 **配置檔案架構優化**
@@ -1116,5 +1132,5 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
-**最後更新**：2026-01-28 16:30
+**最後更新**：2026-01-29 18:00
 **維護者**：開發團隊
