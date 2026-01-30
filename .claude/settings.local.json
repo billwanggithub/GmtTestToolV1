@@ -37,7 +37,10 @@
       "Bash(cygpath:*)",
       "Bash(\"$HOME/.claude/scripts/statusline.exe\")",
       "Bash(\"C:\\Users\\billw\\.claude\\scripts\\statusline.exe\")",
-      "Bash(go build:*)"
+      "Bash(go build:*)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.nuget.org)"
     ],
     "deny": [],
     "ask": []
