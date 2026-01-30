@@ -3073,7 +3073,16 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
             // 讀取硬體值
             uint hardwareValue = await _hardwareService.ReadRegisterAsync(address, token);
-            _logger.Information($"[R] 讀取 0x{address.ToString(addressFormat)} = 0x{hardwareValue.ToString(valueFormat)}");
+
+            // MXXXX 晶片在 User Mode 下隱藏位址和數值
+            if (ShouldHideRegisterDetails())
+            {
+                _logger.Information($"[R] 讀取暫存器 {registerItem.Register.Name}");
+            }
+            else
+            {
+                _logger.Information($"[R] 讀取 0x{address.ToString(addressFormat)} = 0x{hardwareValue.ToString(valueFormat)}");
+            }
 
             // 儲存當前 GUI 值作為參考值
             registerItem.SaveCurrentValueAsReference();
@@ -3137,7 +3146,15 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
             // 強制寫入（不檢查 AutoWrite）
-            _logger.Information($"[W] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+            // MXXXX 晶片在 User Mode 下隱藏位址和數值
+            if (ShouldHideRegisterDetails())
+            {
+                _logger.Information($"[W] 寫入暫存器 {registerItem.Register.Name}");
+            }
+            else
+            {
+                _logger.Information($"[W] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+            }
             await _hardwareService.WriteRegisterAsync(address, value, token);
 
             // 儲存當前值作為參考值（寫入成功後，不應標記為變更）
@@ -3622,7 +3639,15 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
-            _logger.Debug($"[AutoWrite] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+            // MXXXX 晶片在 User Mode 下隱藏位址和數值
+            if (ShouldHideRegisterDetails())
+            {
+                _logger.Debug($"[AutoWrite] 寫入暫存器 {register.Name}");
+            }
+            else
+            {
+                _logger.Debug($"[AutoWrite] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
+            }
             await _hardwareService.WriteRegisterAsync(address, value);
 
             // 如果啟用自動驗證，寫入後讀取驗證
@@ -3658,19 +3683,41 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
             string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
 
-            _logger.Debug($"[AutoVerify] 讀取 0x{address.ToString(addressFormat)} 以驗證寫入");
+            // MXXXX 晶片在 User Mode 下隱藏位址和數值
+            if (ShouldHideRegisterDetails())
+            {
+                _logger.Debug($"[AutoVerify] 讀取暫存器 {register.Name} 以驗證寫入");
+            }
+            else
+            {
+                _logger.Debug($"[AutoVerify] 讀取 0x{address.ToString(addressFormat)} 以驗證寫入");
+            }
             uint readbackValue = await _hardwareService.ReadRegisterAsync(address);
 
             if (readbackValue == writtenValue)
             {
-                _logger.Debug($"[AutoVerify] 驗證成功: 0x{address.ToString(addressFormat)} = 0x{readbackValue.ToString(valueFormat)}");
+                if (ShouldHideRegisterDetails())
+                {
+                    _logger.Debug($"[AutoVerify] 驗證成功: {register.Name}");
+                }
+                else
+                {
+                    _logger.Debug($"[AutoVerify] 驗證成功: 0x{address.ToString(addressFormat)} = 0x{readbackValue.ToString(valueFormat)}");
+                }
 
                 // 驗證成功，清除錯誤標記
                 register.HasVerificationError = false;
             }
             else
             {
-                _logger.Warning($"[AutoVerify] 驗證失敗: 寫入=0x{writtenValue.ToString(valueFormat)}, 讀回=0x{readbackValue.ToString(valueFormat)}");
+                if (ShouldHideRegisterDetails())
+                {
+                    _logger.Warning($"[AutoVerify] 驗證失敗: {register.Name}");
+                }
+                else
+                {
+                    _logger.Warning($"[AutoVerify] 驗證失敗: 寫入=0x{writtenValue.ToString(valueFormat)}, 讀回=0x{readbackValue.ToString(valueFormat)}");
+                }
                 StatusMessage = $"驗證失敗: {register.Name} 寫入值與讀回值不符";
 
                 // 設置驗證錯誤標記（將值變為紅色）
@@ -3684,6 +3731,21 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             _logger.Exception($"自動驗證失敗: {register.Name}", ex);
         }
+    }
+
+    /// <summary>
+    /// 檢查是否應該隱藏暫存器位址和數值的日誌（僅適用於 MXXXX 晶片在 User Mode）
+    /// </summary>
+    private bool ShouldHideRegisterDetails()
+    {
+        // 檢查是否為 MXXXX 晶片
+        bool isMxxxxChip = MainViewModel?.CurrentFamilyViewModel is Families.MxxxxViewModel;
+
+        // 檢查是否為 User Mode
+        bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
+
+        // 僅在 MXXXX 晶片 + User Mode 時隱藏
+        return isMxxxxChip && isUserMode;
     }
 
     /// <summary>

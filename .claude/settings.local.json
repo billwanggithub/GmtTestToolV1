@@ -43,7 +43,9 @@
       "WebFetch(domain:www.nuget.org)",
       "Skill(beautiful-mermaid)",
       "Bash(npx:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(copy:*)"
     ],
     "deny": [],
     "ask": []

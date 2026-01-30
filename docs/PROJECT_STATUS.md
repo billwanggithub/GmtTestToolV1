@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-29 18:00
-> **Current Phase:** Log Verbosity Optimization & Bug Fixes
+> **Last Updated:** 2026-01-30 22:00
+> **Current Phase:** Security & Privacy Features
 
 ## 🛠 Technical Context (Environment)
 
@@ -18,6 +18,7 @@
 
 ### 🔄 In Progress (正在進行)
 
+* [ ] **MXXXX User Mode Logging Privacy 硬體測試**: 驗證 MXXXX 晶片在不同操作模式下的日誌隱私行為 (TC-01 to TC-05)
 * [ ] **日誌自動加密功能測試**: 驗證 User/BackDoor/Engineering 模式的日誌加密切換 (v3.7.0)
 * [ ] **OPT-2 手動測試**: 執行測試場景 T1-T8,驗證晶片選擇統一化功能 (參見 `docs/OPT2_TESTING_GUIDE.md`)
 * [ ] **M8322CA UI 微調**: 檢查紫色標籤在 different system scaling 下的對齊情況。
@@ -31,6 +32,47 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **MXXXX User Mode Logging Privacy Feature** (2026-01-30):
+  * **Purpose**: Protect sensitive register information for MXXXX chips in production User Mode
+  * **Scope**: Automatically hide register addresses and values in logs when:
+    - Chip family is MXXXX (M8322CA, M8421, etc.)
+    - AND operation mode is User Mode
+  * **Implementation**:
+    - **New Method**: `ShouldHideRegisterDetails()` in `RegisterViewViewModel.cs`
+      - Detection logic: `MainViewModel?.CurrentFamilyViewModel is Families.MxxxxViewModel && _operationModeService.CurrentMode == OperationMode.UserMode`
+    - **Modified 5 logging locations**:
+      1. `ReadSingleRegister()` (~line 3076): Manual read operations
+      2. `WriteSingleRegister()` (~line 3140): Manual write operations
+      3. `PerformAutoWriteIfNeeded()` (~line 3625): AutoWrite operations
+      4. `VerifyRegisterWrite()` (~lines 3661, 3666, 3673): AutoVerify operations (3 log statements)
+  * **Logging Behavior**:
+    - **MXXXX + User Mode**: Only shows register names (e.g., `[R] 讀取暫存器 REG_CTRL`)
+    - **All other combinations**: Shows full addresses and values (e.g., `[R] 讀取 0x0010 = 0x5A`)
+  * **What is Protected**:
+    - ✅ Register physical addresses (memory map concealment)
+    - ✅ Register values (sensitive configuration concealment)
+    - ✅ Peripheral base addresses (calculated addresses not logged)
+  * **What Remains Visible**:
+    - ✅ Register functional names (e.g., "MOTOR_SPEED")
+    - ✅ Operation success/failure status
+    - ✅ Verification results (pass/fail)
+    - ✅ UI status messages
+  * **Impact Analysis**:
+    - **Chip families affected**: MXXXX only
+    - **Chip families unaffected**: GXXXX, Generic chips (always show full details)
+    - **Operation modes unaffected**: BackDoor Mode, Engineering Mode (always show full details)
+  * **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs`: 1 new method + 5 logging locations modified
+  * **Documentation**:
+    - **Technical Guide**: `docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md` (comprehensive 400+ lines)
+    - **CLAUDE.md Updates**: Added section 7 "日誌隱私保護規範" + document index entry + project convention rule
+    - **Testing Guide**: Included manual test procedures (TC-01 to TC-05) and unit test recommendations
+  * **Testing Status**:
+    - ✅ `dotnet build` successful (0 Warnings, 0 Errors)
+    - ⏳ Hardware testing pending (requires MXXXX chip + User Mode verification)
+  * **Design Principles Applied**: SRP, OCP, DIP, DRY (see documentation)
+  * **Related Features**: Works in conjunction with log encryption (v3.7.0) for enhanced security
 
 * [x] **Log Verbosity Fix - Multi-Chip Mode Duplicate Operations** (2026-01-29):
   * **Bug #1 - Duplicate ViewModel Subscriptions (CRITICAL)**: Fixed duplicate operations in multi-chip mode

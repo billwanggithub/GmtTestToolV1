@@ -4,13 +4,56 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 📑 目錄
 
+- [快速參考卡](#快速參考卡)
 - [快速開始](#快速開始)
 - [專案概覽](#專案概覽)
 - [核心架構](#核心架構)
 - [開發規範](#開發規範)
 - [常見工作流程](#常見工作流程)
 - [效能與最佳化](#效能與最佳化)
+- [常見陷阱與解決方案](#常見陷阱與解決方案)
 - [文件索引](#文件索引)
+
+---
+
+## ⚡ 快速參考卡
+
+### 必須記住的規則
+
+1. ViewModel 必須是 `partial class` + 使用 `[ObservableProperty]`/`[RelayCommand]`
+2. 所有服務透過建構子注入（禁止 `new` 實例化）
+3. TextBox 綁定必須使用 `UpdateSourceTrigger=LostFocus`
+4. HID 讀取必須使用事件驅動（禁止輪詢迴圈）
+5. MXXXX 晶片在 User Mode 必須使用 `ShouldHideRegisterDetails()`
+6. 啟動階段禁止使用 Logger（使用 `Debug.WriteLine`）
+7. 子視窗不設定 `Owner` 屬性
+8. `SemaphoreSlim` 不是可重入鎖（使用 "Core" 模式分離帶鎖和不帶鎖的實現）
+
+### 緊急救援
+
+- **死鎖**：檢查 `Task.WaitAll()` + Logger 組合 → 改用 `await Task.WhenAll()` 或 `Debug.WriteLine`
+- **NullReferenceException**：檢查多執行緒共享欄位 → 使用 Snapshot Pattern（局部變數快照）
+- **日誌爆炸**：檢查多晶片模式快取共享 → 獨立模式禁用快取（`_disableGlobalSync = true`）
+- **UI 卡頓**：檢查 ScottPlot 是否使用 `Dispatcher.BeginInvoke(..., DispatcherPriority.Background)`
+- **重複鎖定**：檢查鎖內部是否調用其他獲取同一鎖的方法 → 建立不帶鎖的 `XxxCore()` 方法
+
+### 關鍵檔案位置
+
+- **依賴注入設定**：`Extensions/ServiceCollectionExtensions.cs`
+- **硬體服務**：`Services/Hardware/I2cOverHidService.cs`, `UartOverHidService.cs`
+- **主 ViewModel**：`ViewModels/MainViewModel.cs`
+- **暫存器邏輯**：`ViewModels/RegisterViewViewModel.cs`
+- **配置管理**：`Services/Infrastructure/ConfigurationManager.cs`
+- **日誌服務**：`Services/Logger.cs`
+- **USB 管理**：`Services/Infrastructure/UsbDeviceManager.cs`
+
+### 常用除錯點
+
+- **晶片載入**：`RegisterViewViewModel.LoadChipDefinition()` (line ~1690)
+- **暫存器讀取**：`RegisterViewViewModel.ReadSingleRegister()` (line ~3060)
+- **暫存器寫入**：`RegisterViewViewModel.WriteSingleRegister()` (line ~3106)
+- **USB 連線**：`UsbDeviceManager.ConnectAsync()` (line ~180)
+- **I2C 通訊**：`I2cOverHidService.ReadRegisterAsync()` (line ~310)
 
 ---
 
@@ -27,17 +70,103 @@ dotnet build
 
 # 執行應用程式
 dotnet run
+
+# 發佈單一執行檔（包含所有依賴）
+dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
+
+### 測試
+
+```bash
+# 執行所有測試
+dotnet test
+
+# 執行特定測試專案
+dotnet test GmtTestTool.Tests
+
+# 執行單一測試類別
+dotnet test --filter "FullyQualifiedName~GmtTestTool.Tests.TestClassName"
+
+# 執行單一測試方法
+dotnet test --filter "FullyQualifiedName~GmtTestTool.Tests.TestClassName.TestMethodName"
+
+# 產生覆蓋率報告
+dotnet test --collect:"XPlat Code Coverage"
+
+# 詳細輸出（查看測試執行細節）
+dotnet test --verbosity detailed
+```
+
+### 偵錯
+
+#### 條件中斷點
+
+在 Visual Studio 或 Rider 中設定條件中斷點以追蹤特定情況：
+
+- **追蹤特定暫存器**：在 `RegisterViewViewModel` 中設定條件 `registerItem.Register.Name == "CTRL_REG"`
+- **追蹤特定位址**：在硬體服務中設定條件 `address == 0x0010`
+- **追蹤特定晶片**：在 `MainViewModel` 中設定條件 `SelectedChipName == "M8322CA"`
+
+#### 即時診斷
+
+- **ConsoleWindow**：顯示即時日誌（Debug/Information/Warning/Error），檢視 → Console
+- **USB 連線問題**：
+  - 檢查 `UsbDeviceManager._currentDevice` 是否為 null
+  - 檢查 `UsbConnectionViewModel.IsConnected` 狀態
+  - 查看 `usbconfig.json` 中的 VID/PID 是否正確
+- **I2C 通訊問題**：
+  - 檢查 `I2cConfigService.CurrentConfig.DeviceAddress` 是否正確
+  - 檢查 `I2cConfigService.CurrentConfig.Clock` 時脈設定
+  - 查看硬體回應超時設定（預設 1000ms）
+- **暫存器載入問題**：
+  - 檢查 `chips/` 資料夾中的 JSON 檔案格式
+  - 使用 `EmbeddedResourceHelper.GetAvailableChips()` 查看可用晶片
+  - 檢查 JSON 解析錯誤日誌
+
+#### 效能分析
+
+- **ScottPlot 渲染卡頓**：
+  - 檢查是否使用 `Dispatcher.BeginInvoke(..., DispatcherPriority.Background)`
+  - 確認 `_isDrawing` 防護旗標正常運作
+  - 檢查資料點數量（建議使用 Decimation）
+- **UI 凍結**：
+  - 檢查是否在 UI Thread 執行長時間 I/O 操作
+  - 確認所有硬體通訊使用 `async/await`
+  - 使用 Visual Studio Profiler 分析 UI Thread 阻塞
+- **記憶體洩漏**：
+  - 檢查事件訂閱是否正確取消（`-=` 運算子）
+  - 檢查子視窗 `Closed` 事件處理器
+  - 使用 dotMemory 或 Visual Studio Memory Profiler
+
+#### 日誌級別控制
+
+```csharp
+// 在 appsettings.json 中調整日誌級別
+{
+  "Logging": {
+    "MinimumLevel": "Debug"  // Verbose, Debug, Information, Warning, Error
+  }
+}
+```
+
+### 可用的 Slash Commands
+
+| 命令 | 用途 | 檔案位置 |
+|------|------|----------|
+| `/code-review` | 自動化程式碼稽核（平行多代理） | `.claude/commands/` |
+| `/frontend-design` | 引導建立現代化網頁介面 | `.claude/commands/` |
+| `/update-docs` | 更新專案文件（README, PROJECT_STATUS, CLAUDE.md） | `.claude/commands/` |
+| `/wpf-html-sync` | 稽核 WPF ↔ HTML 同步錯誤 | `.claude/commands/` |
+| `/add-new-chip` | 自動化新增晶片實作流程 | `.claude/commands/` |
 
 ### 清理作業
 
-**自動清理保留檔名**：使用 slash command 清除 Windows 保留檔名（NUL, CON, PRN 等）
+**自動清理保留檔名**：清除 Windows 保留檔名（NUL, CON, PRN 等）
 
+```bash
+# 手動刪除（PowerShell）
+del "\\?\D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\nul"
 ```
-/delete-reserved-files
-```
-
-此命令會自動掃描專案根目錄並刪除任何保留名稱檔案。
 
 ### 技術堆疊
 
@@ -494,6 +623,89 @@ public MyViewModel()
 
 **參考文件**：`DESIGN_TIME_DATA.md`
 
+### 7. 日誌隱私保護規範
+
+⚠️ **MXXXX 晶片在 User Mode 下必須隱藏暫存器位址和數值**
+
+#### 設計原則
+
+- **目的**：保護 MXXXX 晶片在生產環境中的敏感暫存器資訊
+- **範圍**：僅適用於 MXXXX 晶片家族 + User Mode 組合
+- **不影響**：其他晶片家族（GXXXX 等）和其他操作模式（BackDoor/Engineering）
+
+#### 實作模式
+
+```csharp
+/// <summary>
+/// 檢查是否應該隱藏暫存器位址和數值的日誌（僅適用於 MXXXX 晶片在 User Mode）
+/// </summary>
+private bool ShouldHideRegisterDetails()
+{
+    // 檢查是否為 MXXXX 晶片
+    bool isMxxxxChip = MainViewModel?.CurrentFamilyViewModel is Families.MxxxxViewModel;
+
+    // 檢查是否為 User Mode
+    bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
+
+    // 僅在 MXXXX 晶片 + User Mode 時隱藏
+    return isMxxxxChip && isUserMode;
+}
+```
+
+#### 日誌記錄規範
+
+```csharp
+// ✅ 正確：條件式日誌記錄
+if (ShouldHideRegisterDetails())
+{
+    _logger.Information($"[R] 讀取暫存器 {registerItem.Register.Name}");
+}
+else
+{
+    _logger.Information($"[R] 讀取 0x{address:X} = 0x{value:X}");
+}
+
+// ❌ 錯誤：直接記錄敏感資訊
+_logger.Information($"[R] 讀取 0x{address:X} = 0x{value:X}");
+```
+
+#### 適用操作類型
+
+必須使用 `ShouldHideRegisterDetails()` 檢查的日誌位置：
+
+1. **手動讀取**（`ReadSingleRegister`）：`[R] 讀取...`
+2. **手動寫入**（`WriteSingleRegister`）：`[W] 寫入...`
+3. **自動寫入**（`PerformAutoWriteIfNeeded`）：`[AutoWrite] 寫入...`
+4. **自動驗證**（`VerifyRegisterWrite`）：
+   - `[AutoVerify] 讀取...以驗證寫入`
+   - `[AutoVerify] 驗證成功...`
+   - `[AutoVerify] 驗證失敗...`
+
+#### 日誌行為矩陣
+
+| 晶片家族 | 操作模式 | 暫存器位址 | 暫存器數值 | 範例日誌 |
+|---------|---------|-----------|-----------|---------|
+| MXXXX | User Mode | ❌ 隱藏 | ❌ 隱藏 | `[R] 讀取暫存器 REG_CTRL` |
+| MXXXX | BackDoor Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
+| MXXXX | Engineering Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
+| GXXXX | Any Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
+| Other | Any Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
+
+#### 保護與可見性
+
+**保護的資訊**：
+- ✅ 暫存器實體位址（防止記憶體地圖洩漏）
+- ✅ 暫存器數值（防止敏感配置洩漏）
+- ✅ 周邊基礎位址（計算所得位址不記錄）
+
+**仍然可見的資訊**：
+- ✅ 暫存器功能名稱（如 "MOTOR_SPEED"）
+- ✅ 操作成功/失敗狀態
+- ✅ 驗證結果（通過/失敗）
+- ✅ UI 狀態訊息
+
+**參考文件**：`docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md`
+
 ---
 
 ## OPT-6: 配置整合架構
@@ -847,6 +1059,141 @@ taggedVM.RegisterAction("MotorControl", field => {
 
 **參考**：`EmbeddedResourceHelper.cs`
 
+#### 晶片 JSON 架構快速參考
+
+**最小可用範例**：
+```json
+{
+  "devices": [
+    {
+      "name": "M8322 Series",
+      "chips": [
+        {
+          "name": "M8322CA",
+          "hardwareVersion": "1.0",
+          "addressSize": 8,
+          "valueSize": 8,
+          "peripherals": [
+            {
+              "name": "Control Registers",
+              "baseAddress": 0,
+              "tag": "",
+              "registers": [
+                {
+                  "name": "CTRL_REG",
+                  "addressOffset": 0,
+                  "defaultValue": 0,
+                  "access": "RW",
+                  "description": "主控制暫存器",
+                  "fields": [
+                    {
+                      "name": "ENABLE",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "description": "啟用位元"
+                    },
+                    {
+                      "name": "MODE",
+                      "bitOffset": 1,
+                      "bitWidth": 2,
+                      "options": [
+                        {"value": 0, "label": "Mode 0"},
+                        {"value": 1, "label": "Mode 1"},
+                        {"value": 2, "label": "Mode 2"}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**關鍵欄位說明**：
+
+| 欄位 | 層級 | 類型 | 說明 |
+|------|------|------|------|
+| `addressSize` | Chip | 8/16/32 | 位址顯示寬度（影響日誌格式） |
+| `valueSize` | Chip | 8/16/32 | 數值顯示寬度（影響日誌格式） |
+| `baseAddress` | Peripheral | uint | 周邊基礎位址（實際位址 = base + offset） |
+| `tag` | Peripheral | string | 特殊標記（如 "backdoor" 周邊） |
+| `addressOffset` | Register | uint | 暫存器位址偏移 |
+| `access` | Register | string | "RW" (讀寫), "RO" (唯讀), "WO" (唯寫) |
+| `defaultValue` | Register | uint | 預設值（用於 Reset 操作） |
+| `bitOffset` | Field | int | 位元起始位置（LSB = 0） |
+| `bitWidth` | Field | int | 位元寬度（1-32） |
+| `options` | Field | array | 下拉選單選項（可選） |
+
+**常見模式**：
+
+1. **位元欄位（單一位元開關）**：
+```json
+{
+  "name": "ENABLE",
+  "bitOffset": 0,
+  "bitWidth": 1
+}
+```
+
+2. **數值欄位（多位元數值）**：
+```json
+{
+  "name": "CLOCK_DIV",
+  "bitOffset": 2,
+  "bitWidth": 3,
+  "description": "時脈分頻（0-7）"
+}
+```
+
+3. **選項欄位（下拉選單）**：
+```json
+{
+  "name": "MODE",
+  "bitOffset": 4,
+  "bitWidth": 2,
+  "options": [
+    {"value": 0, "label": "Normal"},
+    {"value": 1, "label": "Sleep"},
+    {"value": 2, "label": "Standby"}
+  ]
+}
+```
+
+4. **唯讀狀態暫存器**：
+```json
+{
+  "name": "STATUS_REG",
+  "addressOffset": 1,
+  "defaultValue": 0,
+  "access": "RO",
+  "fields": [...]
+}
+```
+
+5. **Backdoor 周邊（僅 Engineering Mode 顯示）**：
+```json
+{
+  "name": "Security Registers",
+  "baseAddress": 255,
+  "tag": "backdoor",
+  "registers": [...]
+}
+```
+
+**驗證工具**：
+- 使用線上 JSON 驗證器檢查語法錯誤
+- 載入失敗時檢查 ConsoleWindow 的錯誤訊息
+- 使用 `JsonParser.ParseJsonFile()` 方法進行除錯
+
+**參考現有範例**：
+- `chips/MXXXX.json`：完整的 M8322 系列定義
+- `chips/GXXXX.json`：GXXXX 系列定義
+
 ### 晶片特定功能控制
 
 #### GXXXX 晶片的模式選單控制
@@ -972,6 +1319,274 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
+## ⚠️ 常見陷阱與解決方案
+
+### 1. 啟動死鎖 (OPT-4)
+
+**症狀**：應用程式啟動時卡住，進度對話框重疊顯示
+
+**根本原因**：
+- 平行啟動任務中調用 Logger
+- Logger 觸發 `ConsoleViewModel` 的 UI 更新
+- UI 更新需要 `Dispatcher.Invoke` 到 UI Thread
+- UI Thread 被 `Task.WaitAll()` 阻塞 → 死鎖
+
+**解決方案**：
+```csharp
+// ❌ 錯誤：啟動任務中調用 Logger 會導致死鎖
+Task.Run(async () => {
+    var service = ServiceProvider.GetRequiredService<IMyService>();
+    await service.InitializeAsync();
+    Logger.Information("初始化完成");  // 死鎖風險！
+});
+Task.WaitAll(tasks);  // UI Thread 被阻塞
+
+// ✅ 方案 1：使用 Debug.WriteLine 避免 UI Thread 依賴
+Task.Run(async () => {
+    var service = ServiceProvider.GetRequiredService<IMyService>();
+    await service.InitializeAsync();
+    System.Diagnostics.Debug.WriteLine("[Startup] 初始化完成");
+});
+Task.WaitAll(tasks);
+
+// ✅ 方案 2：使用非阻塞的 Task.WhenAll
+await Task.WhenAll(tasks);  // 不會阻塞 UI Thread
+```
+
+**參考文件**：`docs/OPT4_DEADLOCK_FIX.md`
+
+### 2. 多晶片模式重複操作 (LOG-VERBOSITY-FIX)
+
+**症狀**：單一 bit 變更產生 30+ 行日誌，操作重複執行
+
+**根本原因**：
+- `ChipModelCacheService` 返回共享的 `RegisterModel` 實例
+- 多個 ViewModel 訂閱同一個模型
+- 單次屬性變更觸發多個處理器
+
+**解決方案**：
+```csharp
+// 在獨立模式下禁用快取（RegisterViewViewModel.cs）
+private void LoadChipDefinition()
+{
+    if (_isIndependentMode)
+    {
+        // 獨立模式：不使用快取，避免多重訂閱
+        _chipModelCacheService = null;
+    }
+}
+```
+
+**效能改善**：
+- 日誌輸出：30 行 → 5-8 行（73-83% 減少）
+- 消除重複的 CRC 更新和 AutoWrite/AutoVerify 操作
+
+**參考文件**：`docs/LOG_VERBOSITY_FIX_2026-01-29.md`
+
+### 3. NullReferenceException 在 DisconnectAsync
+
+**症狀**：USB 斷線時隨機崩潰，出現 `NullReferenceException`
+
+**根本原因**：TOCTOU（Time-Of-Check to Time-Of-Use）錯誤
+```csharp
+// ❌ 錯誤：檢查與使用之間的時間差
+public async Task DisconnectAsync()
+{
+    if (_currentDevice != null)  // ← 檢查
+    {
+        // 另一個執行緒可能在此處將 _currentDevice 設為 null
+        await _currentDevice.StopAsync();  // ← NullReferenceException！
+        _currentDevice.Dispose();
+    }
+}
+```
+
+**解決方案**：使用 Snapshot Pattern（局部變數快照）
+```csharp
+// ✅ 正確：使用局部變數快照
+public async Task DisconnectAsync()
+{
+    var device = _currentDevice;  // ← 快照（複製引用）
+    if (device != null)
+    {
+        await device.StopAsync();  // ← 安全：使用快照
+        device.Dispose();
+        _currentDevice = null;  // ← 最後才清空
+    }
+}
+```
+
+**原理**：
+- 賦值運算子複製**引用**（reference），而非物件本身
+- 局部變數保存原始引用，即使 `_currentDevice` 被設為 null，局部變數仍然有效
+
+**參考文件**：`docs/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md`
+
+### 4. AutoVerify 驗證失敗
+
+**症狀**：寫入成功但驗證顯示「寫入值與讀回值不符」
+
+**常見原因**：
+1. **硬體延遲**：MCU 未完成寫入前就讀取
+2. **唯讀位元**：某些位元是硬體控制的唯讀位元
+3. **保留位元**：某些位元寫入後自動被清零
+
+**解決方案**：
+```csharp
+// 方案 1：增加寫入後延遲（WriteSingleRegister, line ~3150）
+await _hardwareService.WriteRegisterAsync(address, value, token);
+await Task.Delay(10, token);  // 短暫延遲讓硬體穩定
+await ReadSingleRegister(registerItem, token);
+
+// 方案 2：禁用特定暫存器的 AutoVerify
+// 在 JSON 中標記為唯讀或使用特殊 tag
+{
+  "name": "STATUS_REG",
+  "access": "RO"  // 唯讀暫存器不會觸發 AutoVerify
+}
+
+// 方案 3：使用遮罩驗證（僅驗證可寫入位元）
+// 需要在 RegisterModel 中新增 WritableMask 屬性
+```
+
+**位置**：`RegisterViewViewModel.VerifyRegisterWrite()` (line ~3644)
+
+### 5. SemaphoreSlim 重複鎖定死鎖 (OPT-6)
+
+**症狀**：應用程式卡住，進度對話框重疊顯示
+
+**根本原因**：`SemaphoreSlim` **不是可重入鎖**（non-recursive lock）
+```csharp
+// ❌ 錯誤：重複獲取同一個鎖
+protected async Task UpdateConfigAsync(Action<T> updateAction)
+{
+    await _lock.WaitAsync();  // ← 第一次獲取鎖
+    try
+    {
+        updateAction(_currentConfig);
+        await SaveAsync();  // ← SaveAsync() 又嘗試獲取同一個鎖！死鎖！
+    }
+    finally
+    {
+        _lock.Release();
+    }
+}
+```
+
+**解決方案**：使用 "Core" 模式分離帶鎖和不帶鎖的實現
+```csharp
+// ✅ 正確：公開方法帶鎖
+public async Task SaveAsync()
+{
+    await _lock.WaitAsync();
+    try
+    {
+        await SaveAsyncCore();  // 調用不帶鎖的核心方法
+    }
+    finally
+    {
+        _lock.Release();
+    }
+}
+
+// 不帶鎖的核心實現（private）
+private async Task SaveAsyncCore()
+{
+    var settings = await Task.Run(() => SystemSettings.Load(_configFilePath));
+    SetConfigToSettings(settings, _currentConfig);
+    await Task.Run(() => SystemSettings.Save(settings, _configFilePath));
+}
+
+// 內部調用使用不帶鎖的版本
+protected async Task UpdateConfigAsync(Action<T> updateAction)
+{
+    await _lock.WaitAsync();
+    try
+    {
+        updateAction(_currentConfig);
+        await SaveAsyncCore();  // ✅ 調用不帶鎖的核心方法
+        OnConfigChanged(...);
+    }
+    finally
+    {
+        _lock.Release();
+    }
+}
+```
+
+**參考文件**：OPT-6 死鎖修復（BaseConfigService.cs）
+
+### 6. ScottPlot 渲染效能問題
+
+**症狀**：切換速度曲線模式時 UI 卡頓 2-5 秒
+
+**原因**：
+1. **動態創建 UserControl**：使用 DataTrigger 每次切換都重新創建
+2. **同步渲染**：Plot.Refresh() 在 UI Thread 同步執行
+3. **缺少防護機制**：重複觸發渲染
+
+**解決方案**：
+```csharp
+// 1. 預先創建 + Visibility 切換（參見「效能與最佳化」章節）
+
+// 2. 非同步渲染（Background 優先級）
+Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
+
+// 3. 防護機制
+if (!_isInitialized || _isDrawing) return;
+_isDrawing = true;
+try
+{
+    Plot.Refresh();
+}
+finally
+{
+    _isDrawing = false;
+}
+```
+
+**效能改善**：切換時間 2-5 秒 → <100ms（95%+ 改善）
+
+**參考文件**：`docs/SpeedCurve_Performance_Optimization_Summary.md`
+
+### 7. I2C 位址不同步
+
+**症狀**：Register View 和 I2C Test View 顯示不同的設備位址
+
+**原因**：兩個 ViewModel 未使用統一的配置服務
+
+**解決方案**：使用 `I2cConfigService` 統一管理
+```csharp
+// ✅ 正確：注入 I2cConfigService
+public class MyViewModel : ObservableObject
+{
+    private readonly I2cConfigService _i2cConfigService;
+
+    public MyViewModel(I2cConfigService i2cConfigService)
+    {
+        _i2cConfigService = i2cConfigService;
+
+        // 訂閱變更事件
+        _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
+    }
+
+    private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
+    {
+        if (sender == this) return;  // 避免循環通知
+        DeviceAddress = e.Config.DeviceAddress;
+    }
+
+    private async Task UpdateDeviceAddress(byte address)
+    {
+        await _i2cConfigService.UpdateDeviceAddressAsync(address, sender: this);
+    }
+}
+```
+
+**參考**：OPT-6 配置整合架構
+
+---
+
 ## 文件索引
 
 ### 快速參考
@@ -1002,6 +1617,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 | 值變更高亮 | `REGISTER_COLOR_HIGHLIGHTING.md` |
 | 設計時預覽 | `DESIGN_TIME_DATA.md` |
 | 速度曲線優化 | `docs/SpeedCurve_Performance_Optimization_Summary.md` |
+| **MXXXX 日誌隱私保護** | `docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md` |
 | **OPT-2 測試指南** | `docs/OPT2_TESTING_GUIDE.md` |
 
 ### 問題排查
@@ -1026,6 +1642,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 5. **錯誤處理**：`[RelayCommand]` async 方法包裝 try-catch
 6. **視窗管理**：子視窗不設定 `Owner`
 7. **HID 讀取**：使用事件驅動，禁止輪詢
+8. **日誌隱私**：MXXXX 晶片在 User Mode 下使用 `ShouldHideRegisterDetails()` 保護暫存器資訊
 
 ### ⚠️ 效能考量
 
@@ -1044,6 +1661,20 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 ---
 
 ## Latest Updates (最新更新)
+
+### 2026-01-30
+
+**MXXXX User Mode Logging Privacy Feature**
+- 實作 MXXXX 晶片在 User Mode 下的暫存器日誌隱私保護
+- 新增 `ShouldHideRegisterDetails()` 方法：檢測 MXXXX 晶片 + User Mode 組合
+- 修改 5 個日誌記錄位置：ReadSingleRegister, WriteSingleRegister, PerformAutoWriteIfNeeded, VerifyRegisterWrite (3 處)
+- **行為變更**：
+  - MXXXX + User Mode: 僅顯示暫存器名稱（例：`[R] 讀取暫存器 REG_CTRL`）
+  - 其他組合: 顯示完整位址和數值（例：`[R] 讀取 0x0010 = 0x5A`）
+- **不影響**: GXXXX 晶片、Generic 晶片、BackDoor/Engineering 模式
+- 新增完整技術文件：`docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md`
+- 更新 CLAUDE.md 新增「日誌隱私保護規範」章節
+- 編譯成功（0 警告，0 錯誤），等待硬體測試
 
 ### 2026-01-29
 
