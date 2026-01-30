@@ -41,7 +41,9 @@
       "WebSearch",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:www.nuget.org)",
-      "Skill(beautiful-mermaid)"
+      "Skill(beautiful-mermaid)",
+      "Bash(npx:*)",
+      "Bash(ls:*)"
     ],
     "deny": [],
     "ask": []
