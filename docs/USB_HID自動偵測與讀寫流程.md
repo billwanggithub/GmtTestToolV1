@@ -10,6 +10,10 @@
 - [熱插拔監控機制](#熱插拔監控機制)
 - [讀寫 HID 裝置](#讀寫-hid-裝置)
 - [HID 協議格式](#hid-協議格式)
+- [HidReportParser 架構](#hidreportparser-架構)
+- [Boot Mode 保護機制](#boot-mode-保護機制)
+- [固件更新協定](#固件更新協定)
+- [執行緒安全機制](#執行緒安全機制)
 - [事件處理機制](#事件處理機制)
 - [錯誤處理與重連](#錯誤處理與重連)
 
@@ -119,7 +123,7 @@ public UsbConnectionViewModel(UsbDeviceManager usbDeviceManager, ILogger logger)
 
 **位置**：`ViewModels/UsbConnectionViewModel.cs:68-86`
 
-#### 自動掃描裝置
+#### 自動掃描裝置（支援過濾）
 
 ```csharp
 [RelayCommand]
@@ -128,7 +132,7 @@ private async Task ScanDevicesAsync()
     IsScanning = true;
     ConnectionStatus = "正在掃描 USB 裝置...";
 
-    // 呼叫 UsbDeviceManager 掃描
+    // 呼叫 UsbDeviceManager 掃描（會自動使用 usbconfig.json 中的過濾器）
     var devices = await _usbDeviceManager.ScanDevicesAsync();
 
     ConnectionStatus = $"找到 {devices.Count} 個 USB HID 裝置";
@@ -148,23 +152,120 @@ private async Task ScanDevicesAsync()
 
 **位置**：`ViewModels/UsbConnectionViewModel.cs:91-111`
 
-#### 全域監控機制
+#### 裝置過濾機制
 
-**UsbDeviceManager.StartGlobalMonitoring()** - 全域插拔監控
+**UsbDeviceManager.ScanDevicesAsync()** - 使用過濾器掃描
 
 ```csharp
-public void StartGlobalMonitoring(int vid, int pid, string? authCommand = null,
-                                 string? authResponse = null, bool autoConnect = true)
+public async Task<List<HidDeviceInfo>> ScanDevicesAsync()
 {
-    _monitorVid = vid;
-    _monitorPid = pid;
-    _monitorAuthCommand = authCommand;
-    _monitorAuthResponse = authResponse;
-    _isGlobalMonitoring = autoConnect;
+    return await Task.Run(() =>
+    {
+        var devices = new List<HidDeviceInfo>();
 
-    // 檢查初始狀態
-    bool isDeviceAvailable = CheckDeviceAvailable(vid, pid);
-    _lastDeviceAvailable = isDeviceAvailable;
+        // 從 usbconfig.json 載入過濾器清單
+        var systemConfig = SystemConfigLoader.LoadSystemConfig();
+        var filterDevices = systemConfig?.ScanDevices;
+
+        if (filterDevices == null || filterDevices.Count == 0)
+        {
+            _logger.Warning("usbconfig.json 中未設定 ScanDevices 過濾器，掃描所有裝置");
+            // 掃描所有裝置（不建議，可能造成系統不穩定）
+            var allDevices = DeviceList.Local.GetHidDevices();
+            // ... 處理所有裝置
+        }
+        else
+        {
+            _logger.Information($"使用過濾器掃描 {filterDevices.Count} 個指定的 VID/PID 組合");
+
+            // 僅掃描過濾器中指定的裝置
+            foreach (var filter in filterDevices)
+            {
+                _logger.Debug($"掃描裝置：VID=0x{filter.VendorId:X4}, PID=0x{filter.ProductId:X4}");
+
+                var matchedDevices = DeviceList.Local.GetHidDevices(filter.VendorId, filter.ProductId);
+                foreach (var device in matchedDevices)
+                {
+                    devices.Add(new HidDeviceInfo
+                    {
+                        VendorId = device.VendorID,
+                        ProductId = device.ProductID,
+                        Manufacturer = device.GetManufacturer(),
+                        ProductName = device.GetProductName(),
+                        SerialNumber = device.GetSerialNumber(),
+                        DevicePath = device.DevicePath
+                    });
+                }
+            }
+        }
+
+        _logger.Information($"掃描完成，找到 {devices.Count} 個裝置");
+        return devices;
+    });
+}
+```
+
+**位置**：`Services/UsbDeviceManager.cs:85-150`
+
+#### usbconfig.json 過濾器配置
+
+**配置範例**：
+
+```json
+{
+  "vid": 4660,
+  "pid": 22136,
+  "enableAutoConnect": true,
+  "authCommand": "AUTH:MySecretKey\n",
+  "authResponse": "OK",
+  "scanDevices": [
+    {
+      "vendorId": 4660,
+      "productId": 22136,
+      "useReportHeader": true
+    },
+    {
+      "vendorId": 1234,
+      "productId": 5678,
+      "useReportHeader": false
+    }
+  ]
+}
+```
+
+| 欄位 | 說明 | 範例 |
+|------|------|------|
+| `scanDevices` | 掃描過濾器陣列 | 列表中的 VID/PID 組合 |
+| `vendorId` | Vendor ID（十進位） | `4660` (0x1234) |
+| `productId` | Product ID（十進位） | `22136` (0x5678) |
+| `useReportHeader` | 是否使用報告頭 | `true` 或 `false` |
+
+**優勢**：
+- ✅ **避免系統裝置**：防止掃描鍵盤、滑鼠等受保護的 HID 裝置
+- ✅ **提升效能**：僅掃描指定的裝置，加快掃描速度
+- ✅ **防止錯誤**：避免嘗試開啟系統關鍵裝置導致錯誤
+- ✅ **靈活配置**：可在 usbconfig.json 中動態調整過濾器
+
+#### 全域監控機制
+
+**UsbDeviceManager.StartGlobalMonitoring()** - 全域插拔監控（支援多裝置）
+
+```csharp
+public void StartGlobalMonitoring(List<Models.UsbDeviceInfo> monitorDevices)
+{
+    _monitorDevices = monitorDevices;
+
+    // 初始化每個裝置的狀態追蹤
+    _deviceStates.Clear();
+    foreach (var device in monitorDevices)
+    {
+        var key = (device.VendorId, device.ProductId);
+        bool isAvailable = CheckDeviceAvailable(device.VendorId, device.ProductId);
+        _deviceStates[key] = isAvailable;
+
+        _logger.Information($"全域監控已加入裝置：VID=0x{device.VendorId:X4}, " +
+                           $"PID=0x{device.ProductId:X4}, UseReportHeader={device.UseReportHeader}");
+    }
 
     // 停止現有的全域監控定時器
     _globalMonitorTimer?.Dispose();
@@ -172,34 +273,32 @@ public void StartGlobalMonitoring(int vid, int pid, string? authCommand = null,
     // 建立新的全域監控定時器（每 500ms 檢查一次）
     _globalMonitorTimer = new Timer(GlobalMonitorCallback, null, 0, 500);
 
-    _logger.Information($"全域 USB 監控已啟動：VID=0x{vid:X4}, PID=0x{pid:X4}, AutoConnect={autoConnect}");
+    _logger.Information($"全域 USB 監控已啟動，監控 {monitorDevices.Count} 個裝置");
 
-    // 如果裝置已經可用且啟用自動連接，立即嘗試連接（不等待狀態改變）
-    if (isDeviceAvailable && autoConnect && !IsConnected)
+    // 檢查是否有裝置已經可用
+    foreach (var device in monitorDevices)
     {
-        _logger.Information($"裝置已存在，立即嘗試自動連接：VID=0x{vid:X4}, PID=0x{pid:X4}");
-
-        // 在背景執行緒上執行連接
-        Task.Run(() =>
+        var key = (device.VendorId, device.ProductId);
+        if (_deviceStates[key] && !IsConnected)
         {
-            bool success = Connect(vid, pid, authCommand, authResponse);
-            if (success)
-            {
-                _logger.Notice($"初始自動連接成功：VID=0x{vid:X4}, PID=0x{vid:X4}");
+            _logger.Information($"裝置已存在，觸發插入事件：VID=0x{device.VendorId:X4}, PID=0x{device.ProductId:X4}");
 
-                // 開始裝置級別的監控（偵測拔除）
-                StartMonitoring();
-            }
-            else
-            {
-                _logger.Warning("初始自動連接失敗");
-            }
-        });
+            // 觸發 DevicePluggedIn 事件
+            DevicePluggedIn?.Invoke(this, (device.VendorId, device.ProductId, device.UseReportHeader));
+            break; // 只連接第一個可用裝置
+        }
     }
 }
 ```
 
-**位置**：`Services/UsbDeviceManager.cs:274-318`
+**位置**：`Services/UsbDeviceManager.cs:389-433`
+
+**重要變更**：
+- 🔄 **簽章變更**：從 `(int vid, int pid, ...)` 改為 `(List<UsbDeviceInfo> monitorDevices)`
+- ✨ **多裝置支援**：同時監控多個 VID/PID 組合
+- ✨ **UseReportHeader 標誌**：每個裝置可配置是否使用報告頭
+- ✨ **DevicePluggedIn 事件**：攜帶 `(vid, pid, useReportHeader)` 元組參數
+- 🗺️ **狀態追蹤**：使用 `Dictionary<(int vid, int pid), bool>` 追蹤每個裝置狀態
 
 **GlobalMonitorCallback()** - 監控回調函數
 
@@ -1123,6 +1222,646 @@ var cmdBytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(command);
 
 ---
 
+## HidReportParser 架構
+
+### 1. 概述
+
+`HidReportParser` 是事件驅動的 HID 報告解析器，負責將接收到的 HID 報告分類並路由到不同的佇列。這樣可以避免輪詢，實現零 CPU 消耗的等待機制。
+
+### 2. 架構設計
+
+```
+背景讀取執行緒
+    ↓
+HidDeviceInstance.BackgroundReadLoopAsync()
+    ↓
+讀取 HID 報告
+    ↓
+HidReportParser.ParseHidReport(data)
+    ↓
+解析 Header 和 Type
+    ↓
+路由到對應佇列
+    ├─ Command Queue (0xA1, Type=0x00 or missing)
+    ├─ I2C Data Queue (0xA1, Type=0x02)
+    ├─ UART Data Queue (0xA1, Type=0x03)
+    └─ Flash Data Queue (0xA2)
+    ↓
+等待執行緒透過 SemaphoreSlim 被喚醒
+```
+
+### 3. 報告格式與路由
+
+| Header | Type | 資料類型 | 目標佇列 | 用途 |
+|--------|------|---------|---------|------|
+| `0xA1` | `0x00` 或無 | 命令回應 | Command Queue | 一般命令回應（R:/W: 等） |
+| `0xA1` | `0x02` | I2C 資料 | I2C Data Queue | I2C 讀取資料 |
+| `0xA1` | `0x03` | UART 資料 | UART Data Queue | UART 接收資料 |
+| `0xA2` | 任意 | Flash 資料 | Flash Data Queue | 固件更新回應 |
+
+### 4. 佇列管理
+
+**HidReportParser 內部佇列**：
+
+```csharp
+private readonly ConcurrentQueue<byte[]> _commandQueue = new();
+private readonly ConcurrentQueue<byte[]> _i2cDataQueue = new();
+private readonly ConcurrentQueue<byte[]> _uartDataQueue = new();
+private readonly ConcurrentQueue<byte[]> _flashDataQueue = new();
+
+private readonly SemaphoreSlim _commandSemaphore = new(0);
+private readonly SemaphoreSlim _i2cDataSemaphore = new(0);
+private readonly SemaphoreSlim _uartDataSemaphore = new(0);
+private readonly SemaphoreSlim _flashDataSemaphore = new(0);
+```
+
+**位置**：`Services/HidReportParser.cs:17-28`
+
+### 5. 事件驅動等待
+
+**等待命令回應範例**：
+
+```csharp
+public async Task<byte[]> WaitForCommandAsync(int timeoutMs = 5000, CancellationToken cancellationToken = default)
+{
+    using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    cts.CancelAfter(timeoutMs);
+
+    try
+    {
+        // 使用 SemaphoreSlim 等待資料到達（零 CPU 消耗）
+        await _commandSemaphore.WaitAsync(cts.Token);
+
+        // 從佇列取出資料
+        if (_commandQueue.TryDequeue(out var data))
+        {
+            return data;
+        }
+
+        throw new InvalidOperationException("佇列中無資料");
+    }
+    catch (OperationCanceledException)
+    {
+        throw new TimeoutException($"等待命令回應超時（{timeoutMs}ms）");
+    }
+}
+```
+
+**位置**：`Services/HidReportParser.cs:95-115`
+
+### 6. 傳輸層整合
+
+**UsbHidTransport 使用 HidReportParser**：
+
+```csharp
+public async Task<string> ReceiveResponseAsync(CancellationToken cancellationToken = default)
+{
+    ThrowIfNotConnected();
+
+    var device = _deviceManager.CurrentDevice;
+    if (device == null)
+        throw new InvalidOperationException("USB 裝置實例為 null");
+
+    // 使用事件驅動等待（而非直接讀取）
+    var reportData = await device.ReportParser.WaitForCommandAsync(5000, cancellationToken);
+
+    // 解析報告格式
+    if (reportData.Length < 4)
+        throw new InvalidOperationException("USB 回應太短");
+
+    byte header = reportData[0];
+    byte length = reportData[1];
+    byte type = reportData[2];  // Type 欄位
+
+    // 提取資料部分（跳過 Header、Length、Type）
+    byte[] dataBytes = new byte[length];
+    Array.Copy(reportData, 3, dataBytes, 0, length);
+
+    string response = Encoding.ASCII.GetString(dataBytes).TrimEnd('\0', '\r', '\n');
+    return response;
+}
+```
+
+**位置**：`Services/UsbHidTransport.cs:103-133`
+
+### 7. 優勢
+
+- ✅ **零 CPU 消耗**：使用 `SemaphoreSlim` 等待，無需輪詢
+- ✅ **多佇列支援**：同時處理命令、I2C、UART、Flash 資料
+- ✅ **執行緒安全**：使用 `ConcurrentQueue` 和 `SemaphoreSlim`
+- ✅ **超時控制**：支援可配置的超時時間
+- ✅ **類型安全**：根據 Header 和 Type 自動路由
+
+---
+
+## Boot Mode 保護機制
+
+### 1. 概述
+
+當裝置處於 Boot Mode（bootloader 模式）時，系統會限制可執行的命令，防止誤操作導致裝置變磚或資料損壞。
+
+### 2. Boot 裝置偵測
+
+**UsbHidTransport.IsBootDevice()**：
+
+```csharp
+private bool IsBootDevice()
+{
+    var device = _deviceManager.CurrentDevice;
+    if (device == null) return false;
+
+    // 檢查裝置名稱是否為 "Boot"
+    return device.DeviceName?.Equals("Boot", StringComparison.OrdinalIgnoreCase) ?? false;
+}
+```
+
+**位置**：`Services/UsbHidTransport.cs:199-207`
+
+### 3. Boot Mode 白名單
+
+**允許在 Boot Mode 下執行的命令**：
+
+| 命令前綴 | 用途 | 範例 |
+|---------|------|------|
+| `RTC:set` | 設定 RTC 時間 | `RTC:set:2026-01-30` |
+| `*RST` | 重置裝置 | `*RST` |
+| `MEMORY:` | 記憶體操作 | `MEMORY:READ:0x1000` |
+| `CHECKSUM:` | 校驗和驗證 | `CHECKSUM:APP` |
+| `APP:` | 應用程式控制 | `APP:START` |
+
+**實作**：
+
+```csharp
+private bool IsAllowedInBootMode(string command)
+{
+    // Boot Mode 下允許的命令白名單
+    var allowedPrefixes = new[]
+    {
+        "RTC:set",   // RTC 設定
+        "*RST",      // 重置
+        "MEMORY:",   // 記憶體操作
+        "CHECKSUM:", // 校驗和
+        "APP:"       // 應用程式控制
+    };
+
+    return allowedPrefixes.Any(prefix =>
+        command.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+}
+```
+
+**位置**：`Services/UsbHidTransport.cs:214-229`
+
+### 4. 攔截機制
+
+**在 SendCommandAsync 中攔截**：
+
+```csharp
+public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)
+{
+    ThrowIfNotConnected();
+
+    // Boot Mode 保護：攔截不允許的命令
+    if (IsBootDevice() && !IsAllowedInBootMode(command))
+    {
+        _logger.Warning($"Boot Mode 下不允許執行命令：{command.TrimEnd()}");
+        _logger.Warning("請先離開 Boot Mode 或使用 APP:START 啟動應用程式");
+        throw new InvalidOperationException($"Boot Mode 下不允許執行命令：{command.TrimEnd()}");
+    }
+
+    // 正常發送命令...
+    var device = _deviceManager.CurrentDevice;
+    if (device == null)
+        throw new InvalidOperationException("USB 裝置實例為 null");
+
+    await device.SendCommandAsync(command, cancellationToken);
+}
+```
+
+**位置**：`Services/UsbHidTransport.cs:55-78`
+
+### 5. 使用場景
+
+**場景 1：韌體更新後裝置處於 Boot Mode**
+- 使用者嘗試讀取暫存器 → 被攔截
+- 日誌顯示：「Boot Mode 下不允許執行命令：R:0001」
+- 提示：「請使用 APP:START 啟動應用程式」
+
+**場景 2：Boot Mode 下設定 RTC**
+- 命令：`RTC:set:2026-01-30`
+- 檢查：在白名單中 → 允許執行
+- 正常發送命令
+
+### 6. 優勢
+
+- ✅ **防止誤操作**：Boot Mode 下限制危險命令
+- ✅ **明確提示**：日誌清楚說明原因和解決方法
+- ✅ **白名單機制**：靈活控制允許的命令
+- ✅ **安全性提升**：防止裝置變磚
+
+---
+
+## 固件更新協定
+
+### 1. 概述
+
+系統支援三種資料傳輸格式，用於不同的使用場景：
+
+| Header | Type | 用途 | 方法 |
+|--------|------|------|------|
+| `0xA1` | `0x00` | 一般命令 | `SendCommandAsync()` |
+| `0xA2` | - | Flash 資料（固件） | `SendFlashDataAsync()` |
+| `0xA1` | `0x01` | Mixed 資料（記憶體） | `SendMixedDataAsync()` |
+
+### 2. Flash 資料格式（固件更新）
+
+**報告結構**：
+
+```
+┌─────────────┬─────────┬─────────┬──────────┬────────────────────────┐
+│  Report ID  │ Header  │ Length  │ Reserved │  Data (max 61 bytes)   │
+├─────────────┼─────────┼─────────┼──────────┼────────────────────────┤
+│   0x00      │  0xA2   │  0-61   │   0x00   │   固件二進位資料        │
+└─────────────┴─────────┴─────────┴──────────┴────────────────────────┘
+```
+
+**SendFlashDataAsync() 實作**：
+
+```csharp
+public async Task SendFlashDataAsync(byte[] flashData, CancellationToken cancellationToken = default)
+{
+    if (_stream == null)
+        throw new InvalidOperationException("裝置未連接");
+
+    if (!_isAuthenticated)
+        throw new InvalidOperationException("裝置未認證");
+
+    const int maxDataPerPacket = 61;
+    await _hidLock.WaitAsync(cancellationToken);
+
+    try
+    {
+        int offset = 0;
+        int remaining = flashData.Length;
+
+        while (remaining > 0)
+        {
+            int chunkSize = Math.Min(remaining, maxDataPerPacket);
+            var dataOut = new byte[_config.ReportSize + 1];
+
+            dataOut[0] = 0x00; // Report ID
+            dataOut[1] = 0xA2; // Header（Flash 資料）
+            dataOut[2] = (byte)chunkSize;
+            dataOut[3] = 0x00; // Reserved
+
+            Array.Copy(flashData, offset, dataOut, 4, chunkSize);
+            await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+
+            offset += chunkSize;
+            remaining -= chunkSize;
+        }
+    }
+    finally
+    {
+        _hidLock.Release();
+    }
+}
+```
+
+**位置**：`Services/HidDeviceInstance.cs:508-558`
+
+### 3. Mixed 資料格式（記憶體操作）
+
+**報告結構**：
+
+```
+┌─────────────┬─────────┬─────────┬──────┬────────────────────────────┐
+│  Report ID  │ Header  │ Length  │ Type │  Data (max 60 bytes)       │
+├─────────────┼─────────┼─────────┼──────┼────────────────────────────┤
+│   0x00      │  0xA1   │  0-60   │ 0x01 │   記憶體資料/位址          │
+└─────────────┴─────────┴─────────┴──────┴────────────────────────────┘
+```
+
+**注意**：Mixed 資料因為包含 Type 欄位，最大資料長度為 60 bytes（而非 61）。
+
+**SendMixedDataAsync() 實作**：
+
+```csharp
+public async Task SendMixedDataAsync(byte[] mixedData, CancellationToken cancellationToken = default)
+{
+    if (_stream == null)
+        throw new InvalidOperationException("裝置未連接");
+
+    if (!_isAuthenticated)
+        throw new InvalidOperationException("裝置未認證");
+
+    const int maxDataPerPacket = 60; // Type 欄位佔用 1 byte
+    await _hidLock.WaitAsync(cancellationToken);
+
+    try
+    {
+        int offset = 0;
+        int remaining = mixedData.Length;
+
+        while (remaining > 0)
+        {
+            int chunkSize = Math.Min(remaining, maxDataPerPacket);
+            var dataOut = new byte[_config.ReportSize + 1];
+
+            dataOut[0] = 0x00; // Report ID
+            dataOut[1] = 0xA1; // Header
+            dataOut[2] = (byte)chunkSize;
+            dataOut[3] = 0x01; // Type（Mixed 資料）
+
+            Array.Copy(mixedData, offset, dataOut, 4, chunkSize);
+            await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+
+            offset += chunkSize;
+            remaining -= chunkSize;
+        }
+    }
+    finally
+    {
+        _hidLock.Release();
+    }
+}
+```
+
+**位置**：`Services/HidDeviceInstance.cs:565-619`
+
+### 4. Hex 值解析功能
+
+**支援在命令中嵌入十六進位值**：
+
+```csharp
+// 輸入：GMTboot:0x05
+// 輸出：GMTboot: + [0x05]（二進位位元組）
+
+private byte[] ParseCommandWithHexValues(string command)
+{
+    var result = new List<byte>();
+    int i = 0;
+
+    while (i < command.Length)
+    {
+        // 檢查是否為 hex 值（0xNN）
+        if (i + 3 < command.Length &&
+            command[i] == '0' &&
+            (command[i + 1] == 'x' || command[i + 1] == 'X'))
+        {
+            string hexValue = command.Substring(i + 2, 2);
+            byte byteValue = Convert.ToByte(hexValue, 16);
+            result.Add(byteValue);
+            i += 4; // 跳過 "0xNN"
+        }
+        else
+        {
+            // 一般 ASCII 字元
+            result.Add((byte)command[i]);
+            i++;
+        }
+    }
+
+    return result.ToArray();
+}
+```
+
+**位置**：`Services/HidDeviceInstance.cs:1098-1146`
+
+**使用範例**：
+
+```csharp
+// 發送韌體啟動命令，包含版本號 0x05
+await device.SendCommandAsync("GMTboot:0x05\n");
+
+// 實際發送的位元組：
+// [0x47, 0x4D, 0x54, 0x62, 0x6F, 0x6F, 0x74, 0x3A, 0x05, 0x0A]
+//  G     M     T     b     o     o     t     :    0x05  \n
+```
+
+### 5. 固件更新流程範例
+
+```csharp
+// 1. 進入 Bootloader
+await transport.SendCommandAsync("GMTboot:0x05\n");
+
+// 2. 等待 Boot Mode
+await Task.Delay(1000);
+
+// 3. 傳送固件資料
+byte[] firmwareData = File.ReadAllBytes("firmware.bin");
+await device.SendFlashDataAsync(firmwareData);
+
+// 4. 驗證校驗和
+await transport.SendCommandAsync("CHECKSUM:APP\n");
+string checksum = await transport.ReceiveResponseAsync();
+
+// 5. 啟動應用程式
+await transport.SendCommandAsync("APP:START\n");
+```
+
+### 6. 優勢
+
+- ✅ **多格式支援**：命令、Flash、Mixed 三種格式
+- ✅ **大檔案傳輸**：自動分包，支援任意大小韌體
+- ✅ **Hex 值嵌入**：簡化特殊命令編寫
+- ✅ **執行緒安全**：使用 Semaphore 鎖保護
+
+---
+
+## 執行緒安全機制
+
+### 1. Snapshot Pattern（快照模式）
+
+**問題**：多執行緒環境下，欄位在檢查與使用之間可能被其他執行緒修改（TOCTOU 錯誤）。
+
+**錯誤示範**：
+
+```csharp
+// ❌ 錯誤：TOCTOU（Time-Of-Check to Time-Of-Use）錯誤
+public async Task DisconnectAsync()
+{
+    if (_currentDevice != null)  // ← 檢查
+    {
+        // 另一個執行緒可能在此處將 _currentDevice 設為 null
+        await _currentDevice.StopAsync();  // ← NullReferenceException！
+        _currentDevice.Dispose();
+    }
+}
+```
+
+**正確做法（Snapshot Pattern）**：
+
+```csharp
+// ✅ 正確：使用局部變數快照
+public async Task DisconnectAsync()
+{
+    var device = _currentDevice;  // ← 快照（複製引用）
+    if (device != null)
+    {
+        await device.StopAsync();  // ← 安全：使用快照
+        device.Dispose();
+        _currentDevice = null;  // ← 最後才清空
+    }
+}
+```
+
+**位置**：`Services/UsbDeviceManager.cs:244-269`
+
+**原理**：
+- 在 C# 中，賦值運算子會複製**引用**（reference），而非物件本身
+- 局部變數 `device` 保存原始引用，即使另一個執行緒將 `_currentDevice` 設為 `null`，`device` 仍然有效
+- 這種模式稱為 **Snapshot Pattern**，是避免 TOCTOU 錯誤的標準做法
+
+**UsbDeviceManager 中的使用**：
+
+```csharp
+public void DisconnectSync()
+{
+    // 使用快照模式避免競爭條件
+    var device = _currentDevice;
+    if (device == null) return;
+
+    // 停止監控
+    StopMonitoring();
+
+    // 嘗試停止背景讀取（帶超時）
+    var stopTask = device.StopBackgroundReadingAsync();
+    if (!stopTask.Wait(TimeSpan.FromSeconds(5)))
+    {
+        _logger.Warning("停止背景讀取超時（5秒），強制斷開連接");
+    }
+
+    // 取消事件訂閱（再次使用快照）
+    var currentDevice = _currentDevice;
+    if (currentDevice != null)
+    {
+        currentDevice.ConnectionStateChanged -= OnDeviceConnectionStateChanged;
+        currentDevice.AuthenticationFailed -= OnDeviceAuthenticationFailed;
+        currentDevice.LogMessageReceived -= OnDeviceLogMessageReceived;
+    }
+
+    // 斷開裝置
+    device.Disconnect();
+
+    // 清空引用
+    _currentDevice = null;
+    _logger.Information("USB 裝置連接已斷開");
+}
+```
+
+**位置**：`Services/UsbDeviceManager.cs:274-320`
+
+### 2. SemaphoreSlim 鎖定
+
+**用於非同步操作的鎖定**：
+
+```csharp
+private readonly SemaphoreSlim _hidLock = new SemaphoreSlim(1, 1);
+
+public async Task SendCommandAsync(string command, CancellationToken cancellationToken = default)
+{
+    await _hidLock.WaitAsync(cancellationToken);
+    try
+    {
+        // 執行 HID 寫入操作（同一時間只有一個執行緒可以執行）
+        await _stream.WriteAsync(dataOut, 0, dataOut.Length, cancellationToken);
+    }
+    finally
+    {
+        _hidLock.Release();
+    }
+}
+```
+
+**位置**：`Services/HidDeviceInstance.cs:347-390`
+
+**重要警告**：
+- `SemaphoreSlim` **不是可重入鎖**（non-recursive lock）
+- 同一個執行緒不能兩次獲取同一個 `SemaphoreSlim`
+- 避免在持有鎖的方法中調用其他也會獲取同一鎖的方法
+
+### 3. ConcurrentQueue + SemaphoreSlim
+
+**HidReportParser 的執行緒安全佇列**：
+
+```csharp
+// ConcurrentQueue 提供執行緒安全的佇列操作
+private readonly ConcurrentQueue<byte[]> _commandQueue = new();
+
+// SemaphoreSlim 用於等待資料到達（零 CPU 消耗）
+private readonly SemaphoreSlim _commandSemaphore = new(0);
+
+public void ParseHidReport(byte[] data)
+{
+    // 解析並加入佇列（執行緒安全）
+    _commandQueue.Enqueue(data);
+
+    // 釋放 semaphore，喚醒等待的執行緒
+    _commandSemaphore.Release();
+}
+
+public async Task<byte[]> WaitForCommandAsync(int timeoutMs = 5000)
+{
+    // 等待資料到達（執行緒安全）
+    await _commandSemaphore.WaitAsync(timeoutMs);
+
+    // 取出資料
+    if (_commandQueue.TryDequeue(out var data))
+    {
+        return data;
+    }
+}
+```
+
+**位置**：`Services/HidReportParser.cs:17-115`
+
+### 4. 執行緒安全最佳實踐
+
+| 模式 | 適用場景 | 範例 |
+|------|---------|------|
+| **Snapshot Pattern** | 檢查並使用共享欄位 | `DisconnectAsync()`, 事件取消訂閱 |
+| **SemaphoreSlim** | 非同步鎖定 | HID 讀寫操作 |
+| **ConcurrentQueue** | 多生產者多消費者 | HID 報告佇列 |
+| **Interlocked** | 簡單原子操作 | 計數器遞增 |
+
+### 5. 常見錯誤與修復
+
+**錯誤 1：重複鎖定**
+
+```csharp
+// ❌ 錯誤
+public async Task Method1()
+{
+    await _lock.WaitAsync();
+    try
+    {
+        await Method2(); // Method2 也會獲取 _lock → 死鎖！
+    }
+    finally
+    {
+        _lock.Release();
+    }
+}
+```
+
+**修復**：使用 "Core" 模式分離帶鎖和不帶鎖的實現。
+
+**錯誤 2：忘記釋放鎖**
+
+```csharp
+// ❌ 錯誤
+public async Task Method()
+{
+    await _lock.WaitAsync();
+    if (error) return; // 忘記釋放鎖！
+    _lock.Release();
+}
+```
+
+**修復**：使用 `try-finally` 確保釋放。
+
+---
+
 ## 事件處理機制
 
 ### 1. 事件層級架構
@@ -1313,19 +2052,56 @@ catch (OperationCanceledException)
 
 本文件完整說明了 USB HID 裝置的自動偵測、連接、監控與讀寫流程。主要特點包括：
 
+### 核心架構
 ✅ **多層分離架構**：應用層 → 協定層 → 傳輸層 → 底層操作，清晰的責任劃分
-✅ **雙層監控架構**：全域監控 + 裝置級監控，確保無縫插拔處理
+✅ **雙層監控架構**：全域監控（多裝置）+ 裝置級監控，確保無縫插拔處理
+✅ **事件驅動設計**：HidReportParser + SemaphoreSlim 實現零 CPU 消耗等待
+✅ **協定與傳輸分離**：支援 UART/I2C 協定透過 USB/HID 或 USB/CDC 傳輸
+
+### 連接與監控
 ✅ **全域自動連接**：無論裝置何時插入都能自動連接（包括應用程式啟動時已插入的情況）
 ✅ **即時響應**：裝置已插入時立即連接，無需等待狀態改變
 ✅ **熱插拔支援**：定時檢查裝置狀態，自動處理插拔事件和重新連接
-✅ **協定與傳輸分離**：支援 UART/I2C 協定透過 USB/HID 或 USB/CDC 傳輸
+✅ **多裝置監控**：同時監控多個 VID/PID 組合
+✅ **裝置過濾**：使用 usbconfig.json 過濾器避免掃描系統保護裝置
+
+### 安全性與穩定性
+✅ **Boot Mode 保護**：白名單機制限制 Bootloader 模式下可執行的命令
+✅ **執行緒安全**：Snapshot Pattern + SemaphoreSlim + ConcurrentQueue 多重保護
+✅ **TOCTOU 防護**：使用局部變數快照避免競爭條件
+✅ **超時機制**：所有非同步操作均有超時保護
 ✅ **認證機制**：支援可選的裝置認證，確保連接正確裝置
-✅ **執行緒安全**：使用 Semaphore 鎖保護並發操作
-✅ **事件驅動**：完整的事件系統用於狀態通知
-✅ **錯誤處理**：完善的錯誤處理和超時機制
+
+### 高級功能
+✅ **多佇列報告路由**：Command、I2C、UART、Flash 資料獨立佇列
+✅ **固件更新協定**：支援 Flash Data (0xA2) 和 Mixed Data (0xA1, Type=0x01)
+✅ **Hex 值解析**：命令中可嵌入十六進位值（如 `GMTboot:0x05`）
+✅ **大檔案傳輸**：自動分包，支援任意大小韌體更新
+✅ **錯誤處理**：完善的錯誤處理和異常恢復機制
+
+### 開發體驗
 ✅ **向後兼容**：UsbHidService 保持原有 API，內部使用新架構
+✅ **完整事件系統**：ConnectionStateChanged、DeviceConnected、DeviceDisconnected 等
+✅ **詳細日誌**：關鍵操作均有日誌記錄
+✅ **易於擴展**：新增協定或傳輸層只需實作對應介面
 
 ### 版本更新說明
+
+**v3.1 (2026-01-30) - 事件驅動架構與安全性增強**
+- ✨ 新增 `HidReportParser`：事件驅動的報告解析器（零 CPU 消耗等待）
+- ✨ 新增多佇列支援：Command、I2C Data、UART Data、Flash Data 獨立佇列
+- ✨ 新增 Boot Mode 保護機制：白名單控制 Bootloader 模式下可執行的命令
+- ✨ 新增固件更新協定：`SendFlashDataAsync()` 和 `SendMixedDataAsync()`
+- ✨ 新增 Hex 值解析：支援命令中嵌入十六進位值（如 `GMTboot:0x05`）
+- ✨ 多裝置監控：`StartGlobalMonitoring()` 支援同時監控多個 VID/PID
+- ✨ 裝置過濾器：`ScanDevicesAsync()` 使用 usbconfig.json 過濾器避免掃描系統裝置
+- 🔒 **執行緒安全增強**：實施 Snapshot Pattern 避免 TOCTOU 錯誤
+- 🔒 **DisconnectAsync() 修復**：使用局部變數快照防止 NullReferenceException
+- 🔒 **DisconnectSync() 超時機制**：5 秒超時防止背景讀取阻塞
+- ♻️ **重構傳輸層**：ReceiveResponseAsync() 使用 HidReportParser 事件驅動讀取
+- 📝 **文件大幅更新**：新增 4 個章節，更新 2 個章節，新增 15+ 程式碼範例
+- 🐛 修復多執行緒競爭條件（2026-01-27）
+- 🐛 修復背景讀取停止死鎖問題
 
 **v3.0 (2025-12-27) - 分層架構重構**
 - 🏗️ 重構為分層架構：應用層 → 協定層 → 傳輸層 → 底層操作
@@ -1351,14 +2127,24 @@ catch (OperationCanceledException)
 - `ViewModels/UsbConnectionViewModel.cs` - UI 層邏輯
 
 **協定層**
-- `Services/UartOverHidService.cs` - UART 協定實作
-- `Services/I2cOverHidService.cs` - I2C 協定實作
+- `Services/UartOverHidService.cs` - UART 協定實作（R:/W: 命令）
+- `Services/I2cOverHidService.cs` - I2C 協定實作（I2C_READ/WRITE 命令）
 
 **傳輸層**
 - `Services/ITransportLayer.cs` - 傳輸層介面
-- `Services/UsbHidTransport.cs` - USB/HID 傳輸實作
-- `Services/UsbCdcTransport.cs` - USB/CDC 傳輸實作
+- `Services/UsbHidTransport.cs` - USB/HID 傳輸實作（Boot Mode 保護、事件驅動讀取）
+- `Services/UsbCdcTransport.cs` - USB/CDC 傳輸實作（虛擬串列埠）
 
 **底層操作與管理**
-- `Services/HidDeviceInstance.cs` - 底層 HID 操作（使用 HidSharp）
-- `Services/UsbDeviceManager.cs` - 裝置管理器（單例、全域監控）
+- `Services/HidDeviceInstance.cs` - 底層 HID 操作（使用 HidSharp、固件更新、Hex 解析）
+- `Services/UsbDeviceManager.cs` - 裝置管理器（單例、多裝置監控、執行緒安全）
+- `Services/HidReportParser.cs` - HID 報告解析器（事件驅動、多佇列路由）
+
+**配置與模型**
+- `Models/SystemConfig.cs` - 系統配置模型
+- `Helpers/SystemConfigLoader.cs` - 配置載入器
+- `configuration/usbconfig.json` - USB 配置檔案（嵌入式資源）
+
+**相關文件**
+- `docs/HID_REPORT_PARSER_實作說明.md` - HidReportParser 詳細說明
+- `CLAUDE.md` - 專案開發指南（包含執行緒安全規範）
