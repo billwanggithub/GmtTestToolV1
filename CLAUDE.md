@@ -199,9 +199,11 @@ Low-level (HidDeviceInstance, SerialPort)
 
 #### 支援的組合
 
-- **UART over USB/HID**：`UartOverHidService` + `UsbHidTransport`
-- **I2C over USB/HID**：`I2cOverHidService` + `UsbHidTransport`
-- **UART over USB/CDC**：`UartOverHidService` + `UsbCdcTransport`
+- **UART over USB/HID**：`UartOverHidService` + `UsbHidTransport` (HID 類別)
+- **I2C over USB/HID**：`I2cOverHidService` + `UsbHidTransport` (HID 類別)
+- **UART over USB/CDC**：`UartOverCdcService` + `UsbCdcTransport` (CDC 類別)
+
+**重要**: HID 和 CDC 是完全不同的 USB 類別，使用不同的驅動和 API
 
 #### 事件驅動的 HID 讀取（關鍵）
 

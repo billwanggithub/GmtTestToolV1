@@ -40,7 +40,8 @@
       "Bash(go build:*)",
       "WebSearch",
       "WebFetch(domain:github.com)",
-      "WebFetch(domain:www.nuget.org)"
+      "WebFetch(domain:www.nuget.org)",
+      "Skill(beautiful-mermaid)"
     ],
     "deny": [],
     "ask": []
