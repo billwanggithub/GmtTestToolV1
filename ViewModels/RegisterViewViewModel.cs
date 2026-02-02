@@ -50,6 +50,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private RegisterTestWindow? _registerTestWindow; // 暫存器測試視窗
     private bool _disableGlobalSync = false; // 禁用全域晶片同步（用於多視窗模式）
     private bool _isIndependentMode = false; // 獨立模式（不與全域 I2C 配置同步）
+    private readonly Guid _instanceId = Guid.NewGuid(); // 此 ViewModel 的唯一識別碼（用於防止多視窗重複寫入）
 
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
     private System.Threading.CancellationTokenSource? _loadingCts; // 用於取消之前的載入任務
@@ -1182,6 +1183,24 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     }
 
     /// <summary>
+    /// Force sync current I2C address to shared config service
+    /// (Used when switching tabs in multi-chip mode)
+    /// </summary>
+    public async Task SyncI2cAddressToConfigServiceAsync()
+    {
+        if (_currentProtocol == ProtocolType.I2C && _hardwareService is II2cService i2cService)
+        {
+            var currentAddress = i2cService.DeviceAddress;
+            _logger.Debug($"[MultiChip] Syncing I2C address to config service: 0x{currentAddress:X2}");
+
+            _isUpdatingFromService = true; // Prevent circular updates
+            I2cDeviceAddress = i2cService.DeviceAddress; // Triggers OnI2cDeviceAddressChanged
+            _isUpdatingFromService = false;
+        }
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
     /// 根據名稱選擇晶片 (供 MainViewModel 同步使用)
     /// </summary>
     public async Task SelectChipByNameAsync(string chipName, string familyName)
@@ -1382,6 +1401,16 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 // 同步硬體通訊參數（延遲、頁大小等）
                 SyncSettingsToHardwareService();
                 _logger.Debug($"已同步硬體通訊參數至新服務");
+
+                // 同步 I2C 設備地址到配置服務（特別是在多晶片模式下切換 Tab 時）
+                if (newProtocol == ProtocolType.I2C && _hardwareService is II2cService i2cService)
+                {
+                    // 更新 I2cDeviceAddress 屬性，這會觸發 I2cConfigService 同步
+                    _isUpdatingFromService = true; // 避免循環更新
+                    I2cDeviceAddress = i2cService.DeviceAddress;
+                    _isUpdatingFromService = false;
+                    _logger.Debug($"已同步 I2C 設備地址至配置服務: 0x{i2cService.DeviceAddress:X2}");
+                }
             }
 
             _logger.Notice($"已切換至 {CurrentProtocol} 協議，設備地址: {chipInfo.Address}");
@@ -1808,17 +1837,18 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             List<PeripheralModel> peripherals;
             if (_isIndependentMode)
             {
-                _logger.Debug($"[獨立模式] 載入獨立的 RegisterModel 實例（不使用快取）");
+                _logger.Debug($"[獨立模式] 載入獨立的 RegisterModel 實例（不使用快取）for chip: {SelectedChip.Name}");
                 peripherals = await _jsonParser.ParseJsonFileAsync(_currentFilePath, SelectedChip.Name, progress);
             }
             else
             {
-                _logger.Debug($"[共享模式] 使用快取的 RegisterModel 實例");
+                _logger.Debug($"[共享模式] 使用快取的 RegisterModel 實例 for chip: {SelectedChip.Name}");
                 peripherals = await _chipModelCacheService.GetOrLoadChipDataAsync(
                     SelectedChip.Name,
                     _currentFilePath,
                     _jsonParser,
                     progress);
+                _logger.Debug($"[共享模式] 取得 {peripherals.Count} 個 Peripherals for chip: {SelectedChip.Name}");
             }
 
             // 檢查任務是否已被取消
@@ -2920,7 +2950,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                                 uint readback = await _hardwareService!.ReadRegisterAsync(startAddr, _operationCts.Token);
                                 if (readback != batch[0].Register!.Value)
                                 {
-                                    batch[0].Register!.HasVerificationError = true;
+                                    // SetValueFromHardware 會自動觸發 CheckValueChange()，將 ValueColor 設為紅色
                                     batch[0].Register!.SetValueFromHardware(readback);
                                 }
                             }
@@ -2931,7 +2961,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                                 {
                                     if (readbacks[j] != batch[j].Register!.Value)
                                     {
-                                        batch[j].Register!.HasVerificationError = true;
+                                        // SetValueFromHardware 會自動觸發 CheckValueChange()，將 ValueColor 設為紅色
                                         batch[j].Register!.SetValueFromHardware(readbacks[j]);
                                     }
                                 }
@@ -2971,9 +3001,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
-            // 掃描全樹找出最終不匹配的數量
+            // 掃描全樹找出最終不匹配的數量（透過 IsValueChanged 判斷）
             var allRegs = RegisterTree.SelectMany(p => p.Children).Where(r => r.Type == RegisterItemViewModel.ItemType.Register).ToList();
-            int totalMismatches = allRegs.Count(r => r.IsValueChanged || r.Register?.HasVerificationError == true);
+            int totalMismatches = allRegs.Count(r => r.IsValueChanged);
 
             _logger.Information($"[Batch] 全部流程結束。UI 呈現失敗項總數: {totalMismatches}");
 
@@ -3627,6 +3657,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             return;
         }
 
+        // 【多視窗防重複寫入】嘗試獲取寫入鎖，若獲取失敗則表示其他視窗正在或已經寫入
+        // 注意：必須在所有早期返回檢查之後才獲取鎖，避免鎖被提前釋放
+        if (!register.TryAcquireWriteLock(_instanceId))
+        {
+            _logger.Debug($"[AutoWrite] 跳過 {register.Name}: 其他視窗正在處理此寫入");
+            return;
+        }
+
         try
         {
             // 更新 I2C 設備地址（如果是 I2C 協議）
@@ -3660,6 +3698,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             _logger.Exception($"自動寫入失敗: {register.Name}", ex);
             StatusMessage = $"自動寫入失敗: {ex.Message}";
+        }
+        finally
+        {
+            // 【多視窗防重複寫入】釋放寫入鎖
+            register.ReleaseWriteLock(_instanceId);
         }
     }
 
@@ -3704,9 +3747,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 {
                     _logger.Debug($"[AutoVerify] 驗證成功: 0x{address.ToString(addressFormat)} = 0x{readbackValue.ToString(valueFormat)}");
                 }
-
-                // 驗證成功，清除錯誤標記
-                register.HasVerificationError = false;
             }
             else
             {
@@ -3720,10 +3760,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 }
                 StatusMessage = $"驗證失敗: {register.Name} 寫入值與讀回值不符";
 
-                // 設置驗證錯誤標記（將值變為紅色）
-                register.HasVerificationError = true;
-
                 // 更新 Register 值為實際讀回的值（使用 SetValueFromHardware 避免觸發 AutoWrite）
+                // 這會自動觸發 CheckValueChange()，將 ValueColor 設為紅色
                 register.SetValueFromHardware(readbackValue);
             }
         }
@@ -3746,35 +3784,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         // 僅在 MXXXX 晶片 + User Mode 時隱藏
         return isMxxxxChip && isUserMode;
-    }
-
-    /// <summary>
-    /// 重置所有暫存器的驗證錯誤標記
-    /// </summary>
-    [RelayCommand]
-    private void ResetVerificationErrors()
-    {
-        int count = 0;
-        foreach (var peripheralItem in RegisterTree)
-        {
-            if (peripheralItem.Peripheral == null)
-                continue;
-
-            foreach (var registerItem in peripheralItem.Children)
-            {
-                if (registerItem.Register == null)
-                    continue;
-
-                if (registerItem.Register.HasVerificationError)
-                {
-                    registerItem.Register.HasVerificationError = false;
-                    count++;
-                }
-            }
-        }
-
-        StatusMessage = count > 0 ? $"已重置 {count} 個暫存器的驗證錯誤標記" : "沒有需要重置的驗證錯誤";
-        _logger.Information($"重置驗證錯誤: 共 {count} 個暫存器");
     }
 
     [RelayCommand]

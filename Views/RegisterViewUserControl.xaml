@@ -362,11 +362,6 @@
                         Visibility="{Binding EncryptionCheckBoxVisibility}"/>
                 </MenuItem>
                 <Separator/>
-                <MenuItem
-                    Header="啟用欄位連動(_L)"
-                    IsCheckable="True"
-                    IsChecked="{Binding IsLinkageEnabled}"
-                    ToolTip="開啟後，修改暫存器會自動連動更新相關的 RPM 列表與 Speed Curve 圖表"/>
                 <MenuItem Header="重新整理(_R)"
                         Command="{Binding RefreshCommand}"/>
                 <MenuItem Header="顯示資訊面板(_I)"
@@ -508,15 +503,15 @@
 
             <!--  工具選單  -->
             <MenuItem Header="工具(_T)">
-                <MenuItem Command="{Binding ResetVerificationErrorsCommand}"
-                        Header="重置驗證錯誤(_R)"/>
-                <Separator/>
                 <MenuItem Command="{Binding OpenRegisterTestWindowCommand}"
-                        Header="暫存器測試視窗(_T)"/>
+                        Header="暫存器測試視窗(_T)"
+                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <MenuItem Command="{Binding OpenAccessDemoCommand}"
-                        Header="程式化存取示範(_D)"/>
+                        Header="程式化存取示範(_D)"
+                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <MenuItem Command="{Binding OpenTaggedFieldsDemoCommand}"
-                        Header="欄位監控示範(_F)"/>
+                        Header="欄位監控示範(_F)"
+                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </MenuItem>
         </Menu>
 

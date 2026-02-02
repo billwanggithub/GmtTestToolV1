@@ -326,6 +326,8 @@
                 </TabControl.ItemTemplate>
                 <TabControl.ContentTemplate>
                     <DataTemplate>
+                        <!--  Use ContentControl to leverage DataTemplate resolution  -->
+                        <!--  This allows chip-specific views with sub-TabControls to render correctly  -->
                         <ContentControl Margin="0" Content="{Binding ViewModel}" />
                     </DataTemplate>
                 </TabControl.ContentTemplate>

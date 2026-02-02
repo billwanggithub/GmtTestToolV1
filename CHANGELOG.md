@@ -1,0 +1,182 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+
+---
+
+## [Unreleased]
+
+### In Progress
+- CLAUDE.md optimization (reducing from 1770 to ~900 lines)
+- Documentation restructuring
+
+---
+
+## [2026-01-30]
+
+### Added
+- **MXXXX User Mode Logging Privacy Feature**
+  - 實作 MXXXX 晶片在 User Mode 下的暫存器日誌隱私保護
+  - 新增 `ShouldHideRegisterDetails()` 方法：檢測 MXXXX 晶片 + User Mode 組合
+  - 修改 5 個日誌記錄位置：ReadSingleRegister, WriteSingleRegister, PerformAutoWriteIfNeeded, VerifyRegisterWrite (3 處)
+
+### Changed
+- **行為變更**：
+  - MXXXX + User Mode: 僅顯示暫存器名稱（例：`[R] 讀取暫存器 REG_CTRL`）
+  - 其他組合: 顯示完整位址和數值（例：`[R] 讀取 0x0010 = 0x5A`）
+- **不影響**: GXXXX 晶片、Generic 晶片、BackDoor/Engineering 模式
+
+### Documentation
+- 新增完整技術文件：`docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md`
+- 更新 CLAUDE.md 新增「日誌隱私保護規範」章節
+
+### Status
+- 編譯成功（0 警告，0 錯誤），等待硬體測試
+
+---
+
+## [2026-01-29]
+
+### Fixed
+- **Log Verbosity Fix - Multi-Chip Mode Duplicate Operations**
+  - 修復多晶片模式下的重複操作問題（1 bit 變更產生 ~30 行日誌 → ~5-8 行）
+
+### Bug Fixes
+- **Bug #1**: `ChipModelCacheService` 共享 RegisterModel 實例導致多個 ViewModel 訂閱同一模型
+  - 修復 `RegisterViewViewModel.cs:1805-1820`：獨立模式禁用快取
+  - 消除所有重複的屬性變更通知、CRC 更新和 AutoWrite/AutoVerify 操作
+- **Bug #2**: AutoVerify "額外寫入" 實際上是 Bug #1 的重複操作日誌交錯顯示（非獨立錯誤）
+- **Bug #3**: 過度詳細的 DEBUG 日誌記錄
+  - 修復 `I2cOverHidService.cs`（7 處）：單一暫存器操作減少日誌輸出
+  - 僅在批次操作（count > 1）時記錄詳細資訊
+  - 僅在 I2C 地址實際變更時記錄
+
+### Performance
+- 日誌檔案減少 77%
+- 減少 UI 執行緒工作
+- 改善 UI 回應性
+
+### Documentation
+- 完整修復文件位於 `docs/LOG_VERBOSITY_FIX_2026-01-29.md`
+
+### Status
+- 編譯成功（0 警告，0 錯誤），等待硬體測試
+
+---
+
+## [2026-01-28]
+
+### Changed
+- **配置檔案架構優化**
+  - `appsettings.json` 從 `configuration/` 移至專案根目錄，簡化專案結構
+  - 更新 `SystemSettings.cs`、`BaseConfigService.cs`、`ConfigurationManager.cs` 的預設路徑
+  - 更新 `GmtTestTool.csproj` 新增根目錄 `appsettings.json` 複製規則
+
+- **usbconfig.json 嵌入式資源化**
+  - `configuration/usbconfig.json` 設為嵌入式資源，不再複製到輸出目錄
+  - 擴展 `EmbeddedResourceHelper` 支援 `configuration` 資料夾的嵌入式資源
+  - 更新 `SystemConfigLoader`、`UsbDeviceManager`、`UsbConnectionViewModel` 移除 `File.Exists()` 檢查
+  - 支援使用者覆蓋：可在輸出目錄放置 `configuration/usbconfig.json` 覆蓋嵌入式資源
+
+### Completed
+- **RegisterViewViewModel UART 配置遷移完成**
+  - 完成 OPT-6 遷移，移除直接存取 `uartconfig.json` 的程式碼
+  - 注入 `UartConfigService`，使用統一配置服務架構
+  - 新增 `UartConfigChanged` 事件和 `UartConfigChangedEventArgs` 類別
+  - 移除 `SaveUartSettings()` 方法，屬性變更改用 `UartConfigService.UpdateXxxAsync()`
+  - 實現跨視圖參數自動同步（RegisterView ↔ UART Test View）
+
+---
+
+## [2026-01-27]
+
+### Changed
+- **Configuration File Rename: system.json → appsettings.json**
+  - 全專案重新命名作業：9 個 C# 檔案 + 17 個 Markdown 檔案，共 89 處引用更新
+  - 符合 .NET 生態慣例，語意更清晰（應用程式設定）
+  - `ConfigurationManager` 自動遷移舊配置檔案（i2cconfig.json, uartconfig.json, pwmconfig.json）
+  - 無破壞性變更，向後兼容
+  - 編譯測試通過（0 警告，0 錯誤）
+
+### Fixed
+- **UsbDeviceManager Thread Safety Fix**
+  - 修復 `DisconnectAsync()` 的 NullReferenceException（競爭條件）
+  - 使用 Snapshot Pattern（局部變數快照）避免 TOCTOU 錯誤
+  - 修復 `DisconnectAsync()` 和 `DisconnectSync()` 方法（3 處）
+
+### Documentation
+- 關鍵經驗：在多執行緒環境中，檢查與使用參考型別欄位之間必須使用局部變數快照
+- 新增「多執行緒安全規範」章節到 CLAUDE.md
+
+---
+
+## [2026-01-25]
+
+### Added - v3.7.0
+- **日誌檔案自動加密功能**
+  - 根據操作模式自動加密日誌: User/BackDoor Mode (XOR 加密), Engineering Mode (明文)
+  - 新增 `XorEncryptedFileSink`: 繞過 StreamWriter 緩衝,直接控制加密過程
+  - 增強 `AutoDetectAndDecrypt`: 支援日誌檔案 (非 JSON) 解密
+  - 新增 `IsReadableText()` 檢查: 控制字元 <10% 判定為可讀文字
+  - 動態日誌引擎: 模式切換時自動關閉舊日誌並創建新日誌
+
+### Fixed
+- 修復 StreamWriter 緩衝導致的 XOR key 索引錯位問題
+
+### Breaking Changes
+- **BREAKING CHANGE**: 舊的加密日誌無法解密 (需重新產生)
+
+### Commit
+- Commit: c167739 (8 files, +1251/-71 lines)
+
+### Completed
+- **OPT-6: 配置整合架構與死鎖修復**
+  - 統一 I2C/UART/PWM 配置到 `appsettings.json`,建立 `BaseConfigService<T>` 抽象基類
+  - 修復 `SemaphoreSlim` 重複鎖定死鎖:使用 "Core" 模式分離帶鎖和不帶鎖的實現
+  - 實作 `ConfigurationManager` 自動遷移舊配置檔案
+  - 完成 `PwmTestViewModel` 遷移到 `PwmConfigService`
+
+### Documentation
+- **MainWindow UI 結構文件與選單控制優化**
+  - 建立完整的 `MAINWINDOW_UI_STRUCTURE.md` (545 lines),涵蓋選單、工具列、狀態列和 Visibility 控制矩陣
+  - 優化 `ShowUartTests` 邏輯:新增 MXXXX 晶片專屬判斷 (BackDoor Mode 顯示)
+  - 修正 PropertyChanged 通知邏輯:Operation Mode 變更時通知所有選單控制屬性
+
+---
+
+## [2026-01-24]
+
+### Fixed
+- **OPT-4: 啟動死鎖修復**
+  - 修復 `Task.WaitAll()` 導致的 UI Thread 死鎖
+  - 移除啟動任務中的 Logger 調用,改用 `Debug.WriteLine`
+  - 關鍵經驗:避免在平行啟動任務中調用 UI 依賴的服務
+
+### Completed
+- **OPT-2: 晶片選擇統一化**
+  - 實施 Template Method Pattern,建立 `ChipFamilyViewModelBase`
+  - 修復 `GenericChipFamilyViewModel` 自動選擇不工作的問題
+  - 消除 400+ 行重複代碼,整體減少 27%
+
+---
+
+## [2026-01-23]
+
+### Added
+- Initial project setup and core architecture
+- MVVM pattern implementation with CommunityToolkit
+- Dependency Injection infrastructure
+- USB HID communication layer
+- Register visualization system
+
+### Documentation
+- Created comprehensive CLAUDE.md
+- Added developer guides for various subsystems
+- Established coding standards and best practices
+
+---
+
+**Last Updated**: 2026-02-02
+**Maintainer**: Development Team

@@ -187,6 +187,18 @@ public partial class RegisterModel : ObservableObject
     private bool _isUpdatingFromHardware;
     private bool _isInternalUpdating;
 
+    /// <summary>追蹤當前正在寫入的 ViewModel ID，防止多視窗重複寫入</summary>
+    private Guid? _currentWriteSource = null;
+
+    /// <summary>主要訂閱者 ID（第一個訂閱的 RegisterItemViewModel，負責日誌記錄）</summary>
+    private Guid? _primarySubscriberId = null;
+
+    /// <summary>訂閱者計數（用於追蹤有多少 RegisterItemViewModel 訂閱此 RegisterModel）</summary>
+    private int _subscriberCount = 0;
+
+    /// <summary>訂閱鎖（確保訂閱操作的執行緒安全）</summary>
+    private readonly object _subscriberLock = new object();
+
     /// <summary>暫存器當前值</summary>
     [ObservableProperty]
     private uint _value;
@@ -198,10 +210,6 @@ public partial class RegisterModel : ObservableObject
     /// <summary>暫存器名稱</summary>
     [ObservableProperty]
     private string _name = string.Empty;
-
-    /// <summary>驗證錯誤標記（當自動驗證失敗時為 true）</summary>
-    [ObservableProperty]
-    private bool _hasVerificationError = false;
 
     /// <summary>值顏色（用於標記讀取後的驗證結果）</summary>
     [ObservableProperty]
@@ -304,6 +312,33 @@ public partial class RegisterModel : ObservableObject
     }
 
     /// <summary>
+    /// 嘗試獲取寫入鎖（防止多視窗重複寫入）
+    /// </summary>
+    /// <param name="sourceId">寫入來源的唯一識別碼</param>
+    /// <returns>如果成功獲取鎖返回 true，否則返回 false</returns>
+    public bool TryAcquireWriteLock(Guid sourceId)
+    {
+        if (_currentWriteSource == null)
+        {
+            _currentWriteSource = sourceId;
+            return true;
+        }
+        return _currentWriteSource == sourceId;
+    }
+
+    /// <summary>
+    /// 釋放寫入鎖
+    /// </summary>
+    /// <param name="sourceId">寫入來源的唯一識別碼</param>
+    public void ReleaseWriteLock(Guid sourceId)
+    {
+        if (_currentWriteSource == sourceId)
+        {
+            _currentWriteSource = null;
+        }
+    }
+
+    /// <summary>
     /// 當格式改變時，更新顯示
     /// </summary>
     partial void OnFormatChanged(NumericFormat value)
@@ -371,6 +406,62 @@ public partial class RegisterModel : ObservableObject
             _isInternalUpdating = false;
         }
     }
+
+    /// <summary>
+    /// 註冊訂閱者（由 RegisterItemViewModel 在訂閱事件時調用）
+    /// </summary>
+    /// <param name="subscriberId">訂閱者的唯一識別碼</param>
+    /// <returns>如果此訂閱者是主要訂閱者（應該負責日誌記錄）返回 true</returns>
+    public bool RegisterSubscriber(Guid subscriberId)
+    {
+        lock (_subscriberLock)
+        {
+            _subscriberCount++;
+
+            // 如果這是第一個訂閱者，設為主要訂閱者
+            if (_primarySubscriberId == null)
+            {
+                _primarySubscriberId = subscriberId;
+                return true;
+            }
+
+            return subscriberId == _primarySubscriberId;
+        }
+    }
+
+    /// <summary>
+    /// 取消註冊訂閱者（由 RegisterItemViewModel 在取消訂閱事件時調用）
+    /// </summary>
+    /// <param name="subscriberId">訂閱者的唯一識別碼</param>
+    public void UnregisterSubscriber(Guid subscriberId)
+    {
+        lock (_subscriberLock)
+        {
+            _subscriberCount--;
+
+            // 如果主要訂閱者取消訂閱，清除主要訂閱者標記
+            if (_primarySubscriberId == subscriberId)
+            {
+                _primarySubscriberId = null;
+            }
+
+            // 如果還有其他訂閱者，將第一個剩餘的設為主要訂閱者
+            // （實際上我們無法追蹤其他訂閱者的 ID，所以下次有人檢查時會自動成為主要訂閱者）
+        }
+    }
+
+    /// <summary>
+    /// 檢查指定訂閱者是否為主要訂閱者（應該負責日誌記錄）
+    /// </summary>
+    /// <param name="subscriberId">訂閱者的唯一識別碼</param>
+    /// <returns>如果是主要訂閱者返回 true</returns>
+    public bool IsPrimarySubscriber(Guid subscriberId)
+    {
+        lock (_subscriberLock)
+        {
+            return _primarySubscriberId == subscriberId;
+        }
+    }
 }
 
 /// <summary>
@@ -410,6 +501,18 @@ public partial class PeripheralModel : ObservableObject
     [JsonIgnore]
     public bool IsSuppressingCrcUpdate { get; set; }
 
+    /// <summary>主要訂閱者 ID（第一個訂閱的 RegisterItemViewModel，負責日誌記錄）</summary>
+    [JsonIgnore]
+    private Guid? _primarySubscriberId = null;
+
+    /// <summary>訂閱者計數（用於追蹤有多少 RegisterItemViewModel 訂閱此 PeripheralModel）</summary>
+    [JsonIgnore]
+    private int _subscriberCount = 0;
+
+    /// <summary>訂閱鎖（確保訂閱操作的執行緒安全）</summary>
+    [JsonIgnore]
+    private readonly object _subscriberLock = new object();
+
     /// <summary>CRC-16 值</summary>
     [ObservableProperty]
     private ushort _crc = 0;
@@ -426,6 +529,59 @@ public partial class PeripheralModel : ObservableObject
 
         Crc = Helpers.CrcHelper.CalculateCrc16(Registers);
         OnPropertyChanged(nameof(CrcHex));
+    }
+
+    /// <summary>
+    /// 註冊訂閱者（由 RegisterItemViewModel 在訂閱事件時調用）
+    /// </summary>
+    /// <param name="subscriberId">訂閱者的唯一識別碼</param>
+    /// <returns>如果此訂閱者是主要訂閱者（應該負責日誌記錄）返回 true</returns>
+    public bool RegisterSubscriber(Guid subscriberId)
+    {
+        lock (_subscriberLock)
+        {
+            _subscriberCount++;
+
+            // 如果這是第一個訂閱者，設為主要訂閱者
+            if (_primarySubscriberId == null)
+            {
+                _primarySubscriberId = subscriberId;
+                return true;
+            }
+
+            return subscriberId == _primarySubscriberId;
+        }
+    }
+
+    /// <summary>
+    /// 取消註冊訂閱者（由 RegisterItemViewModel 在取消訂閱事件時調用）
+    /// </summary>
+    /// <param name="subscriberId">訂閱者的唯一識別碼</param>
+    public void UnregisterSubscriber(Guid subscriberId)
+    {
+        lock (_subscriberLock)
+        {
+            _subscriberCount--;
+
+            // 如果主要訂閱者取消訂閱，清除主要訂閱者標記
+            if (_primarySubscriberId == subscriberId)
+            {
+                _primarySubscriberId = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 檢查指定訂閱者是否為主要訂閱者（應該負責日誌記錄）
+    /// </summary>
+    /// <param name="subscriberId">訂閱者的唯一識別碼</param>
+    /// <returns>如果是主要訂閱者返回 true</returns>
+    public bool IsPrimarySubscriber(Guid subscriberId)
+    {
+        lock (_subscriberLock)
+        {
+            return _primarySubscriberId == subscriberId;
+        }
     }
 }
 

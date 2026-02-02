@@ -526,8 +526,8 @@ namespace GmtTestTool.ViewModels.Families
                             // 建立新視窗
                             var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
 
-                            // 啟用獨立模式，禁用全域晶片同步
-                            viewModel.SetIndependentMode(true);
+                            // 使用共享模式，與其他視窗和 Tab 同步相同晶片的 RegisterModel
+                            // 不調用 SetIndependentMode，使用預設的共享模式（透過 ChipModelCacheService）
 
                             // 先載入晶片定義到 ViewModel
                             await viewModel.SelectChipByNameAsync(chipName, FamilyName);
@@ -592,9 +592,11 @@ namespace GmtTestTool.ViewModels.Families
                         {
                             var viewModel = ResolveSpecificViewModel(chipName);
 
-                            // --- 關鍵修改: 為每個 Tab 建立獨立的 RegisterViewViewModel ---
+                            // --- 為每個 Tab 建立 RegisterViewViewModel，使用獨立模式 ---
+                            // 重要：在多晶片模式下，每個 Tab 必須有獨立的 RegisterModel 實例
+                            // 這樣不同晶片（例如 G8202L 和 G8202P）才能顯示各自的暫存器數值
                             var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
-                            independentRegisterView.SetIndependentMode(true);
+                            independentRegisterView.SetIndependentMode();  // 不使用快取，每個 Tab 獨立
                             independentRegisterView.HideChipSelectionToolbar();
 
                             // 預先載入該晶片的定義
@@ -819,9 +821,17 @@ namespace GmtTestTool.ViewModels.Families
                  var vm = tab.ViewModel as SpecificChipViewModelBase;
                 if (vm?.RegisterView is RegisterViewViewModel concreteVm)
                 {
+                    // Sync I2C address to shared config service (for I2C Test View synchronization)
+                    // Method internally checks if protocol is I2C
+                    _ = concreteVm.SyncI2cAddressToConfigServiceAsync();
+
                     // 強制觸發一次 CRC 更新檢查，確保數值最新
                     concreteVm.UpdateChipCrc();
                     _logger.Information($"[MultiChipView] Active RegisterView CRC: {concreteVm.ChipCrc} (File: {concreteVm.FileCrc})");
+
+                    // Force chip ViewModel to notify RegisterView property changed
+                    // This ensures the DataTemplate binding re-evaluates
+                    vm.NotifyRegisterViewChanged();
                 }
 
                 // Notify that the active RegisterView has changed

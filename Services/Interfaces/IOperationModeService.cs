@@ -28,7 +28,7 @@ namespace GmtTestTool.Services
 
                     if (_logger is LoggerService loggerService)
                     {
-                        loggerService.SetDebugEnabled(value != OperationMode.UserMode);
+                        loggerService.SetDebugEnabled(value == OperationMode.EngineeringMode);
                     }
 
                     OnPropertyChanged(nameof(ModeStatusText));
@@ -49,7 +49,7 @@ namespace GmtTestTool.Services
             
             if (_logger is LoggerService loggerService)
             {
-                loggerService.SetDebugEnabled(CurrentMode != OperationMode.UserMode);
+                loggerService.SetDebugEnabled(CurrentMode == OperationMode.EngineeringMode);
             }
         }
 

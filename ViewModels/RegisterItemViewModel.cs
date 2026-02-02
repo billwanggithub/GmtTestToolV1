@@ -22,6 +22,12 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     // 用於追蹤訂閱狀態，避免重複訂閱或解鎖
     private bool _isSubscribed;
 
+    // 此 RegisterItemViewModel 的唯一識別碼（用於訂閱者追蹤）
+    private readonly Guid _subscriberId = Guid.NewGuid();
+
+    // 標記此 RegisterItemViewModel 是否為主要訂閱者（負責日誌記錄）
+    private bool _isPrimarySubscriber;
+
     /// <summary>X 座標 (用於 Canvas 佈局)</summary>
     [ObservableProperty]
     private double _x;
@@ -319,6 +325,10 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     {
         if (_isSubscribed || Peripheral == null) return;
         Peripheral.PropertyChanged += OnPeripheralPropertyChanged;
+
+        // 向 PeripheralModel 註冊此訂閱者，並記錄是否為主要訂閱者
+        _isPrimarySubscriber = Peripheral.RegisterSubscriber(_subscriberId);
+
         _isSubscribed = true;
     }
 
@@ -326,14 +336,19 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     {
         if (!_isSubscribed || Peripheral == null) return;
         Peripheral.PropertyChanged -= OnPeripheralPropertyChanged;
+
+        // 向 PeripheralModel 取消註冊此訂閱者
+        Peripheral.UnregisterSubscriber(_subscriberId);
+
         _isSubscribed = false;
+        _isPrimarySubscriber = false;
     }
 
     private void OnPeripheralPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(PeripheralModel.Crc) && Peripheral != null && _logger != null)
+        if (e.PropertyName == nameof(PeripheralModel.Crc) && Peripheral != null && _logger != null && _isPrimarySubscriber)
         {
-            // 記錄 CRC 變更資訊 (過濾 Backdoor 周邊)
+            // 記錄 CRC 變更資訊 (過濾 Backdoor 周邊) - 僅主要訂閱者記錄，避免重複日誌
             bool isBackdoor = Peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase);
             if (!isBackdoor)
             {
@@ -394,6 +409,10 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
         if (_isSubscribed || Register == null) return;
         Register.PropertyChanged += OnRegisterPropertyChanged;
         Register.ValueChangedByUser += OnRegisterValueChangedByUser;
+
+        // 向 RegisterModel 註冊此訂閱者，並記錄是否為主要訂閱者
+        _isPrimarySubscriber = Register.RegisterSubscriber(_subscriberId);
+
         _isSubscribed = true;
     }
 
@@ -402,7 +421,12 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
         if (!_isSubscribed || Register == null) return;
         Register.PropertyChanged -= OnRegisterPropertyChanged;
         Register.ValueChangedByUser -= OnRegisterValueChangedByUser;
+
+        // 向 RegisterModel 取消註冊此訂閱者
+        Register.UnregisterSubscriber(_subscriberId);
+
         _isSubscribed = false;
+        _isPrimarySubscriber = false;
     }
 
     private void OnRegisterValueChangedByUser(object? sender, uint newValue)
@@ -425,8 +449,8 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
 
             // 嘗試取得 Address Size (需要從 Parent 獲取，這裡簡化)
 
-            // 記錄暫存器值變更
-            if (_previousValue != Register.Value && _logger != null)
+            // 記錄暫存器值變更（僅主要訂閱者記錄，避免重複日誌）
+            if (_previousValue != Register.Value && _logger != null && _isPrimarySubscriber)
             {
                 _logger.Information($"暫存器 [{Register.Name}] 值變更: 0x{_previousValue.ToString(valueFormat)} → 0x{Register.Value.ToString(valueFormat)} (位址: 0x{address.ToString(addressFormat)})");
                 _previousValue = Register.Value;

@@ -81,6 +81,7 @@ namespace GmtTestTool.ViewModels
 
         // --- Initialization Guard ---
         private bool _isInitializing = false;
+        private bool _isInitialized = false;
 
         public G8202pViewModel(ILogger logger, II2cService i2cService, IOperationModeService operationModeService)
         {
@@ -107,6 +108,44 @@ namespace GmtTestTool.ViewModels
             base.OnPropertyChanged(e);
             if (e.PropertyName == nameof(RegisterView))
             {
+                // 取消之前的訂閱
+                UnsubscribeRegisterTreeEvents();
+
+                // 重置初始化狀態
+                _isInitialized = false;
+
+                // 訂閱 RegisterTree 的 CollectionChanged 事件
+                if (RegisterView?.RegisterTree != null)
+                {
+                    RegisterView.RegisterTree.CollectionChanged += RegisterTree_CollectionChanged;
+                }
+
+                InitializeBindings();
+            }
+        }
+
+        private System.Collections.ObjectModel.ObservableCollection<RegisterItemViewModel>? _previousRegisterTree = null;
+
+        private void UnsubscribeRegisterTreeEvents()
+        {
+            if (_previousRegisterTree != null)
+            {
+                _previousRegisterTree.CollectionChanged -= RegisterTree_CollectionChanged;
+                _previousRegisterTree = null;
+            }
+
+            if (RegisterView?.RegisterTree != null)
+            {
+                _previousRegisterTree = RegisterView.RegisterTree;
+            }
+        }
+
+        private void RegisterTree_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            // 當 RegisterTree 有變更時，重新嘗試初始化
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add ||
+                e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+            {
                 InitializeBindings();
             }
         }
@@ -114,6 +153,20 @@ namespace GmtTestTool.ViewModels
         private void InitializeBindings()
         {
             if (RegisterView == null) return;
+
+            // 檢查 RegisterTree 是否已載入
+            if (RegisterView.RegisterTree == null || RegisterView.RegisterTree.Count == 0)
+            {
+                _logger.Debug("[G8202P] RegisterTree not yet loaded, delaying initialization");
+                return;
+            }
+
+            // 防止重複初始化
+            if (_isInitialized)
+            {
+                _logger.Debug("[G8202P] Already initialized, skipping");
+                return;
+            }
 
             _isInitializing = true;
             _logger.Debug("[G8202P] Initializing bindings...");
@@ -180,6 +233,7 @@ namespace GmtTestTool.ViewModels
             BypassBitList = bypassList;
 
             // PG Sel (0xE0)
+            // Note: Register 0xE0 is in BackDoor peripheral, may be filtered in User Mode
             _pgSelReg = FindRegisterItem(0xE0);
             InitializePgSelList();
             if (_pgSelReg?.Register != null)
@@ -199,7 +253,8 @@ namespace GmtTestTool.ViewModels
             SubscribeVoltageChanges();
 
             _isInitializing = false;
-            _logger.Debug("[G8202P] Bindings initialized successfully (manual read required).");
+            _isInitialized = true;
+            _logger.Information("[G8202P] Bindings initialized successfully (manual read required).");
         }
 
         private async Task ReadInitialRegisterValuesAsync()
@@ -272,7 +327,9 @@ namespace GmtTestTool.ViewModels
                     }
                 }
             }
-            _logger?.Warning($"[G8202P] Register at 0x{address:X2} not found.");
+            // Note: BackDoor registers (e.g., 0xE0) are intentionally filtered in User Mode
+            // They will become available when switching to BackDoor/Engineering Mode
+            // (InitializeBindings will be called again via RegisterTree_CollectionChanged)
             return null;
         }
 
@@ -899,6 +956,7 @@ namespace GmtTestTool.ViewModels
         public void Dispose()
         {
             StopReadFault();
+            UnsubscribeRegisterTreeEvents();
             if (_operationModeService != null)
                 _operationModeService.PropertyChanged -= OnOperationModeChanged;
             _logger.Information("[G8202P] Disposed.");

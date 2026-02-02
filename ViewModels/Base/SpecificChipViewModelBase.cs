@@ -34,5 +34,14 @@ namespace GmtTestTool.ViewModels.Base
         {
             return new Dictionary<string, string>();
         }
+
+        /// <summary>
+        /// Force RegisterView property change notification
+        /// (Used when becoming active tab in multi-chip mode to refresh DataTemplate binding)
+        /// </summary>
+        public void NotifyRegisterViewChanged()
+        {
+            OnPropertyChanged(nameof(RegisterView));
+        }
     }
 }

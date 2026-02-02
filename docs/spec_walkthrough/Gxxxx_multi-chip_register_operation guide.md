@@ -93,6 +93,35 @@ Result: Three tabs, each with its own register set and controls.
 - These two register views are synchronized, any change on one view will be reflected on the other view.
 - **All GXXXX chips follow the same multi-chip operation rules**: independent register sets, synchronized views, and shared model architecture.
 
+### Tab Switching Behavior
+
+When switching between chip tabs in multi-chip mode, the following automatic behaviors occur:
+
+**Automatic Updates on Tab Switch:**
+1. **Active RegisterView Switch**: The application switches to the selected chip's `RegisterViewViewModel` instance
+2. **I2C Address Synchronization**: The I2C device address of the newly selected chip is automatically synchronized to the shared `I2cConfigService`
+   - This ensures that the I2C Test View always uses the correct address for the currently selected chip
+   - The synchronization only occurs if the current protocol is I2C
+3. **CRC Update**: The CRC value for the selected chip's register set is recalculated and displayed
+4. **Logging**: A log entry is created indicating the tab switch and the I2C address of the selected chip
+
+**Example Log Output:**
+```
+[MultiChipView] Switched to tab: G8202P (I2C Address: 0x58)
+[MultiChipView] Active RegisterView CRC: 0x1234 (File: 0x1234)
+```
+
+**Technical Implementation:**
+- The tab switching logic is handled in `GxxxxViewModel.OnSelectedTabIndexChanged()` (ViewModels/Families/GxxxxViewModel.cs:802-840)
+- Each chip tab maintains its own `RegisterViewViewModel` instance throughout the application lifecycle
+- Switching tabs does NOT reload chip data or create new instances - it merely switches the active view
+- This design ensures instant tab switching with no performance overhead
+
+**Cross-View Synchronization:**
+- When you switch to a different chip tab, any open register windows for that chip will also be synchronized
+- Changes made in the register window will immediately reflect in the chip tab view and vice versa
+- The I2C Test View will automatically use the correct I2C address for hardware communication with the currently selected chip
+
 ### Chip-Specific Features
 
 While all GXXXX chips share the same multi-chip architecture described above, some chips may have additional specialized controls.
