@@ -2,11 +2,20 @@
 
 ## 📋 文件概述
 
-**目的**: 本文件為 GXXXX (G-series) 晶片家族的完整實作設計指南，提供給 AI 助理在程式碼變更後進行驗證檢查使用。
+**目的**: 本文件為 GXXXX (G-series) 晶片家族的完整實作設計指南，提供給 AI 助理和開發者在程式碼變更後進行驗證檢查使用。
 
-**最後更新**: 2026-01-28
+**目標受眾**: 開發者、AI 助理、程式碼審查者
+
+**相關文件**:
+- **使用者操作指南**: [GXXXX_USER_OPERATION_GUIDE.md](GXXXX_USER_OPERATION_GUIDE.md) - 配置說明、UI 操作、使用者故障排除
+- **快速參考**: [GXXXX_QUICK_REFERENCE.md](GXXXX_QUICK_REFERENCE.md) - 程式碼模式速查表
+- **使用者手冊**: [GXXXX_USER_MANUAL_ZH.md](../GXXXX_USER_MANUAL_ZH.md) - 完整的繁體中文使用手冊
+
+**最後更新**: 2026-02-02
 **維護者**: Bill Wang
 **適用範圍**: GXXXX 系列（G8200、G8202L、G8202P）
+
+> **Note**: 本文件專注於實作細節和架構模式。如需配置指南和操作說明，請參考 [GXXXX_USER_OPERATION_GUIDE.md](GXXXX_USER_OPERATION_GUIDE.md)。
 
 ---
 
@@ -2156,17 +2165,26 @@ dotnet build /warnaserror
 
 ## 參考文件
 
+### GXXXX 專屬文件
+- **使用者操作指南**: `docs/spec_walkthrough/GXXXX_USER_OPERATION_GUIDE.md` - 配置、UI 操作、故障排除
+- **快速參考**: `docs/spec_walkthrough/GXXXX_QUICK_REFERENCE.md` - 程式碼模式速查表
+- **使用者手冊**: `docs/GXXXX_USER_MANUAL_ZH.md` - 完整繁體中文使用手冊
+- **BackDoor 模式**: `docs/spec_walkthrough/GXXXX_BackDoorMode_Complete_Documentation.md`
+- **多晶片暫存器操作**: `docs/spec_walkthrough/Gxxxx_multi-chip_register_operation guide.md` (已整合至 User Operation Guide)
+
+### 架構文件
 - **OPT-2 架構**: `docs/OPT2_README.md`
 - **OPT-2 測試指南**: `docs/OPT2_TESTING_GUIDE.md`
-- **BackDoor 模式文件**: `docs/spec_walkthrough/GXXXX_BackDoorMode_Complete_Documentation.md`
 - **專案總覽**: `README.md`
-- **開發指南**: `AGENTS.md`
+- **開發指南**: `CLAUDE.md`
+
+### 配置檔案
 - **GPIO 配置**: `configuration/gpio_config.json`
-- **系統設定**: `configuration/system_settings.json`
+- **系統設定**: `appsettings.json` (根目錄)
 
 ---
 
-**文件版本**: 1.0  
-**最後更新**: 2026-01-25  
-**作者**: Bill Wang  
-**審核狀態**: 初版完成
+**文件版本**: 2.0
+**最後更新**: 2026-02-02
+**作者**: Bill Wang
+**審核狀態**: 已拆分為開發者專屬指南

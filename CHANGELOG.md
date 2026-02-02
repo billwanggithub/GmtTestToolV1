@@ -34,11 +34,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - Commit: `a48e6a5`
 
 ### Documentation
-- **GXXXX Multi-Chip Documentation Updates**
-  - 更新 `Gxxxx_multi-chip_register_operation guide.md`：
+- **GXXXX Documentation Restructuring**
+  - **新建** `GXXXX_USER_OPERATION_GUIDE.md` (~850 lines)：
+    - 使用者操作、配置、故障排除專屬指南
+    - 整合自 `Gxxxx_multi-chip_register_operation guide.md`
     - 新增電壓控制 AutoWrite 行為說明（含效能指標）
-    - 擴充共享 ViewModel 同步機制技術細節
-    - 新增架構效益說明（零開銷、確保一致性、記憶體高效）
+    - 新增即時同步機制解釋（零延遲、共享 ViewModel）
+    - 包含視覺化架構圖和完整的故障排除章節
+  - **更新** `GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md`：
+    - 新增開發者專屬標註和交叉引用
+    - 保持完整的架構、程式碼範例、檢查清單
+    - 更新參考文件區段指向新的使用者操作指南
+  - **保留** `Gxxxx_multi-chip_register_operation guide.md`：
+    - 原文件保留供歷史參考
+    - 使用者操作內容已整合至新的 USER_OPERATION_GUIDE
   - 更新 `GXXXX_USER_MANUAL_ZH.md`：
     - 新增自動寫入機制說明（含效能優化數據）
     - 新增「視窗與標籤頁即時同步」章節（含使用範例）
@@ -47,6 +56,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - 更新關鍵設計原則（Shared ViewModel、AutoWrite 優先）
     - 新增「最近更新」章節記錄 2026-02-02 變更
     - 修正配置檔案路徑（appsettings.json 移至根目錄）
+  - 更新 `CLAUDE.md`：
+    - 功能指南區段新增 GXXXX 三份文件的索引
+    - 清楚標註各文件的目標受眾與用途
   - 新增 Tab Switching Behavior 說明（Commit: `423de27`）
 
 ### Status

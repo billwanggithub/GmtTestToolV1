@@ -1062,6 +1062,9 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 | 設計時預覽 | `DESIGN_TIME_DATA.md` |
 | 速度曲線優化 | `docs/SpeedCurve_Performance_Optimization_Summary.md` |
 | **MXXXX 日誌隱私保護** | `docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md` |
+| **GXXXX 多晶片操作指南** | `docs/spec_walkthrough/GXXXX_USER_OPERATION_GUIDE.md` (配置、UI 操作、故障排除) |
+| **GXXXX 實作設計指南** | `docs/spec_walkthrough/GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md` (架構、程式碼、檢查清單) |
+| **GXXXX 快速參考** | `docs/spec_walkthrough/GXXXX_QUICK_REFERENCE.md` (程式碼模式速查) |
 | **OPT-2 測試指南** | `docs/OPT2_TESTING_GUIDE.md` |
 
 ### 問題排查

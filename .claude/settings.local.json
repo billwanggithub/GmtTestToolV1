@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "Bash(git reset:*)",
+      "Bash(Select-String -Pattern \"(error|warning CS)\")"
     ],
     "deny": [],
     "ask": []
