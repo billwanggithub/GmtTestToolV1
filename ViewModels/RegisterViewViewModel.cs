@@ -456,6 +456,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     }
 
     /// <summary>
+    /// 顯示晶片選擇工具列（用於 GXXXX 多晶片視圖視窗關閉時恢復）
+    /// </summary>
+    public void ShowChipSelectionToolbar()
+    {
+        ChipSelectionToolbarVisibility = Visibility.Visible;
+    }
+
+    /// <summary>
     /// 根據系統設定自動載入晶片
     /// </summary>
     private async Task AutoLoadChipFromSettings(SystemSettings settings)

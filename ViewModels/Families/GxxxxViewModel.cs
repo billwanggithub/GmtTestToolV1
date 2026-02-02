@@ -27,6 +27,9 @@ namespace GmtTestTool.ViewModels.Families
         // Track event handlers for proper cleanup
         private readonly Dictionary<string, EventHandler> _windowClosedHandlers = new();
 
+        // Store RegisterViewViewModel for each chip tab (for window reuse and synchronization)
+        private readonly Dictionary<string, RegisterViewViewModel> _tabRegisterViewModels = new();
+
         // GPIO Control Window 實例
         private Window? _gpioControlWindow;
 
@@ -438,6 +441,9 @@ namespace GmtTestTool.ViewModels.Families
             }
             _windowClosedHandlers.Clear();
 
+            // Clear tab RegisterViewViewModel references
+            _tabRegisterViewModels.Clear();
+
             // Use Snapshot Pattern for window dictionary
             var windowsToClose = _openRegisterWindows.Values.ToArray();
             _openRegisterWindows.Clear();
@@ -523,14 +529,24 @@ namespace GmtTestTool.ViewModels.Families
                         }
                         else
                         {
-                            // 建立新視窗
-                            var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+                            // Reuse the exact same RegisterViewViewModel from the tab for synchronization
+                            RegisterViewViewModel viewModel;
+                            if (_tabRegisterViewModels.TryGetValue(chipName, out var tabViewModel))
+                            {
+                                // Use the tab's ViewModel instance (enables real-time sync between tab and window)
+                                viewModel = tabViewModel;
+                                _logger.Debug($"[MultiChipView] Reusing tab RegisterViewViewModel for window: {chipName}");
+                            }
+                            else
+                            {
+                                // Fallback: should not happen in multi-chip mode, but handle gracefully
+                                _logger.Warning($"[MultiChipView] Tab ViewModel not found for {chipName}, creating new instance");
+                                viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+                                await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+                            }
 
-                            // 使用共享模式，與其他視窗和 Tab 同步相同晶片的 RegisterModel
-                            // 不調用 SetIndependentMode，使用預設的共享模式（透過 ChipModelCacheService）
-
-                            // 先載入晶片定義到 ViewModel
-                            await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+                            // Hide chip selection toolbar for popup window (spec requirement)
+                            viewModel.HideChipSelectionToolbar();
 
                             // 建立視窗（不傳入晶片名稱，因為已經載入）
                             var registerViewWindow = new Views.RegisterViewWindow(viewModel);
@@ -539,6 +555,13 @@ namespace GmtTestTool.ViewModels.Families
                             // Create and store event handler for proper cleanup
                             EventHandler closedHandler = (sender, args) =>
                             {
+                                // Restore toolbar visibility when window closes (so tab view remains usable)
+                                if (_tabRegisterViewModels.TryGetValue(chipName, out var tabVm))
+                                {
+                                    tabVm.ShowChipSelectionToolbar();
+                                    _logger.Debug($"[MultiChipView] Restored toolbar visibility for chip: {chipName}");
+                                }
+
                                 _openRegisterWindows.Remove(chipName);
                                 _windowClosedHandlers.Remove(chipName);
                                 _logger.Debug($"[MultiChipView] Removed closed register window for chip: {chipName}");
@@ -601,6 +624,9 @@ namespace GmtTestTool.ViewModels.Families
 
                             // 預先載入該晶片的定義
                             await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
+
+                            // Store the tab's RegisterViewViewModel for window reuse (enables tab-window synchronization)
+                            _tabRegisterViewModels[chipName] = independentRegisterView;
 
                             // 將獨立的 RegisterView 指派給該晶片的 ViewModel
                             if (viewModel is SpecificChipViewModelBase baseVm)

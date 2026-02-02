@@ -93,6 +93,102 @@ Result: Three tabs, each with its own register set and controls.
 - These two register views are synchronized, any change on one view will be reflected on the other view.
 - **All GXXXX chips follow the same multi-chip operation rules**: independent register sets, synchronized views, and shared model architecture.
 
+### Register Window UI Behavior
+
+When opening a register view window via the "Open Register" button in multi-chip mode:
+
+**UI Simplification Rules**:
+- The chip selection combobox (showing chip name) is **hidden**
+- The reload button ("重新載入") is **hidden**
+- The chip context is already determined by the active tab when the window is opened
+- Users cannot switch chips within the register window - they must use the tab interface
+
+**Rationale**:
+- Prevents confusion: the chip is already selected by tab context
+- Consistent with in-tab register view behavior
+- Encourages proper workflow: tab switching for chip selection, window for expanded view
+
+**Implementation Details**:
+
+1. **ViewModel Reuse for Synchronization** (ViewModels/Families/GxxxxViewModel.cs:527-547):
+   - The `OpenRegister()` command **reuses the exact same RegisterViewViewModel instance** from the chip tab
+   - Tab and window share the same ViewModel instance, ensuring real-time bidirectional synchronization
+   - Tab RegisterViewViewModel instances are stored in `_tabRegisterViewModels` dictionary during tab creation
+
+2. **Toolbar Visibility Management**:
+   - `HideChipSelectionToolbar()` is called before showing the window (hides toolbar in both tab and window views)
+   - `ShowChipSelectionToolbar()` is called when window closes (restores toolbar in tab view)
+   - This ensures the tab view remains usable after closing the popup window
+
+3. **Window Reuse Logic** (ViewModels/Families/GxxxxViewModel.cs:502-526):
+   - Only **one window per chip** is allowed at any time
+   - Clicking "Open Register" when window already exists activates the existing window
+   - Windows are tracked in `_openRegisterWindows` dictionary by chip name
+
+**Visual Reference**: The hidden controls include the "Chip:" label, chip selection ComboBox, and "重新載入" (reload) button that normally appear in the top toolbar of the register view.
+
+### Register Window Synchronization Rules
+
+The following three rules govern the synchronization behavior between chip tabs and register windows:
+
+#### Rule 1: Window Reuse and Activation
+
+**Requirement**: If a register view window is already opened for a chip, clicking "Open Register" again should activate the existing window instead of creating a duplicate.
+
+**Implementation**:
+- Windows are tracked in `_openRegisterWindows` dictionary (key: chip name, value: Window instance)
+- When `OpenRegister()` is called, it first checks if a window already exists for the chip
+- If window exists and is visible, it activates the existing window using `Activate()`, `Focus()`, and temporary `Topmost` flag
+- If window exists but is closed, it removes the stale reference and creates a new window
+- This ensures only one window per chip at any time
+
+**Code Location**: `ViewModels/Families/GxxxViewModel.cs:502-526`
+
+#### Rule 2: One Window Per Chip
+
+**Requirement**: Different chips open different register view windows. There should be only ONE window per chip at any time.
+
+**Implementation**:
+- Dictionary-based tracking ensures only one window entry per chip name
+- When a window is closed, the `Closed` event handler removes it from the tracking dictionary
+- Event handlers are also tracked separately in `_windowClosedHandlers` for proper cleanup
+- Prevents duplicate windows and memory leaks
+
+**Guarantees**:
+- Chip A (e.g., G8202P) → One window instance maximum
+- Chip B (e.g., G8202L) → One window instance maximum
+- Attempting to open a second window for the same chip activates the existing one
+
+**Code Location**: `ViewModels/Families/GxxxxViewModel.cs:25, 553-566`
+
+#### Rule 3: Shared RegisterViewViewModel Instance
+
+**Requirement**: Tab and window for the same chip share the exact same `RegisterViewViewModel` instance, enabling real-time bidirectional synchronization.
+
+**Implementation**:
+- During multi-chip tab creation, each tab's `RegisterViewViewModel` is stored in `_tabRegisterViewModels` dictionary
+- When opening a register window, `OpenRegister()` retrieves the tab's ViewModel instance from the dictionary
+- The window reuses this **exact same instance** instead of creating a new one
+- Changes to observable properties in either view immediately propagate to the other via WPF's `INotifyPropertyChanged`
+
+**Synchronization Behavior**:
+- User changes register value in tab → Window updates instantly
+- User changes register value in window → Tab updates instantly
+- Both views observe the same observable properties on the shared ViewModel instance
+- Cross-chip isolation maintained: G8202P and G8202L have independent ViewModel instances (SetIndependentMode)
+
+**Toolbar Lifecycle**:
+- When window opens: `HideChipSelectionToolbar()` is called (hides toolbar in both tab and window)
+- When window closes: `ShowChipSelectionToolbar()` is called (restores toolbar in tab view)
+- This ensures the tab view remains fully functional after the window is closed
+
+**Code Locations**:
+- Tab ViewModel storage: `ViewModels/Families/GxxxxViewModel.cs:609`
+- Window ViewModel reuse: `ViewModels/Families/GxxxxViewModel.cs:530-547`
+- Toolbar lifecycle: `ViewModels/Families/GxxxxViewModel.cs:545, 555-561`
+
+**Important Note**: Each chip family (e.g., different chip models within GXXXX) maintains independent RegisterModel instances through `SetIndependentMode()` to prevent cross-chip register value contamination.
+
 ### Tab Switching Behavior
 
 When switching between chip tabs in multi-chip mode, the following automatic behaviors occur:
@@ -118,8 +214,10 @@ When switching between chip tabs in multi-chip mode, the following automatic beh
 - This design ensures instant tab switching with no performance overhead
 
 **Cross-View Synchronization:**
-- When you switch to a different chip tab, any open register windows for that chip will also be synchronized
-- Changes made in the register window will immediately reflect in the chip tab view and vice versa
+- Tab and window for the **same chip** share the exact same `RegisterViewViewModel` instance
+- Changes made in the register window will immediately reflect in the chip tab view and vice versa (real-time bidirectional sync)
+- This synchronization works through WPF's `INotifyPropertyChanged` mechanism on shared observable properties
+- Different chips (e.g., G8202P vs G8202L) maintain **independent** RegisterViewViewModel instances to prevent cross-contamination
 - The I2C Test View will automatically use the correct I2C address for hardware communication with the currently selected chip
 
 ### Chip-Specific Features
@@ -143,16 +241,26 @@ While all GXXXX chips share the same multi-chip architecture described above, so
 
 ### Technical Implementation
 
-The synchronization mechanism uses a **3-layer architecture**:
+The synchronization mechanism for GXXXX multi-chip mode uses a **shared ViewModel architecture**:
 
-**Layer 1: View Layer** (Separate per view)
-- Each view (tab and window) has its own `RegisterViewViewModel` instance
-- Each view has its own `RegisterItemViewModel` instances for UI binding
+**Architecture Overview**:
 
-**Layer 2: Model Layer** (Shared via cache)
-- `ChipModelCacheService` maintains a cache of `RegisterModel` and `PeripheralModel` instances
-- When a chip is loaded, the cache returns **the same model instances** to all views
-- These shared models implement `INotifyPropertyChanged`
+**Layer 1: Shared ViewModel Layer** (One instance per chip)
+- Tab and window for the **same chip** share the **exact same `RegisterViewViewModel` instance**
+- This shared instance contains observable properties that both views bind to
+- Changes to observable properties automatically propagate to all bound UI elements via WPF's `INotifyPropertyChanged`
+
+**Layer 2: View Layer** (Multiple UI representations)
+- Tab view: Displays the shared RegisterViewViewModel in the chip tab
+- Window view: Displays the same shared RegisterViewViewModel in a popup window
+- Both views bind to the same observable collections and properties
+- Each view has its own `RegisterItemViewModel` instances for UI binding, but these wrap the same underlying models
+
+**Layer 3: Model Layer** (Independent per chip)
+- Each chip tab uses `SetIndependentMode()` to create its own `RegisterModel` and `PeripheralModel` instances
+- This prevents cross-chip contamination (G8202P and G8202L have separate models)
+- Models implement `INotifyPropertyChanged` for reactivity
+- **Note**: Unlike other multi-view scenarios that use `ChipModelCacheService`, GXXXX multi-chip tabs use independent models to ensure different chips don't interfere with each other
 
 **What are RegisterModel and PeripheralModel?**
 
@@ -187,33 +295,37 @@ The synchronization mechanism uses a **3-layer architecture**:
   - **Primary subscriber tracking** (`RegisterSubscriber`, `IsPrimarySubscriber`): Only the first subscribed view logs operations, preventing duplicate log entries
   - **Source tracking** (`_currentWriteSource`): Tracks which ViewModel initiated the write to avoid duplicate hardware operations
 
-**Why Sharing These Models Enables Bidirectional Synchronization:**
-1. View A's `RegisterItemViewModel` wraps `RegisterModel` instance #123
-2. View B's `RegisterItemViewModel` wraps the **same** `RegisterModel` instance #123
-3. When **either view** changes `RegisterModel.Value`, it fires `PropertyChanged`
-4. **All other views** (subscribed to the same model) receive the event
-5. All subscribed views' UI update automatically via WPF data binding
-6. This creates a **many-to-many bidirectional synchronization** - any view can be the source, all other views are automatically updated
+**How Shared ViewModel Enables Bidirectional Synchronization:**
 
-**Layer 3: Synchronization Flow** (Bidirectional)
+For GXXXX multi-chip mode, tab and window share the **exact same RegisterViewViewModel instance**:
 
-The synchronization works in BOTH directions - changes from either view propagate to the other:
+1. Tab view binds to `RegisterViewViewModel` instance #1
+2. Window view binds to the **same** `RegisterViewViewModel` instance #1
+3. Both views observe the same observable properties and collections
+4. When **either view** triggers a property change, WPF's data binding system automatically updates **both UI representations**
+5. This creates **instant bidirectional synchronization** - any change in one view immediately appears in the other
 
-**Direction 1: View A → View B**
-1. User modifies register value in View A
-2. View A's ViewModel updates the shared `RegisterModel` instance
+**Synchronization Flow** (Bidirectional via Shared ViewModel):
+
+The synchronization works in BOTH directions because both views are bound to the same ViewModel instance:
+
+**Direction 1: Tab → Window**
+1. User modifies register value in the tab view
+2. The shared `RegisterViewViewModel` updates the underlying `RegisterModel` instance
 3. `RegisterModel` fires `PropertyChanged` event
-4. View B's ViewModel (observing the same `RegisterModel`) receives the event
-5. View B's UI automatically updates via data binding
+4. The shared ViewModel's observable properties update
+5. Window's UI automatically updates via WPF data binding (same ViewModel instance)
 
-**Direction 2: View B → View A**
-1. User modifies register value in View B
-2. View B's ViewModel updates the shared `RegisterModel` instance
+**Direction 2: Window → Tab**
+1. User modifies register value in the window view
+2. The shared `RegisterViewViewModel` updates the underlying `RegisterModel` instance
 3. `RegisterModel` fires `PropertyChanged` event
-4. View A's ViewModel (observing the same `RegisterModel`) receives the event
-5. View A's UI automatically updates via data binding
+4. The shared ViewModel's observable properties update
+5. Tab's UI automatically updates via WPF data binding (same ViewModel instance)
 
-**Key Characteristic**: Because both views observe the **same RegisterModel instance**, any change from any view immediately propagates to all other views through WPF's `INotifyPropertyChanged` mechanism.
+**Key Characteristic**: Because both views are bound to the **exact same RegisterViewViewModel instance**, any change from any view immediately propagates through the shared observable properties to all bound UI elements via WPF's `INotifyPropertyChanged` mechanism.
+
+**Cross-Chip Isolation**: Different chips (e.g., G8202P vs G8202L) have completely separate RegisterViewViewModel instances and underlying RegisterModel instances (via `SetIndependentMode()`), preventing any cross-chip interference.
 
 **Preventing Duplicate Operations**: The system includes safeguards to prevent duplicate hardware operations when multiple views are synchronized:
 - **Write Lock Mechanism** (`RegisterModel.TryAcquireWriteLock`): Only one view can write to a register at a time, preventing race conditions
@@ -222,9 +334,11 @@ The synchronization works in BOTH directions - changes from either view propagat
 - **Hardware vs. User Updates** (`SetValueFromHardware` vs. `Value` setter): Distinguishes between hardware reads and user edits to prevent infinite update loops
 
 **Key Components**:
-- `ChipModelCacheService`: Manages shared model instances (Services/Data/ChipModelCacheService.cs)
-- `RegisterViewViewModel._isIndependentMode`: When `false` (default for GXXXX multi-chip), enables cache-based sharing
-- `RegisterViewViewModel.GetOrLoadChipDataAsync()`: Retrieves shared models from cache
+- `GxxxxViewModel._tabRegisterViewModels`: Dictionary storing RegisterViewViewModel instances by chip name (enables ViewModel reuse)
+- `RegisterViewViewModel.SetIndependentMode()`: Called for GXXXX tabs to create independent models per chip (prevents cross-chip contamination)
+- `RegisterViewViewModel.HideChipSelectionToolbar()`: Hides toolbar when window opens
+- `RegisterViewViewModel.ShowChipSelectionToolbar()`: Restores toolbar when window closes
+- `GxxxxViewModel._openRegisterWindows`: Dictionary tracking open windows per chip (enforces one window per chip rule)
 
 ## Architecture Diagram
 
@@ -236,48 +350,44 @@ The synchronization works in BOTH directions - changes from either view propagat
 │  Chip Tab (G8202P)              "Open Register" Button          │
 │  ┌─────────────────┐            ┌──────────────────┐           │
 │  │ Register View   │            │ Register Window  │           │
-│  │ (in TabItem)    │            │ (Separate Window)│           │
-│  └────────┬────────┘            └────────┬─────────┘           │
-│           │                              │                      │
-│           ↓                              ↓                      │
-│  ┌─────────────────────────────────────────────────┐           │
-│  │     RegisterViewViewModel (Instance A)          │           │
-│  │  - _currentFilePath: "chips/G8202P.json"        │           │
-│  │  - _isIndependentMode: false                    │           │
-│  │  - RegisterItems: List<RegisterItemViewModel>   │           │
-│  └─────────────────┬───────────────────────────────┘           │
-│                    │                                             │
-│                    │  Wraps & Observes                          │
-│                    ↓                                             │
-│           ╔════════════════════════════════╗                    │
-│           ║  ChipModelCacheService         ║                    │
-│           ║  _cache["G8202P"] →            ║                    │
-│           ║  [SHARED] RegisterModel[]      ║ ← Shared Models    │
-│           ║  - Address: 0x00               ║                    │
-│           ║  - Value: 0x5A (Observable)    ║                    │
-│           ╚════════════════════════════════╝                    │
-│                    ↑                                             │
-│                    │  Wraps & Observes                          │
-│                    │                                             │
-│  ┌─────────────────┴───────────────────────────────┐           │
-│  │     RegisterViewViewModel (Instance B)          │           │
-│  │  - _currentFilePath: "chips/G8202P.json"        │           │
-│  │  - _isIndependentMode: false                    │           │
-│  │  - RegisterItems: List<RegisterItemViewModel>   │           │
-│  └─────────────────────────────────────────────────┘           │
-│           ↑                              ↑                      │
-│           │                              │                      │
-│  ┌────────┴────────┐            ┌────────┴─────────┐           │
-│  │ Register View   │            │ Register Window  │           │
-│  │ (in TabItem)    │            │ (Separate Window)│           │
-│  └─────────────────┘            └──────────────────┘           │
+│  │ (in TabItem)    │◄───────────┤ (Separate Window)│           │
+│  └────────┬────────┘   Shared   └────────┬─────────┘           │
+│           │            ViewModel          │                     │
+│           │            Instance            │                     │
+│           ↓                                ↓                     │
+│  ┌──────────────────────────────────────────────────┐          │
+│  │  RegisterViewViewModel (Single Shared Instance)  │          │
+│  │  - _currentFilePath: "chips/G8202P.json"         │          │
+│  │  - _isIndependentMode: true (per chip)           │          │
+│  │  - RegisterItems: List<RegisterItemViewModel>    │          │
+│  │  - Observable Properties & Collections           │          │
+│  └─────────────────────┬────────────────────────────┘          │
+│                        │                                         │
+│                        │  Contains                               │
+│                        ↓                                         │
+│           ╔═══════════════════════════════╗                     │
+│           ║  Independent RegisterModels   ║                     │
+│           ║  (Created via SetIndependent) ║                     │
+│           ║  - Address: 0x00              ║                     │
+│           ║  - Value: 0x5A (Observable)   ║                     │
+│           ║  - Peripherals: [...]         ║                     │
+│           ╚═══════════════════════════════╝                     │
+│                                                                  │
+│  Storage: _tabRegisterViewModels["G8202P"] → ViewModel instance │
+│                                                                  │
+│  ┌────────────────────────────────────────────────┐            │
+│  │  Different Chip Tab (G8202L)                   │            │
+│  │  Has its OWN RegisterViewViewModel instance    │            │
+│  │  (prevents cross-chip contamination)           │            │
+│  └────────────────────────────────────────────────┘            │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 
 Legend:
-- Each view has its own ViewModel instances (Layer 1)
-- Both ViewModels observe the SAME RegisterModel instances (Layer 2)
-- Changes to RegisterModel propagate via INotifyPropertyChanged
+- Tab and Window for SAME chip share the EXACT SAME ViewModel instance
+- Both views bind to the same observable properties
+- Changes propagate instantly via WPF INotifyPropertyChanged
+- Different chips have completely independent ViewModel instances
 ```
 
 ## G8202P Controls Tab Special Case
@@ -289,13 +399,29 @@ For the G8202P Controls tab, the binding is even more sophisticated:
 - **Bypass Flags**: Bound to `FieldModel` objects from registers 0x24, 0x25
 - **PG Selection**: Bound to register 0xE0 value
 
-These controls are synchronized with both the register view tab AND any open register windows because they all share the same underlying `RegisterModel` instances managed by `ChipModelCacheService`.
+These controls are synchronized with both the register view tab AND any open register windows because they share the same `RegisterViewViewModel` instance which contains the same underlying `RegisterModel` instances.
 
-## Key Differences: Shared vs. Independent Mode
+## Key Differences: GXXXX Multi-Chip Architecture
 
-| Mode | When Used | Behavior | Model Instances |
-|------|-----------|----------|-----------------|
-| **Shared Mode** (default) | GXXXX multi-chip tabs/windows | Changes sync across all views of same chip | One set per chip (cached) |
-| **Independent Mode** | Single chip view, MXXXX family | Each view has its own copy | Separate per view |
+**GXXXX Multi-Chip Mode** uses a unique hybrid architecture:
 
-To use independent mode, call `RegisterViewViewModel.SetIndependentMode(true)` before loading chip data.
+| Aspect | Implementation | Rationale |
+|--------|----------------|-----------|
+| **ViewModel Sharing** | Tab and Window for **same chip** share exact same RegisterViewViewModel instance | Enables real-time bidirectional synchronization between tab and window |
+| **Model Independence** | Each chip tab uses `SetIndependentMode()` for its models | Prevents cross-chip contamination (G8202P ≠ G8202L) |
+| **Window Reuse** | One window per chip maximum | Prevents duplicate windows, enforces clear UX |
+| **Toolbar Management** | Hidden in window, shown in tab after window closes | Clear workflow: tabs for chip selection, window for expanded view |
+
+**Comparison with Other Architectures**:
+
+| Architecture | Used In | ViewModel Sharing | Model Sharing | Sync Behavior |
+|--------------|---------|-------------------|---------------|---------------|
+| **GXXXX Multi-Chip** | GXXXX family multi-chip mode | ✅ Same chip shares ViewModel | ❌ Independent per chip | Tab ↔ Window: Real-time sync<br>Cross-chip: Isolated |
+| **Cached Shared** | Some other scenarios | ❌ Separate ViewModels | ✅ ChipModelCacheService | Multiple views sync via shared models |
+| **Independent** | MXXXX family, single chip | ❌ Separate ViewModels | ❌ Independent models | No synchronization between views |
+
+**Key Implementation Details**:
+- Tab ViewModels stored in `_tabRegisterViewModels` dictionary (GxxxxViewModel.cs:30)
+- Windows reuse tab ViewModels (GxxxxViewModel.cs:530-547)
+- Each chip calls `SetIndependentMode()` during tab creation (GxxxxViewModel.cs:602)
+- Cross-chip isolation prevents G8202P changes from affecting G8202L
