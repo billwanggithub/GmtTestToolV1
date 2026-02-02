@@ -4,6 +4,8 @@
 **Author**: Claude Code
 **Status**: Implementation Complete
 
+> 📚 **Documentation Index**: See [USB_DOCUMENTATION_INDEX.md](USB_DOCUMENTATION_INDEX.md) for all USB-related documentation.
+
 ## Overview
 
 This document describes the comprehensive simplification of the USB communication architecture, reducing complexity by ~40% while improving maintainability and testability.

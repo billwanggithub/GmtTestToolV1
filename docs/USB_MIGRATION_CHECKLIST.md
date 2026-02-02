@@ -1,5 +1,7 @@
 # USB Architecture Migration Checklist
 
+> 📚 **Documentation Index**: See [USB_DOCUMENTATION_INDEX.md](USB_DOCUMENTATION_INDEX.md) for all USB-related documentation.
+
 This document provides a step-by-step guide for migrating from the original USB architecture to the simplified version.
 
 ## Pre-Migration Checklist
