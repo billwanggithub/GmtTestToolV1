@@ -875,6 +875,39 @@ public bool ShowPwmTest => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBa
 - 屬性變更通知必須在晶片切換和模式切換時觸發
 - XAML 綁定使用對應的控制屬性而非直接使用 `IsBackDoorOrEngineeringMode`
 
+#### G8202P 電壓控制的 AutoWrite 模式
+
+G8202P 特殊控制頁面的電壓 ComboBox (VPOS1-3, VNEG1-3) 使用 **AutoWrite 機制**而非手動寫入：
+
+**關鍵原則**：
+```csharp
+// ❌ 錯誤：手動調用 WriteRegisterCommand 會造成重複寫入
+partial void OnVpos1ValueChanged(int value) {
+    _vpos1Lsb.Register.Value = newValue;
+    _vpos1Msb.Register.Value = newValue;
+    // 不要這樣做：
+    _vpos1Lsb.WriteRegisterCommand.ExecuteAsync(null);  // 重複！
+    _vpos1Msb.WriteRegisterCommand.ExecuteAsync(null);  // 重複！
+}
+
+// ✅ 正確：僅更新 Register.Value，讓 AutoWrite 處理硬體寫入
+partial void OnVpos1ValueChanged(int value) {
+    if (_isInitializing) return;
+    _vpos1Lsb.Register.Value = newValue;  // 觸發 ValueChangedByUser 事件
+    _vpos1Msb.Register.Value = newValue;  // AutoWrite 自動寫入硬體
+    _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
+    _vpos1Msb.CheckValueChange();
+}
+```
+
+**原因**：
+- 更改 `Register.Value` 會觸發 `ValueChangedByUser` 事件
+- I2C 協定連接時自動啟用 AutoWrite
+- AutoWrite 偵測到事件後自動寫入硬體
+- 手動調用 WriteRegisterCommand 會造成同一暫存器被寫入兩次
+
+**參考**：`ViewModels/G8202pViewModel.cs` (lines ~375-555), commit `3a2e73c`
+
 ---
 
 ## 效能與最佳化
@@ -1074,6 +1107,14 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 ## Latest Updates (最新更新)
 
 ### 2026-02-02
+
+**G8202P Voltage Controls Fix**
+- 修復 VPOS/VNEG ComboBox 變更時的重複硬體寫入問題
+- 移除手動 WriteRegisterCommand 調用，改依賴 AutoWrite 機制
+- 減少 50% I2C 匯流排流量（每次變更從 4 次寫入降至 2 次）
+- 新增 CheckValueChange() 調用支援變更追蹤視覺化
+- 文件更新：[Gxxxx_multi-chip_register_operation guide.md](docs/spec_walkthrough/Gxxxx_multi-chip_register_operation%20guide.md)
+- Commit: `3a2e73c`
 
 **CLAUDE.md 優化**
 - 檔案大小從 1770 行減少至 ~900 行（50% 減少）
