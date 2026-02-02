@@ -14,6 +14,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-02-02]
+
+### Fixed
+- **G8202P Voltage Controls Duplicate Hardware Writes**
+  - 修復 VPOS/VNEG ComboBox 變更時的重複硬體寫入問題
+  - 移除手動 WriteRegisterCommand 調用，改依賴 AutoWrite 機制
+  - 減少 50% I2C 匯流排流量（每次變更從 4 次寫入降至 2 次）
+  - 新增 CheckValueChange() 調用支援變更追蹤視覺化
+  - Commit: `3a2e73c`
+
+### Added
+- **GXXXX Register Window-Tab Synchronization**
+  - 實作共享 ViewModel 架構：Tab 與 Window 使用相同的 RegisterViewViewModel 實例
+  - 實現零延遲雙向同步：任一視圖的變更立即反映到另一視圖
+  - 確保資料一致性：單一資料來源（Single Source of Truth）
+  - 記憶體高效：無需重複資料結構
+  - 技術實作：WPF INotifyPropertyChanged 機制 + 共享實例
+  - Commit: `a48e6a5`
+
+### Documentation
+- **GXXXX Multi-Chip Documentation Updates**
+  - 更新 `Gxxxx_multi-chip_register_operation guide.md`：
+    - 新增電壓控制 AutoWrite 行為說明（含效能指標）
+    - 擴充共享 ViewModel 同步機制技術細節
+    - 新增架構效益說明（零開銷、確保一致性、記憶體高效）
+  - 更新 `GXXXX_USER_MANUAL_ZH.md`：
+    - 新增自動寫入機制說明（含效能優化數據）
+    - 新增「視窗與標籤頁即時同步」章節（含使用範例）
+  - 更新 `GXXXX_QUICK_REFERENCE.md`：
+    - 新增故障排除條目（G8202P 重複寫入、視窗標籤不同步）
+    - 更新關鍵設計原則（Shared ViewModel、AutoWrite 優先）
+    - 新增「最近更新」章節記錄 2026-02-02 變更
+    - 修正配置檔案路徑（appsettings.json 移至根目錄）
+  - 新增 Tab Switching Behavior 說明（Commit: `423de27`）
+
+### Status
+- 所有變更已編譯通過（0 警告，0 錯誤）
+- 文件更新完成，包含技術細節與使用者指南
+
+---
+
 ## [2026-01-30]
 
 ### Added

@@ -446,13 +446,15 @@ public async Task SetEnabledAsync(bool enabled)
 
 | 問題 | 可能原因 | 解決方案 |
 |------|---------|---------|
-| **多晶片模式不生效** | `system_settings.json` 配置錯誤 | 檢查 `MultiChipView.Enabled = true` 和 `ChipNames` |
+| **多晶片模式不生效** | `appsettings.json` 配置錯誤 | 檢查 `MultiChipView.Enabled = true` 和 `ChipNames` |
 | **切換 Tab 時 CRC 不更新** | 未覆寫 `RegisterView` 屬性 | 檢查 GxxxxViewModel 是否覆寫 `RegisterView` |
 | **BackDoor 進入失敗** | I2C 位址錯誤 | 檢查 `GetI2cAddress()` 是否正確轉換 7-bit → 8-bit |
 | **G8202L BackDoor 卡住** | HV 模式未關閉 | 確保使用 `try...finally` 模式 |
 | **GPIO Loop 無法停止** | 未實作 `CancellationTokenSource` | 檢查 `_gpioCts?.Cancel()` 是否被呼叫 |
 | **Open Register 重複開啟視窗** | 未追蹤已開啟的視窗 | 檢查 `_openRegisterWindows` 字典邏輯 |
 | **記憶體洩漏** | Specific ViewModel 未 Dispose | 檢查 `OnSelectedChipChangedCoreAsync` 是否 Dispose 舊 ViewModel |
+| **G8202P 電壓控制重複寫入** (已修復) | 手動 WriteRegisterCommand | 使用 AutoWrite 機制，更新 Register.Value 即可 (commit 3a2e73c) |
+| **視窗與標籤不同步** (已修復) | 未共享 ViewModel | 使用 `_tabRegisterViewModels` 共享實例 (commit a48e6a5) |
 
 ---
 
@@ -465,7 +467,7 @@ public async Task SetEnabledAsync(bool enabled)
 | **Base Classes** | `ViewModels/Base/ChipFamilyViewModelBase.cs`<br/>`ViewModels/Base/SpecificChipViewModelBase.cs` |
 | **晶片定義** | `chips/GXXXX.json` |
 | **GPIO 配置** | `configuration/gpio_config.json` |
-| **系統設定** | `configuration/system_settings.json` |
+| **系統設定** | `appsettings.json` (根目錄) |
 | **DI 註冊** | `Services/Infrastructure/ServiceCollectionExtensions.cs` |
 
 ---
@@ -475,12 +477,23 @@ public async Task SetEnabledAsync(bool enabled)
 1. **OPT-2 Template Method**: 基類定義流程，子類覆寫 Hook
 2. **多實例 vs 快照**: V2 多晶片模式使用獨立 RegisterViewViewModel 實例，不使用快照
 3. **RegisterView 覆寫**: 多晶片模式下返回當前 Tab 的實例
-4. **Try...Finally**: G8202L BackDoor 必須使用以確保 HV 模式關閉
-5. **Fire-and-Forget**: PEN Control 使用非同步模式避免 UI 阻塞
-6. **CancellationToken**: GPIO Loop 使用 CTS 實現乾淨的取消邏輯
+4. **Shared ViewModel**: Tab 與 Window 共享同一 ViewModel 實例實現零延遲同步 (2026-02-02)
+5. **AutoWrite 優先**: G8202P 電壓控制依賴 AutoWrite，避免手動 WriteRegisterCommand (2026-02-02)
+6. **Try...Finally**: G8202L BackDoor 必須使用以確保 HV 模式關閉
+7. **Fire-and-Forget**: PEN Control 使用非同步模式避免 UI 阻塞
+8. **CancellationToken**: GPIO Loop 使用 CTS 實現乾淨的取消邏輯
 
 ---
 
-**最後更新**: 2026-01-25  
-**完整文件**: [GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md](GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md)  
+## 📝 最近更新
+
+### 2026-02-02
+- **G8202P 電壓控制優化** (commit 3a2e73c): 消除重複硬體寫入，減少 50% I2C 匯流排負載
+- **視窗-標籤同步** (commit a48e6a5): 實作共享 ViewModel 架構，實現零延遲雙向同步
+- **標籤切換行為文件** (commit 423de27): 新增完整的標籤切換行為說明
+
+---
+
+**最後更新**: 2026-02-02
+**完整文件**: [GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md](GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md)
 **維護者**: Bill Wang

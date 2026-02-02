@@ -165,17 +165,18 @@ The following three rules govern the synchronization behavior between chip tabs 
 
 **Requirement**: Tab and window for the same chip share the exact same `RegisterViewViewModel` instance, enabling real-time bidirectional synchronization.
 
-**Implementation**:
+**Implementation** (Updated 2026-02-02, commit a48e6a5):
 - During multi-chip tab creation, each tab's `RegisterViewViewModel` is stored in `_tabRegisterViewModels` dictionary
 - When opening a register window, `OpenRegister()` retrieves the tab's ViewModel instance from the dictionary
 - The window reuses this **exact same instance** instead of creating a new one
 - Changes to observable properties in either view immediately propagate to the other via WPF's `INotifyPropertyChanged`
 
 **Synchronization Behavior**:
-- User changes register value in tab → Window updates instantly
-- User changes register value in window → Tab updates instantly
+- User changes register value in tab → Window updates instantly (real-time)
+- User changes register value in window → Tab updates instantly (real-time)
 - Both views observe the same observable properties on the shared ViewModel instance
 - Cross-chip isolation maintained: G8202P and G8202L have independent ViewModel instances (SetIndependentMode)
+- **Performance**: Zero-latency synchronization through direct property observation (no polling or message passing)
 
 **Toolbar Lifecycle**:
 - When window opens: `HideChipSelectionToolbar()` is called (hides toolbar in both tab and window)
@@ -187,7 +188,16 @@ The following three rules govern the synchronization behavior between chip tabs 
 - Window ViewModel reuse: `ViewModels/Families/GxxxxViewModel.cs:530-547`
 - Toolbar lifecycle: `ViewModels/Families/GxxxxViewModel.cs:545, 555-561`
 
+**Architecture Benefits**:
+- ✅ **Zero Overhead**: No message passing, no event marshalling
+- ✅ **Guaranteed Consistency**: Single source of truth (one ViewModel instance)
+- ✅ **Memory Efficient**: No duplicate data structures
+- ✅ **Developer Friendly**: Standard WPF data binding, no custom sync logic
+
 **Important Note**: Each chip family (e.g., different chip models within GXXXX) maintains independent RegisterModel instances through `SetIndependentMode()` to prevent cross-chip register value contamination.
+
+**Technical Reference**:
+- Commit: `a48e6a5` - "feat: implement GXXXX register window-tab synchronization via shared ViewModel"
 
 ### Tab Switching Behavior
 
@@ -411,15 +421,21 @@ These controls are synchronized with both the register view tab AND any open reg
 4. **AutoWrite Mechanism** → If AutoWrite is enabled (automatically enabled for I2C protocol), the system writes the new values to hardware
 5. **AutoVerify (Optional)** → If AutoVerify is enabled, the system reads back the values to verify the write operation
 
-**Key Implementation Details** (`ViewModels/G8202pViewModel.cs`):
+**Key Implementation Details** (`ViewModels/G8202pViewModel.cs`, updated 2026-02-02, commit 3a2e73c):
 - Voltage change handlers **do NOT manually call WriteRegisterCommand**
 - They update `Register.Value` directly, which triggers the AutoWrite mechanism
 - This prevents duplicate writes (previously each register was written twice: once by AutoWrite, once manually)
 - The mechanism is consistent with how other register editing methods work in the application
+- **Performance Improvement**: Reduces I2C bus traffic by 50% (from 4 writes to 2 writes per voltage change)
 
 **Write/Read Buttons**: Each voltage control has dedicated Read (R) and Write (W) buttons that allow manual hardware operations independent of AutoWrite:
 - **Read Button**: Triggers `ReadTwoBytesVoltageCommand` to read LSB+MSB from hardware and update the ComboBox
 - **Write Button**: Triggers `WriteTwoBytesVoltageCommand` to force write LSB+MSB to hardware regardless of AutoWrite state
+
+**Technical Reference**:
+- Before fix: Each voltage change → 4 hardware writes (2x AutoWrite + 2x manual WriteRegisterCommand)
+- After fix: Each voltage change → 2 hardware writes (2x AutoWrite only)
+- Commit: `3a2e73c` - "fix(G8202P): eliminate duplicate hardware writes in voltage controls"
 
 ## Key Differences: GXXXX Multi-Chip Architecture
 
