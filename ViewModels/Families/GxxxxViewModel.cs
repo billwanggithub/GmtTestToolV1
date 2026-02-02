@@ -283,102 +283,56 @@ namespace GmtTestTool.ViewModels.Families
         private void InitializeGpio()
         {
             var gpioConfigs = Helpers.GpioConfigLoader.Load();
-
-            // Helper to find config by Tag (case-insensitive)
             GpioConfigItem? FindConfig(string tag) =>
                 gpioConfigs.FirstOrDefault(g => string.Equals(g.Tag, tag, StringComparison.OrdinalIgnoreCase));
 
-            // 1. ENA Pin
-            var enaConfig = FindConfig("ENA");
-            if (enaConfig != null)
-            {
-                EnablePin = new GpioPinViewModel(_mcuService, _logger)
-                {
-                    Port = enaConfig.Port,
-                    Pin = enaConfig.Pin,
-                    Mode = enaConfig.Mode,
-                    Value = enaConfig.Value,
-                    Name = enaConfig.Name,
-                    Tag = enaConfig.Tag
-                };
-                _logger.Information($"Initialized EnablePin from config: {enaConfig.Name} (Tag={enaConfig.Tag})");
-            }
-            else
-            {
-                _logger.Warning("Config for ENA not found. Using default PA4.");
-                EnablePin = new GpioPinViewModel(_mcuService, _logger)
-                {
-                    Port = 0,
-                    Pin = 4,
-                    Mode = 3,
-                    Value = false,
-                    Name = "ENA",
-                    Tag = "ENA"
-                };
-            }
-
-            // 2. IO1 Pin (TX2/PA2)
-            var io1Config = FindConfig("IO1");
-            if (io1Config != null)
-            {
-                Io1Pin = new GpioPinViewModel(_mcuService, _logger)
-                {
-                    Port = io1Config.Port,
-                    Pin = io1Config.Pin,
-                    Mode = io1Config.Mode,
-                    Value = io1Config.Value,
-                    Name = io1Config.Name,
-                    Tag = io1Config.Tag
-                };
-                _logger.Information($"Initialized IO1 Pin from config: {io1Config.Name}");
-            }
-            else
-            {
-                _logger.Warning("Config for IO1 not found. Using default PA2.");
-                Io1Pin = new GpioPinViewModel(_mcuService, _logger)
-                {
-                    Port = 0,
-                    Pin = 2,
-                    Mode = 3,
-                    Value = false,
-                    Name = "PA2(TX2)",
-                    Tag = "IO1"
-                };
-            }
-
-            // 3. IO2 Pin (RX2/PA3)
-            var io2Config = FindConfig("IO2");
-            if (io2Config != null)
-            {
-                Io2Pin = new GpioPinViewModel(_mcuService, _logger)
-                {
-                    Port = io2Config.Port,
-                    Pin = io2Config.Pin,
-                    Mode = io2Config.Mode,
-                    Value = io2Config.Value,
-                    Name = io2Config.Name,
-                    Tag = io2Config.Tag
-                };
-                _logger.Information($"Initialized IO2 Pin from config: {io2Config.Name}");
-            }
-            else
-            {
-                _logger.Warning("Config for IO2 not found. Using default PA3.");
-                Io2Pin = new GpioPinViewModel(_mcuService, _logger)
-                {
-                    Port = 0,
-                    Pin = 3,
-                    Mode = 3,
-                    Value = false,
-                    Name = "PA3(RX2)",
-                    Tag = "IO2"
-                };
-            }
+            // Initialize GPIO pins with config or defaults
+            EnablePin = CreateGpioPinFromConfig(FindConfig("ENA"), "ENA", port: 0, pin: 4, name: "ENA");
+            Io1Pin = CreateGpioPinFromConfig(FindConfig("IO1"), "IO1", port: 0, pin: 2, name: "PA2(TX2)");
+            Io2Pin = CreateGpioPinFromConfig(FindConfig("IO2"), "IO2", port: 0, pin: 3, name: "PA3(RX2)");
 
             // Initialize PEN Control ViewModel
             PenControl = new PenControlViewModel(Io1Pin, Io2Pin, _logger);
             PenControl.Td1Duration = Td1Duration;
             PenControl.Td2Duration = Td2Duration;
+        }
+
+        /// <summary>
+        /// Creates a GPIO pin ViewModel from config or uses default values
+        /// </summary>
+        private GpioPinViewModel CreateGpioPinFromConfig(
+            GpioConfigItem? config,
+            string tag,
+            int port,
+            int pin,
+            string name)
+        {
+            if (config != null)
+            {
+                _logger.Information($"Initialized {tag} Pin from config: {config.Name} (Tag={config.Tag})");
+                return new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = config.Port,
+                    Pin = config.Pin,
+                    Mode = config.Mode,
+                    Value = config.Value,
+                    Name = config.Name,
+                    Tag = config.Tag
+                };
+            }
+            else
+            {
+                _logger.Warning($"Config for {tag} not found. Using default {name}.");
+                return new GpioPinViewModel(_mcuService, _logger)
+                {
+                    Port = port,
+                    Pin = pin,
+                    Mode = 3,
+                    Value = false,
+                    Name = name,
+                    Tag = tag
+                };
+            }
         }
 
         /// <summary>
@@ -498,100 +452,136 @@ namespace GmtTestTool.ViewModels.Families
             {
                 if (IsMultiChipMode)
                 {
-                    // 多晶片模式:只為目前選取的 Tab 開啟暫存器視圖視窗
-                    if (SelectedTabIndex >= 0 && SelectedTabIndex < MultiChipTabs.Count)
-                    {
-                        var selectedTab = MultiChipTabs[SelectedTabIndex];
-                        var chipName = selectedTab.ChipName;
-
-                        // 檢查是否已經有為此晶片開啟的視窗
-                        if (_openRegisterWindows.TryGetValue(chipName, out var existingWindow) &&
-                            existingWindow.IsLoaded && !existingWindow.IsVisible)
-                        {
-                            // 視窗已關閉但還在追蹤中，移除舊記錄
-                            _openRegisterWindows.Remove(chipName);
-                            existingWindow = null;
-                        }
-
-                        if (existingWindow != null)
-                        {
-                            // 視窗已存在，將其移至前景
-                            if (existingWindow.WindowState == WindowState.Minimized)
-                            {
-                                existingWindow.WindowState = WindowState.Normal;
-                            }
-                            existingWindow.Activate();
-                            existingWindow.Topmost = true; // 臨時置頂
-                            existingWindow.Topmost = false; // 恢復正常
-                            existingWindow.Focus();
-
-                            _logger.Information($"[MultiChipView] Activated existing register window for chip: {chipName}");
-                        }
-                        else
-                        {
-                            // Reuse the exact same RegisterViewViewModel from the tab for synchronization
-                            RegisterViewViewModel viewModel;
-                            if (_tabRegisterViewModels.TryGetValue(chipName, out var tabViewModel))
-                            {
-                                // Use the tab's ViewModel instance (enables real-time sync between tab and window)
-                                viewModel = tabViewModel;
-                                _logger.Debug($"[MultiChipView] Reusing tab RegisterViewViewModel for window: {chipName}");
-                            }
-                            else
-                            {
-                                // Fallback: should not happen in multi-chip mode, but handle gracefully
-                                _logger.Warning($"[MultiChipView] Tab ViewModel not found for {chipName}, creating new instance");
-                                viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
-                                await viewModel.SelectChipByNameAsync(chipName, FamilyName);
-                            }
-
-                            // Hide chip selection toolbar for popup window (spec requirement)
-                            viewModel.HideChipSelectionToolbar();
-
-                            // 建立視窗（不傳入晶片名稱，因為已經載入）
-                            var registerViewWindow = new Views.RegisterViewWindow(viewModel);
-                            registerViewWindow.Title = $"Register View - {chipName}";
-
-                            // Create and store event handler for proper cleanup
-                            EventHandler closedHandler = (sender, args) =>
-                            {
-                                // Restore toolbar visibility when window closes (so tab view remains usable)
-                                if (_tabRegisterViewModels.TryGetValue(chipName, out var tabVm))
-                                {
-                                    tabVm.ShowChipSelectionToolbar();
-                                    _logger.Debug($"[MultiChipView] Restored toolbar visibility for chip: {chipName}");
-                                }
-
-                                _openRegisterWindows.Remove(chipName);
-                                _windowClosedHandlers.Remove(chipName);
-                                _logger.Debug($"[MultiChipView] Removed closed register window for chip: {chipName}");
-                            };
-                            _windowClosedHandlers[chipName] = closedHandler;
-                            registerViewWindow.Closed += closedHandler;
-
-                            // 加入追蹤清單
-                            _openRegisterWindows[chipName] = registerViewWindow;
-
-                            registerViewWindow.Show();
-
-                            _logger.Information($"[MultiChipView] Opened new register window for chip: {chipName}");
-                        }
-                    }
+                    await OpenMultiChipRegisterWindow();
                 }
                 else
                 {
-                    // 單一晶片模式:開啟一個暫存器視圖視窗
-                    var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
-                    if (registerViewWindow != null)
-                    {
-                        registerViewWindow.Show();
-                        registerViewWindow.Activate();
-                    }
+                    OpenSingleChipRegisterWindow();
                 }
             }
             catch (Exception ex)
             {
                 _logger.Error($"開啟暫存器視圖時發生錯誤: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Opens register window for the currently selected tab in multi-chip mode
+        /// </summary>
+        private async Task OpenMultiChipRegisterWindow()
+        {
+            if (SelectedTabIndex < 0 || SelectedTabIndex >= MultiChipTabs.Count)
+                return;
+
+            var selectedTab = MultiChipTabs[SelectedTabIndex];
+            var chipName = selectedTab.ChipName;
+
+            // Clean up stale window references
+            if (_openRegisterWindows.TryGetValue(chipName, out var existingWindow) &&
+                existingWindow.IsLoaded && !existingWindow.IsVisible)
+            {
+                _openRegisterWindows.Remove(chipName);
+                existingWindow = null;
+            }
+
+            if (existingWindow != null)
+            {
+                ActivateExistingWindow(existingWindow, chipName);
+            }
+            else
+            {
+                await CreateNewRegisterWindow(chipName);
+            }
+        }
+
+        /// <summary>
+        /// Activates an existing register window
+        /// </summary>
+        private void ActivateExistingWindow(Window window, string chipName)
+        {
+            if (window.WindowState == WindowState.Minimized)
+            {
+                window.WindowState = WindowState.Normal;
+            }
+            window.Activate();
+            window.Topmost = true;  // Temporarily bring to front
+            window.Topmost = false;
+            window.Focus();
+
+            _logger.Information($"[MultiChipView] Activated existing register window for chip: {chipName}");
+        }
+
+        /// <summary>
+        /// Creates a new register window for the specified chip
+        /// </summary>
+        private async Task CreateNewRegisterWindow(string chipName)
+        {
+            // Reuse the tab's RegisterViewViewModel for synchronization
+            var viewModel = await GetOrCreateRegisterViewModel(chipName);
+            viewModel.HideChipSelectionToolbar();
+
+            var registerViewWindow = new Views.RegisterViewWindow(viewModel);
+            registerViewWindow.Title = $"Register View - {chipName}";
+
+            // Setup window closed handler
+            var closedHandler = CreateWindowClosedHandler(chipName);
+            _windowClosedHandlers[chipName] = closedHandler;
+            registerViewWindow.Closed += closedHandler;
+
+            _openRegisterWindows[chipName] = registerViewWindow;
+            registerViewWindow.Show();
+
+            _logger.Information($"[MultiChipView] Opened new register window for chip: {chipName}");
+        }
+
+        /// <summary>
+        /// Gets the existing RegisterViewViewModel for a chip or creates a new one
+        /// </summary>
+        private async Task<RegisterViewViewModel> GetOrCreateRegisterViewModel(string chipName)
+        {
+            if (_tabRegisterViewModels.TryGetValue(chipName, out var tabViewModel))
+            {
+                _logger.Debug($"[MultiChipView] Reusing tab RegisterViewViewModel for window: {chipName}");
+                return tabViewModel;
+            }
+
+            // Fallback: should not happen in multi-chip mode, but handle gracefully
+            _logger.Warning($"[MultiChipView] Tab ViewModel not found for {chipName}, creating new instance");
+            var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+            await viewModel.SelectChipByNameAsync(chipName, FamilyName);
+            return viewModel;
+        }
+
+        /// <summary>
+        /// Creates an event handler for window closed event
+        /// </summary>
+        private EventHandler CreateWindowClosedHandler(string chipName)
+        {
+            return (sender, args) =>
+            {
+                // Restore toolbar visibility when window closes
+                if (_tabRegisterViewModels.TryGetValue(chipName, out var tabVm))
+                {
+                    tabVm.ShowChipSelectionToolbar();
+                    _logger.Debug($"[MultiChipView] Restored toolbar visibility for chip: {chipName}");
+                }
+
+                _openRegisterWindows.Remove(chipName);
+                _windowClosedHandlers.Remove(chipName);
+                _logger.Debug($"[MultiChipView] Removed closed register window for chip: {chipName}");
+            };
+        }
+
+        /// <summary>
+        /// Opens register window in single-chip mode
+        /// </summary>
+        private void OpenSingleChipRegisterWindow()
+        {
+            var registerViewWindow = _serviceProvider.GetService<Views.RegisterViewWindow>();
+            if (registerViewWindow != null)
+            {
+                registerViewWindow.Show();
+                registerViewWindow.Activate();
             }
         }
 
@@ -606,70 +596,90 @@ namespace GmtTestTool.ViewModels.Families
 
                 foreach (var chipName in chipNames)
                 {
-                    var chipData = AvailableChips.FirstOrDefault(c =>
-                        c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-
-                    if (chipData != null)
-                    {
-                        try
-                        {
-                            var viewModel = ResolveSpecificViewModel(chipName);
-
-                            // --- 為每個 Tab 建立 RegisterViewViewModel，使用獨立模式 ---
-                            // 重要：在多晶片模式下，每個 Tab 必須有獨立的 RegisterModel 實例
-                            // 這樣不同晶片（例如 G8202L 和 G8202P）才能顯示各自的暫存器數值
-                            var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
-                            independentRegisterView.SetIndependentMode();  // 不使用快取，每個 Tab 獨立
-                            independentRegisterView.HideChipSelectionToolbar();
-
-                            // 預先載入該晶片的定義
-                            await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
-
-                            // Store the tab's RegisterViewViewModel for window reuse (enables tab-window synchronization)
-                            _tabRegisterViewModels[chipName] = independentRegisterView;
-
-                            // 將獨立的 RegisterView 指派給該晶片的 ViewModel
-                            if (viewModel is SpecificChipViewModelBase baseVm)
-                            {
-                                baseVm.RegisterView = independentRegisterView;
-                            }
-
-                            var tabItem = new MultiChipTabItem
-                            {
-                                ChipName = chipName,
-                                ChipData = chipData,
-                                ViewModel = viewModel
-                                // RegisterSnapshot 不再需要，因為每個 Tab 都有活體的 ViewModel 保存狀態
-                            };
-                            MultiChipTabs.Add(tabItem);
-
-                            _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}");
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.Error($"[MultiChipView] Failed to load chip '{chipName}': {ex.Message}");
-                            // Continue loading other chips
-                        }
-                    }
-                    else
-                    {
-                        _logger.Warning($"[MultiChipView] Chip '{chipName}' not found in GXXXX.json");
-                    }
+                    await LoadChipTabAsync(chipName);
                 }
 
-                _logger.Information($"[MultiChipView] Loaded {MultiChipTabs.Count} chips in multi-chip view mode");
-
-                if (MultiChipTabs.Count > 0)
-                {
-                    SelectedTabIndex = 0;
-                    // 通知 MainViewModel IsChipSelectionVisible 已改變
-                    OnPropertyChanged(nameof(MultiChipTabs));
-                }
+                FinalizeMultiChipViewLoading();
             }
             catch (Exception ex)
             {
                 _logger.Error($"[MultiChipView] Critical error loading multi-chip view: {ex.Message}");
                 IsMultiChipMode = false; // Fallback to single-chip mode
+            }
+        }
+
+        /// <summary>
+        /// Loads a single chip tab with independent RegisterViewViewModel
+        /// </summary>
+        private async Task LoadChipTabAsync(string chipName)
+        {
+            var chipData = AvailableChips.FirstOrDefault(c =>
+                c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+
+            if (chipData == null)
+            {
+                _logger.Warning($"[MultiChipView] Chip '{chipName}' not found in GXXXX.json");
+                return;
+            }
+
+            try
+            {
+                var viewModel = ResolveSpecificViewModel(chipName);
+                var independentRegisterView = await CreateIndependentRegisterView(chipName);
+
+                // Assign independent RegisterView to chip ViewModel
+                if (viewModel is SpecificChipViewModelBase baseVm)
+                {
+                    baseVm.RegisterView = independentRegisterView;
+                }
+
+                var tabItem = new MultiChipTabItem
+                {
+                    ChipName = chipName,
+                    ChipData = chipData,
+                    ViewModel = viewModel
+                };
+                MultiChipTabs.Add(tabItem);
+
+                _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[MultiChipView] Failed to load chip '{chipName}': {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Creates an independent RegisterViewViewModel for a chip tab
+        /// </summary>
+        private async Task<RegisterViewViewModel> CreateIndependentRegisterView(string chipName)
+        {
+            // Each tab must have independent RegisterModel instance
+            // This allows different chips (e.g., G8202L and G8202P) to display their own register values
+            var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+            independentRegisterView.SetIndependentMode();  // Disable cache, each tab is independent
+            independentRegisterView.HideChipSelectionToolbar();
+
+            // Pre-load chip definition
+            await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
+
+            // Store for window reuse (enables tab-window synchronization)
+            _tabRegisterViewModels[chipName] = independentRegisterView;
+
+            return independentRegisterView;
+        }
+
+        /// <summary>
+        /// Finalizes multi-chip view loading by selecting first tab and notifying property changes
+        /// </summary>
+        private void FinalizeMultiChipViewLoading()
+        {
+            _logger.Information($"[MultiChipView] Loaded {MultiChipTabs.Count} chips in multi-chip view mode");
+
+            if (MultiChipTabs.Count > 0)
+            {
+                SelectedTabIndex = 0;
+                OnPropertyChanged(nameof(MultiChipTabs));
             }
         }
 
@@ -827,42 +837,44 @@ namespace GmtTestTool.ViewModels.Families
 
         partial void OnSelectedTabIndexChanged(int value)
         {
-            if (IsMultiChipMode && value >= 0 && value < MultiChipTabs.Count)
-            {
-                var tab = MultiChipTabs[value];
-                var address = tab.ChipData?.Address ?? "Unknown";
+            if (!IsMultiChipMode || value < 0 || value >= MultiChipTabs.Count)
+                return;
 
-                // Address logic might need 7-bit to 8-bit conversion for logging if we want to show effective address,
-                // but user asked for "i2c address of the selected tab(chip)". Displaying the JSON value (e.g. 0x58) is probably sufficient,
-                // or I could show both if I had the logic here.
-                // Given the context of previous task where we converted 0x58 -> 0xB0, maybe showing what is being used is better.
-                // But ChipData.Address is the raw string from JSON (e.g. "0x58").
-                // If the user wants to see the *used* address, I should ideally calculate it.
-                // However, GxxxxViewModel doesn't hold the conversion logic (RegisterViewViewModel does).
-                // I will log the raw address from JSON as it identifies the chip configuration.
+            var tab = MultiChipTabs[value];
+            LogTabSwitch(tab);
+            UpdateActiveRegisterView(tab);
+            OnPropertyChanged(nameof(RegisterView));
+        }
 
-                _logger.Information($"[MultiChipView] Switched to tab: {tab.ChipName} (I2C Address: {address})");
+        /// <summary>
+        /// Logs the tab switch event with chip information
+        /// </summary>
+        private void LogTabSwitch(MultiChipTabItem tab)
+        {
+            var address = tab.ChipData?.Address ?? "Unknown";
+            _logger.Information($"[MultiChipView] Switched to tab: {tab.ChipName} (I2C Address: {address})");
+        }
 
-                // 获取新的 Active Register View 並強制更新 CRC
-                 var vm = tab.ViewModel as SpecificChipViewModelBase;
-                if (vm?.RegisterView is RegisterViewViewModel concreteVm)
-                {
-                    // Sync I2C address to shared config service (for I2C Test View synchronization)
-                    // Method internally checks if protocol is I2C
-                    _ = concreteVm.SyncI2cAddressToConfigServiceAsync();
+        /// <summary>
+        /// Updates and synchronizes the active register view for the selected tab
+        /// </summary>
+        private void UpdateActiveRegisterView(MultiChipTabItem tab)
+        {
+            if (tab.ViewModel is not SpecificChipViewModelBase vm)
+                return;
 
-                    // 強制觸發一次 CRC 更新檢查，確保數值最新
-                    concreteVm.UpdateChipCrc();
-                    _logger.Information($"[MultiChipView] Active RegisterView CRC: {concreteVm.ChipCrc} (File: {concreteVm.FileCrc})");
+            if (vm.RegisterView is not RegisterViewViewModel concreteVm)
+                return;
 
-                    // Force chip ViewModel to notify RegisterView property changed
-                    // This ensures the DataTemplate binding re-evaluates
-                    vm.NotifyRegisterViewChanged();
-                }
+            // Sync I2C address to shared config service (for I2C Test View synchronization)
+            _ = concreteVm.SyncI2cAddressToConfigServiceAsync();
 
-                // Notify that the active RegisterView has changed
-                OnPropertyChanged(nameof(RegisterView));
-            }
+            // Force CRC update to ensure values are current
+            concreteVm.UpdateChipCrc();
+            _logger.Information($"[MultiChipView] Active RegisterView CRC: {concreteVm.ChipCrc} (File: {concreteVm.FileCrc})");
+
+            // Force chip ViewModel to notify RegisterView property changed
+            vm.NotifyRegisterViewChanged();
         }
 
         // _previousTabIndex, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress 
