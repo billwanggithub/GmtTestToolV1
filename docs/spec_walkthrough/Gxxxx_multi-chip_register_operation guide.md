@@ -401,6 +401,26 @@ For the G8202P Controls tab, the binding is even more sophisticated:
 
 These controls are synchronized with both the register view tab AND any open register windows because they share the same `RegisterViewViewModel` instance which contains the same underlying `RegisterModel` instances.
 
+### G8202P Voltage Controls Hardware Write Behavior
+
+**Important**: The voltage controls (VPOS/VNEG ComboBoxes) rely on **AutoWrite** for hardware synchronization:
+
+1. **User Changes ComboBox Value** → The `OnVposXValueChanged` or `OnVnegXValueChanged` handler is triggered
+2. **Register Values Updated** → Both LSB and MSB register values are updated programmatically
+3. **ValueChangedByUser Event** → The register value change triggers the `ValueChangedByUser` event
+4. **AutoWrite Mechanism** → If AutoWrite is enabled (automatically enabled for I2C protocol), the system writes the new values to hardware
+5. **AutoVerify (Optional)** → If AutoVerify is enabled, the system reads back the values to verify the write operation
+
+**Key Implementation Details** (`ViewModels/G8202pViewModel.cs`):
+- Voltage change handlers **do NOT manually call WriteRegisterCommand**
+- They update `Register.Value` directly, which triggers the AutoWrite mechanism
+- This prevents duplicate writes (previously each register was written twice: once by AutoWrite, once manually)
+- The mechanism is consistent with how other register editing methods work in the application
+
+**Write/Read Buttons**: Each voltage control has dedicated Read (R) and Write (W) buttons that allow manual hardware operations independent of AutoWrite:
+- **Read Button**: Triggers `ReadTwoBytesVoltageCommand` to read LSB+MSB from hardware and update the ComboBox
+- **Write Button**: Triggers `WriteTwoBytesVoltageCommand` to force write LSB+MSB to hardware regardless of AutoWrite state
+
 ## Key Differences: GXXXX Multi-Chip Architecture
 
 **GXXXX Multi-Chip Mode** uses a unique hybrid architecture:

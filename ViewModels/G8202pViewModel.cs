@@ -374,22 +374,25 @@ namespace GmtTestTool.ViewModels
         }
         partial void OnVpos1ValueChanged(int value)
         {
-            // Update Registers and write to hardware
+            // Update Registers (AutoWrite will handle writing to hardware if enabled)
             if (_vpos1Lsb?.Register == null || _vpos1Msb?.Register == null) return;
+
+            // Don't update during initialization
+            if (_isInitializing) return;
+
             // Split value back
-            // Assuming 8-bit split
             // Preserve other bits in LSB register (bits 7:2). Only update bits [1:0].
             _vpos1Lsb.Register.Value = (_vpos1Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
             _vpos1Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
-            // Don't write to hardware during initialization
-            if (_isInitializing) return;
+            // Check for value changes to mark TextBox as red if different from reference
+            _vpos1Lsb.CheckValueChange();
+            _vpos1Msb.CheckValueChange();
 
-            // Write to hardware
-            if (_vpos1Lsb.WriteRegisterCommand.CanExecute(null))
-                _ = _vpos1Lsb.WriteRegisterCommand.ExecuteAsync(null);
-            if (_vpos1Msb.WriteRegisterCommand.CanExecute(null))
-                _ = _vpos1Msb.WriteRegisterCommand.ExecuteAsync(null);
+            // Note: We don't manually call WriteRegisterCommand here.
+            // The Register.Value change will trigger ValueChangedByUser event,
+            // which will trigger AutoWrite if enabled (I2C protocol auto-enables it).
+            // This avoids duplicate writes.
         }
 
         // --- VPOS2 ---
@@ -411,17 +414,13 @@ namespace GmtTestTool.ViewModels
         partial void OnVpos2ValueChanged(int value)
         {
             if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
+            if (_isInitializing) return;
+
             _vpos2Lsb.Register.Value = (_vpos2Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
             _vpos2Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
-            // Don't write to hardware during initialization
-            if (_isInitializing) return;
-
-            // Write to hardware
-            if (_vpos2Lsb.WriteRegisterCommand.CanExecute(null))
-                _ = _vpos2Lsb.WriteRegisterCommand.ExecuteAsync(null);
-            if (_vpos2Msb.WriteRegisterCommand.CanExecute(null))
-                _ = _vpos2Msb.WriteRegisterCommand.ExecuteAsync(null);
+            _vpos2Lsb.CheckValueChange();
+            _vpos2Msb.CheckValueChange();
         }
 
         // --- VPOS3 ---
@@ -443,17 +442,13 @@ namespace GmtTestTool.ViewModels
         partial void OnVpos3ValueChanged(int value)
         {
             if (_vpos3Lsb?.Register == null || _vpos3Msb?.Register == null) return;
+            if (_isInitializing) return;
+
             _vpos3Lsb.Register.Value = (_vpos3Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
             _vpos3Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
-            // Don't write to hardware during initialization
-            if (_isInitializing) return;
-
-            // Write to hardware
-            if (_vpos3Lsb.WriteRegisterCommand.CanExecute(null))
-                _ = _vpos3Lsb.WriteRegisterCommand.ExecuteAsync(null);
-            if (_vpos3Msb.WriteRegisterCommand.CanExecute(null))
-                _ = _vpos3Msb.WriteRegisterCommand.ExecuteAsync(null);
+            _vpos3Lsb.CheckValueChange();
+            _vpos3Msb.CheckValueChange();
         }
 
         // --- VNEG1 ---
@@ -475,17 +470,13 @@ namespace GmtTestTool.ViewModels
         partial void OnVneg1ValueChanged(int value)
         {
             if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
+            if (_isInitializing) return;
+
             _vneg1Lsb.Register.Value = (_vneg1Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
             _vneg1Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
-            // Don't write to hardware during initialization
-            if (_isInitializing) return;
-
-            // Write to hardware
-            if (_vneg1Lsb.WriteRegisterCommand.CanExecute(null))
-                _ = _vneg1Lsb.WriteRegisterCommand.ExecuteAsync(null);
-            if (_vneg1Msb.WriteRegisterCommand.CanExecute(null))
-                _ = _vneg1Msb.WriteRegisterCommand.ExecuteAsync(null);
+            _vneg1Lsb.CheckValueChange();
+            _vneg1Msb.CheckValueChange();
         }
 
         // --- VNEG2 ---
@@ -507,17 +498,13 @@ namespace GmtTestTool.ViewModels
         partial void OnVneg2ValueChanged(int value)
         {
             if (_vneg2Lsb?.Register == null || _vneg2Msb?.Register == null) return;
+            if (_isInitializing) return;
+
             _vneg2Lsb.Register.Value = (_vneg2Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
             _vneg2Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
-            // Don't write to hardware during initialization
-            if (_isInitializing) return;
-
-            // Write to hardware
-            if (_vneg2Lsb.WriteRegisterCommand.CanExecute(null))
-                _ = _vneg2Lsb.WriteRegisterCommand.ExecuteAsync(null);
-            if (_vneg2Msb.WriteRegisterCommand.CanExecute(null))
-                _ = _vneg2Msb.WriteRegisterCommand.ExecuteAsync(null);
+            _vneg2Lsb.CheckValueChange();
+            _vneg2Msb.CheckValueChange();
         }
 
         // --- VNEG3 ---
@@ -539,17 +526,13 @@ namespace GmtTestTool.ViewModels
         partial void OnVneg3ValueChanged(int value)
         {
             if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
+            if (_isInitializing) return;
+
             _vneg3Lsb.Register.Value = (_vneg3Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
             _vneg3Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
 
-            // Don't write to hardware during initialization
-            if (_isInitializing) return;
-
-            // Write to hardware
-            if (_vneg3Lsb.WriteRegisterCommand.CanExecute(null))
-                _ = _vneg3Lsb.WriteRegisterCommand.ExecuteAsync(null);
-            if (_vneg3Msb.WriteRegisterCommand.CanExecute(null))
-                _ = _vneg3Msb.WriteRegisterCommand.ExecuteAsync(null);
+            _vneg3Lsb.CheckValueChange();
+            _vneg3Msb.CheckValueChange();
         }
 
         private void SubscribeVoltageChanges()
