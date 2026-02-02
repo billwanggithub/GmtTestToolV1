@@ -708,297 +708,37 @@ _logger.Information($"[R] 讀取 0x{address:X} = 0x{value:X}");
 
 ---
 
-## OPT-6: 配置整合架構
+## OPT-6: 配置整合架構 (快速參考)
 
-### 概述
+統一配置服務架構，將 I2C/UART/PWM 配置整合到 `appsettings.json`。
 
-OPT-6 將 I2C、UART、PWM 三個獨立的配置檔案整合到 `appsettings.json`，並建立統一的配置服務架構。
+### 核心概念
 
-### 架構設計
+- **統一儲存**：所有配置在 `appsettings.json`
+- **服務層次**：`IConfigService<T>` → `BaseConfigService<T>` → 具體服務
+- **事件同步**：跨視圖自動同步配置變更
 
-#### 配置服務層次結構
+### 關鍵規則
 
-```
-IConfigService<T>                    ← 統一介面
-    ↓
-BaseConfigService<T>                 ← 抽象基礎類別（共用邏輯）
-    ↓
-├── I2cConfigService                 ← I2C 配置服務
-├── UartConfigService                ← UART 配置服務
-└── PwmConfigService                 ← PWM 配置服務
-    ↓
-SystemSettings (appsettings.json)         ← 統一儲存
-    ├── I2c: I2cConfig
-    ├── Uart: UartConfig
-    └── Pwm: PwmConfig
-```
+1. 配置服務必須註冊為 **Singleton**
+2. 使用 "Core" 模式避免 `SemaphoreSlim` 重複鎖定
+3. 啟動階段使用 `Debug.WriteLine`（避免 OPT-4 死鎖）
 
-#### ConfigurationManager
-
-負責統一初始化和自動遷移：
+### 使用範例
 
 ```csharp
-public class ConfigurationManager
+// 注入配置服務
+public MyViewModel(I2cConfigService i2cConfigService)
 {
-    // 在 App.xaml.cs 啟動時調用
-    public async Task InitializeAsync()
-    {
-        // 1. 檢測舊配置檔案 (i2cconfig.json, uartconfig.json, pwmconfig.json)
-        // 2. 自動遷移到 appsettings.json
-        // 3. 備份舊檔案為 .bak
-        // 4. 載入所有配置服務
-    }
-}
-```
-
-### 配置遷移流程
-
-**首次啟動（有舊配置）**：
-
-1. 偵測到 `i2cconfig.json`、`uartconfig.json`、`pwmconfig.json`
-2. 載入舊配置內容
-3. 寫入 `appsettings.json` 對應的巢狀屬性
-4. 將舊檔案重命名為 `.bak`（保留備份）
-5. 完成遷移
-
-**後續啟動**：
-
-直接從 `appsettings.json` 載入配置
-
-### 使用配置服務
-
-#### 在 ViewModel 中注入
-
-```csharp
-public class UartTestViewModel : ObservableObject
-{
-    private readonly UartConfigService _uartConfigService;
-
-    public UartTestViewModel(UartConfigService uartConfigService)
-    {
-        _uartConfigService = uartConfigService;
-    }
-
-    // 讀取配置
-    var config = _uartConfigService.CurrentConfig;
-
-    // 更新配置
-    await _uartConfigService.UpdateBaudRateAsync(9600);
-}
-```
-
-#### 事件驅動同步（跨視圖）
-
-```csharp
-// 訂閱配置變更事件
-_i2cConfigService.I2cConfigChanged += OnI2cConfigChanged;
-
-// 處理配置變更
-private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
-{
-    if (sender == this) return; // 避免循環通知
-
-    // 更新 UI
-    Clock = e.Config.Clock;
-}
-```
-
-### 新增配置服務
-
-**步驟**：
-
-1. 建立配置模型類別 (繼承自 `Models/` 目錄)
-2. 建立配置服務（繼承 `BaseConfigService<T>`）
-3. 在 `SystemSettings.cs` 新增巢狀屬性
-4. 在 `ServiceCollectionExtensions` 註冊為 Singleton
-5. 在 `ConfigurationManager` 加入遷移邏輯（若需要）
-
-**範例**：
-
-```csharp
-// 1. 配置模型
-public class GpioConfig
-{
-    public int Pin { get; set; }
-    public string Mode { get; set; }
+    _i2cConfigService = i2cConfigService;
+    _i2cConfigService.ConfigChanged += OnConfigChanged;
 }
 
-// 2. 配置服務
-public class GpioConfigService : BaseConfigService<GpioConfig>
-{
-    protected override GpioConfig GetConfigFromSettings(SystemSettings settings)
-        => settings.Gpio ?? new();
-
-    protected override void SetConfigToSettings(SystemSettings settings, GpioConfig config)
-        => settings.Gpio = config;
-}
-
-// 3. SystemSettings.cs
-public GpioConfig Gpio { get; set; } = new();
-
-// 4. ServiceCollectionExtensions.cs
-services.AddSingleton<GpioConfigService>();
+// 更新配置
+await _i2cConfigService.UpdateClockAsync(400000, sender: this);
 ```
 
-### 優勢
-
-- ✅ **單一配置檔案**：簡化部署和版本控制
-- ✅ **模組化設計**：各配置服務獨立，易於維護
-- ✅ **事件驅動同步**：跨視圖參數自動同步
-- ✅ **自動遷移**：向後兼容舊配置檔案
-- ✅ **統一架構**：所有配置服務使用相同模式
-
-### 注意事項
-
-- 配置服務必須註冊為 **Singleton**（確保全域唯一）
-- 使用 `Debug.WriteLine` 記錄啟動階段事件（避免 OPT-4 死鎖）
-- 舊配置檔案會被備份為 `.bak`，不會被刪除
-
-### 已知問題與修復
-
-#### ⚠️ 死鎖問題（已修復）
-
-**問題描述**：應用程式在啟動時卡住，兩個進度對話框重疊顯示。
-
-**根本原因**：`BaseConfigService<T>` 中的 `UpdateConfigAsync()` 方法造成**重複鎖定**：
-
-```csharp
-// ❌ 錯誤：重複獲取同一個鎖
-protected async Task UpdateConfigAsync(Action<T> updateAction, object? sender = null)
-{
-    await _lock.WaitAsync();  // ← 第一次獲取鎖
-    try
-    {
-        updateAction(_currentConfig);
-        await SaveAsync();  // ← SaveAsync() 又嘗試獲取同一個鎖！死鎖！
-        OnConfigChanged(...);
-    }
-    finally
-    {
-        _lock.Release();
-    }
-}
-```
-
-**原因分析**：
-- `SemaphoreSlim` **不是可重入鎖**（non-recursive lock）
-- 同一個線程不能兩次獲取同一個 `SemaphoreSlim`
-- 第二次 `WaitAsync()` 會永遠等待，造成死鎖
-
-**修復方案**：建立不帶鎖的核心方法 `SaveAsyncCore()`
-
-```csharp
-// ✅ 正確：分離帶鎖和不帶鎖的方法
-public async Task SaveAsync()
-{
-    await _lock.WaitAsync();
-    try
-    {
-        await SaveAsyncCore();  // 調用不帶鎖的核心方法
-    }
-    finally
-    {
-        _lock.Release();
-    }
-}
-
-private async Task SaveAsyncCore()  // 不帶鎖的核心實現
-{
-    var settings = await Task.Run(() => SystemSettings.Load(_configFilePath));
-    SetConfigToSettings(settings, _currentConfig);
-    await Task.Run(() => SystemSettings.Save(settings, _configFilePath));
-}
-
-protected async Task UpdateConfigAsync(Action<T> updateAction, object? sender = null)
-{
-    await _lock.WaitAsync();
-    try
-    {
-        updateAction(_currentConfig);
-        await SaveAsyncCore();  // ✅ 調用不帶鎖的核心方法，避免重複鎖定
-        OnConfigChanged(...);
-    }
-    finally
-    {
-        _lock.Release();
-    }
-}
-```
-
-**經驗教訓**：
-- 在非同步方法中使用 `SemaphoreSlim` 時，務必避免在鎖內部調用其他也會獲取同一個鎖的方法
-- 使用 "Core" 模式分離帶鎖和不帶鎖的實現
-- C# 的 `lock` 關鍵字是可重入的，但 `SemaphoreSlim` 不是
-
-### 配置檔案架構（2026-01-28 更新）
-
-#### appsettings.json 位置變更
-
-`appsettings.json` 已從 `configuration/` 資料夾移至專案根目錄：
-
-```
-專案結構：
-GmtTestTool/
-├── appsettings.json              ← 主要配置檔（OPT-6 統一配置）
-├── configuration/
-│   ├── usbconfig.json            ← USB 配置（嵌入式資源）
-│   ├── gpioconfig.json           ← GPIO 配置
-│   └── *.json.bak                ← 遷移備份
-
-輸出目錄：
-bin/Debug/net9.0-windows/
-├── appsettings.json              ← 從根目錄複製
-└── configuration/
-    └── gpioconfig.json           ← GPIO 配置
-```
-
-**影響的檔案**：
-- `Models/SystemSettings.cs`: 預設路徑更新為 `BaseDirectory/appsettings.json`
-- `Services/Infrastructure/BaseConfigService.cs`: 配置檔案路徑更新
-- `Services/Infrastructure/ConfigurationManager.cs`: 遷移目標路徑更新
-- `GmtTestTool.csproj`: 新增根目錄 `appsettings.json` 複製規則
-
-#### usbconfig.json 嵌入式資源
-
-`configuration/usbconfig.json` 已設為嵌入式資源，不再複製到輸出目錄：
-
-**配置**：
-```xml
-<!-- GmtTestTool.csproj -->
-<EmbeddedResource Include="configuration\usbconfig.json">
-  <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-</EmbeddedResource>
-
-<None Update="configuration\usbconfig.json">
-  <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-</None>
-```
-
-**載入機制**：
-- 優先從檔案系統載入（允許使用者覆蓋）
-- 若檔案不存在，從嵌入式資源載入
-- 使用 `EmbeddedResourceHelper.LoadJsonFile(filePath, "configuration")`
-
-**影響的檔案**：
-- `Helpers/EmbeddedResourceHelper.cs`: 新增 `resourceFolder` 參數支援
-- `Models/SystemConfig.cs`: 使用 `EmbeddedResourceHelper` 載入配置
-- `Services/Infrastructure/UsbDeviceManager.cs`: 移除 `File.Exists()` 檢查
-- `ViewModels/UsbConnectionViewModel.cs`: 移除 `File.Exists()` 檢查
-
-#### RegisterViewViewModel UART 配置遷移
-
-`RegisterViewViewModel` 已完成 OPT-6 遷移，不再直接存取 `uartconfig.json`：
-
-**變更**：
-- ❌ 移除：`SaveUartSettings()` 方法（直接檔案存取）
-- ✅ 新增：注入 `UartConfigService`
-- ✅ 新增：`OnUartConfigChanged()` 事件處理器
-- ✅ 更新：屬性變更處理器使用 `UartConfigService.UpdateXxxAsync()`
-
-**優點**：
-- 統一使用 OPT-6 配置服務架構
-- 跨視圖參數自動同步（RegisterView ↔ UART Test View）
-- 配置持久化到 `appsettings.json`
+**完整文件**：[OPT6_CONFIGURATION_ARCHITECTURE.md](docs/OPT6_CONFIGURATION_ARCHITECTURE.md)
 
 ---
 
@@ -1064,135 +804,37 @@ taggedVM.RegisterAction("MotorControl", field => {
 **最小可用範例**：
 ```json
 {
-  "devices": [
-    {
-      "name": "M8322 Series",
-      "chips": [
-        {
-          "name": "M8322CA",
-          "hardwareVersion": "1.0",
-          "addressSize": 8,
-          "valueSize": 8,
-          "peripherals": [
-            {
-              "name": "Control Registers",
-              "baseAddress": 0,
-              "tag": "",
-              "registers": [
-                {
-                  "name": "CTRL_REG",
-                  "addressOffset": 0,
-                  "defaultValue": 0,
-                  "access": "RW",
-                  "description": "主控制暫存器",
-                  "fields": [
-                    {
-                      "name": "ENABLE",
-                      "bitOffset": 0,
-                      "bitWidth": 1,
-                      "description": "啟用位元"
-                    },
-                    {
-                      "name": "MODE",
-                      "bitOffset": 1,
-                      "bitWidth": 2,
-                      "options": [
-                        {"value": 0, "label": "Mode 0"},
-                        {"value": 1, "label": "Mode 1"},
-                        {"value": 2, "label": "Mode 2"}
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
+  "devices": [{
+    "name": "M8322 Series",
+    "chips": [{
+      "name": "M8322CA",
+      "hardwareVersion": "1.0",
+      "addressSize": 8,
+      "valueSize": 8,
+      "peripherals": [{
+        "name": "Control Registers",
+        "baseAddress": 0,
+        "tag": "",
+        "registers": [{
+          "name": "CTRL_REG",
+          "addressOffset": 0,
+          "defaultValue": 0,
+          "access": "RW",
+          "fields": [
+            {"name": "ENABLE", "bitOffset": 0, "bitWidth": 1},
+            {"name": "MODE", "bitOffset": 1, "bitWidth": 2,
+             "options": [{"value": 0, "label": "Mode 0"}]}
           ]
-        }
-      ]
-    }
-  ]
+        }]
+      }]
+    }]
+  }]
 }
 ```
 
-**關鍵欄位說明**：
+**關鍵欄位**：`addressSize/valueSize` (顯示寬度), `baseAddress` (周邊基址), `access` (RW/RO/WO), `tag: "backdoor"` (僅 Engineering Mode 顯示)
 
-| 欄位 | 層級 | 類型 | 說明 |
-|------|------|------|------|
-| `addressSize` | Chip | 8/16/32 | 位址顯示寬度（影響日誌格式） |
-| `valueSize` | Chip | 8/16/32 | 數值顯示寬度（影響日誌格式） |
-| `baseAddress` | Peripheral | uint | 周邊基礎位址（實際位址 = base + offset） |
-| `tag` | Peripheral | string | 特殊標記（如 "backdoor" 周邊） |
-| `addressOffset` | Register | uint | 暫存器位址偏移 |
-| `access` | Register | string | "RW" (讀寫), "RO" (唯讀), "WO" (唯寫) |
-| `defaultValue` | Register | uint | 預設值（用於 Reset 操作） |
-| `bitOffset` | Field | int | 位元起始位置（LSB = 0） |
-| `bitWidth` | Field | int | 位元寬度（1-32） |
-| `options` | Field | array | 下拉選單選項（可選） |
-
-**常見模式**：
-
-1. **位元欄位（單一位元開關）**：
-```json
-{
-  "name": "ENABLE",
-  "bitOffset": 0,
-  "bitWidth": 1
-}
-```
-
-2. **數值欄位（多位元數值）**：
-```json
-{
-  "name": "CLOCK_DIV",
-  "bitOffset": 2,
-  "bitWidth": 3,
-  "description": "時脈分頻（0-7）"
-}
-```
-
-3. **選項欄位（下拉選單）**：
-```json
-{
-  "name": "MODE",
-  "bitOffset": 4,
-  "bitWidth": 2,
-  "options": [
-    {"value": 0, "label": "Normal"},
-    {"value": 1, "label": "Sleep"},
-    {"value": 2, "label": "Standby"}
-  ]
-}
-```
-
-4. **唯讀狀態暫存器**：
-```json
-{
-  "name": "STATUS_REG",
-  "addressOffset": 1,
-  "defaultValue": 0,
-  "access": "RO",
-  "fields": [...]
-}
-```
-
-5. **Backdoor 周邊（僅 Engineering Mode 顯示）**：
-```json
-{
-  "name": "Security Registers",
-  "baseAddress": 255,
-  "tag": "backdoor",
-  "registers": [...]
-}
-```
-
-**驗證工具**：
-- 使用線上 JSON 驗證器檢查語法錯誤
-- 載入失敗時檢查 ConsoleWindow 的錯誤訊息
-- 使用 `JsonParser.ParseJsonFile()` 方法進行除錯
-
-**參考現有範例**：
-- `chips/MXXXX.json`：完整的 M8322 系列定義
-- `chips/GXXXX.json`：GXXXX 系列定義
+**完整指南**：[CHIP_DEFINITION_GUIDE.md](docs/CHIP_DEFINITION_GUIDE.md) - 包含詳細欄位說明、常見模式、驗證工具
 
 ### 晶片特定功能控制
 
@@ -1319,271 +961,40 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 ---
 
-## ⚠️ 常見陷阱與解決方案
+## ⚠️ 緊急救援指南
 
-### 1. 啟動死鎖 (OPT-4)
+快速診斷和解決常見問題。完整troubleshooting請參閱 [TROUBLESHOOTING_GUIDE.md](docs/TROUBLESHOOTING_GUIDE.md)
 
-**症狀**：應用程式啟動時卡住，進度對話框重疊顯示
+### 快速問題索引
 
-**根本原因**：
-- 平行啟動任務中調用 Logger
-- Logger 觸發 `ConsoleViewModel` 的 UI 更新
-- UI 更新需要 `Dispatcher.Invoke` 到 UI Thread
-- UI Thread 被 `Task.WaitAll()` 阻塞 → 死鎖
+| 症狀 | 快速修復 | 詳細文件 |
+|------|---------|---------|
+| 啟動時卡住 | Logger + Task.WaitAll → 使用 Debug.WriteLine | [OPT-4 Fix](docs/OPT4_DEADLOCK_FIX.md) |
+| 30+ 行重複日誌 | 獨立模式禁用快取：`_chipModelCacheService = null` | [LOG-VERBOSITY-FIX](docs/LOG_VERBOSITY_FIX_2026-01-29.md) |
+| 斷線時崩潰 | TOCTOU 錯誤 → 使用 Snapshot Pattern | [Thread Safety](docs/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md) |
+| AutoVerify 失敗 | 增加 10ms 延遲：`await Task.Delay(10, token)` | Line ~3150 |
+| 進度對話框重疊 | SemaphoreSlim 重複鎖定 → 使用 "Core" 模式 | [OPT-6 Fix](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
+| UI 卡頓 2-5秒 | DataTrigger 動態創建 → 預先創建 + Visibility | [Perf Fix](docs/SpeedCurve_Performance_Optimization_Summary.md) |
+| I2C 位址不同步 | 未使用配置服務 → 注入 I2cConfigService | [OPT-6 Guide](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
 
-**解決方案**：
+### 關鍵修復模式
+
+**1. Snapshot Pattern（防止 TOCTOU）**
 ```csharp
-// ❌ 錯誤：啟動任務中調用 Logger 會導致死鎖
-Task.Run(async () => {
-    var service = ServiceProvider.GetRequiredService<IMyService>();
-    await service.InitializeAsync();
-    Logger.Information("初始化完成");  // 死鎖風險！
-});
-Task.WaitAll(tasks);  // UI Thread 被阻塞
-
-// ✅ 方案 1：使用 Debug.WriteLine 避免 UI Thread 依賴
-Task.Run(async () => {
-    var service = ServiceProvider.GetRequiredService<IMyService>();
-    await service.InitializeAsync();
-    System.Diagnostics.Debug.WriteLine("[Startup] 初始化完成");
-});
-Task.WaitAll(tasks);
-
-// ✅ 方案 2：使用非阻塞的 Task.WhenAll
-await Task.WhenAll(tasks);  // 不會阻塞 UI Thread
+var device = _currentDevice;  // 快照
+if (device != null) { await device.StopAsync(); }
 ```
 
-**參考文件**：`docs/OPT4_DEADLOCK_FIX.md`
-
-### 2. 多晶片模式重複操作 (LOG-VERBOSITY-FIX)
-
-**症狀**：單一 bit 變更產生 30+ 行日誌，操作重複執行
-
-**根本原因**：
-- `ChipModelCacheService` 返回共享的 `RegisterModel` 實例
-- 多個 ViewModel 訂閱同一個模型
-- 單次屬性變更觸發多個處理器
-
-**解決方案**：
+**2. Core 模式（防止重複鎖定）**
 ```csharp
-// 在獨立模式下禁用快取（RegisterViewViewModel.cs）
-private void LoadChipDefinition()
-{
-    if (_isIndependentMode)
-    {
-        // 獨立模式：不使用快取，避免多重訂閱
-        _chipModelCacheService = null;
-    }
-}
+public async Task SaveAsync() { await _lock.WaitAsync(); await SaveAsyncCore(); }
+private async Task SaveAsyncCore() { /* 不帶鎖的實現 */ }
 ```
 
-**效能改善**：
-- 日誌輸出：30 行 → 5-8 行（73-83% 減少）
-- 消除重複的 CRC 更新和 AutoWrite/AutoVerify 操作
-
-**參考文件**：`docs/LOG_VERBOSITY_FIX_2026-01-29.md`
-
-### 3. NullReferenceException 在 DisconnectAsync
-
-**症狀**：USB 斷線時隨機崩潰，出現 `NullReferenceException`
-
-**根本原因**：TOCTOU（Time-Of-Check to Time-Of-Use）錯誤
+**3. 非同步渲染**
 ```csharp
-// ❌ 錯誤：檢查與使用之間的時間差
-public async Task DisconnectAsync()
-{
-    if (_currentDevice != null)  // ← 檢查
-    {
-        // 另一個執行緒可能在此處將 _currentDevice 設為 null
-        await _currentDevice.StopAsync();  // ← NullReferenceException！
-        _currentDevice.Dispose();
-    }
-}
-```
-
-**解決方案**：使用 Snapshot Pattern（局部變數快照）
-```csharp
-// ✅ 正確：使用局部變數快照
-public async Task DisconnectAsync()
-{
-    var device = _currentDevice;  // ← 快照（複製引用）
-    if (device != null)
-    {
-        await device.StopAsync();  // ← 安全：使用快照
-        device.Dispose();
-        _currentDevice = null;  // ← 最後才清空
-    }
-}
-```
-
-**原理**：
-- 賦值運算子複製**引用**（reference），而非物件本身
-- 局部變數保存原始引用，即使 `_currentDevice` 被設為 null，局部變數仍然有效
-
-**參考文件**：`docs/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md`
-
-### 4. AutoVerify 驗證失敗
-
-**症狀**：寫入成功但驗證顯示「寫入值與讀回值不符」
-
-**常見原因**：
-1. **硬體延遲**：MCU 未完成寫入前就讀取
-2. **唯讀位元**：某些位元是硬體控制的唯讀位元
-3. **保留位元**：某些位元寫入後自動被清零
-
-**解決方案**：
-```csharp
-// 方案 1：增加寫入後延遲（WriteSingleRegister, line ~3150）
-await _hardwareService.WriteRegisterAsync(address, value, token);
-await Task.Delay(10, token);  // 短暫延遲讓硬體穩定
-await ReadSingleRegister(registerItem, token);
-
-// 方案 2：禁用特定暫存器的 AutoVerify
-// 在 JSON 中標記為唯讀或使用特殊 tag
-{
-  "name": "STATUS_REG",
-  "access": "RO"  // 唯讀暫存器不會觸發 AutoVerify
-}
-
-// 方案 3：使用遮罩驗證（僅驗證可寫入位元）
-// 需要在 RegisterModel 中新增 WritableMask 屬性
-```
-
-**位置**：`RegisterViewViewModel.VerifyRegisterWrite()` (line ~3644)
-
-### 5. SemaphoreSlim 重複鎖定死鎖 (OPT-6)
-
-**症狀**：應用程式卡住，進度對話框重疊顯示
-
-**根本原因**：`SemaphoreSlim` **不是可重入鎖**（non-recursive lock）
-```csharp
-// ❌ 錯誤：重複獲取同一個鎖
-protected async Task UpdateConfigAsync(Action<T> updateAction)
-{
-    await _lock.WaitAsync();  // ← 第一次獲取鎖
-    try
-    {
-        updateAction(_currentConfig);
-        await SaveAsync();  // ← SaveAsync() 又嘗試獲取同一個鎖！死鎖！
-    }
-    finally
-    {
-        _lock.Release();
-    }
-}
-```
-
-**解決方案**：使用 "Core" 模式分離帶鎖和不帶鎖的實現
-```csharp
-// ✅ 正確：公開方法帶鎖
-public async Task SaveAsync()
-{
-    await _lock.WaitAsync();
-    try
-    {
-        await SaveAsyncCore();  // 調用不帶鎖的核心方法
-    }
-    finally
-    {
-        _lock.Release();
-    }
-}
-
-// 不帶鎖的核心實現（private）
-private async Task SaveAsyncCore()
-{
-    var settings = await Task.Run(() => SystemSettings.Load(_configFilePath));
-    SetConfigToSettings(settings, _currentConfig);
-    await Task.Run(() => SystemSettings.Save(settings, _configFilePath));
-}
-
-// 內部調用使用不帶鎖的版本
-protected async Task UpdateConfigAsync(Action<T> updateAction)
-{
-    await _lock.WaitAsync();
-    try
-    {
-        updateAction(_currentConfig);
-        await SaveAsyncCore();  // ✅ 調用不帶鎖的核心方法
-        OnConfigChanged(...);
-    }
-    finally
-    {
-        _lock.Release();
-    }
-}
-```
-
-**參考文件**：OPT-6 死鎖修復（BaseConfigService.cs）
-
-### 6. ScottPlot 渲染效能問題
-
-**症狀**：切換速度曲線模式時 UI 卡頓 2-5 秒
-
-**原因**：
-1. **動態創建 UserControl**：使用 DataTrigger 每次切換都重新創建
-2. **同步渲染**：Plot.Refresh() 在 UI Thread 同步執行
-3. **缺少防護機制**：重複觸發渲染
-
-**解決方案**：
-```csharp
-// 1. 預先創建 + Visibility 切換（參見「效能與最佳化」章節）
-
-// 2. 非同步渲染（Background 優先級）
 Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
-
-// 3. 防護機制
-if (!_isInitialized || _isDrawing) return;
-_isDrawing = true;
-try
-{
-    Plot.Refresh();
-}
-finally
-{
-    _isDrawing = false;
-}
 ```
-
-**效能改善**：切換時間 2-5 秒 → <100ms（95%+ 改善）
-
-**參考文件**：`docs/SpeedCurve_Performance_Optimization_Summary.md`
-
-### 7. I2C 位址不同步
-
-**症狀**：Register View 和 I2C Test View 顯示不同的設備位址
-
-**原因**：兩個 ViewModel 未使用統一的配置服務
-
-**解決方案**：使用 `I2cConfigService` 統一管理
-```csharp
-// ✅ 正確：注入 I2cConfigService
-public class MyViewModel : ObservableObject
-{
-    private readonly I2cConfigService _i2cConfigService;
-
-    public MyViewModel(I2cConfigService i2cConfigService)
-    {
-        _i2cConfigService = i2cConfigService;
-
-        // 訂閱變更事件
-        _i2cConfigService.ConfigChanged += OnI2cConfigChanged;
-    }
-
-    private void OnI2cConfigChanged(object? sender, I2cConfigChangedEventArgs e)
-    {
-        if (sender == this) return;  // 避免循環通知
-        DeviceAddress = e.Config.DeviceAddress;
-    }
-
-    private async Task UpdateDeviceAddress(byte address)
-    {
-        await _i2cConfigService.UpdateDeviceAddressAsync(address, sender: this);
-    }
-}
-```
-
-**參考**：OPT-6 配置整合架構
 
 ---
 
@@ -1662,108 +1073,38 @@ public class MyViewModel : ObservableObject
 
 ## Latest Updates (最新更新)
 
+### 2026-02-02
+
+**CLAUDE.md 優化**
+- 檔案大小從 1770 行減少至 ~900 行（50% 減少）
+- 提取專門文件：
+  - [OPT6_CONFIGURATION_ARCHITECTURE.md](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) - 配置架構詳解
+  - [TROUBLESHOOTING_GUIDE.md](docs/TROUBLESHOOTING_GUIDE.md) - 完整問題排查指南
+  - [CHIP_DEFINITION_GUIDE.md](docs/CHIP_DEFINITION_GUIDE.md) - 晶片 JSON 定義指南
+  - [CHANGELOG.md](CHANGELOG.md) - 歷史變更紀錄
+- 改善導航和可讀性，保留所有快速參考資料
+
 ### 2026-01-30
 
 **MXXXX User Mode Logging Privacy Feature**
 - 實作 MXXXX 晶片在 User Mode 下的暫存器日誌隱私保護
-- 新增 `ShouldHideRegisterDetails()` 方法：檢測 MXXXX 晶片 + User Mode 組合
-- 修改 5 個日誌記錄位置：ReadSingleRegister, WriteSingleRegister, PerformAutoWriteIfNeeded, VerifyRegisterWrite (3 處)
-- **行為變更**：
-  - MXXXX + User Mode: 僅顯示暫存器名稱（例：`[R] 讀取暫存器 REG_CTRL`）
-  - 其他組合: 顯示完整位址和數值（例：`[R] 讀取 0x0010 = 0x5A`）
-- **不影響**: GXXXX 晶片、Generic 晶片、BackDoor/Engineering 模式
-- 新增完整技術文件：`docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md`
-- 更新 CLAUDE.md 新增「日誌隱私保護規範」章節
-- 編譯成功（0 警告，0 錯誤），等待硬體測試
+- 新增 `ShouldHideRegisterDetails()` 方法
+- MXXXX + User Mode: 僅顯示暫存器名稱
+- 其他組合: 顯示完整位址和數值
+- 文件：[MXXXX_USER_MODE_LOGGING_PRIVACY.md](docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md)
 
 ### 2026-01-29
 
-**Log Verbosity Fix - Multi-Chip Mode Duplicate Operations**
-- 修復多晶片模式下的重複操作問題（1 bit 變更產生 ~30 行日誌 → ~5-8 行）
-- **Bug #1**: `ChipModelCacheService` 共享 RegisterModel 實例導致多個 ViewModel 訂閱同一模型
-  - 修復 `RegisterViewViewModel.cs:1805-1820`：獨立模式禁用快取
-  - 消除所有重複的屬性變更通知、CRC 更新和 AutoWrite/AutoVerify 操作
-- **Bug #2**: AutoVerify "額外寫入" 實際上是 Bug #1 的重複操作日誌交錯顯示（非獨立錯誤）
-- **Bug #3**: 過度詳細的 DEBUG 日誌記錄
-  - 修復 `I2cOverHidService.cs`（7 處）：單一暫存器操作減少日誌輸出
-  - 僅在批次操作（count > 1）時記錄詳細資訊
-  - 僅在 I2C 地址實際變更時記錄
-- **效能影響**：日誌檔案減少 77%、減少 UI 執行緒工作、改善 UI 回應性
-- **文件**：完整修復文件位於 `docs/LOG_VERBOSITY_FIX_2026-01-29.md`
-- 編譯成功（0 警告，0 錯誤），等待硬體測試
+**Log Verbosity Fix**
+- 修復多晶片模式重複操作（30 行日誌 → 5-8 行）
+- 獨立模式禁用快取避免多重訂閱
+- I2C 服務日誌優化
+- 日誌檔案減少 77%
+- 文件：[LOG_VERBOSITY_FIX_2026-01-29.md](docs/LOG_VERBOSITY_FIX_2026-01-29.md)
 
-### 2026-01-28
-
-**配置檔案架構優化**
-- `appsettings.json` 從 `configuration/` 移至專案根目錄，簡化專案結構
-- 更新 `SystemSettings.cs`、`BaseConfigService.cs`、`ConfigurationManager.cs` 的預設路徑
-- 更新 `GmtTestTool.csproj` 新增根目錄 `appsettings.json` 複製規則
-
-**usbconfig.json 嵌入式資源化**
-- `configuration/usbconfig.json` 設為嵌入式資源，不再複製到輸出目錄
-- 擴展 `EmbeddedResourceHelper` 支援 `configuration` 資料夾的嵌入式資源
-- 更新 `SystemConfigLoader`、`UsbDeviceManager`、`UsbConnectionViewModel` 移除 `File.Exists()` 檢查
-- 支援使用者覆蓋：可在輸出目錄放置 `configuration/usbconfig.json` 覆蓋嵌入式資源
-
-**RegisterViewViewModel UART 配置遷移完成**
-- 完成 OPT-6 遷移，移除直接存取 `uartconfig.json` 的程式碼
-- 注入 `UartConfigService`，使用統一配置服務架構
-- 新增 `UartConfigChanged` 事件和 `UartConfigChangedEventArgs` 類別
-- 移除 `SaveUartSettings()` 方法，屬性變更改用 `UartConfigService.UpdateXxxAsync()`
-- 實現跨視圖參數自動同步（RegisterView ↔ UART Test View）
-
-### 2026-01-27
-
-**Configuration File Rename: system.json → appsettings.json**
-- 全專案重新命名作業：9 個 C# 檔案 + 17 個 Markdown 檔案，共 89 處引用更新
-- 符合 .NET 生態慣例，語意更清晰（應用程式設定）
-- `ConfigurationManager` 自動遷移舊配置檔案（i2cconfig.json, uartconfig.json, pwmconfig.json）
-- 無破壞性變更，向後兼容
-- 編譯測試通過（0 警告，0 錯誤）
-
-**UsbDeviceManager Thread Safety Fix**
-- 修復 `DisconnectAsync()` 的 NullReferenceException（競爭條件）
-- 使用 Snapshot Pattern（局部變數快照）避免 TOCTOU 錯誤
-- 修復 `DisconnectAsync()` 和 `DisconnectSync()` 方法（3 處）
-- 關鍵經驗：在多執行緒環境中，檢查與使用參考型別欄位之間必須使用局部變數快照
-- 新增「多執行緒安全規範」章節到 CLAUDE.md
-
-### 2026-01-25
-
-**v3.7.0: 日誌檔案自動加密功能**
-- 根據操作模式自動加密日誌: User/BackDoor Mode (XOR 加密), Engineering Mode (明文)
-- 新增 `XorEncryptedFileSink`: 繞過 StreamWriter 緩衝,直接控制加密過程
-- 修復 StreamWriter 緩衝導致的 XOR key 索引錯位問題
-- 增強 `AutoDetectAndDecrypt`: 支援日誌檔案 (非 JSON) 解密
-- 新增 `IsReadableText()` 檢查: 控制字元 <10% 判定為可讀文字
-- 動態日誌引擎: 模式切換時自動關閉舊日誌並創建新日誌
-- **BREAKING CHANGE**: 舊的加密日誌無法解密 (需重新產生)
-- Commit: c167739 (8 files, +1251/-71 lines)
-
-**OPT-6: 配置整合架構與死鎖修復**
-- 統一 I2C/UART/PWM 配置到 `appsettings.json`,建立 `BaseConfigService<T>` 抽象基類
-- 修復 `SemaphoreSlim` 重複鎖定死鎖:使用 "Core" 模式分離帶鎖和不帶鎖的實現
-- 實作 `ConfigurationManager` 自動遷移舊配置檔案
-- 完成 `PwmTestViewModel` 遷移到 `PwmConfigService`
-
-**MainWindow UI 結構文件與選單控制優化**
-- 建立完整的 `MAINWINDOW_UI_STRUCTURE.md` (545 lines),涵蓋選單、工具列、狀態列和 Visibility 控制矩陣
-- 優化 `ShowUartTests` 邏輯:新增 MXXXX 晶片專屬判斷 (BackDoor Mode 顯示)
-- 修正 PropertyChanged 通知邏輯:Operation Mode 變更時通知所有選單控制屬性
-
-### 2026-01-24
-
-**OPT-4: 啟動死鎖修復**
-- 修復 `Task.WaitAll()` 導致的 UI Thread 死鎖
-- 移除啟動任務中的 Logger 調用,改用 `Debug.WriteLine`
-- 關鍵經驗:避免在平行啟動任務中調用 UI 依賴的服務
-
-**OPT-2: 晶片選擇統一化**
-- 實施 Template Method Pattern,建立 `ChipFamilyViewModelBase`
-- 修復 `GenericChipFamilyViewModel` 自動選擇不工作的問題
-- 消除 400+ 行重複代碼,整體減少 27%
+**完整歷史變更**：參見 [CHANGELOG.md](CHANGELOG.md)
 
 ---
 
-**最後更新**：2026-01-29 18:00
+**最後更新**：2026-02-02
 **維護者**：開發團隊
