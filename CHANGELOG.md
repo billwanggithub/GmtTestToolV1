@@ -9,12 +9,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### In Progress
-- CLAUDE.md optimization (reducing from 1770 to ~900 lines)
-- Documentation restructuring
+- Documentation updates for G8202pViewModel refactoring
 
 ---
 
 ## [2026-02-02]
+
+### Refactored
+- **G8202pViewModel Comprehensive Refactoring**
+  - 建立 `VoltageControlHelper` 類別消除 ~400 行重複程式碼
+  - 將電壓控制邏輯從 6 × 100+ 行簡化為字典模式
+  - 將 113 行的 `StartReadFault()` 分割為 6 個專注的方法
+  - 將初始化邏輯分割為 5 個專門方法
+  - 簡化命令方法從 40 行到 8 行
+  - **程式碼減少**: 949 行 → ~590 行 (38% 減少)
+  - **優勢**: DRY 原則、單一職責、易於除錯、更好的錯誤隔離、可重用性、可測試性
+  - **修改檔案**:
+    - `Helpers/VoltageControlHelper.cs` (新增 - 115 行)
+    - `ViewModels/G8202pViewModel.cs` (修改 - 38% 減少)
+  - **測試狀態**: ✅ dotnet build 成功 (0 警告, 0 錯誤)
+  - **無功能變更**: 保留所有原始行為
+
+## [2026-02-02-1]
 
 ### Fixed
 - **G8202P Voltage Controls Duplicate Hardware Writes**

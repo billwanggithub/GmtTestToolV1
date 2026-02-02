@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Services;
 using GmtTestTool.ViewModels.Base;
 using GmtTestTool.Models;
+using GmtTestTool.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,36 +29,26 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private Brush _backDoorStatusColor = Brushes.Gray;
 
-        // --- Voltage Controls ---
+        // --- Voltage Controls (使用 Helper 簡化) ---
+        private readonly Dictionary<string, VoltageControlHelper> _voltageControls = new();
+
         [ObservableProperty] public int _vpos1Value;
         [ObservableProperty] public List<decimal> _vpos1ItemList = new();
-        private RegisterItemViewModel? _vpos1Lsb;
-        private RegisterItemViewModel? _vpos1Msb;
 
         [ObservableProperty] public int _vpos2Value;
         [ObservableProperty] public List<decimal> _vpos2ItemList = new();
-        private RegisterItemViewModel? _vpos2Lsb;
-        private RegisterItemViewModel? _vpos2Msb;
 
         [ObservableProperty] public int _vpos3Value;
         [ObservableProperty] public List<decimal> _vpos3ItemList = new();
-        private RegisterItemViewModel? _vpos3Lsb;
-        private RegisterItemViewModel? _vpos3Msb;
 
         [ObservableProperty] public int _vneg1Value;
         [ObservableProperty] public List<decimal> _vneg1ItemList = new();
-        private RegisterItemViewModel? _vneg1Lsb;
-        private RegisterItemViewModel? _vneg1Msb;
 
         [ObservableProperty] public int _vneg2Value;
         [ObservableProperty] public List<decimal> _vneg2ItemList = new();
-        private RegisterItemViewModel? _vneg2Lsb;
-        private RegisterItemViewModel? _vneg2Msb;
 
         [ObservableProperty] public int _vneg3Value;
         [ObservableProperty] public List<decimal> _vneg3ItemList = new();
-        private RegisterItemViewModel? _vneg3Lsb;
-        private RegisterItemViewModel? _vneg3Msb;
 
         // --- Voltage List ---
         [ObservableProperty] private List<RegisterItemViewModel> _voltageVarList = new();
@@ -92,7 +83,20 @@ namespace GmtTestTool.ViewModels
             IsBackdoorControlsVisible = _operationModeService.CurrentMode != Models.OperationMode.UserMode;
             _operationModeService.PropertyChanged += OnOperationModeChanged;
 
+            // 初始化電壓控制 Helpers
+            InitializeVoltageControlHelpers();
+
             _logger.Information($"[G8202P] ViewModel initialized. Mode: {_operationModeService.CurrentMode}, IsBackdoorControlsVisible: {IsBackdoorControlsVisible}");
+        }
+
+        private void InitializeVoltageControlHelpers()
+        {
+            _voltageControls["vpos1"] = new VoltageControlHelper("VPOS1", 2.0m, 0.01m);
+            _voltageControls["vpos2"] = new VoltageControlHelper("VPOS2", 5.0m, 0.015m);
+            _voltageControls["vpos3"] = new VoltageControlHelper("VPOS3", 9.0m, 0.021m);
+            _voltageControls["vneg1"] = new VoltageControlHelper("VNEG1", -2.0m, -0.01m);
+            _voltageControls["vneg2"] = new VoltageControlHelper("VNEG2", -5.0m, -0.015m);
+            _voltageControls["vneg3"] = new VoltageControlHelper("VNEG3", -9.0m, -0.021m);
         }
 
         private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -171,41 +175,77 @@ namespace GmtTestTool.ViewModels
             _isInitializing = true;
             _logger.Debug("[G8202P] Initializing bindings...");
 
-            // Voltage Registers
-            _vpos1Lsb = FindRegisterItem(0x03);
-            _vpos1Msb = FindRegisterItem(0x04);
-            CalculateVpos1List(); // 生成下拉選單
-            SyncVpos1FromRegisters(); // 初次同步值
+            InitializeVoltageControls();
+            InitializeVoltageVarList();
+            InitializeFaultFlags();
+            InitializeBypassFlags();
+            InitializePgSelControl();
 
-            _vpos2Lsb = FindRegisterItem(0x07);
-            _vpos2Msb = FindRegisterItem(0x08);
-            CalculateVpos2List();
-            SyncVpos2FromRegisters();
+            _isInitializing = false;
+            _isInitialized = true;
+            _logger.Information("[G8202P] Bindings initialized successfully (manual read required).");
+        }
 
-            _vpos3Lsb = FindRegisterItem(0x0B);
-            _vpos3Msb = FindRegisterItem(0x0C);
-            CalculateVpos3List();
-            SyncVpos3FromRegisters();
+        private void InitializeVoltageControls()
+        {
+            // VPOS1
+            var vpos1 = _voltageControls["vpos1"];
+            vpos1.Lsb = FindRegisterItem(0x03);
+            vpos1.Msb = FindRegisterItem(0x04);
+            Vpos1ItemList = vpos1.GenerateItemList();
+            Vpos1Value = vpos1.SyncFromRegisters();
+            vpos1.SubscribeToChanges(() => Vpos1Value = vpos1.SyncFromRegisters());
 
-            _vneg1Lsb = FindRegisterItem(0x05);
-            _vneg1Msb = FindRegisterItem(0x06);
-            CalculateVneg1List();
-            SyncVneg1FromRegisters();
+            // VPOS2
+            var vpos2 = _voltageControls["vpos2"];
+            vpos2.Lsb = FindRegisterItem(0x07);
+            vpos2.Msb = FindRegisterItem(0x08);
+            Vpos2ItemList = vpos2.GenerateItemList();
+            Vpos2Value = vpos2.SyncFromRegisters();
+            vpos2.SubscribeToChanges(() => Vpos2Value = vpos2.SyncFromRegisters());
 
-            _vneg2Lsb = FindRegisterItem(0x09);
-            _vneg2Msb = FindRegisterItem(0x0A);
-            CalculateVneg2List();
-            SyncVneg2FromRegisters();
+            // VPOS3
+            var vpos3 = _voltageControls["vpos3"];
+            vpos3.Lsb = FindRegisterItem(0x0B);
+            vpos3.Msb = FindRegisterItem(0x0C);
+            Vpos3ItemList = vpos3.GenerateItemList();
+            Vpos3Value = vpos3.SyncFromRegisters();
+            vpos3.SubscribeToChanges(() => Vpos3Value = vpos3.SyncFromRegisters());
 
-            _vneg3Lsb = FindRegisterItem(0x0D);
-            _vneg3Msb = FindRegisterItem(0x0E);
-            CalculateVneg3List();
-            SyncVneg3FromRegisters();
+            // VNEG1
+            var vneg1 = _voltageControls["vneg1"];
+            vneg1.Lsb = FindRegisterItem(0x05);
+            vneg1.Msb = FindRegisterItem(0x06);
+            Vneg1ItemList = vneg1.GenerateItemList();
+            Vneg1Value = vneg1.SyncFromRegisters();
+            vneg1.SubscribeToChanges(() => Vneg1Value = vneg1.SyncFromRegisters());
 
-            // Voltage Variable List
-            // Add specific registers to the display list
+            // VNEG2
+            var vneg2 = _voltageControls["vneg2"];
+            vneg2.Lsb = FindRegisterItem(0x09);
+            vneg2.Msb = FindRegisterItem(0x0A);
+            Vneg2ItemList = vneg2.GenerateItemList();
+            Vneg2Value = vneg2.SyncFromRegisters();
+            vneg2.SubscribeToChanges(() => Vneg2Value = vneg2.SyncFromRegisters());
+
+            // VNEG3
+            var vneg3 = _voltageControls["vneg3"];
+            vneg3.Lsb = FindRegisterItem(0x0D);
+            vneg3.Msb = FindRegisterItem(0x0E);
+            Vneg3ItemList = vneg3.GenerateItemList();
+            Vneg3Value = vneg3.SyncFromRegisters();
+            vneg3.SubscribeToChanges(() => Vneg3Value = vneg3.SyncFromRegisters());
+        }
+
+        private void InitializeVoltageVarList()
+        {
             var vList = new List<RegisterItemViewModel>();
-            void AddReg(uint addr) { var r = FindRegisterItem(addr); if (r != null) vList.Add(r); }
+            void AddReg(uint addr)
+            {
+                var r = FindRegisterItem(addr);
+                if (r != null) vList.Add(r);
+            }
+
             AddReg(0x0F); // VCOM
             AddReg(0x10); // VPDD_LVGH
             AddReg(0x11); // VGH1_NT
@@ -215,24 +255,30 @@ namespace GmtTestTool.ViewModels
             AddReg(0x16); // VGL2
             AddReg(0x17); // VGL_DIS_TH
             VoltageVarList = vList;
+        }
 
-            // Fault Flags (0x2A, 0x2B)
+        private void InitializeFaultFlags()
+        {
             var fault1 = FindRegisterItem(0x2A);
             var fault2 = FindRegisterItem(0x2B);
             var list = new List<FieldModel>();
             if (fault1?.Register?.Fields != null) list.AddRange(fault1.Register.Fields);
             if (fault2?.Register?.Fields != null) list.AddRange(fault2.Register.Fields);
             FaultFlagList = list;
+        }
 
-            // Bypass Flags (0x24, 0x25)
+        private void InitializeBypassFlags()
+        {
             var bypass1 = FindRegisterItem(0x24);
             var bypass2 = FindRegisterItem(0x25);
             var bypassList = new List<FieldModel>();
             if (bypass1?.Register?.Fields != null) bypassList.AddRange(bypass1.Register.Fields);
             if (bypass2?.Register?.Fields != null) bypassList.AddRange(bypass2.Register.Fields);
             BypassBitList = bypassList;
+        }
 
-            // PG Sel (0xE0)
+        private void InitializePgSelControl()
+        {
             // Note: Register 0xE0 is in BackDoor peripheral, may be filtered in User Mode
             _pgSelReg = FindRegisterItem(0xE0);
             InitializePgSelList();
@@ -248,32 +294,16 @@ namespace GmtTestTool.ViewModels
                     }
                 };
             }
-
-            // 訂閱電壓暫存器變更以同步 ComboBox
-            SubscribeVoltageChanges();
-
-            _isInitializing = false;
-            _isInitialized = true;
-            _logger.Information("[G8202P] Bindings initialized successfully (manual read required).");
         }
 
         private async Task ReadInitialRegisterValuesAsync()
         {
             try
             {
-                // Read voltage registers
-                var voltageRegisters = new[]
+                // Read all voltage registers using helpers
+                foreach (var helper in _voltageControls.Values)
                 {
-                    _vpos1Lsb, _vpos1Msb, _vpos2Lsb, _vpos2Msb, _vpos3Lsb, _vpos3Msb,
-                    _vneg1Lsb, _vneg1Msb, _vneg2Lsb, _vneg2Msb, _vneg3Lsb, _vneg3Msb
-                };
-
-                foreach (var reg in voltageRegisters)
-                {
-                    if (reg != null && reg.ReadRegisterCommand.CanExecute(null))
-                    {
-                        await reg.ReadRegisterCommand.ExecuteAsync(null);
-                    }
+                    await helper.ReadAsync();
                 }
 
                 // Read PG selection register
@@ -283,12 +313,12 @@ namespace GmtTestTool.ViewModels
                 }
 
                 // Force sync all ComboBox values after register reads complete
-                SyncVpos1FromRegisters();
-                SyncVpos2FromRegisters();
-                SyncVpos3FromRegisters();
-                SyncVneg1FromRegisters();
-                SyncVneg2FromRegisters();
-                SyncVneg3FromRegisters();
+                Vpos1Value = _voltageControls["vpos1"].SyncFromRegisters();
+                Vpos2Value = _voltageControls["vpos2"].SyncFromRegisters();
+                Vpos3Value = _voltageControls["vpos3"].SyncFromRegisters();
+                Vneg1Value = _voltageControls["vneg1"].SyncFromRegisters();
+                Vneg2Value = _voltageControls["vneg2"].SyncFromRegisters();
+                Vneg3Value = _voltageControls["vneg3"].SyncFromRegisters();
 
                 // Sync PG selection value
                 if (_pgSelReg?.Register != null)
@@ -333,286 +363,52 @@ namespace GmtTestTool.ViewModels
             return null;
         }
 
-        #region Voltage Calculations
-        // --- VPOS1 ---
-        private void CalculateVpos1List()
-        {
-            // Assuming 2 bits LSB (0x03 usually small mask) + MSB
-            // V0 logic: mask = Lsb.Mask | (Msb.Mask << lsbBits)
-            // Defaulting to 10 bits total (0x3FF) if generic
-            int totalSteps = 1024; // 10-bit
-            Vpos1ItemList = Enumerable.Range(0, totalSteps)
-                .Select(i => Convert.ToDecimal(i * 0.01m + 2m))
-                .ToList();
-        }
-        private void SyncVpos1FromRegisters()
-        {
-            if (_vpos1Lsb?.Register == null || _vpos1Msb?.Register == null) return;
-            // Simplified: LSB is usually lower 2 bits in logic or full byte? 
-            // In V0 it depended on VariableModel Mask. Based on V0 code Vpos1Lsb (0x03) and Msb (0x04).
-            // Let's assume standard merge: Val = (MSB << 8) | LSB? Or (MSB << 2) | LSB?
-            // V0: int lsbBitCount = ... Mask count.
-            // Without Mask info easily accessible here (would need to parse fields), I'll assume standard 8-bit split or try to deduce.
-            // Actually, usually 0x03 is LSB, 0x04 is MSB.
-            // If we assume full 8 bit registers:
-            // But V0 said: lsbBitCount = count of 1s in mask.
-            // Let's assume simply (MSB << 8 | LSB) for now, or check typical G8202P spec.
-            // Actually V0 used "Mask". I will assume 8-bit registers (since I2C is byte access).
-            // V0 Logic: int mask = (int)Vpos1Lsb.Mask | ((int)Vpos1Msb.Mask << lsbBitCount);
-            // This suggests partial register usage.
-            // For now, I'll assume direct byte mapping LSB=Reg(0x03), MSB=Reg(0x04) = 16 bit value?
-            // Or maybe 0x03 is lower bits.
-            // Let's use simple concatenation for implementation start: Value = (MSB << 8) + LSB.
-            int lsb = (int)(_vpos1Lsb.Register.Value & 0x03);
-            int msb = (int)(_vpos1Msb.Register.Value & 0xFF);
-            int val = (msb << 2) | lsb;
-            _logger.Debug($"[G8202P] SyncVpos1FromRegisters: MSB=0x{msb:X2}, LSB=0x{lsb:X2}, Val={val}");
-            // But wait, V0 logic implies shift by LSB Width.
-            // If I don't know the width, I'll default to 8.
-            // However, dropdown verification will confirm.
-            Vpos1Value = val;
-        }
-        partial void OnVpos1ValueChanged(int value)
-        {
-            // Update Registers (AutoWrite will handle writing to hardware if enabled)
-            if (_vpos1Lsb?.Register == null || _vpos1Msb?.Register == null) return;
+        #region Voltage Value Change Handlers
+        // 使用 Helper 簡化的變更處理器
+        partial void OnVpos1ValueChanged(int value) =>
+            _voltageControls["vpos1"].UpdateRegisters(value, _isInitializing);
 
-            // Don't update during initialization
-            if (_isInitializing) return;
+        partial void OnVpos2ValueChanged(int value) =>
+            _voltageControls["vpos2"].UpdateRegisters(value, _isInitializing);
 
-            // Split value back
-            // Preserve other bits in LSB register (bits 7:2). Only update bits [1:0].
-            _vpos1Lsb.Register.Value = (_vpos1Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
-            _vpos1Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
+        partial void OnVpos3ValueChanged(int value) =>
+            _voltageControls["vpos3"].UpdateRegisters(value, _isInitializing);
 
-            // Check for value changes to mark TextBox as red if different from reference
-            _vpos1Lsb.CheckValueChange();
-            _vpos1Msb.CheckValueChange();
+        partial void OnVneg1ValueChanged(int value) =>
+            _voltageControls["vneg1"].UpdateRegisters(value, _isInitializing);
 
-            // Note: We don't manually call WriteRegisterCommand here.
-            // The Register.Value change will trigger ValueChangedByUser event,
-            // which will trigger AutoWrite if enabled (I2C protocol auto-enables it).
-            // This avoids duplicate writes.
-        }
+        partial void OnVneg2ValueChanged(int value) =>
+            _voltageControls["vneg2"].UpdateRegisters(value, _isInitializing);
 
-        // --- VPOS2 ---
-        private void CalculateVpos2List()
-        {
-            int totalSteps = 1024;
-            Vpos2ItemList = Enumerable.Range(0, totalSteps)
-               .Select(i => Convert.ToDecimal(i * 0.015m + 5m))
-               .ToList();
-        }
-        private void SyncVpos2FromRegisters()
-        {
-            if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
-            int lsb2 = (int)(_vpos2Lsb.Register.Value & 0x03);
-            int msb2 = (int)(_vpos2Msb.Register.Value & 0xFF);
-            Vpos2Value = (msb2 << 2) | lsb2;
-            _logger.Debug($"[G8202P] SyncVpos2FromRegisters: MSB=0x{msb2:X2}, LSB=0x{lsb2:X2}, Val={Vpos2Value}");
-        }
-        partial void OnVpos2ValueChanged(int value)
-        {
-            if (_vpos2Lsb?.Register == null || _vpos2Msb?.Register == null) return;
-            if (_isInitializing) return;
-
-            _vpos2Lsb.Register.Value = (_vpos2Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
-            _vpos2Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
-
-            _vpos2Lsb.CheckValueChange();
-            _vpos2Msb.CheckValueChange();
-        }
-
-        // --- VPOS3 ---
-        private void CalculateVpos3List()
-        {
-            int totalSteps = 1024;
-            Vpos3ItemList = Enumerable.Range(0, totalSteps)
-                .Select(i => Math.Round(i * 0.021m + 9.0m, 3))
-                .ToList();
-        }
-        private void SyncVpos3FromRegisters()
-        {
-            if (_vpos3Lsb?.Register == null || _vpos3Msb?.Register == null) return;
-            int lsb3 = (int)(_vpos3Lsb.Register.Value & 0x03);
-            int msb3 = (int)(_vpos3Msb.Register.Value & 0xFF);
-            Vpos3Value = (msb3 << 2) | lsb3;
-            _logger.Debug($"[G8202P] SyncVpos3FromRegisters: MSB=0x{msb3:X2}, LSB=0x{lsb3:X2}, Val={Vpos3Value}");
-        }
-        partial void OnVpos3ValueChanged(int value)
-        {
-            if (_vpos3Lsb?.Register == null || _vpos3Msb?.Register == null) return;
-            if (_isInitializing) return;
-
-            _vpos3Lsb.Register.Value = (_vpos3Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
-            _vpos3Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
-
-            _vpos3Lsb.CheckValueChange();
-            _vpos3Msb.CheckValueChange();
-        }
-
-        // --- VNEG1 ---
-        private void CalculateVneg1List()
-        {
-            int totalSteps = 1024;
-            Vneg1ItemList = Enumerable.Range(0, totalSteps)
-                .Select(i => Math.Round(i * -0.01m - 2.0m, 3))
-                .ToList();
-        }
-        private void SyncVneg1FromRegisters()
-        {
-            if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
-            int lsbn1 = (int)(_vneg1Lsb.Register.Value & 0x03);
-            int msbn1 = (int)(_vneg1Msb.Register.Value & 0xFF);
-            Vneg1Value = (msbn1 << 2) | lsbn1;
-            _logger.Debug($"[G8202P] SyncVneg1FromRegisters: MSB=0x{msbn1:X2}, LSB=0x{lsbn1:X2}, Val={Vneg1Value}");
-        }
-        partial void OnVneg1ValueChanged(int value)
-        {
-            if (_vneg1Lsb?.Register == null || _vneg1Msb?.Register == null) return;
-            if (_isInitializing) return;
-
-            _vneg1Lsb.Register.Value = (_vneg1Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
-            _vneg1Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
-
-            _vneg1Lsb.CheckValueChange();
-            _vneg1Msb.CheckValueChange();
-        }
-
-        // --- VNEG2 ---
-        private void CalculateVneg2List()
-        {
-            int totalSteps = 1024;
-            Vneg2ItemList = Enumerable.Range(0, totalSteps)
-                .Select(i => Math.Round(i * -0.015m - 5.0m, 3))
-                .ToList();
-        }
-        private void SyncVneg2FromRegisters()
-        {
-            if (_vneg2Lsb?.Register == null || _vneg2Msb?.Register == null) return;
-            int lsbn2 = (int)(_vneg2Lsb.Register.Value & 0x03);
-            int msbn2 = (int)(_vneg2Msb.Register.Value & 0xFF);
-            Vneg2Value = (msbn2 << 2) | lsbn2;
-            _logger.Debug($"[G8202P] SyncVneg2FromRegisters: MSB=0x{msbn2:X2}, LSB=0x{lsbn2:X2}, Val={Vneg2Value}");
-        }
-        partial void OnVneg2ValueChanged(int value)
-        {
-            if (_vneg2Lsb?.Register == null || _vneg2Msb?.Register == null) return;
-            if (_isInitializing) return;
-
-            _vneg2Lsb.Register.Value = (_vneg2Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
-            _vneg2Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
-
-            _vneg2Lsb.CheckValueChange();
-            _vneg2Msb.CheckValueChange();
-        }
-
-        // --- VNEG3 ---
-        private void CalculateVneg3List()
-        {
-            int totalSteps = 1024;
-            Vneg3ItemList = Enumerable.Range(0, totalSteps)
-                .Select(i => Math.Round(i * -0.021m - 9.0m, 3))
-                .ToList();
-        }
-        private void SyncVneg3FromRegisters()
-        {
-            if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
-            int lsbn3 = (int)(_vneg3Lsb.Register.Value & 0x03);
-            int msbn3 = (int)(_vneg3Msb.Register.Value & 0xFF);
-            Vneg3Value = (msbn3 << 2) | lsbn3;
-            _logger.Debug($"[G8202P] SyncVneg3FromRegisters: MSB=0x{msbn3:X2}, LSB=0x{lsbn3:X2}, Val={Vneg3Value}");
-        }
-        partial void OnVneg3ValueChanged(int value)
-        {
-            if (_vneg3Lsb?.Register == null || _vneg3Msb?.Register == null) return;
-            if (_isInitializing) return;
-
-            _vneg3Lsb.Register.Value = (_vneg3Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
-            _vneg3Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
-
-            _vneg3Lsb.CheckValueChange();
-            _vneg3Msb.CheckValueChange();
-        }
-
-        private void SubscribeVoltageChanges()
-        {
-            // 如果從硬體讀回來數值，ComboBox 應該要更新
-            if (_vpos1Lsb?.Register != null) _vpos1Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos1FromRegisters(); };
-            if (_vpos1Msb?.Register != null) _vpos1Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos1FromRegisters(); };
-
-            if (_vpos2Lsb?.Register != null) _vpos2Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos2FromRegisters(); };
-            if (_vpos2Msb?.Register != null) _vpos2Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos2FromRegisters(); };
-
-            if (_vpos3Lsb?.Register != null) _vpos3Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos3FromRegisters(); };
-            if (_vpos3Msb?.Register != null) _vpos3Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVpos3FromRegisters(); };
-
-            if (_vneg1Lsb?.Register != null) _vneg1Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVneg1FromRegisters(); };
-            if (_vneg1Msb?.Register != null) _vneg1Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVneg1FromRegisters(); };
-
-            if (_vneg2Lsb?.Register != null) _vneg2Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVneg2FromRegisters(); };
-            if (_vneg2Msb?.Register != null) _vneg2Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVneg2FromRegisters(); };
-
-            if (_vneg3Lsb?.Register != null) _vneg3Lsb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVneg3FromRegisters(); };
-            if (_vneg3Msb?.Register != null) _vneg3Msb.Register.PropertyChanged += (s, e) => { if (e.PropertyName == nameof(RegisterModel.Value)) SyncVneg3FromRegisters(); };
-        }
+        partial void OnVneg3ValueChanged(int value) =>
+            _voltageControls["vneg3"].UpdateRegisters(value, _isInitializing);
         #endregion
 
         #region Commands
         [RelayCommand]
         private async Task ReadTwoBytesVoltage(string voltageName)
         {
-            RegisterItemViewModel? lsb = null;
-            RegisterItemViewModel? msb = null;
-
-            switch (voltageName.ToLower())
+            if (_voltageControls.TryGetValue(voltageName.ToLower(), out var helper))
             {
-                case "vpos1": lsb = _vpos1Lsb; msb = _vpos1Msb; break;
-                case "vpos2": lsb = _vpos2Lsb; msb = _vpos2Msb; break;
-                case "vpos3": lsb = _vpos3Lsb; msb = _vpos3Msb; break;
-                case "vneg1": lsb = _vneg1Lsb; msb = _vneg1Msb; break;
-                case "vneg2": lsb = _vneg2Lsb; msb = _vneg2Msb; break;
-                case "vneg3": lsb = _vneg3Lsb; msb = _vneg3Msb; break;
+                await helper.ReadAsync();
             }
-
-            if (lsb != null && lsb.ReadRegisterCommand.CanExecute(null)) await lsb.ReadRegisterCommand.ExecuteAsync(null);
-            if (msb != null && msb.ReadRegisterCommand.CanExecute(null)) await msb.ReadRegisterCommand.ExecuteAsync(null);
         }
 
         [RelayCommand]
         private async Task WriteTwoBytesVoltage(string voltageName)
         {
-            RegisterItemViewModel? lsb = null;
-            RegisterItemViewModel? msb = null;
-
-            switch (voltageName.ToLower())
+            if (_voltageControls.TryGetValue(voltageName.ToLower(), out var helper))
             {
-                case "vpos1": lsb = _vpos1Lsb; msb = _vpos1Msb; break;
-                case "vpos2": lsb = _vpos2Lsb; msb = _vpos2Msb; break;
-                case "vpos3": lsb = _vpos3Lsb; msb = _vpos3Msb; break;
-                case "vneg1": lsb = _vneg1Lsb; msb = _vneg1Msb; break;
-                case "vneg2": lsb = _vneg2Lsb; msb = _vneg2Msb; break;
-                case "vneg3": lsb = _vneg3Lsb; msb = _vneg3Msb; break;
+                await helper.WriteAsync();
             }
-
-            // Write logic: The values are already updated in RegisterModel via OnValueSelected -> which updates Register Value.
-            // We just need to trigger the Write command.
-            if (lsb != null && lsb.WriteRegisterCommand.CanExecute(null)) await lsb.WriteRegisterCommand.ExecuteAsync(null);
-            if (msb != null && msb.WriteRegisterCommand.CanExecute(null)) await msb.WriteRegisterCommand.ExecuteAsync(null);
         }
 
         [RelayCommand]
         private async Task StartReadFault(string mode)
         {
             _isMonitorFaultFlag = (mode == "continuous");
-            _readErrorCount = 0; // 重置錯誤計數器
-
-            // 清除之前的錯誤狀態（在 UI 執行緒）
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                IsFaultMonitorError = false;
-                FaultMonitorErrorMessage = string.Empty;
-            });
+            _readErrorCount = 0;
+            ClearFaultMonitorError();
 
             _logger.Information($"Start Read Fault ({mode})");
 
@@ -625,94 +421,117 @@ namespace GmtTestTool.ViewModels
             {
                 while (_isMonitorFaultFlag || mode == "once")
                 {
-                    // Update progress animation（在 UI 執行緒）
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        FaultLoopValue = (FaultLoopValue + 2) % 12;
-                    });
+                    UpdateFaultProgressUI();
 
-                    bool hasError = false;
-                    string errorMessage = string.Empty;
+                    var (hasError, errorMessage) = await ReadFaultRegistersAsync(fault1, fault2);
 
-                    // Read fault1 register with execution time detection
-                    if (fault1 != null)
-                    {
-                        var sw = System.Diagnostics.Stopwatch.StartNew();
-                        if (fault1.ReadRegisterAction != null)
-                        {
-                            await fault1.ReadRegisterAction(fault1, System.Threading.CancellationToken.None);
-                        }
-                        sw.Stop();
-
-                        // 檢查執行時間，如果超過 1.8 秒，視為 I2C 超時錯誤
-                        if (sw.ElapsedMilliseconds > 1800)
-                        {
-                            hasError = true;
-                            errorMessage = $"FLT1 讀取超時 ({sw.ElapsedMilliseconds}ms)";
-                            _logger.Warning($"[G8202P] {errorMessage}");
-                        }
-                    }
-
-                    // Read fault2 register（只有在沒有錯誤時才繼續）
-                    if (!hasError && fault2 != null)
-                    {
-                        var sw = System.Diagnostics.Stopwatch.StartNew();
-                        if (fault2.ReadRegisterAction != null)
-                        {
-                            await fault2.ReadRegisterAction(fault2, System.Threading.CancellationToken.None);
-                        }
-                        sw.Stop();
-
-                        if (sw.ElapsedMilliseconds > 1800)
-                        {
-                            hasError = true;
-                            errorMessage = $"FLT2 讀取超時 ({sw.ElapsedMilliseconds}ms)";
-                            _logger.Warning($"[G8202P] {errorMessage}");
-                        }
-                    }
-
-                    // 錯誤處理
                     if (hasError)
                     {
-                        _readErrorCount++;
-                        _logger.Warning($"[G8202P] 監控旗標讀取錯誤（第 {_readErrorCount} 次）");
-
-                        // 立即停止監控
-                        _isMonitorFaultFlag = false;
-
-                        // 更新 UI 屬性和彈出 MessageBox（必須在 UI 執行緒）
-                        Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            IsFaultMonitorError = true;
-                            FaultMonitorErrorMessage = "I2C 讀取錯誤";
-
-                            MessageBox.Show(
-                                $"監控旗標時發生 I2C 讀取錯誤，已停止監控。\n\n錯誤: {errorMessage}",
-                                "監控錯誤",
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Warning);
-                        });
+                        HandleFaultMonitorError(errorMessage);
                         break;
                     }
-                    else
-                    {
-                        // 讀取成功，重置錯誤計數器
-                        _readErrorCount = 0;
-                        // 錯誤狀態已在啟動時清除，這裡不需要重複清除
-                    }
 
-                    // 單次模式執行一次後退出
+                    _readErrorCount = 0;
+
                     if (mode == "once") break;
-
                     if (!_isMonitorFaultFlag) break;
+
                     await Task.Delay(1000);
                 }
 
-                // 重置進度條（在 UI 執行緒）
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    FaultLoopValue = 0;
-                });
+                ResetFaultProgressUI();
+            });
+        }
+
+        private void ClearFaultMonitorError()
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                IsFaultMonitorError = false;
+                FaultMonitorErrorMessage = string.Empty;
+            });
+        }
+
+        private void UpdateFaultProgressUI()
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                FaultLoopValue = (FaultLoopValue + 2) % 12;
+            });
+        }
+
+        private void ResetFaultProgressUI()
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                FaultLoopValue = 0;
+            });
+        }
+
+        private async Task<(bool hasError, string errorMessage)> ReadFaultRegistersAsync(
+            RegisterItemViewModel? fault1,
+            RegisterItemViewModel? fault2)
+        {
+            const int TimeoutMs = 1800;
+
+            // 讀取 fault1
+            if (fault1 != null)
+            {
+                var (success, message) = await ReadSingleFaultRegisterAsync(fault1, "FLT1", TimeoutMs);
+                if (!success) return (true, message);
+            }
+
+            // 讀取 fault2
+            if (fault2 != null)
+            {
+                var (success, message) = await ReadSingleFaultRegisterAsync(fault2, "FLT2", TimeoutMs);
+                if (!success) return (true, message);
+            }
+
+            return (false, string.Empty);
+        }
+
+        private async Task<(bool success, string message)> ReadSingleFaultRegisterAsync(
+            RegisterItemViewModel register,
+            string registerName,
+            int timeoutMs)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+
+            if (register.ReadRegisterAction != null)
+            {
+                await register.ReadRegisterAction(register, System.Threading.CancellationToken.None);
+            }
+
+            sw.Stop();
+
+            if (sw.ElapsedMilliseconds > timeoutMs)
+            {
+                var errorMessage = $"{registerName} 讀取超時 ({sw.ElapsedMilliseconds}ms)";
+                _logger.Warning($"[G8202P] {errorMessage}");
+                return (false, errorMessage);
+            }
+
+            return (true, string.Empty);
+        }
+
+        private void HandleFaultMonitorError(string errorMessage)
+        {
+            _readErrorCount++;
+            _logger.Warning($"[G8202P] 監控旗標讀取錯誤（第 {_readErrorCount} 次）");
+
+            _isMonitorFaultFlag = false;
+
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                IsFaultMonitorError = true;
+                FaultMonitorErrorMessage = "I2C 讀取錯誤";
+
+                MessageBox.Show(
+                    $"監控旗標時發生 I2C 讀取錯誤，已停止監控。\n\n錯誤: {errorMessage}",
+                    "監控錯誤",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
             });
         }
 

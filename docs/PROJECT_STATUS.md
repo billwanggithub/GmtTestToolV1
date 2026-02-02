@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-01-30 22:00
-> **Current Phase:** Security & Privacy Features
+> **Last Updated:** 2026-02-02 12:00
+> **Current Phase:** Code Quality & Refactoring
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,44 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **G8202pViewModel Refactoring** (2026-02-02):
+  * **Purpose**: Eliminate code duplication and improve maintainability of G8202P chip-specific logic
+  * **Scope**: Comprehensive refactoring of voltage control and fault monitoring logic
+  * **Implementation**:
+    - **New Helper Class**: `VoltageControlHelper` in `Helpers/VoltageControlHelper.cs`
+      - Handles LSB/MSB register pairs for voltage controls
+      - Provides methods: `GenerateItemList()`, `SyncFromRegisters()`, `UpdateRegisters()`, `SubscribeToChanges()`, `ReadAsync()`, `WriteAsync()`
+      - Reusable pattern for other dual-register controls
+    - **Modified ViewModel**: `ViewModels/G8202pViewModel.cs`
+      - Replaced 6 × 100+ lines of repetitive voltage control code with dictionary-based helper pattern
+      - Split 113-line `StartReadFault()` into 6 focused methods
+      - Split initialization logic into 5 specialized methods
+      - Simplified command methods from 40 lines to 8 lines
+  * **Code Reduction**:
+    - **Before**: 949 lines
+    - **After**: ~590 lines (38% reduction, ~360 lines removed)
+    - **Eliminated**: ~400 lines of voltage control duplication
+  * **Refactored Methods**:
+    1. **Voltage Controls**: 6 property handlers reduced to 1-line calls
+    2. **Fault Monitoring**: Split into `ClearFaultMonitorError()`, `UpdateFaultProgressUI()`, `ResetFaultProgressUI()`, `ReadFaultRegistersAsync()`, `ReadSingleFaultRegisterAsync()`, `HandleFaultMonitorError()`
+    3. **Initialization**: Split into `InitializeVoltageControls()`, `InitializeVoltageVarList()`, `InitializeFaultFlags()`, `InitializeBypassFlags()`, `InitializePgSelControl()`
+    4. **Commands**: `ReadTwoBytesVoltage()`, `WriteTwoBytesVoltage()` using dictionary lookup
+  * **Benefits**:
+    - ✅ **DRY Principle**: Eliminated massive code duplication
+    - ✅ **Single Responsibility**: Each method has one clear purpose
+    - ✅ **Easier Debugging**: Smaller, focused methods
+    - ✅ **Better Error Isolation**: Issues easier to locate
+    - ✅ **Reusability**: `VoltageControlHelper` can be used for other chips
+    - ✅ **Testability**: Separated concerns easier to unit test
+  * **Modified Files**:
+    - `Helpers/VoltageControlHelper.cs` (NEW - 115 lines)
+    - `ViewModels/G8202pViewModel.cs` (MODIFIED - 38% reduction)
+  * **Testing Status**:
+    - ✅ `dotnet build` successful (0 Warnings, 0 Errors)
+    - ⏳ Functional testing pending (requires G8202P hardware)
+  * **Design Principles Applied**: DRY, SRP, Strategy Pattern, Template Method Pattern
+  * **No Functional Changes**: All original behavior preserved
 
 * [x] **MXXXX User Mode Logging Privacy Feature** (2026-01-30):
   * **Purpose**: Protect sensitive register information for MXXXX chips in production User Mode

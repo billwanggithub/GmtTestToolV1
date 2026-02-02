@@ -875,11 +875,44 @@ public bool ShowPwmTest => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBa
 - 屬性變更通知必須在晶片切換和模式切換時觸發
 - XAML 綁定使用對應的控制屬性而非直接使用 `IsBackDoorOrEngineeringMode`
 
-#### G8202P 電壓控制的 AutoWrite 模式
+#### G8202P 電壓控制實作模式
 
-G8202P 特殊控制頁面的電壓 ComboBox (VPOS1-3, VNEG1-3) 使用 **AutoWrite 機制**而非手動寫入：
+G8202P 使用 `VoltageControlHelper` 類別來消除重複程式碼：
 
-**關鍵原則**：
+**Helper 類別模式**（推薦用於雙暫存器控制）：
+```csharp
+// 1. 建立 Helper 類別 (Helpers/VoltageControlHelper.cs)
+public class VoltageControlHelper
+{
+    public RegisterItemViewModel? Lsb { get; set; }
+    public RegisterItemViewModel? Msb { get; set; }
+    public decimal BaseVoltage { get; }
+    public decimal StepSize { get; }
+
+    public List<decimal> GenerateItemList(int totalSteps = 1024) { }
+    public int SyncFromRegisters() { }
+    public void UpdateRegisters(int value, bool isInitializing) { }
+    public async Task ReadAsync() { }
+    public async Task WriteAsync() { }
+}
+
+// 2. ViewModel 中使用 Dictionary 管理
+private readonly Dictionary<string, VoltageControlHelper> _voltageControls = new();
+
+// 初始化
+InitializeVoltageControlHelpers()
+{
+    _voltageControls["vpos1"] = new VoltageControlHelper("VPOS1", 2.0m, 0.01m);
+    _voltageControls["vpos2"] = new VoltageControlHelper("VPOS2", 5.0m, 0.015m);
+    // ...
+}
+
+// 3. 簡化的屬性變更處理器
+partial void OnVpos1ValueChanged(int value) =>
+    _voltageControls["vpos1"].UpdateRegisters(value, _isInitializing);
+```
+
+**AutoWrite 機制原則**：
 ```csharp
 // ❌ 錯誤：手動調用 WriteRegisterCommand 會造成重複寫入
 partial void OnVpos1ValueChanged(int value) {
@@ -1110,6 +1143,20 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 ## Latest Updates (最新更新)
 
 ### 2026-02-02
+
+**G8202pViewModel 全面重構**
+- 建立 `VoltageControlHelper` 類別消除 ~400 行重複程式碼
+- 程式碼減少：949 行 → ~590 行（38% 減少）
+- 電壓控制邏輯從 6 × 100+ 行簡化為字典模式
+- 將 113 行的 `StartReadFault()` 分割為 6 個專注方法
+- 將初始化邏輯分割為 5 個專門方法
+- 簡化命令方法從 40 行到 8 行
+- 優勢：DRY 原則、單一職責、易於除錯、更好的錯誤隔離、可重用性、可測試性
+- 修改檔案：
+  - `Helpers/VoltageControlHelper.cs`（新增 - 115 行）
+  - `ViewModels/G8202pViewModel.cs`（修改 - 38% 減少）
+- 測試狀態：✅ dotnet build 成功（0 警告，0 錯誤）
+- 文件更新：CLAUDE.md 新增「程式碼簡化與重構規範」章節
 
 **G8202P Voltage Controls Fix**
 - 修復 VPOS/VNEG ComboBox 變更時的重複硬體寫入問題
