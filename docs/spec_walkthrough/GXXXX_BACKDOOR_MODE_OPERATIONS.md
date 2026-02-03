@@ -1,390 +1,37 @@
-# GXXXX Multi-Chip Operation Modes: User Mode vs BackDoor Mode
+# GXXXX Multi-Chip BackDoor Mode Operations
 
-**Version**: 4.0
+**Version**: 1.0
 **Last Updated**: 2026-02-03
-**Target Audience**: Test Engineers, Operators, Users
-**Scope**: GXXXX Family Multi-Chip View Operations Only
+**Target Audience**: Engineers, R&D Personnel, Advanced Technicians
+**Scope**: GXXXX Family Multi-Chip View - BackDoor Mode Only
+
+⚠️ **SAFETY WARNING**: BackDoor Mode provides access to advanced chip features. Use with caution and follow all safety procedures, especially for G8202L HV mode operations.
 
 ---
 
 ## 📑 Table of Contents
 
 1. [Overview](#overview)
-2. [User Mode](#user-mode)
-   - [Mode Definition](#user-mode-definition)
-   - [Available Features](#user-mode-available-features)
-   - [Register Access](#user-mode-register-access)
-   - [Available Menus](#user-mode-available-menus)
-   - [Multi-Chip View](#multi-chip-view-in-user-mode)
-   - [Use Cases](#user-mode-use-cases)
-   - [Best Practices](#user-mode-best-practices)
-3. [BackDoor Mode](#backdoor-mode)
-   - [Mode Definition](#backdoor-mode-definition)
-   - [What's New in BackDoor Mode](#whats-new-in-backdoor-mode)
-   - [Register Access](#backdoor-mode-register-access)
-   - [Available Menus](#backdoor-mode-available-menus)
-   - [Multi-Chip View](#multi-chip-view-in-backdoor-mode)
-   - [Entering BackDoor Mode](#entering-backdoor-mode)
-   - [Exiting BackDoor Mode](#exiting-backdoor-mode)
-   - [Use Cases](#backdoor-mode-use-cases)
-   - [Security Considerations](#backdoor-mode-security-considerations)
-   - [Best Practices](#backdoor-mode-best-practices)
-4. [Quick Comparison Table](#quick-comparison-table)
-5. [Troubleshooting](#troubleshooting)
-6. [Related Documentation](#related-documentation)
+2. [What's New in BackDoor Mode](#whats-new-in-backdoor-mode)
+3. [BackDoor Mode Register Access](#backdoor-mode-register-access)
+4. [Available Menus](#available-menus)
+5. [Multi-Chip BackDoor Operations](#multi-chip-backdoor-operations)
+6. [Entering BackDoor Mode](#entering-backdoor-mode)
+7. [Exiting BackDoor Mode](#exiting-backdoor-mode)
+8. [Use Cases](#use-cases)
+9. [Security Considerations](#security-considerations)
+10. [Best Practices](#best-practices)
+11. [Troubleshooting](#troubleshooting)
+12. [Quick Reference](#quick-reference)
+13. [Related Documentation](#related-documentation)
 
 ---
 
 ## Overview
 
-The GmtTestTool application supports three operation modes for GXXXX family chips:
-- **User Mode** (一般使用者模式) - Standard production mode
-- **BackDoor Mode** (後門模式) - Advanced engineering mode
-- **Engineering Mode** (工程模式) - *Not covered in this document*
+### What is BackDoor Mode?
 
-This document focuses exclusively on **GXXXX family multi-chip view operations**, comparing User Mode and BackDoor Mode.
-
-**GXXXX Supported Chips**:
-- G8200
-- G8202L
-- G8202P
-- Any other chips defined in `chips/GXXXX.json`
-
-**Document Structure**:
-- **Section 2**: User Mode - What you can do in standard mode
-- **Section 3**: BackDoor Mode - Additional features unlocked for engineering
-- **Section 4**: Quick comparison table
-
-**Multi-Chip View**: GXXXX family supports displaying multiple chips simultaneously in tabbed interface, with each chip having independent register sets and synchronized views.
-
----
-
-# User Mode
-
-## User Mode Definition
-
-**Purpose**: Standard operating mode for end users and production environments.
-
-**Mode Indicator**: Status bar shows "User Mode" or "General" in normal text color
-
-**Characteristics**:
-- ✅ Safe for production use
-- ✅ Access to general-purpose registers
-- ✅ Basic test functionality (I2C Test, GPIO Test)
-- ✅ Multi-chip view fully functional
-- ✅ Prevents accidental modification of critical chip configuration
-- ✅ Default mode on application startup
-
----
-
-## User Mode Available Features
-
-### Register Operations
-
-What you can do with registers in User Mode:
-
-- ✅ **Read general-purpose registers** - View current chip state
-- ✅ **Write to read-write registers** - Modify configurable parameters
-- ✅ **View register bit fields** - See individual field values
-- ✅ **Monitor register value changes** - Track register modifications
-- ✅ **Export/import register configurations** - Save and load chip configurations
-- ✅ **Multi-chip register view** - Each chip in separate tab
-- ✅ **Register window synchronization** - Tab ↔ Window real-time sync
-
----
-
-### Test Functions
-
-Available test menus in User Mode:
-
-- ✅ **I2C Test** - Test I2C communication with chips
-  - Verify device connectivity
-  - Read/write individual registers via I2C
-  - Test different I2C clock speeds
-
-- ✅ **GPIO Test** - Control and monitor GPIO pins
-  - Set pin directions (input/output)
-  - Read pin states
-  - Write pin values
-
----
-
-## User Mode Register Access
-
-### Visible Registers
-
-**Register Tree Structure** (Example for single chip):
-```
-📁 Peripheral: General
-  ├─ 📄 TMST (0x00) - Temperature Sensor
-  ├─ 📄 VPOS (0x01) - Positive Voltage Control
-  ├─ 📄 VNEG (0x02) - Negative Voltage Control
-  ├─ 📄 VCOM (0x03) - Common Voltage
-  └─ 📄 ... (other general registers)
-```
-
----
-
-### Register Visibility by Chip
-
-#### G8200 Chip (User Mode)
-
-| Register Address | Name | Access | Description |
-|-----------------|------|--------|-------------|
-| 0x00 | TMST | Read-Only | Temperature Sensor |
-| 0x01 | VPOS | Read-Write | Positive Voltage Control |
-| 0x02 | VNEG | Read-Write | Negative Voltage Control |
-| 0x03 | VCOM | Read-Write | Common Voltage |
-| ... | ... | ... | ... |
-
-**Total Visible**: ~15 general registers
-
----
-
-#### G8202L Chip (User Mode)
-
-| Register Address | Name | Access | Description |
-|-----------------|------|--------|-------------|
-| 0x00-0x7F | General Registers | Various | Standard chip configuration |
-
-**Total Visible**: ~128 general registers
-
----
-
-#### G8202P Chip (User Mode)
-
-| Register Address | Name | Access | Description |
-|-----------------|------|--------|-------------|
-| 0x00-0xEF | General Registers | Various | Standard chip configuration |
-
-**Total Visible**: ~240 general registers
-
----
-
-## User Mode Available Menus
-
-### Main Menu Structure
-
-```
-File
-├─ Load Configuration
-├─ Save Configuration
-└─ Exit
-
-View
-├─ Console Window
-└─ (Other views)
-
-Tests
-├─ I2C Test
-└─ GPIO Test
-```
-
----
-
-## Multi-Chip View in User Mode
-
-### Configuration
-
-**Enable Multi-Chip Mode** (`appsettings.json`):
-```json
-{
-  "chipFamily": "GXXXX",
-  "multiChipView": {
-    "enabled": true,
-    "chipNames": [
-      "G8202P",
-      "G8202L"
-    ]
-  }
-}
-```
-
-**Result**: Two tabs displayed - one for G8202P, one for G8202L, each with independent register sets.
-
----
-
-### Multi-Chip View Structure
-
-```
-┌─────────────────────────────────────────────────────────┐
-│  Main Window - GXXXX Multi-Chip View                    │
-├─────────────────────────────────────────────────────────┤
-│                                                          │
-│  ┌──────────┐  ┌──────────┐                            │
-│  │ G8202P ✓ │  │ G8202L   │  ← Chip Tabs               │
-│  └──────────┘  └──────────┘                            │
-│                                                          │
-│  ┌───────────────────────────────────────────────┐     │
-│  │ G8202P Register View                          │     │
-│  │ ┌─────────────────────────────────────────┐   │     │
-│  │ │ 📁 Peripheral: General                  │   │     │
-│  │ │   ├─ TMST (0x00)                        │   │     │
-│  │ │   ├─ VPOS (0x01)                        │   │     │
-│  │ │   └─ VNEG (0x02)                        │   │     │
-│  │ └─────────────────────────────────────────┘   │     │
-│  │                                               │     │
-│  │ [Open Register] ← Opens synchronized window  │     │
-│  └───────────────────────────────────────────────┘     │
-│                                                          │
-└─────────────────────────────────────────────────────────┘
-```
-
----
-
-### Register View Synchronization
-
-**Tab and Window Synchronization**:
-- Each chip tab contains an embedded register view
-- "Open Register" button opens a synchronized register window
-- Tab and window share the **exact same RegisterViewViewModel instance**
-- Changes in tab appear instantly in window and vice versa
-
-**Example Workflow**:
-1. Select G8202P tab
-2. Click "Open Register" button
-3. Register window opens showing G8202P registers
-4. Change register value in tab → window updates instantly
-5. Change register value in window → tab updates instantly
-6. Close window → tab view remains functional
-
-**Technical Details**:
-- Zero-latency synchronization via shared ViewModel
-- Both views observe same observable properties
-- WPF `INotifyPropertyChanged` mechanism
-- No polling or message passing required
-
----
-
-### Tab Switching Behavior
-
-**When Switching Between Chip Tabs**:
-
-1. **Active RegisterView Switch**: Application switches to selected chip's RegisterViewViewModel
-2. **I2C Address Synchronization**: Selected chip's I2C address is synchronized to I2C Test View
-3. **CRC Update**: CRC value recalculated for selected chip
-4. **Logging**: Tab switch event logged with chip name and I2C address
-
-**Example Log**:
-```
-[MultiChipView] Switched to tab: G8202P (I2C Address: 0x58)
-[MultiChipView] Active RegisterView CRC: 0x1234 (File: 0x1234)
-```
-
-**Important**: Each chip maintains its own register state throughout application lifecycle. Switching tabs does NOT reload data.
-
----
-
-## User Mode Use Cases
-
-### 1. Multi-Chip Production Testing
-
-**Scenario**: Factory testing multiple GXXXX chips on same board
-
-**Workflow**:
-1. Configure multi-chip mode in `appsettings.json`
-2. Application loads with all configured chip tabs
-3. Connect to hardware via I2C
-4. Switch between chip tabs to test each chip
-5. Use I2C Test to verify communication with each chip
-6. Read general registers from each chip
-7. Compare values against specifications
-8. Save test results
-
-**Benefits**:
-- Test multiple chips without changing configuration
-- Each chip has independent register state
-- Safe for production environment
-
----
-
-### 2. Multi-Chip Quality Control
-
-**Scenario**: QC verification of multiple chip variants
-
-**Workflow**:
-1. Load reference configurations for each chip
-2. Switch between chip tabs
-3. Read general registers from each chip
-4. Compare values against chip-specific specifications
-5. Use GPIO Test to verify pin functionality
-6. Document results for each chip
-
-**Benefits**:
-- Simultaneous access to multiple chip definitions
-- Easy comparison between chip variants
-
----
-
-### 3. Multi-Chip Troubleshooting
-
-**Scenario**: Diagnosing issues across multiple chips
-
-**Workflow**:
-1. Open register windows for both chips
-2. Compare register values side-by-side
-3. Use I2C Test to verify communication with each
-4. Identify differences in chip behavior
-5. Provide recommendations based on findings
-
-**Benefits**:
-- Side-by-side register comparison
-- Independent register window per chip
-- Real-time synchronization between tab and window
-- Safe diagnostic tools available
-
----
-
-## User Mode Best Practices
-
-### Do's ✅
-
-1. **Use Multi-Chip View Effectively**
-   - Configure only chips you're actively testing
-   - Use tab switching to access different chips
-   - Open register windows for detailed inspection
-   - Take advantage of tab/window synchronization
-
-2. **Follow Standardized Procedures**
-   - Load predefined test configurations
-   - Use documented test sequences for each chip
-   - Document results systematically per chip
-   - Verify chip-specific I2C addresses
-
-3. **Maintain Safe Operation**
-   - Keep chips in safe operational state
-   - Avoid experimental modifications
-   - Report unexpected behavior per chip
-   - Use I2C Test to verify communication before operations
-
-4. **Document Activities**
-   - Log test results per chip
-   - Record any anomalies with chip identification
-   - Note chip tab configuration used
-   - Maintain audit trail
-
----
-
-### Don'ts ❌
-
-1. **Don't Attempt Unauthorized Operations**
-   - Don't try to access features beyond User Mode capabilities
-   - Don't attempt to bypass mode restrictions
-   - Don't experiment with unknown configurations
-
-2. **Don't Confuse Multi-Chip State**
-   - Don't assume all chips have same register values
-   - Don't apply configuration from one chip to another blindly
-   - Don't forget which chip tab is currently active
-   - Don't ignore chip-specific I2C addresses
-
----
-
-# BackDoor Mode
-
-## BackDoor Mode Definition
-
-**Purpose**: Advanced mode for engineers and technicians requiring full chip access for debugging, characterization, and development.
+**BackDoor Mode** is an advanced operating mode for engineers and technicians requiring full chip access for debugging, characterization, and development. It unlocks additional registers beyond what's available in standard User Mode.
 
 **Mode Indicator**: Status bar shows "BackDoor" in **blue** color
 
@@ -394,10 +41,35 @@ Tests
 - ✅ Ability to modify hidden chip configuration
 - ⚠️ Requires chip-specific unlock sequence via I2C
 - ⚠️ Should be used with caution (can alter chip behavior)
-- ⚠️ Not persistent (returns to User Mode after application restart)
+- ✅ Persistent across application restarts (saved to Windows Registry)
 - ✅ Multi-chip view fully functional (can unlock backdoor per chip independently)
 
+### Comparison with User Mode
+
+**User Mode** provides:
+- Access to general-purpose registers only
+- Safe for production environments
+- Basic test functionality
+- Default mode on startup
+
+**BackDoor Mode** adds:
+- Access to backdoor/hidden registers
+- Calibration and diagnostic registers
+- Chip-specific control registers
+- Advanced engineering capabilities
+
 **Important**: For GXXXX chips, BackDoor Mode provides **register access** but NOT additional menu items. Advanced menus (UART Tests, PWM Test, Security Tools) require Engineering Mode.
+
+### Supported GXXXX Chips
+
+- G8200
+- G8202L
+- G8202P
+- Any other chips defined in `chips/GXXXX.json`
+
+### Multi-Chip BackDoor Unlock
+
+In multi-chip mode, each chip must be unlocked **independently** using its chip-specific unlock sequence. Chips can have different unlock states simultaneously.
 
 ---
 
@@ -435,6 +107,7 @@ BackDoor Mode unlocks additional capabilities beyond User Mode:
 ### Visible Registers
 
 **Register Tree Structure** (Example - BackDoor Mode):
+
 ```
 📁 Peripheral: General
   ├─ 📄 TMST (0x00) - Temperature Sensor
@@ -449,8 +122,6 @@ BackDoor Mode unlocks additional capabilities beyond User Mode:
   ├─ 📄 BACKDOOR_SEQ2 (0x81) - Unlock Sequence 2
   └─ 📄 BACKDOOR_VERIFY (0x83) - Verification Register
 ```
-
----
 
 ### Register Visibility by Chip
 
@@ -468,8 +139,6 @@ BackDoor Mode unlocks additional capabilities beyond User Mode:
 **Total Visible**: ~16 registers (general + backdoor)
 **Newly Unlocked**: 1 backdoor register (0xF0)
 
----
-
 #### G8202L Chip (BackDoor Mode)
 
 | Register Address | Name | Access | Visible | Status |
@@ -481,8 +150,6 @@ BackDoor Mode unlocks additional capabilities beyond User Mode:
 
 **Total Visible**: ~131 registers (general + backdoor)
 **Newly Unlocked**: 3 backdoor registers (0x80, 0x81, 0x83)
-
----
 
 #### G8202P Chip (BackDoor Mode)
 
@@ -496,7 +163,7 @@ BackDoor Mode unlocks additional capabilities beyond User Mode:
 
 ---
 
-## BackDoor Mode Available Menus
+## Available Menus
 
 ### Main Menu Structure (BackDoor Mode)
 
@@ -522,7 +189,8 @@ Tests (Same as User Mode for GXXXX)
 - UART Tests
 - PWM Test
 
-**Menu Visibility Logic** (`MainViewModel.cs`):
+**Menu Visibility Logic**:
+
 ```csharp
 // GXXXX-specific menu control
 public bool ShowGxxxxEngineeringMenu => IsEngineeringMode && IsGxxxxChipSelected;
@@ -539,7 +207,7 @@ public bool ShowPwmTest => IsGxxxxChipSelected
 
 ---
 
-## Multi-Chip View in BackDoor Mode
+## Multi-Chip BackDoor Operations
 
 ### Multi-Chip BackDoor Unlock
 
@@ -569,8 +237,6 @@ Step 4: Unlock G8202L (using G8202L unlock sequence)
 
 Result: Both chips in BackDoor Mode independently
 ```
-
----
 
 ### Multi-Chip View Structure (BackDoor Mode)
 
@@ -609,8 +275,6 @@ Result: Both chips in BackDoor Mode independently
 - G8202L shows 0x80, 0x81, 0x83 (BACKDOOR_SEQ1, SEQ2, VERIFY)
 - Status bar shows "BackDoor" in blue
 
----
-
 ### Independent Chip Unlock Status
 
 **Scenario**: Mixed mode states in multi-chip view
@@ -644,8 +308,6 @@ BackDoor Mode requires a **chip-specific unlock sequence** to be sent via I2C. E
 
 **Multi-Chip Consideration**: In multi-chip view, switch to the desired chip tab before executing unlock sequence.
 
----
-
 ### G8200 Chip - Enter BackDoor Mode
 
 **I2C Address Requirements**:
@@ -676,8 +338,6 @@ User Mode (Address: 0x48)
 BackDoor Mode (Address: 0x72)
 ```
 
----
-
 ### G8202P Chip - Enter BackDoor Mode
 
 **I2C Address Requirements**:
@@ -707,9 +367,9 @@ BackDoor Mode (Address: 0x48, same)
 
 **Advantage**: Simplest unlock sequence for GXXXX family - only 2 register writes, no address switching.
 
----
-
 ### G8202L Chip - Enter BackDoor Mode
+
+⚠️ **CRITICAL SAFETY WARNING**: G8202L requires HV (High Voltage) mode
 
 **I2C Address Requirements**:
 - Fixed Address: **0x72** (7-bit)
@@ -776,8 +436,6 @@ finally
 }
 ```
 
----
-
 ### Unlock Sequence Comparison
 
 | Chip | Unlock Registers | I2C Address Switch | GPIO Required | Verification | Complexity | Time |
@@ -797,8 +455,6 @@ Each chip has a corresponding exit sequence to return to User Mode (General Mode
 
 **Multi-Chip Consideration**: In multi-chip view, you can exit BackDoor Mode for individual chips or all chips. Each chip must use its chip-specific exit sequence.
 
----
-
 ### G8200 Chip - Exit BackDoor Mode
 
 **Exit Sequence**:
@@ -816,8 +472,6 @@ Each chip has a corresponding exit sequence to return to User Mode (General Mode
 
 **Execution Time**: ~450ms
 
----
-
 ### G8202P Chip - Exit BackDoor Mode
 
 **Exit Sequence**:
@@ -832,8 +486,6 @@ Each chip has a corresponding exit sequence to return to User Mode (General Mode
 **Execution Time**: ~50ms (simplest exit)
 
 **Advantage**: Single register write - simplest and fastest exit procedure.
-
----
 
 ### G8202L Chip - Exit BackDoor Mode
 
@@ -869,8 +521,6 @@ finally
 }
 ```
 
----
-
 ### Exit Sequence Comparison
 
 | Chip | Exit Command | I2C Address Switch | GPIO Required | Complexity | Time |
@@ -884,7 +534,7 @@ finally
 
 ---
 
-## BackDoor Mode Use Cases
+## Use Cases
 
 ### 1. Multi-Chip Advanced Debugging
 
@@ -905,8 +555,6 @@ finally
 - Independent unlock per chip
 - Full visibility into chip internals
 
----
-
 ### 2. Multi-Chip Characterization
 
 **Scenario**: Engineering team characterizing multiple chip variants simultaneously
@@ -924,8 +572,6 @@ finally
 - Efficient characterization of multiple variants
 - Direct comparison between chip types
 - Complete register map access
-
----
 
 ### 3. Multi-Chip Factory Calibration
 
@@ -947,7 +593,7 @@ finally
 
 ---
 
-## BackDoor Mode Security Considerations
+## Security Considerations
 
 ### Why Unlock Sequence is Required
 
@@ -973,8 +619,6 @@ finally
    - Mode switches can be logged for compliance
    - Backdoor operations are traceable per chip
    - Supports quality assurance processes
-
----
 
 ### G8202L HV Mode Risks
 
@@ -1023,7 +667,7 @@ finally
 
 ---
 
-## BackDoor Mode Best Practices
+## Best Practices
 
 ### Do's ✅
 
@@ -1063,8 +707,6 @@ finally
    - Exit backdoor for chips no longer needing advanced access
    - Use register windows for side-by-side comparison
 
----
-
 ### Don'ts ❌
 
 1. **Don't Leave Chips in BackDoor Mode**
@@ -1098,56 +740,7 @@ finally
 
 ---
 
-# Quick Comparison Table
-
-## Feature Comparison Matrix (GXXXX Family)
-
-| Feature | User Mode | BackDoor Mode |
-|---------|-----------|---------------|
-| **General Registers** | ✅ Read/Write | ✅ Read/Write |
-| **Backdoor Registers** | Not Visible | ✅ Visible & Accessible |
-| **I2C Test** | ✅ Available | ✅ Available |
-| **GPIO Test** | ✅ Available | ✅ Available |
-| **UART Tests** | Not Available | Not Available (needs Engineering) |
-| **PWM Test** | Not Available | Not Available (needs Engineering) |
-| **Security Tools** | Not Available | Not Available (needs Engineering) |
-| **Multi-Chip View** | ✅ Fully functional | ✅ Fully functional |
-| **Independent Chip Unlock** | N/A | ✅ Each chip unlocks independently |
-| **Register Window Sync** | ✅ Tab ↔ Window | ✅ Tab ↔ Window |
-| **Tab Switching** | ✅ Instant | ✅ Instant |
-| **I2C Address Sync** | ✅ Auto-sync on tab switch | ✅ Auto-sync on tab switch |
-| **Entry Requirement** | Default mode | Chip-specific unlock sequence |
-| **I2C Required** | ❌ No | ✅ Yes (for unlock) |
-| **GPIO Required (G8202L)** | ❌ No | ✅ Yes (EN_PWR control) |
-| **Status Bar Indicator** | "User Mode" / "General" | "BackDoor" (blue) |
-| **Persistence** | ✅ Default on startup | ❌ Lost on restart |
-| **Safety Level** | ✅ Safe for production | ⚠️ Use with caution |
-
----
-
-## Chip-Specific Unlock Requirements (GXXXX Family)
-
-| Chip | I2C Address | Unlock Registers | GPIO Required | Verification | Complexity | Time |
-|------|------------|-----------------|---------------|--------------|------------|------|
-| **G8200** | 0x48 → 0x72 | 0xF0: 0x40, 0x80 | ❌ | ✅ | High | ~250ms |
-| **G8202P** | 0x48 (fixed) | 0xF0: 0xAB, 0xBA | ❌ | ❌ | **Low** | ~100ms |
-| **G8202L** | 0x72 (fixed) | 0x80: 0x0A, 0x81: 0xCE | ✅ EN_PWR | ✅ | High | ~150ms |
-
----
-
-## Register Visibility Summary (GXXXX Family)
-
-| Chip | General Registers | Backdoor Registers (User) | Backdoor Registers (BackDoor) |
-|------|------------------|--------------------------|------------------------------|
-| **G8200** | ~15 visible | Not visible | +1 (0xF0) |
-| **G8202P** | ~240 visible | Not visible | +1 (0xF0) |
-| **G8202L** | ~128 visible | Not visible | +3 (0x80, 0x81, 0x83) |
-
----
-
-# Troubleshooting
-
-## Common Issues and Solutions (GXXXX Multi-Chip View)
+## Troubleshooting
 
 ### Issue: Cannot Enter BackDoor Mode on Specific Chip
 
@@ -1181,8 +774,6 @@ finally
    - Use "Test Device" with chip's I2C address
    - Verify chip responds before unlock attempt
 
----
-
 ### Issue: Mixed BackDoor States in Multi-Chip View
 
 **Symptoms**:
@@ -1212,8 +803,6 @@ finally
 2. Check if backdoor peripheral group is visible
 3. Check if backdoor registers are accessible
 
----
-
 ### Issue: G8202L Chip Won't Unlock (HV Mode)
 
 **Symptoms**:
@@ -1241,8 +830,6 @@ finally
    - Don't rush through unlock sequence
    - Verify voltage stabilization time
 
----
-
 ### Issue: Register Window Shows Different Chip Data
 
 **Symptoms**:
@@ -1262,8 +849,6 @@ finally
 2. Switch to G8202L tab → Open Register → Window shows G8202L
 3. Now you have two windows open (one per chip)
 4. Both windows synchronized with their respective chip tabs
-
----
 
 ### Issue: Tab Switch Doesn't Update I2C Address
 
@@ -1289,11 +874,9 @@ finally
    - Manually set I2C address to match selected chip
    - G8202P: 0x48, G8202L: 0x72, G8200: 0x48 or 0x72
 
----
+### Diagnostic Checklists
 
-## Diagnostic Checklists (GXXXX Multi-Chip View)
-
-### Pre-Entry Checklist (Before Entering BackDoor Mode)
+#### Pre-Entry Checklist (Before Entering BackDoor Mode)
 
 - [ ] I2C communication is active and verified
 - [ ] Correct chip tab is selected
@@ -1305,7 +888,7 @@ finally
 - [ ] Know which chip requires unlock
 - [ ] Have chip-specific unlock sequence ready
 
-### Post-Entry Checklist (After Entering BackDoor Mode)
+#### Post-Entry Checklist (After Entering BackDoor Mode)
 
 - [ ] Status bar shows "BackDoor" in **blue**
 - [ ] Correct chip tab shows backdoor peripheral group
@@ -1316,7 +899,7 @@ finally
 - [ ] (G8202L only) EN_PWR returned to Low after unlock
 - [ ] No error messages in console for that chip
 
-### Post-Exit Checklist (After Exiting BackDoor Mode)
+#### Post-Exit Checklist (After Exiting BackDoor Mode)
 
 - [ ] Status bar shows "General" in **green** (if all chips exited)
 - [ ] Each exited chip's backdoor peripheral group disappeared
@@ -1330,24 +913,63 @@ finally
 
 ---
 
-# Related Documentation
+## Quick Reference
 
-## GXXXX Multi-Chip View Documentation
+### Feature Comparison Matrix
 
-- **[GXXXX_USER_OPERATION_GUIDE.md](GXXXX_USER_OPERATION_GUIDE.md)** - Complete multi-chip operation walkthrough
+| Feature | User Mode | BackDoor Mode |
+|---------|-----------|---------------|
+| **General Registers** | ✅ Read/Write | ✅ Read/Write |
+| **Backdoor Registers** | ❌ Not Visible | ✅ Visible & Accessible |
+| **I2C Test** | ✅ Available | ✅ Available |
+| **GPIO Test** | ✅ Available | ✅ Available |
+| **UART Tests** | ❌ Not Available | ❌ Not Available (needs Engineering) |
+| **PWM Test** | ❌ Not Available | ❌ Not Available (needs Engineering) |
+| **Security Tools** | ❌ Not Available | ❌ Not Available (needs Engineering) |
+| **Multi-Chip View** | ✅ Fully functional | ✅ Fully functional |
+| **Independent Chip Unlock** | N/A | ✅ Each chip unlocks independently |
+| **Register Window Sync** | ✅ Tab ↔ Window | ✅ Tab ↔ Window |
+| **Tab Switching** | ✅ Instant | ✅ Instant |
+| **I2C Address Sync** | ✅ Auto-sync on tab switch | ✅ Auto-sync on tab switch |
+| **Entry Requirement** | Default mode | Chip-specific unlock sequence |
+| **I2C Required** | ❌ No | ✅ Yes (for unlock) |
+| **GPIO Required (G8202L)** | ❌ No | ✅ Yes (EN_PWR control) |
+| **Status Bar Indicator** | "User Mode" / "General" | "BackDoor" (blue) |
+| **Persistence** | ✅ Default on startup | ✅ Saved to Registry (restored on restart) |
+| **Safety Level** | ✅ Safe for production | ⚠️ Use with caution |
+
+### Chip-Specific Unlock Requirements
+
+| Chip | I2C Address | Unlock Registers | GPIO Required | Verification | Complexity | Time |
+|------|------------|-----------------|---------------|--------------|------------|------|
+| **G8200** | 0x48 → 0x72 | 0xF0: 0x40, 0x80 | ❌ | ✅ | High | ~250ms |
+| **G8202P** | 0x48 (fixed) | 0xF0: 0xAB, 0xBA | ❌ | ❌ | **Low** | ~100ms |
+| **G8202L** | 0x72 (fixed) | 0x80: 0x0A, 0x81: 0xCE | ✅ EN_PWR | ✅ | High | ~150ms |
+
+### Register Visibility Summary
+
+| Chip | General Registers | Backdoor Registers (User) | Backdoor Registers (BackDoor) |
+|------|------------------|--------------------------|------------------------------|
+| **G8200** | ~15 visible | ❌ Not visible | ✅ +1 (0xF0) |
+| **G8202P** | ~240 visible | ❌ Not visible | ✅ +1 (0xF0) |
+| **G8202L** | ~128 visible | ❌ Not visible | ✅ +3 (0x80, 0x81, 0x83) |
+
+---
+
+## Related Documentation
+
+### BackDoor Mode Documentation
+
+- **[GXXXX_BackDoorMode_Complete_Documentation.md](GXXXX_BackDoorMode_Complete_Documentation.md)** - Detailed technical documentation
 - **[GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md](GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md)** - Architecture and implementation
 - **[GXXXX_QUICK_REFERENCE.md](GXXXX_QUICK_REFERENCE.md)** - Code patterns and quick lookup
 
-## BackDoor Mode Technical Documentation
-
-- **[GXXXX_BackDoorMode_Complete_Documentation.md](GXXXX_BackDoorMode_Complete_Documentation.md)** - Detailed technical documentation
-
-## Project Documentation
+### Project Documentation
 
 - **[CLAUDE.md](../../CLAUDE.md)** - Project architecture and development guidelines
 - **[README.md](../../README.md)** - Project overview and getting started
 
-## Technical Guides
+### Technical Guides
 
 - **[CHIP_DEFINITION_GUIDE.md](../CHIP_DEFINITION_GUIDE.md)** - Chip JSON schema and tag usage
 - **[TROUBLESHOOTING_GUIDE.md](../TROUBLESHOOTING_GUIDE.md)** - Comprehensive troubleshooting
@@ -1358,14 +980,11 @@ finally
 
 | Date | Version | Changes |
 |------|---------|---------|
-| 2026-02-03 | 4.0 | **User Mode shows only available features, BackDoor Mode shows what's newly unlocked** |
-| 2026-02-03 | 3.0 | Focused on GXXXX family multi-chip view only |
-| 2026-02-03 | 2.0 | Reorganized into standalone sections |
-| 2026-02-03 | 1.0 | Initial document creation |
+| 2026-02-03 | 1.0 | Initial BackDoor Mode focused document |
 
 ---
 
-**Document Scope**: This guide is exclusively for **GXXXX family multi-chip view operations**, comparing User Mode and BackDoor Mode.
+**Document Scope**: This guide is exclusively for **GXXXX family multi-chip view operations in BackDoor Mode** - engineering operations with safety considerations.
 
 **Last Updated**: 2026-02-03
 **Maintainer**: Development Team
