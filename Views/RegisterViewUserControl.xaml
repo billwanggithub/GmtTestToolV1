@@ -589,13 +589,17 @@
                     <Button
                         Margin="4,0,0,0"
                         Command="{Binding ReadAllCommand}"
-                        Content="讀取全部"
-                        Style="{StaticResource ModernButtonStyle}"/>
+                        Style="{StaticResource ModernButtonStyle}"
+                        ToolTip="讀取全部">
+                        <TextBlock Text="📖" FontSize="16"/>
+                    </Button>
                     <Button
                         Margin="4,0,0,0"
                         Command="{Binding WriteAllCommand}"
-                        Content="寫入全部"
-                        Style="{StaticResource ModernButtonStyle}"/>
+                        Style="{StaticResource ModernButtonStyle}"
+                        ToolTip="寫入全部">
+                        <TextBlock Text="✏️" FontSize="16"/>
+                    </Button>
                 </StackPanel>
 
                 <!--  中斷按鈕 (僅在忙碌時顯示)  -->

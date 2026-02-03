@@ -17,6 +17,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-02-03]
 
+### Changed
+- **Register View Toolbar Buttons to Icons**
+  - Replace "讀取全部" and "寫入全部" text buttons with emoji icons
+  - 📖 icon for Read All button (FontSize: 16)
+  - ✏️ icon for Write All button (FontSize: 16)
+  - Added tooltips to show full descriptions on hover
+  - **Impact**: Cleaner, more compact toolbar; better visual recognition
+  - **Modified**: `Views/RegisterViewUserControl.xaml`
+
 ### Fixed
 - **OperationMode Persistence Issue** (Commit: edce5b1)
   - **Problem**: OperationModeService was created before RegistryCacheService initialization, always reading default UserMode
