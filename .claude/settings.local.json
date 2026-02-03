@@ -1,7 +1,20 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(if not exist \"%USERPROFILE%\\.claude\\skills\" mkdir \"%USERPROFILE%\\.claude\\skills\")",
+      "Bash(move \".claude\\skills\\python-uv.md\" \"%USERPROFILE%\\.claude\\skills\\python-uv.md\")",
+      "Bash(dir \"%USERPROFILE%\\.claude\\skills\")",
+      "Bash(dotnet build:*)",
+      "Bash(git add:*)",
+      "Bash(dir:*)",
+      "Bash(cat:*)",
+      "Bash(if [ -f \"configuration/appsettings.json\" ])",
+      "Bash(then rm \"configuration/appsettings.json\")",
+      "Bash(else echo \"configuration/appsettings.json does not exist in source\")",
+      "Bash(fi)",
+      "Bash(dotnet clean:*)",
+      "Bash(find:*)"
     ],
     "deny": [],
     "ask": []
