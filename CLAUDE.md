@@ -499,7 +499,41 @@ Task.WaitAll(tasks);  // 安全
 
 **參考**: OPT-4 Deadlock Fix (Commits: fec98db, b4c6e52)
 
-### 4. 多執行緒安全規範
+### 4. DI 容器服務初始化順序（關鍵）
+
+⚠️ **RegistryCacheService 必須在任何其他服務之前初始化**
+
+**問題**：`OperationModeService` 從 Registry 快取讀取操作模式，但如果快取尚未初始化，會讀取到預設值 (UserMode)。
+
+```csharp
+// ❌ 錯誤：在 Initialize() 之前獲取 Logger 會觸發服務創建
+ServiceProvider = services.BuildServiceProvider();
+var logger = ServiceProvider.GetRequiredService<ILogger>();  // 觸發 OperationModeService 創建
+// ...
+cacheService.Initialize();  // 太晚了！OperationModeService 已經讀取了空快取
+
+// ✅ 正確：在獲取任何服務之前先初始化 Registry 快取
+ServiceProvider = services.BuildServiceProvider();
+var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
+cacheService.Initialize();  // 必須第一個執行
+var logger = ServiceProvider.GetRequiredService<ILogger>();  // 現在安全
+```
+
+**原因**:
+- `LoggerService` 構造函數會延遲獲取 `OperationModeService`
+- `OperationModeService` 構造函數立即從 Registry 快取讀取 `OperationMode`
+- 如果快取未初始化 (`count=0`)，`GetValue()` 返回預設值 (0 = UserMode)
+- 操作模式無法從 Registry 持久化恢復
+
+**初始化順序時間線**:
+1. ✅ `BuildServiceProvider()` - 創建 DI 容器
+2. ✅ `RegistryCacheService.Initialize()` - 從 Registry 載入所有值到快取
+3. ✅ `GetRequiredService<ILogger>()` - 安全：快取已就緒
+4. ✅ `OperationModeService` 構造 - 從快取讀取正確的 OperationMode 值
+
+**參考**: App.xaml.cs (line 68-77), 2026-02-03 修復
+
+### 5. 多執行緒安全規範
 
 #### 競爭條件（Race Condition）防範
 

@@ -67,26 +67,24 @@ namespace GmtTestTool
             // 建立服務提供者
             ServiceProvider = services.BuildServiceProvider();
 
+            // ⚠️ 關鍵：必須在獲取任何其他服務之前初始化 Registry 快取
+            // 因為 LoggerService 會間接觸發 OperationModeService 的創建，而它需要讀取 Registry
+            var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
+            cacheService.Initialize();
+
             // OPT-6: 初始化配置管理器（含自動遷移）
             System.Diagnostics.Debug.WriteLine("[App] 開始初始化配置...");
             var configManager = ServiceProvider.GetRequiredService<Services.Infrastructure.ConfigurationManager>();
             await configManager.InitializeAsync();
             System.Diagnostics.Debug.WriteLine("[App] 配置初始化完成");
 
-            // 取得 Logger 以記錄後續啟動流程
+            // 取得 Logger 以記錄後續啟動流程（現在 Registry 快取已就緒）
             var logger = ServiceProvider.GetRequiredService<ILogger>();
             logger.Information("=== 應用程式啟動：DI 容器已就緒 ===");
             logger.Information("開始執行平行化啟動任務...");
 
             // OPT-4: 平行化獨立啟動任務以提升啟動效能
             var startupTasks = new List<Task>();
-
-            // 任務 1: 异步初始化 Registry 快取
-            startupTasks.Add(Task.Run(async () =>
-            {
-                var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
-                await cacheService.InitializeAsync().ConfigureAwait(false);
-            }, _appShutdownCts.Token));
 
             // 任務 2: 异步設定電源服務 (如果啟用)
             var systemSettings = SystemSettings.Load();
