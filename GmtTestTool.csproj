@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9530.461</AssemblyVersion>
-    <FileVersion>1.0.9530.460</FileVersion>
+    <AssemblyVersion>1.0.9530.469</AssemblyVersion>
+    <FileVersion>1.0.9530.468</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -60,6 +60,7 @@
     </EmbeddedResource>
     <!-- 圖片與圖示資源 -->
      <Resource Include="Assets\**" />
+    <!-- 語言資源字典 (Language ResourceDictionaries) - WPF SDK 自動包含所有 .xaml 檔案 -->
   </ItemGroup>
   <ItemGroup><!-- firmware 檔案和設定檔複製到輸出目錄 -->
     <None Update="appsettings.json">

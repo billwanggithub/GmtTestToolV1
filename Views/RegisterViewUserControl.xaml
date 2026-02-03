@@ -150,7 +150,7 @@
                 <Setter.Value>
                     <ContextMenu d:DataContext="{d:DesignInstance vm:RegisterItemViewModel}">
                         <MenuItem Command="{Binding ReadRegisterCommand}"
-                                Header="Read Register">
+                                Header="{DynamicResource RegisterView_ReadRegister}">
                             <MenuItem.Icon>
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -161,7 +161,7 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Command="{Binding WriteRegisterCommand}"
-                                Header="Write Register">
+                                Header="{DynamicResource RegisterView_WriteRegister}">
                             <MenuItem.Icon>
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -175,7 +175,7 @@
                         <MenuItem
                             Command="{Binding Data.AddToTestViewCommand, Source={StaticResource BindingProxy}}"
                             CommandParameter="{Binding}"
-                            Header="Add to Test List">
+                            Header="{DynamicResource RegisterView_AddToTestList}">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
                                     <Setter Property="IsEnabled"
@@ -198,31 +198,31 @@
                         <Separator/>
                         <!--  Global Tools (Merged)  -->
                         <MenuItem Command="{Binding Data.ResetColorCommand, Source={StaticResource BindingProxy}}"
-                                Header="重置顏色"/>
+                                Header="{DynamicResource RegisterView_ResetColor}"/>
                         <MenuItem Command="{Binding Data.DeselectAllCommand, Source={StaticResource BindingProxy}}"
-                                Header="取消選取"/>
-                        <MenuItem Header="數值格式">
+                                Header="{DynamicResource RegisterView_DeselectAll}"/>
+                        <MenuItem Header="{DynamicResource RegisterView_NumberFormat}">
                             <MenuItem
                                 Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
                                 CommandParameter="0"
-                                Header="Binary"
+                                Header="{DynamicResource RegisterView_Binary}"
                                 IsCheckable="True"
                                 IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}"/>
                             <MenuItem
                                 Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
                                 CommandParameter="1"
-                                Header="Hex"
+                                Header="{DynamicResource RegisterView_Hex}"
                                 IsCheckable="True"
                                 IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}"/>
                             <MenuItem
                                 Command="{Binding Data.SetGlobalFormatCommand, Source={StaticResource BindingProxy}}"
                                 CommandParameter="2"
-                                Header="Decimal"
+                                Header="{DynamicResource RegisterView_Decimal}"
                                 IsCheckable="True"
                                 IsChecked="{Binding Data.GlobalFormat, Source={StaticResource BindingProxy}, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}"/>
                         </MenuItem>
                         <MenuItem
-                            Header="周邊顯示(_P)"
+                            Header="{DynamicResource RegisterView_PeripheralDisplay}"
                             ItemsSource="{Binding Data.RegisterTree, Source={StaticResource BindingProxy}}"
                             Visibility="{Binding Data.IsBackDoorOrEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.ItemContainerStyle>
@@ -240,21 +240,21 @@
                         </MenuItem>
                         <Separator/>
                         <MenuItem
-                            Header="允許編輯唯讀暫存器(_E)"
+                            Header="{DynamicResource RegisterView_AllowEditReadOnly}"
                             IsCheckable="True"
                             IsChecked="{Binding Data.AllowEditReadOnly, Source={StaticResource BindingProxy}}"/>
                         <MenuItem
-                            Header="自動寫入(_W)"
+                            Header="{DynamicResource RegisterView_AutoWrite}"
                             IsCheckable="True"
                             IsChecked="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}"/>
                         <MenuItem
-                            Header="自動驗證(_V)"
+                            Header="{DynamicResource RegisterView_AutoVerify}"
                             IsCheckable="True"
                             IsChecked="{Binding Data.AutoVerify, Source={StaticResource BindingProxy}}"
                             IsEnabled="{Binding Data.AutoWrite, Source={StaticResource BindingProxy}}"/>
                         <Separator/>
                         <MenuItem
-                            Header="顯示資訊面板(_I)"
+                            Header="{DynamicResource RegisterView_ShowInfoPanel}"
                             IsCheckable="True"
                             IsChecked="{Binding Data.IsShowInfoPanel, Source={StaticResource BindingProxy}}"/>
                     </ContextMenu>
@@ -276,31 +276,31 @@
         <DockPanel.ContextMenu>
             <ContextMenu>
                 <MenuItem Command="{Binding ResetColorCommand}"
-                        Header="重置顏色"/>
+                        Header="{DynamicResource RegisterView_ResetColor}"/>
                 <MenuItem Command="{Binding DeselectAllCommand}"
-                        Header="取消選取"/>
-                <MenuItem Header="數值格式">
+                        Header="{DynamicResource RegisterView_DeselectAll}"/>
+                <MenuItem Header="{DynamicResource RegisterView_NumberFormat}">
                     <MenuItem
                         Command="{Binding SetGlobalFormatCommand}"
                         CommandParameter="0"
-                        Header="Binary"
+                        Header="{DynamicResource RegisterView_Binary}"
                         IsCheckable="True"
                         IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Binary}"/>
                     <MenuItem
                         Command="{Binding SetGlobalFormatCommand}"
                         CommandParameter="1"
-                        Header="Hex"
+                        Header="{DynamicResource RegisterView_Hex}"
                         IsCheckable="True"
                         IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Hex}"/>
                     <MenuItem
                         Command="{Binding SetGlobalFormatCommand}"
                         CommandParameter="2"
-                        Header="Decimal"
+                        Header="{DynamicResource RegisterView_Decimal}"
                         IsCheckable="True"
                         IsChecked="{Binding GlobalFormat, Converter={StaticResource EqualityToBoolConverter}, ConverterParameter=Decimal}"/>
                 </MenuItem>
                 <MenuItem
-                    Header="周邊顯示(_P)"
+                    Header="{DynamicResource RegisterView_PeripheralDisplay}"
                     ItemsSource="{Binding RegisterTree}"
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem.ItemContainerStyle>
@@ -318,21 +318,21 @@
                 </MenuItem>
                 <Separator/>
                 <MenuItem
-                    Header="允許編輯唯讀暫存器(_E)"
+                    Header="{DynamicResource RegisterView_AllowEditReadOnly}"
                     IsCheckable="True"
                     IsChecked="{Binding AllowEditReadOnly}"/>
                 <MenuItem
-                    Header="自動寫入(_W)"
+                    Header="{DynamicResource RegisterView_AutoWrite}"
                     IsCheckable="True"
                     IsChecked="{Binding AutoWrite}"/>
                 <MenuItem
-                    Header="自動驗證(_V)"
+                    Header="{DynamicResource RegisterView_AutoVerify}"
                     IsCheckable="True"
                     IsChecked="{Binding AutoVerify}"
                     IsEnabled="{Binding AutoWrite}"/>
                 <Separator/>
                 <MenuItem
-                    Header="顯示資訊面板(_I)"
+                    Header="{DynamicResource RegisterView_ShowInfoPanel}"
                     IsCheckable="True"
                     IsChecked="{Binding IsShowInfoPanel}"/>
             </ContextMenu>
@@ -340,20 +340,20 @@
         <!--  選單列  -->
         <Menu DockPanel.Dock="Top">
             <!--  暫存器選單  -->
-            <MenuItem Header="暫存器(_R)">
-                <MenuItem Header="定義檔管理"
+            <MenuItem Header="{DynamicResource RegisterView_MenuRegister}">
+                <MenuItem Header="{DynamicResource RegisterView_DefinitionFileManagement}"
                         Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                     <MenuItem Command="{Binding LoadFileCommand}"
-                            Header="載入暫存器定義(_O)"/>
+                            Header="{DynamicResource RegisterView_LoadDefinition}"/>
                     <MenuItem Command="{Binding SaveToJsonCommand}"
-                            Header="儲存暫存器定義(_S)"/>
+                            Header="{DynamicResource RegisterView_SaveDefinition}"/>
                 </MenuItem>
                 <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                <MenuItem Header="配置檔管理">
+                <MenuItem Header="{DynamicResource RegisterView_ConfigFileManagement}">
                     <MenuItem Command="{Binding SaveRegisterConfigCommand}"
-                            Header="儲存暫存器配置(_S)..."/>
+                            Header="{DynamicResource RegisterView_SaveConfig}"/>
                     <MenuItem Command="{Binding LoadRegisterConfigCommand}"
-                            Header="載入暫存器配置(_L)..."/>
+                            Header="{DynamicResource RegisterView_LoadConfig}"/>
                     <Separator Visibility="{Binding EncryptionCheckBoxVisibility}"/>
                     <MenuItem
                         Header="{x:Static models:GlobalConstants+UI.CheckBox_AesEncryption}"
@@ -362,19 +362,19 @@
                         Visibility="{Binding EncryptionCheckBoxVisibility}"/>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="顯示資訊面板(_I)"
+                <MenuItem Header="{DynamicResource RegisterView_ShowInfoPanel}"
                         IsCheckable="True"
                         IsChecked="{Binding IsShowInfoPanel}"/>
                 <Separator/>
                 <!--  批次操作  -->
                 <MenuItem Command="{Binding ReadAllCommand}"
-                        Header="讀取全部(_A)">
+                        Header="{DynamicResource RegisterView_ReadAll}">
                     <MenuItem.Icon>
                         <TextBlock Text="📖" FontSize="14"/>
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Command="{Binding WriteAllCommand}"
-                        Header="寫入全部(_W)">
+                        Header="{DynamicResource RegisterView_WriteAll}">
                     <MenuItem.Icon>
                         <TextBlock Text="✏️" FontSize="14"/>
                     </MenuItem.Icon>
@@ -395,7 +395,7 @@
                                 VerticalAlignment="Center"
                                 FontSize="12"
                                 FontWeight="SemiBold"
-                                Text="Batch Reset (Hex):"/>
+                                Text="{DynamicResource RegisterView_BatchReset}"/>
                             <TextBox
                                 Grid.Column="1"
                                 Width="80"
@@ -409,7 +409,7 @@
                                 Margin="10,0,0,0"
                                 Padding="12,2"
                                 Command="{Binding ResetVisibleRegistersCommand}"
-                                Content="Apply"
+                                Content="{DynamicResource RegisterView_Apply}"
                                 Style="{StaticResource ActionButtonStyle}"/>
                         </Grid>
                     </MenuItem.Header>
@@ -417,9 +417,9 @@
             </MenuItem>
 
             <!--  設定選單  -->
-            <MenuItem Header="設定(_S)">
-                <MenuItem Header="I2C 設定">
-                    <MenuItem Header="I2C 參數設定">
+            <MenuItem Header="{DynamicResource RegisterView_MenuSettings}">
+                <MenuItem Header="{DynamicResource RegisterView_I2cSettings}">
+                    <MenuItem Header="{DynamicResource RegisterView_I2cParameters}">
                         <Grid Margin="10,5">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -436,7 +436,7 @@
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="頁大小 (bytes):"/>
+                                Text="{DynamicResource RegisterView_PageSize}"/>
                             <TextBox
                                 Grid.Row="0"
                                 Grid.Column="1"
@@ -449,7 +449,7 @@
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="讀延遲 (ms):"/>
+                                Text="{DynamicResource RegisterView_ReadDelay}"/>
                             <TextBox
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -462,7 +462,7 @@
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="寫延遲 (ms):"/>
+                                Text="{DynamicResource RegisterView_WriteDelay}"/>
                             <TextBox
                                 Grid.Row="2"
                                 Grid.Column="1"
@@ -472,8 +472,8 @@
                     </MenuItem>
                 </MenuItem>
 
-                <MenuItem Header="UART 設定">
-                    <MenuItem Header="UART 參數設定">
+                <MenuItem Header="{DynamicResource RegisterView_UartSettings}">
+                    <MenuItem Header="{DynamicResource RegisterView_UartParameters}">
                         <Grid Margin="10,5">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -489,7 +489,7 @@
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="讀延遲 (ms):"/>
+                                Text="{DynamicResource RegisterView_ReadDelay}"/>
                             <TextBox
                                 Grid.Row="0"
                                 Grid.Column="1"
@@ -502,7 +502,7 @@
                                 Grid.Column="0"
                                 Margin="0,0,10,5"
                                 VerticalAlignment="Center"
-                                Text="寫延遲 (ms):"/>
+                                Text="{DynamicResource RegisterView_WriteDelay}"/>
                             <TextBox
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -514,15 +514,15 @@
             </MenuItem>
 
             <!--  工具選單  -->
-            <MenuItem Header="工具(_T)">
+            <MenuItem Header="{DynamicResource RegisterView_MenuTools}">
                 <MenuItem Command="{Binding OpenRegisterTestWindowCommand}"
-                        Header="暫存器測試視窗(_T)"
+                        Header="{DynamicResource RegisterView_RegisterTestWindow}"
                         Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <MenuItem Command="{Binding OpenAccessDemoCommand}"
-                        Header="程式化存取示範(_D)"
+                        Header="{DynamicResource RegisterView_ProgrammaticAccessDemo}"
                         Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <MenuItem Command="{Binding OpenTaggedFieldsDemoCommand}"
-                        Header="欄位監控示範(_F)"
+                        Header="{DynamicResource RegisterView_FieldMonitoringDemo}"
                         Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </MenuItem>
         </Menu>
@@ -536,7 +536,7 @@
                     <TextBlock
                         Margin="5,0,5,0"
                         VerticalAlignment="Center"
-                        Text="Chip:"/>
+                        Text="{DynamicResource RegisterView_Chip}"/>
                     <ComboBox
                         Width="150"
                         VerticalAlignment="Center"
@@ -549,7 +549,7 @@
                 <Button
                     Command="{Binding LoadSelectedChipCommand}"
                     Style="{StaticResource ModernButtonStyle}"
-                    ToolTip="Load Reset Values"
+                    ToolTip="{DynamicResource RegisterView_LoadResetValues}"
                     Visibility="{Binding ReloadButtonVisibility}">
                     <TextBlock Text="🔄" FontSize="16"/>
                 </Button>
@@ -592,14 +592,14 @@
                         Margin="4,0,0,0"
                         Command="{Binding ReadAllCommand}"
                         Style="{StaticResource ModernButtonStyle}"
-                        ToolTip="讀取全部">
+                        ToolTip="{DynamicResource RegisterView_ReadAllTooltip}">
                         <TextBlock Text="📖" FontSize="16"/>
                     </Button>
                     <Button
                         Margin="4,0,0,0"
                         Command="{Binding WriteAllCommand}"
                         Style="{StaticResource ModernButtonStyle}"
-                        ToolTip="寫入全部">
+                        ToolTip="{DynamicResource RegisterView_WriteAllTooltip}">
                         <TextBlock Text="✏️" FontSize="16"/>
                     </Button>
                 </StackPanel>
@@ -609,7 +609,7 @@
                     Margin="4,0,0,0"
                     Background="#E81123"
                     Command="{Binding CancelOperationCommand}"
-                    Content="中斷操作"
+                    Content="{DynamicResource RegisterView_CancelOperation}"
                     Style="{StaticResource ModernButtonStyle}"
                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
@@ -619,7 +619,7 @@
                 <TextBlock
                     Margin="10,0,5,0"
                     VerticalAlignment="Center"
-                    Text="搜尋:"/>
+                    Text="{DynamicResource RegisterView_Search}"/>
                 <TextBox
                     Grid.Column="0"
                     Margin="0,0,5,0"
@@ -667,7 +667,7 @@
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Foreground="{StaticResource TextSecondaryBrush}"
-                            Text="協議: "/>
+                            Text="{DynamicResource RegisterView_Protocol}"/>
                     <TextBlock
                         FontWeight="SemiBold"
                         Foreground="{StaticResource PrimaryBrush}"
@@ -769,7 +769,7 @@
                             FontSize="16"
                             FontWeight="Bold"
                             Foreground="{StaticResource TextPrimaryBrush}"
-                            Text="暫存器資訊"/>
+                            Text="{DynamicResource RegisterView_RegisterInfo}"/>
 
                         <!--  未選中任何項目時顯示提示  -->
                         <Border
@@ -781,7 +781,7 @@
                             Visibility="{Binding SelectedTreeItem, Converter={StaticResource NullToVisibilityConverter}}">
                             <TextBlock
                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                Text="選擇一個暫存器或欄位以查看詳細資訊"
+                                Text="{DynamicResource RegisterView_SelectToViewDetails}"
                                 TextWrapping="Wrap"/>
                         </Border>
 
@@ -800,7 +800,7 @@
                             <StackPanel Margin="0,0,0,12"
                                     Orientation="Horizontal">
                                 <TextBlock Foreground="{StaticResource TextSecondaryBrush}"
-                                        Text="類型: "/>
+                                        Text="{DynamicResource RegisterView_Type}"/>
                                 <TextBlock
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource PrimaryBrush}"
@@ -828,7 +828,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="周邊資訊"/>
+                                    Text="{DynamicResource RegisterView_PeripheralInfo}"/>
 
                                 <Border
                                     Margin="0,0,0,8"
@@ -843,7 +843,7 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="基底位址:"/>
+                                                Text="{DynamicResource RegisterView_BaseAddress}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Peripheral.BaseAddress, StringFormat=0x\{0:X8\}}"/>
                                         </StackPanel>
                                         <StackPanel Margin="0,0,0,4"
@@ -851,14 +851,14 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="群組:"/>
+                                                Text="{DynamicResource RegisterView_Group}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Peripheral.GroupName}"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="暫存器數:"/>
+                                                Text="{DynamicResource RegisterView_RegisterCount}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Peripheral.Registers.Count}"/>
                                         </StackPanel>
                                     </StackPanel>
@@ -886,7 +886,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="暫存器資訊"/>
+                                    Text="{DynamicResource RegisterView_RegisterInfo}"/>
 
                                 <Border
                                     Margin="0,0,0,8"
@@ -901,7 +901,7 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位址:"/>
+                                                Text="{DynamicResource RegisterView_Address}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.AddressInfo}"/>
                                         </StackPanel>
                                         <StackPanel Margin="0,0,0,4"
@@ -909,7 +909,7 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="當前值:"/>
+                                                Text="{DynamicResource RegisterView_CurrentValue}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Register.FormattedValue}"/>
                                         </StackPanel>
                                         <StackPanel Margin="0,0,0,4"
@@ -917,7 +917,7 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="重置值:"/>
+                                                Text="{DynamicResource RegisterView_ResetValue}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Register.ResetValue, StringFormat=0x\{0:X8\}}"/>
                                         </StackPanel>
                                         <StackPanel Margin="0,0,0,4"
@@ -925,7 +925,7 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="存取權限:"/>
+                                                Text="{DynamicResource RegisterView_AccessPermission}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Register.Access}"/>
                                         </StackPanel>
                                         <StackPanel Margin="0,0,0,4"
@@ -933,14 +933,14 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="大小:"/>
+                                                Text="{DynamicResource RegisterView_Size}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Register.Size, StringFormat=\{0\} bits}"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="欄位數:"/>
+                                                Text="{DynamicResource RegisterView_FieldCount}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Register.Fields.Count}"/>
                                         </StackPanel>
                                     </StackPanel>
@@ -968,7 +968,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="欄位資訊"/>
+                                    Text="{DynamicResource RegisterView_FieldInfo}"/>
 
                                 <Border
                                     Margin="0,0,0,8"
@@ -983,7 +983,7 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位元範圍:"/>
+                                                Text="{DynamicResource RegisterView_BitRange}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Field.BitRange}"/>
                                         </StackPanel>
                                         <StackPanel Margin="0,0,0,4"
@@ -991,7 +991,7 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位元偏移:"/>
+                                                Text="{DynamicResource RegisterView_BitOffset}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Field.BitOffset}"/>
                                         </StackPanel>
                                         <StackPanel Margin="0,0,0,4"
@@ -999,14 +999,14 @@
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="位元寬度:"/>
+                                                Text="{DynamicResource RegisterView_BitWidth}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Field.BitWidth}"/>
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock
                                                 Width="80"
                                                 Foreground="{StaticResource TextSecondaryBrush}"
-                                                Text="當前值:"/>
+                                                Text="{DynamicResource RegisterView_CurrentValue}"/>
                                             <TextBlock Text="{Binding SelectedTreeItem.Field.FormattedValue}"/>
                                         </StackPanel>
                                     </StackPanel>
@@ -1020,7 +1020,7 @@
                                     FontSize="12"
                                     FontWeight="SemiBold"
                                     Foreground="{StaticResource TextPrimaryBrush}"
-                                    Text="描述"/>
+                                    Text="{DynamicResource RegisterView_Description}"/>
 
                                 <Border
                                     Padding="8"

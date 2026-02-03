@@ -35,6 +35,7 @@ public partial class MainViewModel : ObservableObject
     private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
     private readonly UserPreferencesService _preferencesService;
     private readonly GmtTestTool.Services.Infrastructure.ConfigurationManager _configurationManager;
+    private readonly GmtTestTool.Services.Interfaces.ILanguageService _languageService;
 
     // --- Window Management Properties ---
     [ObservableProperty]
@@ -268,7 +269,8 @@ public partial class MainViewModel : ObservableObject
                         IHardwareInitializationService hardwareInitializationService,
                         GmtTestTool.Services.Interfaces.IChipStateService chipStateService,
                         CommunityToolkit.Mvvm.Messaging.IMessenger messenger,
-                        GmtTestTool.Services.Infrastructure.ConfigurationManager configurationManager)
+                        GmtTestTool.Services.Infrastructure.ConfigurationManager configurationManager,
+                        GmtTestTool.Services.Interfaces.ILanguageService languageService)
     {
         _logger = logger;
         _serviceProvider = serviceProvider;
@@ -280,6 +282,7 @@ public partial class MainViewModel : ObservableObject
         _chipStateService = chipStateService;
         _messenger = messenger;
         _configurationManager = configurationManager;
+        _languageService = languageService;
         _preferencesService = serviceProvider.GetRequiredService<UserPreferencesService>();
 
         // 訂閱全域晶片變更事件 (用於處理跨系列導航)
@@ -299,7 +302,7 @@ public partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
                 OnPropertyChanged(nameof(IsEngineeringMode));
                 OnPropertyChanged(nameof(IsChipSelectionVisible));
-                
+
                 // 通知選單顯示相關屬性變更
                 OnPropertyChanged(nameof(ShowGxxxxEngineeringMenu));
                 OnPropertyChanged(nameof(ShowModeSensitiveMenu));
@@ -312,6 +315,19 @@ public partial class MainViewModel : ObservableObject
                 {
                     IsEditMode = false;
                 }
+            }
+        };
+
+        // 訂閱語言變更事件
+        _languageService.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(Services.Interfaces.ILanguageService.CurrentLanguage))
+            {
+                OnPropertyChanged(nameof(IsEnglish));
+                OnPropertyChanged(nameof(IsTraditionalChinese));
+                OnPropertyChanged(nameof(IsSimplifiedChinese));
+                OnPropertyChanged(nameof(CurrentLanguageIndex));
+                _logger.Information($"語言已切換到: {_languageService.GetLanguageDisplayName(_languageService.CurrentLanguage)}");
             }
         };
 
@@ -730,6 +746,63 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowGpioTest));
         OnPropertyChanged(nameof(ShowUartTests));
         OnPropertyChanged(nameof(ShowPwmTest));
+    }
+
+    // --- Language Switching Commands ---
+
+    /// <summary>
+    /// 切換到英文
+    /// Switch to English
+    /// </summary>
+    [RelayCommand]
+    private void SwitchToEnglish()
+    {
+        _languageService.CurrentLanguage = Services.Interfaces.Language.English;
+    }
+
+    /// <summary>
+    /// 切換到繁體中文
+    /// Switch to Traditional Chinese
+    /// </summary>
+    [RelayCommand]
+    private void SwitchToTraditionalChinese()
+    {
+        _languageService.CurrentLanguage = Services.Interfaces.Language.TraditionalChinese;
+    }
+
+    /// <summary>
+    /// 切換到簡體中文
+    /// Switch to Simplified Chinese
+    /// </summary>
+    [RelayCommand]
+    private void SwitchToSimplifiedChinese()
+    {
+        _languageService.CurrentLanguage = Services.Interfaces.Language.SimplifiedChinese;
+    }
+
+    /// <summary>
+    /// 檢查當前語言是否為指定語言（用於選單勾選標記）
+    /// Check if current language matches specified language (for menu checkmarks)
+    /// </summary>
+    public bool IsEnglish => _languageService.CurrentLanguage == Services.Interfaces.Language.English;
+    public bool IsTraditionalChinese => _languageService.CurrentLanguage == Services.Interfaces.Language.TraditionalChinese;
+    public bool IsSimplifiedChinese => _languageService.CurrentLanguage == Services.Interfaces.Language.SimplifiedChinese;
+
+    /// <summary>
+    /// 當前語言索引（用於 ComboBox 綁定）
+    /// Current language index for ComboBox binding
+    /// 0 = English, 1 = Traditional Chinese, 2 = Simplified Chinese
+    /// </summary>
+    public int CurrentLanguageIndex
+    {
+        get => (int)_languageService.CurrentLanguage;
+        set
+        {
+            if (value != (int)_languageService.CurrentLanguage)
+            {
+                _languageService.CurrentLanguage = (Services.Interfaces.Language)value;
+            }
+        }
     }
 
     [RelayCommand]

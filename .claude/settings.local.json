@@ -19,7 +19,10 @@
       "Bash(reg query HKCUSoftwareGmtTestTool260101 /v OperationMode)",
       "Bash(reg query \"HKEY_CURRENT_USER\\Software\\GmtTestTool260101\")",
       "Bash(reg add:*)",
-      "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\TestRegistryRead.cs\")"
+      "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\TestRegistryRead.cs\")",
+      "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\docs\\spec_walkthrough\\GXXXX_MultiChip_Operation.md\")",
+      "Bash(findstr:*)",
+      "Bash(test:*)"
     ],
     "deny": [],
     "ask": []

@@ -23,6 +23,9 @@ public static class ServiceCollectionExtensions
         // 註冊 Registry 快取服務 (Singleton)
         services.AddSingleton<IRegistryCacheService, RegistryCacheService>();
 
+        // 註冊語言服務 (Singleton - 全應用唯一)
+        services.AddSingleton<GmtTestTool.Services.Interfaces.ILanguageService, LanguageService>();
+
         // 註冊解析器服務（Singleton - 輕量級無狀態服務）
         services.AddSingleton<JsonParser>();
 

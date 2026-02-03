@@ -1,0 +1,351 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ========================================
+         主菜单
+         ======================================== -->
+    <sys:String x:Key="Menu_File">文件(_F)</sys:String>
+    <sys:String x:Key="Menu_Tools">工具(_T)</sys:String>
+    <sys:String x:Key="Menu_View">查看(_V)</sys:String>
+    <sys:String x:Key="Menu_Help">帮助(_H)</sys:String>
+    <sys:String x:Key="Menu_Language">语言(_L)</sys:String>
+
+    <!-- 文件菜单 -->
+    <sys:String x:Key="Menu_LoadRegisterDefinition">加载寄存器定义(_O)...</sys:String>
+    <sys:String x:Key="Menu_SaveConfig">保存配置(_S)...</sys:String>
+    <sys:String x:Key="Menu_LoadConfig">加载配置(_L)...</sys:String>
+    <sys:String x:Key="Menu_Exit">退出(_X)</sys:String>
+
+    <!-- 文件菜单 - 额外项目 -->
+    <sys:String x:Key="Menu_EncryptFile">加密文件...</sys:String>
+    <sys:String x:Key="Menu_DecryptFile">解密文件...</sys:String>
+    <sys:String x:Key="Menu_EncryptionMode">加密模式</sys:String>
+    <sys:String x:Key="Menu_AesMode">AES (高级)</sys:String>
+    <sys:String x:Key="Menu_XorMode">XOR (流)</sys:String>
+
+    <!-- 工具菜单 -->
+    <sys:String x:Key="Menu_ViewAndEdit">查看与编辑</sys:String>
+    <sys:String x:Key="Menu_ChipsEditor">芯片编辑器</sys:String>
+    <sys:String x:Key="Menu_Communication">通信</sys:String>
+    <sys:String x:Key="Menu_UsbConnection">USB 连接</sys:String>
+    <sys:String x:Key="Menu_I2cTest">I2C 测试(_I)</sys:String>
+    <sys:String x:Key="Menu_UartTestHid">UART 测试 (HID)</sys:String>
+    <sys:String x:Key="Menu_UartTestCdc">UART 测试 (CDC)</sys:String>
+    <sys:String x:Key="Menu_UartTest">UART 测试(_U)</sys:String>
+    <sys:String x:Key="Menu_HidTest">HID 测试</sys:String>
+    <sys:String x:Key="Menu_Peripheral">外设</sys:String>
+    <sys:String x:Key="Menu_PwmTest">PWM 测试(_P)</sys:String>
+    <sys:String x:Key="Menu_GpioTest">GPIO 测试(_G)</sys:String>
+    <sys:String x:Key="Menu_Test">测试</sys:String>
+    <sys:String x:Key="Menu_PlotTest">绘图测试</sys:String>
+    <sys:String x:Key="Menu_M8322caTest">M8322CA 特定测试</sys:String>
+    <sys:String x:Key="Menu_ApiTest">API 测试</sys:String>
+    <sys:String x:Key="Menu_UartHidApiTest">UART HID API 测试</sys:String>
+    <sys:String x:Key="Menu_MxxxxApiTest">M8XXX API 测试</sys:String>
+    <sys:String x:Key="Menu_System">系统</sys:String>
+    <sys:String x:Key="Menu_Settings">设置</sys:String>
+    <sys:String x:Key="Menu_PreventSleepMode">防止休眠模式</sys:String>
+    <sys:String x:Key="Menu_SecurityTools">安全工具(_S)</sys:String>
+
+    <!-- 查看菜单 -->
+    <sys:String x:Key="Menu_Console">控制台(_C)</sys:String>
+    <sys:String x:Key="Menu_RegisterView">寄存器视图(_R)</sys:String>
+
+    <!-- 帮助菜单 -->
+    <sys:String x:Key="Menu_About">关于(_A)</sys:String>
+
+    <!-- ========================================
+         状态栏
+         ======================================== -->
+    <sys:String x:Key="StatusBar_AutoWrite">自动写入</sys:String>
+    <sys:String x:Key="StatusBar_Verify">验证</sys:String>
+    <sys:String x:Key="StatusBar_Loading">加载中...</sys:String>
+    <sys:String x:Key="StatusBar_Ready">就绪</sys:String>
+    <sys:String x:Key="StatusBar_Chip">芯片:</sys:String>
+    <sys:String x:Key="StatusBar_Connected">已连接</sys:String>
+    <sys:String x:Key="StatusBar_Disconnected">未连接</sys:String>
+    <sys:String x:Key="StatusBar_Registers">寄存器</sys:String>
+
+    <!-- ========================================
+         常用按钮
+         ======================================== -->
+    <sys:String x:Key="Button_OK">确定</sys:String>
+    <sys:String x:Key="Button_Cancel">取消</sys:String>
+    <sys:String x:Key="Button_Apply">应用</sys:String>
+    <sys:String x:Key="Button_Close">关闭</sys:String>
+    <sys:String x:Key="Button_Save">保存</sys:String>
+    <sys:String x:Key="Button_Load">加载</sys:String>
+    <sys:String x:Key="Button_Delete">删除</sys:String>
+    <sys:String x:Key="Button_Add">添加</sys:String>
+    <sys:String x:Key="Button_Edit">编辑</sys:String>
+    <sys:String x:Key="Button_Refresh">刷新</sys:String>
+    <sys:String x:Key="Button_Clear">清除</sys:String>
+    <sys:String x:Key="Button_Connect">连接</sys:String>
+    <sys:String x:Key="Button_Disconnect">断开</sys:String>
+    <sys:String x:Key="Button_Read">读取</sys:String>
+    <sys:String x:Key="Button_Write">写入</sys:String>
+    <sys:String x:Key="Button_ReadAll">全部读取</sys:String>
+    <sys:String x:Key="Button_WriteAll">全部写入</sys:String>
+    <sys:String x:Key="Button_Start">开始</sys:String>
+    <sys:String x:Key="Button_Stop">停止</sys:String>
+    <sys:String x:Key="Button_Reset">重置</sys:String>
+    <sys:String x:Key="Button_Browse">浏览...</sys:String>
+
+    <!-- ========================================
+         常用标签
+         ======================================== -->
+    <sys:String x:Key="Label_Name">名称</sys:String>
+    <sys:String x:Key="Label_Value">值</sys:String>
+    <sys:String x:Key="Label_Address">地址</sys:String>
+    <sys:String x:Key="Label_Type">类型</sys:String>
+    <sys:String x:Key="Label_Status">状态</sys:String>
+    <sys:String x:Key="Label_Description">描述</sys:String>
+    <sys:String x:Key="Label_Configuration">配置</sys:String>
+    <sys:String x:Key="Label_Basic">基本</sys:String>
+    <sys:String x:Key="Label_Advanced">高级</sys:String>
+
+    <!-- ========================================
+         对话框标题
+         ======================================== -->
+    <sys:String x:Key="Dialog_Error">错误</sys:String>
+    <sys:String x:Key="Dialog_Warning">警告</sys:String>
+    <sys:String x:Key="Dialog_Information">提示</sys:String>
+    <sys:String x:Key="Dialog_Success">成功</sys:String>
+    <sys:String x:Key="Dialog_Confirm">确认</sys:String>
+    <sys:String x:Key="Dialog_DeleteConfirmation_Title">确认删除</sys:String>
+
+    <!-- ========================================
+         对话框消息
+         ======================================== -->
+    <sys:String x:Key="Dialog_DeleteConfirmation_Message">您确定要删除以下项目吗？</sys:String>
+    <sys:String x:Key="Dialog_DeleteConfirmation_Warning">此操作无法撤销！</sys:String>
+    <sys:String x:Key="Message_NoMatchingMessages">没有符合条件的消息可复制</sys:String>
+    <sys:String x:Key="Message_SavedLinesCount">已保存 {0} 行消息到：\n{1}</sys:String>
+    <sys:String x:Key="Message_FileSavedSuccessfully">文件已成功保存到：\n{0}</sys:String>
+    <sys:String x:Key="Message_OperationCompleted">操作已成功完成</sys:String>
+    <sys:String x:Key="Message_OperationFailed">操作失败</sys:String>
+
+    <!-- ========================================
+         寄存器视图
+         ======================================== -->
+    <!-- 窗口与基本 -->
+    <sys:String x:Key="RegisterView_WindowTitle">寄存器查看器</sys:String>
+    <sys:String x:Key="RegisterView_Peripheral">外设</sys:String>
+    <sys:String x:Key="RegisterView_Register">寄存器</sys:String>
+    <sys:String x:Key="RegisterView_Field">字段</sys:String>
+    <sys:String x:Key="RegisterView_DefaultValue">默认值</sys:String>
+    <sys:String x:Key="RegisterView_CurrentValue">当前值</sys:String>
+    <sys:String x:Key="RegisterView_BitOffset">位偏移</sys:String>
+    <sys:String x:Key="RegisterView_BitWidth">位宽</sys:String>
+    <sys:String x:Key="RegisterView_Access">访问权限</sys:String>
+    <sys:String x:Key="RegisterView_ReadOnly">只读</sys:String>
+    <sys:String x:Key="RegisterView_WriteOnly">只写</sys:String>
+    <sys:String x:Key="RegisterView_ReadWrite">读写</sys:String>
+
+    <!-- 右键菜单 -->
+    <sys:String x:Key="RegisterView_ReadRegister">读取寄存器</sys:String>
+    <sys:String x:Key="RegisterView_WriteRegister">写入寄存器</sys:String>
+    <sys:String x:Key="RegisterView_AddToTestList">添加到测试列表</sys:String>
+    <sys:String x:Key="RegisterView_ResetColor">重置颜色</sys:String>
+    <sys:String x:Key="RegisterView_DeselectAll">取消选择</sys:String>
+    <sys:String x:Key="RegisterView_NumberFormat">数值格式</sys:String>
+    <sys:String x:Key="RegisterView_Binary">二进制</sys:String>
+    <sys:String x:Key="RegisterView_Hex">十六进制</sys:String>
+    <sys:String x:Key="RegisterView_Decimal">十进制</sys:String>
+    <sys:String x:Key="RegisterView_PeripheralDisplay">外设显示(_P)</sys:String>
+    <sys:String x:Key="RegisterView_AllowEditReadOnly">允许编辑只读寄存器(_E)</sys:String>
+    <sys:String x:Key="RegisterView_AutoWrite">自动写入(_W)</sys:String>
+    <sys:String x:Key="RegisterView_AutoVerify">自动验证(_V)</sys:String>
+    <sys:String x:Key="RegisterView_ShowInfoPanel">显示信息面板(_I)</sys:String>
+
+    <!-- 主菜单 - 寄存器 -->
+    <sys:String x:Key="RegisterView_MenuRegister">寄存器(_R)</sys:String>
+    <sys:String x:Key="RegisterView_DefinitionFileManagement">定义文件管理</sys:String>
+    <sys:String x:Key="RegisterView_LoadDefinition">加载寄存器定义(_O)</sys:String>
+    <sys:String x:Key="RegisterView_SaveDefinition">保存寄存器定义(_S)</sys:String>
+    <sys:String x:Key="RegisterView_ConfigFileManagement">配置文件管理</sys:String>
+    <sys:String x:Key="RegisterView_SaveConfig">保存寄存器配置(_S)...</sys:String>
+    <sys:String x:Key="RegisterView_LoadConfig">加载寄存器配置(_L)...</sys:String>
+    <sys:String x:Key="RegisterView_ReadAll">读取全部(_A)</sys:String>
+    <sys:String x:Key="RegisterView_WriteAll">写入全部(_W)</sys:String>
+    <sys:String x:Key="RegisterView_BatchReset">批量重置 (十六进制):</sys:String>
+    <sys:String x:Key="RegisterView_Apply">应用</sys:String>
+
+    <!-- 主菜单 - 设置 -->
+    <sys:String x:Key="RegisterView_MenuSettings">设置(_S)</sys:String>
+    <sys:String x:Key="RegisterView_I2cSettings">I2C 设置</sys:String>
+    <sys:String x:Key="RegisterView_I2cParameters">I2C 参数设置</sys:String>
+    <sys:String x:Key="RegisterView_PageSize">页大小 (bytes):</sys:String>
+    <sys:String x:Key="RegisterView_ReadDelay">读延迟 (ms):</sys:String>
+    <sys:String x:Key="RegisterView_WriteDelay">写延迟 (ms):</sys:String>
+    <sys:String x:Key="RegisterView_UartSettings">UART 设置</sys:String>
+    <sys:String x:Key="RegisterView_UartParameters">UART 参数设置</sys:String>
+
+    <!-- 主菜单 - 工具 -->
+    <sys:String x:Key="RegisterView_MenuTools">工具(_T)</sys:String>
+    <sys:String x:Key="RegisterView_RegisterTestWindow">寄存器测试窗口(_T)</sys:String>
+    <sys:String x:Key="RegisterView_ProgrammaticAccessDemo">编程访问演示(_D)</sys:String>
+    <sys:String x:Key="RegisterView_FieldMonitoringDemo">字段监控演示(_F)</sys:String>
+
+    <!-- 工具栏 -->
+    <sys:String x:Key="RegisterView_Chip">芯片:</sys:String>
+    <sys:String x:Key="RegisterView_LoadResetValues">加载重置值</sys:String>
+    <sys:String x:Key="RegisterView_ReadAllTooltip">读取全部</sys:String>
+    <sys:String x:Key="RegisterView_WriteAllTooltip">写入全部</sys:String>
+    <sys:String x:Key="RegisterView_CancelOperation">中断操作</sys:String>
+    <sys:String x:Key="RegisterView_Search">搜索:</sys:String>
+
+    <!-- 状态栏 -->
+    <sys:String x:Key="RegisterView_Protocol">协议:</sys:String>
+
+    <!-- 信息面板 -->
+    <sys:String x:Key="RegisterView_RegisterInfo">寄存器信息</sys:String>
+    <sys:String x:Key="RegisterView_SelectToViewDetails">选择一个寄存器或字段以查看详细信息</sys:String>
+    <sys:String x:Key="RegisterView_Type">类型:</sys:String>
+    <sys:String x:Key="RegisterView_PeripheralInfo">外设信息</sys:String>
+    <sys:String x:Key="RegisterView_BaseAddress">基地址:</sys:String>
+    <sys:String x:Key="RegisterView_Group">组:</sys:String>
+    <sys:String x:Key="RegisterView_RegisterCount">寄存器数:</sys:String>
+    <sys:String x:Key="RegisterView_Address">地址:</sys:String>
+    <sys:String x:Key="RegisterView_ResetValue">重置值:</sys:String>
+    <sys:String x:Key="RegisterView_AccessPermission">访问权限:</sys:String>
+    <sys:String x:Key="RegisterView_Size">大小:</sys:String>
+    <sys:String x:Key="RegisterView_FieldCount">字段数:</sys:String>
+    <sys:String x:Key="RegisterView_FieldInfo">字段信息</sys:String>
+    <sys:String x:Key="RegisterView_BitRange">位范围:</sys:String>
+    <sys:String x:Key="RegisterView_Description">描述</sys:String>
+
+    <!-- ========================================
+         I2C 测试
+         ======================================== -->
+    <sys:String x:Key="I2C_Configuration">配置</sys:String>
+    <sys:String x:Key="I2C_Basic">基本</sys:String>
+    <sys:String x:Key="I2C_Advanced">高级</sys:String>
+    <sys:String x:Key="I2C_Clock">时钟 (Hz)</sys:String>
+    <sys:String x:Key="I2C_DeviceAddress">设备地址 (Hex)</sys:String>
+    <sys:String x:Key="I2C_RegisterAddress">寄存器地址</sys:String>
+    <sys:String x:Key="I2C_DataValue">数据</sys:String>
+    <sys:String x:Key="I2C_LoadConfig">加载配置</sys:String>
+    <sys:String x:Key="I2C_SaveConfig">保存配置</sys:String>
+    <sys:String x:Key="I2C_AddressSize">地址大小</sys:String>
+    <sys:String x:Key="I2C_ValueSize">数值大小</sys:String>
+    <sys:String x:Key="I2C_Timeout">超时 (ms)</sys:String>
+    <sys:String x:Key="I2C_Retries">重试次数</sys:String>
+
+    <!-- ========================================
+         UART 测试
+         ======================================== -->
+    <sys:String x:Key="UART_Configuration">配置</sys:String>
+    <sys:String x:Key="UART_BaudRate">波特率</sys:String>
+    <sys:String x:Key="UART_DataBits">数据位</sys:String>
+    <sys:String x:Key="UART_StopBits">停止位</sys:String>
+    <sys:String x:Key="UART_Parity">校验位</sys:String>
+    <sys:String x:Key="UART_SendData">发送数据</sys:String>
+    <sys:String x:Key="UART_ReceivedData">接收数据</sys:String>
+
+    <!-- ========================================
+         PWM 测试
+         ======================================== -->
+    <sys:String x:Key="PWM_Configuration">配置</sys:String>
+    <sys:String x:Key="PWM_Frequency">频率 (Hz)</sys:String>
+    <sys:String x:Key="PWM_DutyCycle">占空比 (%)</sys:String>
+    <sys:String x:Key="PWM_Channel">通道</sys:String>
+    <sys:String x:Key="PWM_Enable">启用</sys:String>
+    <sys:String x:Key="PWM_Disable">禁用</sys:String>
+
+    <!-- ========================================
+         GPIO 测试
+         ======================================== -->
+    <sys:String x:Key="GPIO_Configuration">配置</sys:String>
+    <sys:String x:Key="GPIO_Pin">引脚</sys:String>
+    <sys:String x:Key="GPIO_Direction">方向</sys:String>
+    <sys:String x:Key="GPIO_Input">输入</sys:String>
+    <sys:String x:Key="GPIO_Output">输出</sys:String>
+    <sys:String x:Key="GPIO_High">高电平</sys:String>
+    <sys:String x:Key="GPIO_Low">低电平</sys:String>
+
+    <!-- ========================================
+         控制台
+         ======================================== -->
+    <sys:String x:Key="Console_Title">控制台日志</sys:String>
+    <sys:String x:Key="Console_Clear">清除</sys:String>
+    <sys:String x:Key="Console_Copy">复制</sys:String>
+    <sys:String x:Key="Console_SaveToFile">保存到文件</sys:String>
+    <sys:String x:Key="Console_AutoScroll">自动滚动</sys:String>
+    <sys:String x:Key="Console_ShowTimestamp">显示时间戳</sys:String>
+    <sys:String x:Key="Console_Filter">筛选</sys:String>
+    <sys:String x:Key="Console_LogLevel">日志级别</sys:String>
+    <sys:String x:Key="Console_All">全部</sys:String>
+    <sys:String x:Key="Console_Debug">调试</sys:String>
+    <sys:String x:Key="Console_Info">信息</sys:String>
+    <sys:String x:Key="Console_Warning">警告</sys:String>
+    <sys:String x:Key="Console_Error">错误</sys:String>
+
+    <!-- ========================================
+         USB 连接
+         ======================================== -->
+    <sys:String x:Key="USB_Title">USB 连接</sys:String>
+    <sys:String x:Key="USB_Device">设备</sys:String>
+    <sys:String x:Key="USB_VID">VID</sys:String>
+    <sys:String x:Key="USB_PID">PID</sys:String>
+    <sys:String x:Key="USB_Status">状态</sys:String>
+    <sys:String x:Key="USB_Refresh">刷新</sys:String>
+    <sys:String x:Key="USB_AutoConnect">自动连接</sys:String>
+
+    <!-- ========================================
+         固件更新
+         ======================================== -->
+    <sys:String x:Key="Firmware_Title">固件更新</sys:String>
+    <sys:String x:Key="Firmware_CurrentVersion">当前版本</sys:String>
+    <sys:String x:Key="Firmware_NewVersion">新版本</sys:String>
+    <sys:String x:Key="Firmware_SelectFile">选择固件文件</sys:String>
+    <sys:String x:Key="Firmware_Update">更新</sys:String>
+    <sys:String x:Key="Firmware_Updating">更新中...</sys:String>
+    <sys:String x:Key="Firmware_MandatoryUpdate">固件强制更新 (Mandatory Update Required)</sys:String>
+    <sys:String x:Key="Firmware_MandatoryUpdateMessage">当前固件版本与系统要求不符，必须完成更新才能正常使用。</sys:String>
+    <sys:String x:Key="Firmware_CompleteAndEnter">完成并进入系统</sys:String>
+
+    <!-- ========================================
+         右键菜单
+         ======================================== -->
+    <sys:String x:Key="ContextMenu_EditMode">编辑模式</sys:String>
+    <sys:String x:Key="ContextMenu_PreviewLayout">预览与导出布局</sys:String>
+
+    <!-- ========================================
+         错误消息
+         ======================================== -->
+    <sys:String x:Key="Error_PlotSignalNotFound">找不到指定的信号名称: {0}</sys:String>
+    <sys:String x:Key="Error_PlotLogPathInvalid">日志保存路径无效。</sys:String>
+    <sys:String x:Key="Error_ConfigModeMismatch">不允许加载不同的芯片配置。</sys:String>
+    <sys:String x:Key="Error_ConnectionFailed">连接失败</sys:String>
+    <sys:String x:Key="Error_ReadFailed">读取操作失败</sys:String>
+    <sys:String x:Key="Error_WriteFailed">写入操作失败</sys:String>
+    <sys:String x:Key="Error_FileNotFound">找不到文件</sys:String>
+    <sys:String x:Key="Error_InvalidFormat">格式无效</sys:String>
+    <sys:String x:Key="Error_LoadChipFailed">加载芯片家族失败。请参阅日志以了解详细信息。</sys:String>
+    <sys:String x:Key="Error_TargetNotFound">找不到目标容器 (CanvasListBox)。</sys:String>
+
+    <!-- ========================================
+         信息消息
+         ======================================== -->
+    <sys:String x:Key="Info_PlotExportSuccess">绘图数据已成功导出到 {0}</sys:String>
+    <sys:String x:Key="Info_ConfigAutoSwitching">检测到芯片标签不符，正在自动切换到：{0}</sys:String>
+    <sys:String x:Key="Info_ConnectedSuccessfully">连接成功</sys:String>
+    <sys:String x:Key="Info_DisconnectedSuccessfully">断开成功</sys:String>
+
+    <!-- ========================================
+         操作模式
+         ======================================== -->
+    <sys:String x:Key="OperationMode_User">用户模式</sys:String>
+    <sys:String x:Key="OperationMode_BackDoor">后门模式</sys:String>
+    <sys:String x:Key="OperationMode_Engineering">工程模式</sys:String>
+
+    <!-- ========================================
+         语言名称
+         ======================================== -->
+    <sys:String x:Key="Language_English">English</sys:String>
+    <sys:String x:Key="Language_TraditionalChinese">繁體中文</sys:String>
+    <sys:String x:Key="Language_SimplifiedChinese">简体中文</sys:String>
+
+</ResourceDictionary>
