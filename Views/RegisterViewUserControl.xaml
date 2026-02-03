@@ -362,11 +362,23 @@
                         Visibility="{Binding EncryptionCheckBoxVisibility}"/>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="重新整理(_R)"
-                        Command="{Binding RefreshCommand}"/>
                 <MenuItem Header="顯示資訊面板(_I)"
                         IsCheckable="True"
                         IsChecked="{Binding IsShowInfoPanel}"/>
+                <Separator/>
+                <!--  批次操作  -->
+                <MenuItem Command="{Binding ReadAllCommand}"
+                        Header="讀取全部(_A)">
+                    <MenuItem.Icon>
+                        <TextBlock Text="📖" FontSize="14"/>
+                    </MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Command="{Binding WriteAllCommand}"
+                        Header="寫入全部(_W)">
+                    <MenuItem.Icon>
+                        <TextBlock Text="✏️" FontSize="14"/>
+                    </MenuItem.Icon>
+                </MenuItem>
                 <Separator/>
                 <!--  批次重置暫存器  -->
                 <MenuItem StaysOpenOnClick="True">
@@ -518,9 +530,9 @@
         <!--  工具列  -->
         <ToolBarTray DockPanel.Dock="Top">
             <ToolBar>
-                <!--  Chip 選擇  -->
+                <!--  Chip 選擇 ComboBox（在單晶片模式下顯示）  -->
                 <StackPanel Orientation="Horizontal"
-                        Visibility="{Binding ChipSelectionToolbarVisibility}">
+                        Visibility="{Binding ChipComboBoxVisibility}">
                     <TextBlock
                         Margin="5,0,5,0"
                         VerticalAlignment="Center"
@@ -531,11 +543,15 @@
                         DisplayMemberPath="Name"
                         ItemsSource="{Binding AvailableChips}"
                         SelectedItem="{Binding SelectedChip, Mode=TwoWay}"/>
-                    <Button
-                        Command="{Binding LoadSelectedChipCommand}"
-                        Content="重新載入"
-                        Style="{StaticResource ModernButtonStyle}"/>
                 </StackPanel>
+
+                <!--  重新載入按鈕（在 GXXXX 多晶片模式下顯示）  -->
+                <Button
+                    Command="{Binding LoadSelectedChipCommand}"
+                    Content="重新載入"
+                    Style="{StaticResource ModernButtonStyle}"
+                    Visibility="{Binding ReloadButtonVisibility}"/>
+
 
                 <!--  File Base CRC  -->
                 <Border

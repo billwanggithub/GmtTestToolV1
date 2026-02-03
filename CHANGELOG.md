@@ -57,6 +57,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - `GmtTestTool.csproj`: Explicit file list, remove .bak entries
     - `Views/I2cTestUserControl.xaml`: Wrap Advanced settings in Expander control
 
+### Changed
+- **GXXXX Multi-Chip Mode Register View UI Enhancement**
+  - **Purpose**: Improve Register View UX for GXXXX multi-chip mode
+  - **Changes**:
+    - Hide chip selection ComboBox in multi-chip mode (redundant - each tab knows its chip)
+    - Show reload button to refresh current tab's chip definition
+    - Apply to both embedded tab view and standalone Register Window
+    - Normal behavior maintained for single-chip mode and other chip families
+  - **Implementation**:
+    - Added `IsGxxxxMultiChipMode`, `ChipComboBoxVisibility`, `ReloadButtonVisibility` properties
+    - Added `SetGxxxxMultiChipMode(bool)` method in RegisterViewViewModel
+    - GxxxxViewModel calls SetGxxxxMultiChipMode(true) for multi-chip tabs/windows
+    - Restructured toolbar XAML for independent visibility control
+  - **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs`: Multi-chip mode properties and method
+    - `ViewModels/Families/GxxxxViewModel.cs`: Set multi-chip mode flags
+    - `Views/RegisterViewUserControl.xaml`: Separate ComboBox/button visibility bindings
+
+- **Register View Menu Optimization**
+  - **Removed Duplicate**: "重新整理(_R)" menu item (duplicate of "讀取全部" toolbar button)
+  - **Added Menu Items**:
+    - "📖 讀取全部(_A)" - Read All registers with book icon
+    - "✏️ 寫入全部(_W)" - Write All registers with pencil icon
+    - Positioned between "顯示資訊面板" and "Batch Reset"
+    - Keyboard shortcuts: Alt+R,A (Read All), Alt+R,W (Write All)
+  - **Code Cleanup**:
+    - Removed unused `RefreshCommand` wrapper method
+    - Removed all `NotifyCanExecuteChangedFor(nameof(RefreshCommand))` references
+  - **Impact**: Better menu accessibility, no duplicate functionality, cleaner codebase
+  - **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs`: Removed RefreshCommand and references
+    - `Views/RegisterViewUserControl.xaml`: Updated menu structure
+
 ### Added
 - **Detailed I2C Logging for Bulk Operations** (Commit: a0df56a)
   - **Purpose**: Add register-level debugging for Read All / Write All operations when I2C protocol is selected

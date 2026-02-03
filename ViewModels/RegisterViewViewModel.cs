@@ -72,6 +72,18 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [ObservableProperty]
     private Visibility _chipSelectionToolbarVisibility = Visibility.Visible;
 
+    /// <summary>是否為 GXXXX 多晶片模式</summary>
+    [ObservableProperty]
+    private bool _isGxxxxMultiChipMode = false;
+
+    /// <summary>晶片選擇 ComboBox 的顯示狀態（在 GXXXX 多晶片模式下隱藏）</summary>
+    [ObservableProperty]
+    private Visibility _chipComboBoxVisibility = Visibility.Visible;
+
+    /// <summary>重新載入按鈕的顯示狀態（在 GXXXX 多晶片模式下顯示）</summary>
+    [ObservableProperty]
+    private Visibility _reloadButtonVisibility = Visibility.Collapsed;
+
     /// <summary>搜尋文字</summary>
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -85,7 +97,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     private bool _isConnected;
 
     /// <summary>可用的 Chip 清單</summary>
@@ -96,7 +107,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     private ChipInfo? _selectedChip;
 
     /// <summary>
@@ -180,7 +190,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelOperationCommand))]
     private bool _isReadingAll;
 
@@ -189,7 +198,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [NotifyCanExecuteChangedFor(nameof(ReadAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(WriteAllCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResetVisibleRegistersCommand))]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelOperationCommand))]
     private bool _isWritingAll;
 
@@ -429,7 +437,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             ReadAllCommand.NotifyCanExecuteChanged();
             WriteAllCommand.NotifyCanExecuteChanged();
             ResetVisibleRegistersCommand.NotifyCanExecuteChanged();
-            RefreshCommand.NotifyCanExecuteChanged();
         }
         catch (Exception ex)
         {
@@ -461,6 +468,18 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     public void ShowChipSelectionToolbar()
     {
         ChipSelectionToolbarVisibility = Visibility.Visible;
+    }
+
+    /// <summary>
+    /// 設定為 GXXXX 多晶片模式（隱藏 ComboBox，顯示重新載入按鈕）
+    /// </summary>
+    /// <param name="isMultiChipMode">是否為多晶片模式</param>
+    public void SetGxxxxMultiChipMode(bool isMultiChipMode)
+    {
+        IsGxxxxMultiChipMode = isMultiChipMode;
+        ChipComboBoxVisibility = isMultiChipMode ? Visibility.Collapsed : Visibility.Visible;
+        ReloadButtonVisibility = isMultiChipMode ? Visibility.Visible : Visibility.Collapsed;
+        _logger.Debug($"RegisterViewViewModel GXXXX 多晶片模式: {isMultiChipMode}");
     }
 
     /// <summary>
@@ -3101,15 +3120,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             GlobalFormat = (NumericFormat)index;
             _logger.Information($"全域顯示格式已變更為: {GlobalFormat}");
         }
-    }
-
-    /// <summary>
-    /// 重新整理：重新讀取暫存器值（對應 XAML 的 RefreshCommand）
-    /// </summary>
-    [RelayCommand(CanExecute = nameof(CanExecuteHardwareCommands))]
-    private async Task Refresh()
-    {
-        await ReadAll();
     }
 
     /// <summary>

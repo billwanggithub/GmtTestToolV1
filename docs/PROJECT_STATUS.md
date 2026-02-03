@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-02-03 16:00
-> **Current Phase:** Bug Fixes & Configuration Consistency
+> **Last Updated:** 2026-02-03 18:30
+> **Current Phase:** UI/UX Improvements & Menu Optimization
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,56 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **GXXXX Multi-Chip Mode Register View UI Enhancement** (2026-02-03):
+  * **Purpose**: Improve Register View UI for GXXXX multi-chip mode by hiding chip selection ComboBox and showing reload button
+  * **Features**:
+    - Hide chip selection ComboBox in multi-chip mode (each tab already knows its chip)
+    - Show reload button to refresh current tab's chip definition
+    - Apply to both embedded tab view and standalone Register Window
+    - Maintain normal behavior for single-chip mode and other chip families
+  * **Implementation**:
+    - Added `IsGxxxxMultiChipMode`, `ChipComboBoxVisibility`, `ReloadButtonVisibility` properties to RegisterViewViewModel
+    - Added `SetGxxxxMultiChipMode(bool)` method to configure visibility
+    - Updated GxxxxViewModel to call `SetGxxxxMultiChipMode(true)` for multi-chip tabs and windows
+    - Restructured RegisterViewUserControl.xaml toolbar for independent visibility control
+  * **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs`: Added multi-chip mode properties and method
+    - `ViewModels/Families/GxxxxViewModel.cs`: Call SetGxxxxMultiChipMode for tabs/windows
+    - `Views/RegisterViewUserControl.xaml`: Separate visibility bindings for ComboBox and button
+  * **UI Behavior**:
+    - Single-chip mode: ComboBox visible, reload button hidden
+    - Multi-chip mode tab: ComboBox hidden, reload button visible
+    - Multi-chip mode window: ComboBox hidden, reload button visible
+  * **Impact**: Cleaner, more intuitive UI for multi-chip workflow
+
+* [x] **Register View Menu Optimization** (2026-02-03):
+  * **Purpose**: Remove duplicate refresh menu item and add Read All/Write All to menu for better accessibility
+  * **Changes**:
+    1. **Removed Duplicate Refresh Menu Item**:
+       - Removed "重新整理(_R)" menu item that duplicated "讀取全部" toolbar button
+       - Removed unused `RefreshCommand` wrapper method from RegisterViewViewModel
+       - Cleaned up all `NotifyCanExecuteChangedFor(nameof(RefreshCommand))` references
+    2. **Added Read All/Write All to Register Menu**:
+       - Added "📖 讀取全部(_A)" menu item with book icon
+       - Added "✏️ 寫入全部(_W)" menu item with pencil icon
+       - Positioned between "顯示資訊面板" and "Batch Reset"
+       - Keyboard shortcuts: Alt+R,A (Read All), Alt+R,W (Write All)
+       - Kept toolbar buttons (both menu and toolbar available)
+  * **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs`: Removed RefreshCommand method and references
+    - `Views/RegisterViewUserControl.xaml`: Removed duplicate menu item, added Read/Write All menu items
+  * **Menu Structure**:
+    ```
+    暫存器(_R)
+    ├── 定義檔管理 (Engineering Mode)
+    ├── 配置檔管理
+    ├── 顯示資訊面板
+    ├── 📖 讀取全部(_A)  ← NEW
+    ├── ✏️ 寫入全部(_W)  ← NEW
+    └── Batch Reset (Hex)
+    ```
+  * **Impact**: Cleaner menu, better discoverability, no duplicate functionality
 
 * [x] **OperationMode Persistence Fix** (2026-02-03, Commit: edce5b1):
   * **Purpose**: Fix critical DI initialization order issue causing OperationMode to always reset to UserMode on startup

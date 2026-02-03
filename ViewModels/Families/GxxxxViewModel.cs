@@ -518,7 +518,7 @@ namespace GmtTestTool.ViewModels.Families
         {
             // Reuse the tab's RegisterViewViewModel for synchronization
             var viewModel = await GetOrCreateRegisterViewModel(chipName);
-            viewModel.HideChipSelectionToolbar();
+            viewModel.SetGxxxxMultiChipMode(true);  // Ensure multi-chip mode is set for window
 
             var registerViewWindow = new Views.RegisterViewWindow(viewModel);
             registerViewWindow.Title = $"Register View - {chipName}";
@@ -548,6 +548,8 @@ namespace GmtTestTool.ViewModels.Families
             // Fallback: should not happen in multi-chip mode, but handle gracefully
             _logger.Warning($"[MultiChipView] Tab ViewModel not found for {chipName}, creating new instance");
             var viewModel = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+            viewModel.SetIndependentMode();
+            viewModel.SetGxxxxMultiChipMode(true);  // Hide ComboBox, show reload button
             await viewModel.SelectChipByNameAsync(chipName, FamilyName);
             return viewModel;
         }
@@ -658,7 +660,7 @@ namespace GmtTestTool.ViewModels.Families
             // This allows different chips (e.g., G8202L and G8202P) to display their own register values
             var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
             independentRegisterView.SetIndependentMode();  // Disable cache, each tab is independent
-            independentRegisterView.HideChipSelectionToolbar();
+            independentRegisterView.SetGxxxxMultiChipMode(true);  // Hide ComboBox, show reload button
 
             // Pre-load chip definition
             await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
