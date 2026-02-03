@@ -36,8 +36,9 @@
 * [x] **Register View Toolbar Icons Replacement** (2026-02-03):
   * **Purpose**: Replace text buttons with icons for cleaner, more compact toolbar
   * **Changes**:
-    - Replace "讀取全部" text with 📖 icon (Read All)
-    - Replace "寫入全部" text with ✏️ icon (Write All)
+    - Replace "讀取全部" text with 📖 icon (Read All) - Tooltip: "讀取全部"
+    - Replace "寫入全部" text with ✏️ icon (Write All) - Tooltip: "寫入全部"
+    - Replace "重新載入" text with 🔄 icon (Reload) - Tooltip: "Load Reset Values"
     - Add tooltips for full descriptions on hover
     - FontSize: 16 for better visibility
   * **Modified Files**:

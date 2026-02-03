@@ -20,8 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 - **Register View Toolbar Buttons to Icons**
   - Replace "讀取全部" and "寫入全部" text buttons with emoji icons
-  - 📖 icon for Read All button (FontSize: 16)
-  - ✏️ icon for Write All button (FontSize: 16)
+  - 📖 icon for Read All button (FontSize: 16) - Tooltip: "讀取全部"
+  - ✏️ icon for Write All button (FontSize: 16) - Tooltip: "寫入全部"
+  - 🔄 icon for Reload button (FontSize: 16) - Tooltip: "Load Reset Values"
   - Added tooltips to show full descriptions on hover
   - **Impact**: Cleaner, more compact toolbar; better visual recognition
   - **Modified**: `Views/RegisterViewUserControl.xaml`

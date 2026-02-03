@@ -548,9 +548,11 @@
                 <!--  重新載入按鈕（在 GXXXX 多晶片模式下顯示）  -->
                 <Button
                     Command="{Binding LoadSelectedChipCommand}"
-                    Content="重新載入"
                     Style="{StaticResource ModernButtonStyle}"
-                    Visibility="{Binding ReloadButtonVisibility}"/>
+                    ToolTip="Load Reset Values"
+                    Visibility="{Binding ReloadButtonVisibility}">
+                    <TextBlock Text="🔄" FontSize="16"/>
+                </Button>
 
 
                 <!--  File Base CRC  -->
