@@ -2711,6 +2711,13 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                             uint oldValue = reg.Value;
                             reg.SetValueFromHardware(values[i]);
                             if (oldValue != values[i]) mismatchCount++;
+
+                            // I2C protocol: log each register in batch read
+                            if (_currentProtocol == ProtocolType.I2C)
+                            {
+                                uint address = baseAddress + reg.AddressOffset;
+                                _logger.Information($"[I2C Read] 0x{address:X4} = 0x{values[i]:X2}");
+                            }
                         }
                         readCount += group.Count;
                     }
@@ -2723,6 +2730,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                         reg.SetValueFromHardware(value);
                         if (oldValue != value) mismatchCount++;
                         readCount++;
+
+                        // I2C protocol: log individual register read
+                        if (_currentProtocol == ProtocolType.I2C)
+                        {
+                            _logger.Information($"[I2C Read] 0x{address:X4} = 0x{value:X2}");
+                        }
                     }
 
                     OpProgress = (double)readCount * 100 / totalRegisters;
@@ -2911,8 +2924,30 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     uint startAddr = pItem.Peripheral.BaseAddress + batch[0].Register!.AddressOffset;
                     uint[] values = batch.Select(r => r.Register!.Value).ToArray();
 
-                    if (batch.Count == 1) await _hardwareService!.WriteRegisterAsync(startAddr, values[0], _operationCts.Token);
-                    else await _hardwareService!.WriteMultipleRegistersAsync(startAddr, values, _operationCts.Token);
+                    if (batch.Count == 1)
+                    {
+                        await _hardwareService!.WriteRegisterAsync(startAddr, values[0], _operationCts.Token);
+
+                        // I2C protocol: log individual register write
+                        if (_currentProtocol == ProtocolType.I2C)
+                        {
+                            _logger.Information($"[I2C Write] 0x{startAddr:X4} = 0x{values[0]:X2}");
+                        }
+                    }
+                    else
+                    {
+                        await _hardwareService!.WriteMultipleRegistersAsync(startAddr, values, _operationCts.Token);
+
+                        // I2C protocol: log each register in batch write
+                        if (_currentProtocol == ProtocolType.I2C)
+                        {
+                            for (int j = 0; j < batch.Count; j++)
+                            {
+                                uint address = pItem.Peripheral.BaseAddress + batch[j].Register!.AddressOffset;
+                                _logger.Information($"[I2C Write] 0x{address:X4} = 0x{values[j]:X2}");
+                            }
+                        }
+                    }
 
                     foreach (var node in batch) node.SaveCurrentValueAsReference();
 
