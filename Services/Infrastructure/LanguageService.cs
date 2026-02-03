@@ -20,7 +20,7 @@ namespace GmtTestTool.Services.Infrastructure;
 public partial class LanguageService : ObservableObject, ILanguageService
 {
     private const string RegistryKey = "Language";
-    private const string DefaultLanguageResourcePath = "Resources/Languages/Strings.zh-CN.xaml";
+    private const string DefaultLanguageResourcePath = "Resources/Languages/Strings.en-US.xaml";
 
     private readonly IRegistryCacheService _registryCache;
     private readonly ILogger _logger;
@@ -42,8 +42,8 @@ public partial class LanguageService : ObservableObject, ILanguageService
         _registryCache = registryCache;
         _logger = logger;
 
-        // Load language preference from registry (default: SimplifiedChinese)
-        int langInt = _registryCache.GetValue(RegistryKey, (int)Language.SimplifiedChinese);
+        // Load language preference from registry (default: English)
+        int langInt = _registryCache.GetValue(RegistryKey, (int)Language.English);
         _currentLanguage = (Language)langInt;
 
         // Load the initial language resource dictionary
@@ -116,10 +116,10 @@ public partial class LanguageService : ObservableObject, ILanguageService
             _logger.Exception($"[LanguageService] 載入語言資源失敗: {language}", ex);
 
             // Fallback to default language if error occurs
-            if (language != Language.SimplifiedChinese)
+            if (language != Language.English)
             {
-                _logger.Warning($"[LanguageService] 回退至預設語言 (Simplified Chinese)");
-                LoadLanguageResourceDictionary(Language.SimplifiedChinese);
+                _logger.Warning($"[LanguageService] 回退至預設語言 (English)");
+                LoadLanguageResourceDictionary(Language.English);
             }
         }
     }
