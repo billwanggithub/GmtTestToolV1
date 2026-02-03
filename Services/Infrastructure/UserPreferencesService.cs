@@ -28,7 +28,7 @@ public class UserPreferencesService
     public UserPreferencesService(ILogger logger)
     {
         _logger = logger;
-        _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "appsettings.json");
+        _configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "appsettings.json");
 
         try
         {

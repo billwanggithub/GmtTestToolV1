@@ -47,7 +47,6 @@ namespace GmtTestTool.ViewModels
         private readonly ILogger _logger;
         private readonly I2cConfigService _i2cConfigService;
         private bool _isUpdatingFromService = false;  // 避免循環通知的標誌
-        private static readonly string ConfigFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", "i2cconfig.json");
 
         [ObservableProperty]
         private ObservableCollection<I2cScannerNode> _scannerNodes = new();
@@ -737,29 +736,14 @@ namespace GmtTestTool.ViewModels
         /// 儲存配置命令
         /// </summary>
         [RelayCommand]
-        private void SaveConfig()
+        private async Task SaveConfig()
         {
             try
             {
-                var config = new I2cConfig
-                {
-                    Clock = Clock,
-                    DeviceAddress = DeviceAddress,
-                    Is8BitAddress = Is8BitAddress,
-                    AddressSize = AddressSize,
-                    ValueSize = ValueSize,
-                    WriteDelay = WriteDelay,
-                    ReadTimeout = ReadTimeout,
-                    ReadDelay = ReadDelay,
-                    WriteTimeout = WriteTimeout,
-                    BytesPerPage = BytesPerPage,
-                    RegisterAddress = RegisterAddress,
-                    DataLength = DataLength
-                };
+                // 透過 I2cConfigService 儲存到 appsettings.json
+                await _i2cConfigService.SaveAsync();
 
-                config.SaveToFile(ConfigFilePath);
-
-                _logger.Information($"已儲存 I2C 配置：{ConfigFilePath}");
+                _logger.Information("已儲存 I2C 配置至 appsettings.json");
                 UpdateStatus("配置儲存成功", Brushes.Green);
             }
             catch (Exception ex)

@@ -94,31 +94,39 @@
                         </UniformGrid>
 
                         <!-- Advanced Settings -->
-                        <TextBlock Text="Advanced" FontWeight="Bold" Margin="0,15,0,5"/>
-                        <UniformGrid Columns="2" Margin="0,2">
-                            <TextBlock Text="Addr Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding AddressSize, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
-                        </UniformGrid>
-                        <UniformGrid Columns="2" Margin="0,2">
-                            <TextBlock Text="Val Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding ValueSize, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
-                        </UniformGrid>
-                        <UniformGrid Columns="2" Margin="0,2">
-                            <TextBlock Text="Write Delay" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding WriteDelay, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
-                        </UniformGrid>
-                        <UniformGrid Columns="2" Margin="0,2">
-                            <TextBlock Text="Read Timeout" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding ReadTimeout, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
-                        </UniformGrid>
-                        <UniformGrid Columns="2" Margin="0,2">
-                            <TextBlock Text="Read Delay" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding ReadDelay, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
-                        </UniformGrid>
-                        <UniformGrid Columns="2" Margin="0,2">
-                            <TextBlock Text="Page Size" VerticalAlignment="Center"/>
-                            <TextBox Text="{Binding BytesPerPage, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
-                        </UniformGrid>
+                        <Expander Header="Advanced" IsExpanded="False" Margin="0,15,0,0">
+                            <Expander.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontWeight="Bold"/>
+                                </DataTemplate>
+                            </Expander.HeaderTemplate>
+                            <StackPanel Margin="0,5,0,0">
+                                <UniformGrid Columns="2" Margin="0,2">
+                                    <TextBlock Text="Addr Size" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding AddressSize, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                                </UniformGrid>
+                                <UniformGrid Columns="2" Margin="0,2">
+                                    <TextBlock Text="Val Size" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding ValueSize, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                                </UniformGrid>
+                                <UniformGrid Columns="2" Margin="0,2">
+                                    <TextBlock Text="Write Delay" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding WriteDelay, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                                </UniformGrid>
+                                <UniformGrid Columns="2" Margin="0,2">
+                                    <TextBlock Text="Read Timeout" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding ReadTimeout, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                                </UniformGrid>
+                                <UniformGrid Columns="2" Margin="0,2">
+                                    <TextBlock Text="Read Delay" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding ReadDelay, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                                </UniformGrid>
+                                <UniformGrid Columns="2" Margin="0,2">
+                                    <TextBlock Text="Page Size" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding BytesPerPage, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True" Style="{StaticResource InputTextBoxStyle}"/>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Expander>
                         
                         <!-- Config Files -->
                         <UniformGrid Columns="2" Margin="0,15,0,0">

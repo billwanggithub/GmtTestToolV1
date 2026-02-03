@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9530.443</AssemblyVersion>
-    <FileVersion>1.0.9530.442</FileVersion>
+    <AssemblyVersion>1.0.9530.447</AssemblyVersion>
+    <FileVersion>1.0.9530.446</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -74,24 +74,20 @@
     <None Update="firmware\GMT_FW_26010200.bin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
-    <None Update="configuration\**">
+    <!-- Copy all configuration files -->
+    <None Update="configuration\gpioconfig.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="configuration\gpioconfig_gxxxx.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <!-- Note: appsettings.json explicitly NOT copied from configuration folder (belongs in root) -->
     <None Update="scripts\**">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
   <ItemGroup>
     <None Update="configuration\usbconfig.json">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </None>
-    <None Update="configuration\i2cconfig.json.bak">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </None>
-    <None Update="configuration\pwmconfig.json.bak">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </None>
-    <None Update="configuration\uartconfig.json.bak">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
   </ItemGroup>
