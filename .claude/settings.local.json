@@ -14,7 +14,12 @@
       "Bash(else echo \"configuration/appsettings.json does not exist in source\")",
       "Bash(fi)",
       "Bash(dotnet clean:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(reg query \"HKCU\\Software\\GmtTestTool260101\" /v OperationMode)",
+      "Bash(reg query HKCUSoftwareGmtTestTool260101 /v OperationMode)",
+      "Bash(reg query \"HKEY_CURRENT_USER\\Software\\GmtTestTool260101\")",
+      "Bash(reg add:*)",
+      "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\TestRegistryRead.cs\")"
     ],
     "deny": [],
     "ask": []

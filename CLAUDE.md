@@ -1069,6 +1069,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 
 | 症狀 | 快速修復 | 詳細文件 |
 |------|---------|---------|
+| 操作模式不持久 | Registry 快取未初始化 → 在獲取任何服務前先 Initialize | CLAUDE.md 第 4 節 |
 | 啟動時卡住 | Logger + Task.WaitAll → 使用 Debug.WriteLine | [OPT-4 Fix](docs/OPT4_DEADLOCK_FIX.md) |
 | 30+ 行重複日誌 | 獨立模式禁用快取：`_chipModelCacheService = null` | [LOG-VERBOSITY-FIX](docs/LOG_VERBOSITY_FIX_2026-01-29.md) |
 | 斷線時崩潰 | TOCTOU 錯誤 → 使用 Snapshot Pattern | [Thread Safety](docs/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md) |
@@ -1176,6 +1177,46 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 
 ## Latest Updates (最新更新)
 
+### 2026-02-03
+
+**OperationMode 持久化修復**（Commit: edce5b1）
+- **問題**：操作模式無法從 Registry 恢復，每次啟動都重設為 UserMode
+- **根本原因**：DI 服務初始化順序錯誤
+  - OperationModeService 在 RegistryCacheService.Initialize() 之前被創建
+  - LoggerService 構造函數間接觸發 OperationModeService 創建
+  - OperationModeService 從空快取讀取（count=0），獲得預設值
+- **解決方案**：在任何服務請求之前先初始化 RegistryCacheService
+- **影響**：
+  - ✅ 操作模式正確持久化到 Registry（HKCU\Software\GmtTestTool260101）
+  - ✅ BackDoorMode/EngineeringMode 在重新啟動後恢復
+  - ✅ 狀態列在啟動時顯示正確模式
+- **文件更新**：CLAUDE.md 新增第 4 節「DI 容器服務初始化順序（關鍵）」
+
+**I2C Test View 配置持久化修復**（Commit: e0d5dfb）
+- **問題**：I2cTestViewModel 儲存到舊的獨立檔案，未遵循 OPT-6 統一配置架構
+- **解決方案**：
+  - I2cTestViewModel：使用 I2cConfigService.SaveAsync()
+  - UserPreferencesService：修正路徑為根目錄 appsettings.json
+  - GmtTestTool.csproj：使用明確檔案清單而非萬用字元
+- **影響**：
+  - ✅ I2C Test View 正確儲存/載入根目錄 appsettings.json
+  - ✅ 執行時不再建立重複的 configuration/appsettings.json
+  - ✅ 完全符合 OPT-6 統一配置架構
+- **UI 改善**：進階設定使用可摺疊的 Expander 控制項
+
+**批次操作詳細 I2C 日誌**（Commit: a0df56a）
+- 為 Read All / Write All 操作新增暫存器層級的除錯日誌
+- 格式：`[I2C Read/Write] 0x{address} = 0x{value}`
+- 僅適用於 I2C 協定（UART 維持摘要模式）
+- 無隱私過濾：始終顯示完整詳細資訊以供除錯
+- 修改位置：RegisterViewViewModel.cs（行 ~2714, ~2732, ~2924, ~2936）
+
+**清理過時建置工件**（Commit: 225e34f）
+- 移除建置日誌（build_log.txt, build_output*.txt）
+- 移除配置備份（*.json.bak）
+- 移除臨時 Python 腳本（convert_m8160.py, inspect_excel.py）
+- 移除舊的調查檔案
+
 ### 2026-02-02
 
 **G8202pViewModel 全面重構**
@@ -1190,14 +1231,12 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
   - `Helpers/VoltageControlHelper.cs`（新增 - 115 行）
   - `ViewModels/G8202pViewModel.cs`（修改 - 38% 減少）
 - 測試狀態：✅ dotnet build 成功（0 警告，0 錯誤）
-- 文件更新：CLAUDE.md 新增「程式碼簡化與重構規範」章節
 
 **G8202P Voltage Controls Fix**
 - 修復 VPOS/VNEG ComboBox 變更時的重複硬體寫入問題
 - 移除手動 WriteRegisterCommand 調用，改依賴 AutoWrite 機制
 - 減少 50% I2C 匯流排流量（每次變更從 4 次寫入降至 2 次）
 - 新增 CheckValueChange() 調用支援變更追蹤視覺化
-- 文件更新：[Gxxxx_multi-chip_register_operation guide.md](docs/spec_walkthrough/Gxxxx_multi-chip_register_operation%20guide.md)
 - Commit: `3a2e73c`
 
 **CLAUDE.md 優化**
@@ -1231,5 +1270,5 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 
 ---
 
-**最後更新**：2026-02-02
+**最後更新**：2026-02-03
 **維護者**：開發團隊

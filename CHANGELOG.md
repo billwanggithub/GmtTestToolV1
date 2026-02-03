@@ -9,7 +9,77 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### In Progress
-- Documentation updates for G8202pViewModel refactoring
+- Hardware testing for MXXXX User Mode logging privacy
+- Manual testing for OPT-2 chip selection unification
+- Firmware update testing with timing adjustments
+
+---
+
+## [2026-02-03]
+
+### Fixed
+- **OperationMode Persistence Issue** (Commit: edce5b1)
+  - **Problem**: OperationModeService was created before RegistryCacheService initialization, always reading default UserMode
+  - **Root Cause**: LoggerService indirectly triggered OperationModeService creation during DI container setup, causing read from empty cache (count=0)
+  - **Solution**: Move RegistryCacheService.Initialize() to run immediately after BuildServiceProvider(), before any service requests
+  - **Impact**:
+    - ✅ Operation mode now correctly persists to Registry (HKCU\Software\GmtTestTool260101)
+    - ✅ Mode restores on application restart (BackDoorMode/EngineeringMode)
+    - ✅ Status bar displays correct mode on startup
+  - **Modified Files**:
+    - `App.xaml.cs`: Initialize RegistryCacheService before getting Logger (line 70-73)
+    - `IOperationModeService.cs`: Add debug logging, protect Logger calls from circular dependency
+    - `RegistryCacheService.cs`: Add comprehensive debug logging for diagnostics
+    - `CLAUDE.md`: Document critical DI initialization order requirement (new section 4)
+  - **Initialization Timeline**:
+    1. `BuildServiceProvider()` - Create DI container
+    2. `RegistryCacheService.Initialize()` - Load all values from Registry to cache
+    3. `GetRequiredService<ILogger>()` - Safe: cache ready
+    4. `OperationModeService` constructed - Reads correct OperationMode value from cache
+
+- **I2C Test View Configuration Persistence** (Commit: e0d5dfb)
+  - **Problem**:
+    1. I2cTestViewModel SaveConfig wrote to old standalone file instead of appsettings.json
+    2. UserPreferencesService used old configuration/appsettings.json path
+    3. Build process copied configuration/** wildcard including non-existent appsettings.json
+    4. Duplicate appsettings.json created in configuration/ folder at runtime
+  - **Solution**:
+    - I2cTestViewModel: Remove obsolete ConfigFilePath, use I2cConfigService.SaveAsync()
+    - UserPreferencesService: Change _configPath from "configuration/appsettings.json" to "appsettings.json" (root)
+    - GmtTestTool.csproj: Replace configuration/** wildcard with explicit file list (gpioconfig.json, gpioconfig_gxxxx.json)
+  - **Impact**:
+    - ✅ I2C Test View now properly saves/loads from root appsettings.json
+    - ✅ No duplicate configuration/appsettings.json created at runtime
+    - ✅ Consistent with OPT-6 unified configuration architecture
+  - **Modified Files**:
+    - `ViewModels/I2cTestViewModel.cs`: Async SaveConfig using I2cConfigService
+    - `Services/Infrastructure/UserPreferencesService.cs`: Corrected config path to root
+    - `GmtTestTool.csproj`: Explicit file list, remove .bak entries
+    - `Views/I2cTestUserControl.xaml`: Wrap Advanced settings in Expander control
+
+### Added
+- **Detailed I2C Logging for Bulk Operations** (Commit: a0df56a)
+  - **Purpose**: Add register-level debugging for Read All / Write All operations when I2C protocol is selected
+  - **Implementation**:
+    - Log each register read/write with address and value: `[I2C Read/Write] 0x{address} = 0x{value}`
+    - Activates for both batch operations and individual operations within bulk commands
+    - Protocol-specific: Only for I2C, UART remains summary-only
+    - No privacy filtering: Always shows full details for debugging purposes
+  - **Modified Locations** in `RegisterViewViewModel.cs`:
+    - Line ~2714: Batch reads
+    - Line ~2732: Individual reads
+    - Line ~2924: Individual writes
+    - Line ~2936: Batch writes
+
+### Removed
+- **Obsolete Build Artifacts and Backups** (Commit: 225e34f)
+  - Build logs (build_log.txt, build_output*.txt)
+  - Configuration backups (*.json.bak)
+  - Temporary Python scripts (convert_m8160.py, inspect_excel.py)
+  - Old investigation files
+
+### Documentation
+- **CLAUDE.md**: New section 4 "DI 容器服務初始化順序" explaining RegistryCacheService initialization requirement
 
 ---
 

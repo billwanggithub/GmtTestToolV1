@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-02-02 12:00
-> **Current Phase:** Code Quality & Refactoring
+> **Last Updated:** 2026-02-03 16:00
+> **Current Phase:** Bug Fixes & Configuration Consistency
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,86 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **OperationMode Persistence Fix** (2026-02-03, Commit: edce5b1):
+  * **Purpose**: Fix critical DI initialization order issue causing OperationMode to always reset to UserMode on startup
+  * **Problem**:
+    - OperationModeService was created before RegistryCacheService.Initialize() ran
+    - LoggerService construction indirectly triggered OperationModeService creation
+    - OperationModeService read from empty cache (count=0), always getting default UserMode value
+    - Registry persistence completely broken - mode never restored on restart
+  * **Root Cause**: DI service resolution order not accounting for cache initialization dependency
+  * **Solution**:
+    - Move RegistryCacheService.Initialize() to execute immediately after BuildServiceProvider()
+    - Initialize cache BEFORE any service requests (especially Logger)
+    - Change from async background init to synchronous init
+  * **Implementation**:
+    - `App.xaml.cs`: Reorder initialization (line 70-73)
+      ```csharp
+      ServiceProvider = services.BuildServiceProvider();
+      var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
+      cacheService.Initialize();  // MUST be first
+      var logger = ServiceProvider.GetRequiredService<ILogger>();  // Now safe
+      ```
+    - `IOperationModeService.cs`: Add debug logging, protect Logger calls
+    - `RegistryCacheService.cs`: Add comprehensive diagnostics
+  * **Impact**:
+    - ✅ Operation mode correctly persists to Registry (HKCU\Software\GmtTestTool260101)
+    - ✅ BackDoorMode/EngineeringMode restore on application restart
+    - ✅ Status bar displays correct mode on startup
+    - ✅ No breaking changes to other functionality
+  * **Documentation**: CLAUDE.md new section 4 "DI 容器服務初始化順序"
+  * **Lessons Learned**: DI container service initialization order is critical when services have cache dependencies
+
+* [x] **I2C Test View Configuration Persistence Fix** (2026-02-03, Commit: e0d5dfb):
+  * **Purpose**: Ensure I2C Test View respects unified appsettings.json configuration (OPT-6 compliance)
+  * **Problems**:
+    1. I2cTestViewModel.SaveConfig wrote to obsolete standalone file
+    2. UserPreferencesService pointed to wrong path (configuration/appsettings.json)
+    3. Build process created duplicate appsettings.json in configuration/ folder
+    4. Configuration not synchronized with OPT-6 architecture
+  * **Solution**:
+    - I2cTestViewModel: Remove ConfigFilePath constant, use I2cConfigService.SaveAsync()
+    - UserPreferencesService: Correct path from "configuration/appsettings.json" to "appsettings.json" (root)
+    - GmtTestTool.csproj: Replace wildcard with explicit file list (gpioconfig.json, gpioconfig_gxxxx.json)
+    - Views: Improve UI with collapsible Advanced settings Expander
+  * **Modified Files**:
+    - `ViewModels/I2cTestViewModel.cs`: Async SaveConfig using config service
+    - `Services/Infrastructure/UserPreferencesService.cs`: Corrected config path
+    - `GmtTestTool.csproj`: Explicit Content includes, remove .bak entries
+    - `Views/I2cTestUserControl.xaml`: Wrap Advanced section in Expander
+  * **Impact**:
+    - ✅ I2C Test View saves/loads from root appsettings.json
+    - ✅ No runtime duplicate configuration/appsettings.json
+    - ✅ Full compliance with OPT-6 unified configuration architecture
+    - ✅ Cleaner UI with collapsible settings
+  * **Note**: UART Test View already compliant, no changes needed
+
+* [x] **Detailed I2C Logging for Bulk Operations** (2026-02-03, Commit: a0df56a):
+  * **Purpose**: Add register-level debugging visibility for Read All / Write All operations
+  * **Scope**: I2C protocol only (UART remains summary-only)
+  * **Implementation**: Log each register with address and value during bulk operations
+    - Format: `[I2C Read/Write] 0x{address} = 0x{value}`
+    - Covers both batch operations and individual operations within bulk commands
+    - No privacy filtering: Always shows full details for debugging
+  * **Modified Locations** in `RegisterViewViewModel.cs`:
+    - Line ~2714: Batch read operations
+    - Line ~2732: Individual read operations
+    - Line ~2924: Individual write operations
+    - Line ~2936: Batch write operations
+  * **Benefits**:
+    - ✅ Enhanced debugging for I2C communication issues
+    - ✅ Register-level visibility in bulk operations
+    - ✅ Protocol-specific logging (doesn't affect UART)
+
+* [x] **Cleanup Obsolete Build Artifacts** (2026-02-03, Commit: 225e34f):
+  * **Purpose**: Remove temporary files and old backups from repository
+  * **Removed**:
+    - Build logs: build_log.txt, build_output*.txt
+    - Config backups: *.json.bak (i2cconfig, pwmconfig, uartconfig)
+    - Temp scripts: convert_m8160.py, inspect_excel.py
+    - Old investigation files: 2026-01-25-integrate-modelsi2cconfigcs-configurationua.txt
+  * **Impact**: Cleaner repository, reduced noise in git status
 
 * [x] **G8202pViewModel Refactoring** (2026-02-02):
   * **Purpose**: Eliminate code duplication and improve maintainability of G8202P chip-specific logic
