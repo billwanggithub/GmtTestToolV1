@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-02-04 12:00
-> **Current Phase:** Logging Infrastructure Improvements
+> **Last Updated:** 2026-02-04 13:00
+> **Current Phase:** Startup Reliability & Logging Infrastructure Improvements
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,83 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Detailed Unmatched Items List After Batch Operations** (2026-02-04):
+  * **Purpose**: Show complete list of all registers that failed verification after Read All/Write All
+  * **Features**:
+    - List all unmatched registers with detailed info in Console window
+    - Show peripheral name, register name, address, reset value, and current value
+    - Respect privacy settings (MXXXX + User Mode hides address/values)
+    - Format as warning-level logs with header/footer markers ("=== 不匹配項目列表 ===")
+  * **Output Format**:
+    - Privacy Mode (MXXXX + User): `[Peripheral] RegisterName`
+    - Normal Mode: `[Peripheral] RegisterName @ 0xADDR: 預設=0xRESET, 當前=0xVALUE`
+  * **Benefits**:
+    - ✅ Easy to identify which specific registers failed verification
+    - ✅ Complete debugging information for troubleshooting
+    - ✅ Searchable in Console window logs
+    - ✅ Respects existing privacy protection architecture
+  * **Modified Files**: `ViewModels/RegisterViewViewModel.cs` (Added 31 lines)
+
+* [x] **Simplify Startup Flow by Removing Parallel Task Execution** (2026-02-04):
+  * **Purpose**: Remove unnecessary parallelization for power service initialization to simplify code
+  * **Changes**:
+    - Remove Task.Run() and Task.WhenAll() parallelization for power service
+    - Convert to direct sequential execution
+    - Simplify error handling from AggregateException to standard try-catch
+    - Add detailed debug logging for power service initialization
+  * **Benefits**:
+    - ✅ Simpler, more maintainable code
+    - ✅ Easier debugging with linear execution flow
+    - ✅ No practical performance impact (only one task was parallel)
+    - ✅ Clearer error messages
+  * **Modified Files**: `App.xaml.cs`, `GmtTestTool.csproj`
+
+* [x] **Startup Deadlock and Circular Dependency Fix** (2026-02-04):
+  * **Purpose**: Fix application hanging during startup at multiple critical points
+  * **Issues Fixed**:
+    1. **RegistryCacheService Deadlock**:
+       - Problem: App stuck at RegistryCacheService.cs:53 trying to access Logger during initialization
+       - Solution: Added lazy logger initialization with nullable `_logger` field
+       - Use Debug.WriteLine during Initialize() instead of Logger
+       - Conditional logging with fallback to Debug.WriteLine when Logger not ready
+    2. **LoggerService ↔ OperationModeService Circular Dependency**:
+       - Problem: App stuck at LoggerService.cs:157 trying to get IOperationModeService
+       - Solution: Removed automatic mode subscription from LoggerService constructor
+       - Created public InitializeModeSubscription() method for deferred initialization
+       - Call InitializeModeSubscription() in App.xaml.cs after all services ready
+    3. **Duplicate Hardware Initialization**:
+       - Problem: Hardware initialization sequence running twice (duplicate logs)
+       - Solution: Removed duplicate call from MainViewModel, rely on automatic initialization in UsbConnectionViewModel
+    4. **Duplicate UART Configuration During Property Initialization**:
+       - Problem: ApplyUartSettingsAsync() called multiple times when loading configuration
+       - Solution: Guard ApplyUartSettingsAsync() calls with _isUpdatingFromService check
+  * **Service Initialization Order (Fixed)**:
+    1. BuildServiceProvider()
+    2. RegistryCacheService.Initialize() (uses Debug.WriteLine)
+    3. Get ILogger (LoggerService created, no mode subscription yet)
+    4. Get LanguageService
+    5. Get ConfigurationManager
+    6. logger.InitializeModeSubscription() (safe: all services ready)
+    7. USB Auto-detection
+    8. OnDeviceConnected
+    9. Hardware initialization (once only)
+  * **Modified Files** (7 files):
+    - `App.xaml.cs`: Added InitializeModeSubscription() call
+    - `Services/Infrastructure/LoggerService.cs`: Deferred mode subscription
+    - `Services/Infrastructure/RegistryCacheService.cs`: Lazy logger initialization
+    - `Services/Interfaces/ILogger.cs`: Added InitializeModeSubscription() method
+    - `Services/Interfaces/IOperationModeService.cs`: Use Debug.WriteLine in constructor
+    - `ViewModels/MainViewModel.cs`: Removed duplicate hardware init call
+    - `ViewModels/RegisterViewViewModel.cs`: Guard UART config with _isUpdatingFromService
+  * **Testing Results**:
+    - ✅ App starts without deadlock
+    - ✅ All services initialize in correct order
+    - ✅ Registry cache loads successfully
+    - ✅ OperationMode persists across restarts
+    - ✅ Single hardware initialization sequence
+    - ✅ Single UART configuration per baud rate change
+    - ✅ Console Window shows clean logs
 
 * [x] **Debug.WriteLine Migration to Logger.Debug** (2026-02-04):
   * **Purpose**: Move all Visual Studio debug output to Console window as [DEBUG] messages for better debugging experience

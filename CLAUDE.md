@@ -1070,7 +1070,9 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 | 症狀 | 快速修復 | 詳細文件 |
 |------|---------|---------|
 | 操作模式不持久 | Registry 快取未初始化 → 在獲取任何服務前先 Initialize | CLAUDE.md 第 4 節 |
-| 啟動時卡住 | Logger + Task.WaitAll → 使用 Debug.WriteLine | [OPT-4 Fix](docs/OPT4_DEADLOCK_FIX.md) |
+| 啟動時卡住（RegistryCache） | Logger 循環依賴 → 使用延遲初始化 + Debug.WriteLine | CHANGELOG.md 2026-02-04 |
+| 啟動時卡住（LoggerService） | OperationModeService 循環依賴 → InitializeModeSubscription() 延遲訂閱 | CHANGELOG.md 2026-02-04 |
+| 啟動時卡住（舊問題） | Logger + Task.WaitAll → 使用 Debug.WriteLine | [OPT-4 Fix](docs/OPT4_DEADLOCK_FIX.md) |
 | 30+ 行重複日誌 | 獨立模式禁用快取：`_chipModelCacheService = null` | [LOG-VERBOSITY-FIX](docs/LOG_VERBOSITY_FIX_2026-01-29.md) |
 | 斷線時崩潰 | TOCTOU 錯誤 → 使用 Snapshot Pattern | [Thread Safety](docs/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md) |
 | AutoVerify 失敗 | 增加 10ms 延遲：`await Task.Delay(10, token)` | Line ~3150 |
@@ -1178,6 +1180,67 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 ## Latest Updates (最新更新)
 
 ### 2026-02-04
+
+**詳細不匹配項目列表（批次操作後）**
+- **目的**：Read All/Write All 後顯示所有驗證失敗的暫存器完整清單
+- **功能**：
+  - 在 Console 視窗列出所有不匹配暫存器的詳細資訊
+  - 顯示周邊名稱、暫存器名稱、位址、重置值、當前值
+  - 尊重隱私設定（MXXXX + User Mode 隱藏位址/數值）
+  - 使用警告層級日誌，並加上標題/結尾標記（"=== 不匹配項目列表 ==="）
+- **輸出格式**：
+  - 隱私模式（MXXXX + User）：`[周邊名稱] 暫存器名稱`
+  - 正常模式：`[周邊名稱] 暫存器名稱 @ 0x位址: 預設=0x重置值, 當前=0x當前值`
+- **優勢**：
+  - 易於識別哪些特定暫存器驗證失敗
+  - 提供完整除錯資訊
+  - 可在 Console 視窗日誌中搜尋
+  - 遵循現有隱私保護架構
+- **修改檔案**：`ViewModels/RegisterViewViewModel.cs`（新增 31 行）
+
+**簡化啟動流程（移除平行任務執行）**
+- **變更**：
+  - 移除 Task.Run() 和 Task.WhenAll() 對電源服務的平行化
+  - 改為直接循序執行
+  - 簡化錯誤處理（從 AggregateException 改為標準 try-catch）
+  - 新增詳細除錯日誌記錄電源服務初始化
+- **優勢**：
+  - 程式碼更簡單、更易維護
+  - 線性執行流程更易除錯
+  - 無實際效能影響（僅有一個任務是平行的）
+  - 更清晰的錯誤訊息
+- **修改檔案**：`App.xaml.cs`, `GmtTestTool.csproj`
+
+**啟動死鎖和循環依賴修復**
+- **問題**：應用程式啟動時在多個點卡住
+- **修復的問題**：
+  1. **RegistryCacheService 死鎖**：
+     - 應用程式在 RegistryCacheService.cs:53 卡住，嘗試在初始化期間存取 Logger
+     - **解決方案**：新增延遲載入的 logger，使用可為 null 的 `_logger` 欄位
+     - 在 Initialize() 期間使用 Debug.WriteLine 而非 Logger
+     - 當 Logger 未就緒時使用條件式日誌記錄，回退到 Debug.WriteLine
+  2. **LoggerService ↔ OperationModeService 循環依賴**：
+     - 應用程式在 LoggerService.cs:157 卡住，嘗試取得 IOperationModeService
+     - **解決方案**：從 LoggerService 建構子移除自動模式訂閱
+     - 建立公開的 InitializeModeSubscription() 方法用於延遲初始化
+     - 在所有服務就緒後於 App.xaml.cs 調用 InitializeModeSubscription()
+  3. **硬體初始化重複**：
+     - 硬體初始化序列執行兩次（重複日誌）
+     - **解決方案**：從 MainViewModel 移除重複調用，依賴 UsbConnectionViewModel 的自動初始化
+  4. **屬性初始化期間 UART 配置重複**：
+     - 載入配置時 ApplyUartSettingsAsync() 被多次調用
+     - **解決方案**：使用 _isUpdatingFromService 檢查保護 ApplyUartSettingsAsync() 調用
+- **服務初始化順序（已修復）**：
+  1. BuildServiceProvider()
+  2. RegistryCacheService.Initialize()（使用 Debug.WriteLine）
+  3. 取得 ILogger（LoggerService 建立，尚未訂閱模式）
+  4. 取得 LanguageService
+  5. 取得 ConfigurationManager
+  6. logger.InitializeModeSubscription()（安全：所有服務就緒）
+  7. USB 自動偵測
+  8. OnDeviceConnected
+  9. 硬體初始化（僅一次）
+- **修改檔案**（7 個）：App.xaml.cs, LoggerService.cs, RegistryCacheService.cs, ILogger.cs, IOperationModeService.cs, MainViewModel.cs, RegisterViewViewModel.cs
 
 **Debug.WriteLine 遷移至 Logger.Debug**
 - **目的**：將所有 Visual Studio 除錯輸出移至 Console 視窗，以 [DEBUG] 訊息顯示

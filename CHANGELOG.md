@@ -17,6 +17,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-02-04]
 
+### Added
+- **Detailed Unmatched Items List After Batch Operations** (Commit: 22567cd)
+  - **Purpose**: Show complete list of all registers that failed verification after Read All/Write All
+  - **Features**:
+    - List all unmatched registers with detailed info in Console window
+    - Show peripheral name, register name, address, reset value, and current value
+    - Respect privacy settings (MXXXX + User Mode hides address/values)
+    - Format as warning-level logs with header/footer markers ("=== 不匹配項目列表 ===")
+  - **Output Format**:
+    - Privacy Mode (MXXXX + User): `[Peripheral] RegisterName`
+    - Normal Mode: `[Peripheral] RegisterName @ 0xADDR: 預設=0xRESET, 當前=0xVALUE`
+  - **Benefits**:
+    - Easy to identify which specific registers failed verification
+    - Complete debugging information for troubleshooting
+    - Searchable in Console window logs
+    - Respects existing privacy protection architecture
+  - **Modified Files**: `ViewModels/RegisterViewViewModel.cs` (Added 31 lines)
+
 ### Changed
 - **Replace Debug.WriteLine with Logger.Debug for Console Window Visibility**
   - **Purpose**: Move all Visual Studio debug output to Console window as [DEBUG] messages
@@ -39,7 +57,63 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     - SpeedCurveOooControl.xaml.cs, SpeedCurveCooControl.xaml.cs
     - SpeedCurveCcoControl.xaml.cs, SpeedCurveCopControl.xaml.cs
 
+- **Simplify Startup Flow by Removing Parallel Task Execution** (Commit: 56528f3)
+  - **Changes**:
+    - Remove Task.Run() and Task.WhenAll() parallelization for power service initialization
+    - Convert to direct sequential execution
+    - Simplify error handling from AggregateException to standard try-catch
+    - Add detailed debug logging for power service initialization
+  - **Benefits**:
+    - Simpler, more maintainable code
+    - Easier debugging with linear execution flow
+    - No practical performance impact (only one task was parallel)
+    - Clearer error messages
+  - **Modified Files**: `App.xaml.cs`, `GmtTestTool.csproj`
+
 ### Fixed
+- **Startup Deadlock and Circular Dependency Issues** (Commit: edcfc99)
+  - **Problem**: Application hung during startup at multiple points
+  - **Issues Fixed**:
+    1. **RegistryCacheService Deadlock**:
+       - App stuck at RegistryCacheService.cs:53 trying to access Logger during initialization
+       - **Solution**: Added lazy logger initialization with nullable `_logger` field
+       - Use Debug.WriteLine during Initialize() instead of Logger
+       - Conditional logging with fallback to Debug.WriteLine when Logger not ready
+    2. **LoggerService ↔ OperationModeService Circular Dependency**:
+       - App stuck at LoggerService.cs:157 trying to get IOperationModeService
+       - **Solution**: Removed automatic mode subscription from LoggerService constructor
+       - Created public InitializeModeSubscription() method for deferred initialization
+       - Call InitializeModeSubscription() in App.xaml.cs after all services ready
+    3. **Duplicate Hardware Initialization**:
+       - Hardware initialization running twice (duplicate logs)
+       - **Solution**: Removed duplicate call from MainViewModel, rely on automatic initialization in UsbConnectionViewModel
+    4. **Duplicate UART Configuration During Property Initialization**:
+       - ApplyUartSettingsAsync() called multiple times when loading configuration
+       - **Solution**: Guard ApplyUartSettingsAsync() calls with _isUpdatingFromService check
+  - **Service Initialization Order (Fixed)**:
+    1. BuildServiceProvider()
+    2. RegistryCacheService.Initialize() (uses Debug.WriteLine)
+    3. Get ILogger (LoggerService created, no mode subscription yet)
+    4. Get LanguageService
+    5. Get ConfigurationManager
+    6. logger.InitializeModeSubscription() (safe: all services ready)
+    7. USB Auto-detection
+    8. OnDeviceConnected
+    9. Hardware initialization (once only)
+  - **Modified Files** (7 files):
+    - `App.xaml.cs`, `Services/Infrastructure/LoggerService.cs`
+    - `Services/Infrastructure/RegistryCacheService.cs`, `Services/Interfaces/ILogger.cs`
+    - `Services/Interfaces/IOperationModeService.cs`, `ViewModels/MainViewModel.cs`
+    - `ViewModels/RegisterViewViewModel.cs`
+  - **Testing**:
+    - ✅ App starts without deadlock
+    - ✅ All services initialize in correct order
+    - ✅ Registry cache loads successfully
+    - ✅ OperationMode persists across restarts
+    - ✅ Single hardware initialization sequence
+    - ✅ Single UART configuration per baud rate change
+    - ✅ Console Window shows clean logs
+
 - **Auto Verify Logging Visibility Issue**
   - **Problem**: Auto verify logs invisible when AutoWrite + AutoVerify enabled
   - **Root Cause**:
