@@ -91,37 +91,26 @@ namespace GmtTestTool
             logger.Debug("[App] Logger 操作模式訂閱已初始化");
 
             logger.Information("=== 應用程式啟動：DI 容器已就緒 ===");
-            logger.Information("開始執行平行化啟動任務...");
+            logger.Information("開始執行啟動任務...");
 
-            // OPT-4: 平行化獨立啟動任務以提升啟動效能
-            var startupTasks = new List<Task>();
-
-            // 任務 2: 异步設定電源服務 (如果啟用)
+            // 設定電源服務 (如果啟用)
             var systemSettings = SystemSettings.Load();
             if (systemSettings.PreventSleepMode)
             {
-                startupTasks.Add(Task.Run(() =>
+                try
                 {
+                    logger.Debug("[App] 設定電源服務...");
                     var powerService = ServiceProvider.GetRequiredService<ISystemPowerService>();
                     powerService.PreventSleep();
-                }, _appShutdownCts.Token));
+                    logger.Debug("[App] 電源服務設定完成");
+                }
+                catch (Exception ex)
+                {
+                    logger.Error($"電源服務初始化失敗: {ex.Message}");
+                }
             }
 
-            // 非同步等待所有平行任務完成 (避免 UI Thread 死鎖)
-            try
-            {
-                await Task.WhenAll(startupTasks);
-                logger.Information("所有平行化啟動任務已完成");
-            }
-            catch (OperationCanceledException)
-            {
-                // 應用程式在啟動期間被取消，這是正常情況
-                logger.Warning("啟動任務被取消");
-            }
-            catch (AggregateException ex)
-            {
-                logger.Error($"平行化啟動任務發生錯誤: {string.Join(", ", ex.InnerExceptions.Select(e => e.Message))}");
-            }
+            logger.Information("所有啟動任務已完成");
 
             // 從 DI 容器解析主窗口
             logger.Information("建立主視窗...");
