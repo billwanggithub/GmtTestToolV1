@@ -39,10 +39,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 關鍵檔案位置
 
-- **依賴注入設定**：`Extensions/ServiceCollectionExtensions.cs`
+- **依賴注入設定**：`Services/Infrastructure/ServiceCollectionExtensions.cs`
 - **硬體服務**：`Services/Hardware/I2cOverHidService.cs`, `UartOverHidService.cs`
 - **主 ViewModel**：`ViewModels/MainViewModel.cs`
 - **暫存器邏輯**：`ViewModels/RegisterViewViewModel.cs`
+- **暫存器輔助服務**：
+  - `Helpers/RegisterTreeFilter.cs` - 樹狀過濾
+  - `Helpers/I2cAddressResolver.cs` - I2C 位址解析
+  - `Helpers/RegisterViewHelper.cs` - CRC 和工具方法
+  - `Services/JsonExportService.cs` - JSON 匯出
+  - `Services/RegisterBatchOperationService.cs` - 批次操作
 - **配置管理**：`Services/Infrastructure/ConfigurationManager.cs`
 - **日誌服務**：`Services/Logger.cs`
 - **USB 管理**：`Services/Infrastructure/UsbDeviceManager.cs`
@@ -1180,6 +1186,27 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 ## Latest Updates (最新更新)
 
 ### 2026-02-04
+
+**RegisterViewViewModel 大規模重構**（Commit: 1581eea）
+- **目的**：將 3,977 行的 "God Class" 重構為遵循 SOLID 原則的模組化架構
+- **成果**：減少 569 行（-14.3%），提取到 5 個專門服務
+- **Phase 1: 核心輔助服務**（-360 行）
+  - `Helpers/RegisterTreeFilter.cs`（149 行）：暫存器樹狀過濾和搜尋邏輯
+  - `Helpers/I2cAddressResolver.cs`（177 行）：I2C 位址解析和周邊提取
+  - `Services/JsonExportService.cs`（228 行）：JSON 匯出操作
+- **Phase 2: 批次操作服務**（-148 行）
+  - `Services/RegisterBatchOperationService.cs`（431 行）：批次讀取/寫入/驗證操作
+  - 支援進度回調、分頁邏輯和指令延遲
+- **Phase 3: 工具輔助服務**（-61 行）
+  - `Helpers/RegisterViewHelper.cs`（171 行）：CRC 計算、格式化、樹狀導航
+- **優勢**：
+  - ✅ 改善可測試性：服務可獨立進行單元測試
+  - ✅ 更好的可維護性：變更限制在特定服務
+  - ✅ 增強可重用性：服務可供其他 ViewModels 使用
+  - ✅ 更清晰的程式碼：ViewModel 專注於協調，而非實作
+  - ✅ 零破壞性變更：所有功能完整保留
+- **建置狀態**：✅ 0 錯誤，0 新警告
+- **重構模式**：確立可重用模式供其他大型 ViewModels 參考
 
 **詳細不匹配項目列表（批次操作後）**
 - **目的**：Read All/Write All 後顯示所有驗證失敗的暫存器完整清單

@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-02-04 13:00
-> **Current Phase:** Startup Reliability & Logging Infrastructure Improvements
+> **Last Updated:** 2026-02-04 18:00
+> **Current Phase:** Code Quality & Architecture Improvements
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,28 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **RegisterViewViewModel Major Refactoring** (2026-02-04, Commit: 1581eea):
+  * **Purpose**: Refactor 3,977-line "God Class" into modular architecture following SOLID principles
+  * **Results**: Reduced by 569 lines (-14.3%), extracted to 5 specialized services
+  * **Phase 1: Core Helper Services** (-360 lines):
+    - `Helpers/RegisterTreeFilter.cs` (149 lines): Register tree filtering and search logic
+    - `Helpers/I2cAddressResolver.cs` (177 lines): I2C address resolution and peripheral extraction
+    - `Services/JsonExportService.cs` (228 lines): JSON export operations
+  * **Phase 2: Batch Operation Service** (-148 lines):
+    - `Services/RegisterBatchOperationService.cs` (431 lines): Batch read/write/verify operations
+    - Supports progress callbacks, paging logic, and command delays
+  * **Phase 3: Utility Helper Service** (-61 lines):
+    - `Helpers/RegisterViewHelper.cs` (171 lines): CRC calculation, formatting, tree navigation
+  * **Benefits**:
+    - ✅ Improved testability: services can be unit tested in isolation
+    - ✅ Better maintainability: changes localized to specific services
+    - ✅ Enhanced reusability: services available to other ViewModels
+    - ✅ Cleaner code: ViewModel focuses on coordination, not implementation
+    - ✅ Zero breaking changes: all functionality preserved
+  * **Build Status**: ✅ 0 errors, 0 new warnings
+  * **Pattern Established**: Reusable extraction pattern for other large ViewModels
+  * **Modified Files**: 7 files (5 new services, 2 modified)
 
 * [x] **Detailed Unmatched Items List After Batch Operations** (2026-02-04):
   * **Purpose**: Show complete list of all registers that failed verification after Read All/Write All
