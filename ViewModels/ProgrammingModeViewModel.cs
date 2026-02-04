@@ -15,15 +15,15 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private string _statusMessage = "Ready";
 
         // PGM Parameters
-        [ObservableProperty] private string _pgmPattern = "modern";
+        [ObservableProperty] private string _pgmPattern = "legacy";
         [ObservableProperty] private bool _pgmCascadable = false;
-        [ObservableProperty] private uint _pgmBaud = 115200;
+        [ObservableProperty] private uint _pgmBaud = 9600;
         [ObservableProperty] private int _pgmHigh = 1;
-        [ObservableProperty] private int _pgmLow = 0;
+        [ObservableProperty] private int _pgmLow = 20;
         [ObservableProperty] private int _pgmRetry = 3;
         [ObservableProperty] private int _pgmTimeout = 1000;
         [ObservableProperty] private uint _pgmFreq = 1000;
-        [ObservableProperty] private int _pgmDuty = 50;
+        [ObservableProperty] private int _pgmDuty = 5;
         [ObservableProperty] private int _pgmDur = 100;
         [ObservableProperty] private int _pgmExitOnError = 0;
         [ObservableProperty] private int _wdtIntervalMs = 500;
