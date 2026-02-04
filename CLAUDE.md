@@ -1188,6 +1188,32 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 
 ### 2026-02-04
 
+**I2C Test View 多晶片模式同步** ✅
+- **功能**：I2C Test View 現在會自動同步當前活動晶片 Tab 的 I2C 位址
+- **行為**：切換晶片 Tab 時，I2C Test View 自動更新為當前晶片的位址
+- **用途**：無需手動修改 I2C Test View 的位址即可測試不同晶片
+- **根本原因**：`[ObservableProperty]` 不會在值未變更時觸發 OnChanged 處理器
+  - 設定 `I2cDeviceAddress = 0x90` 當值已經是 `0x90` 時不會觸發 `OnI2cDeviceAddressChanged()`
+  - 事件鏈在到達 I2cConfigService 前就中斷
+- **解決方案**：直接調用 `I2cConfigService.UpdateDeviceAddressAsync()` 而不依賴屬性 setter
+- **實作**：
+  - `SyncI2cAddressToConfigServiceAsync()` 現在直接更新配置服務（RegisterViewViewModel.cs:~1247）
+  - `GxxxxViewModel.UpdateActiveRegisterView()` 在 Tab 變更時觸發同步（GxxxxViewModel.cs:~933）
+- **日誌**：顯示完整事件鏈：
+  ```
+  [MultiChip Sync] Current chip I2C address: 0xE6 → Syncing to I2C Test View
+  [I2cConfigService] ConfigChanged event raised, forwarding to I2cConfigChanged. DeviceAddress=0xE6
+  [I2C Test View] Received config update from I2cConfigService: Device Address: 0xE6
+  [I2C Test View] Config updated - DisplayDeviceAddress is now: 0x73
+  ```
+- **測試結果**：
+  - ✅ G8202P Tab → I2C Test View 顯示 0x48 (7-bit) / 0x90 (8-bit)
+  - ✅ G8202L Tab → I2C Test View 顯示 0x73 (7-bit) / 0xE6 (8-bit)
+  - ✅ 事件傳播透過日誌確認
+- **修改檔案**：
+  - `ViewModels/RegisterViewViewModel.cs`（修復同步方法直接調用配置服務）
+  - `ViewModels/Families/GxxxxViewModel.cs`（在 Tab 變更時觸發同步）
+
 **GXXXX 多晶片 I2C 位址修復與優化**
 - **問題**：多晶片模式下 I2C 位址顯示錯誤的 0xA0 而非晶片特定位址
 - **根本原因**：多個複合問題：

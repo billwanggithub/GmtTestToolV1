@@ -28,6 +28,8 @@ namespace GmtTestTool.Services.Infrastructure
             // 訂閱基礎配置變更事件，轉發為舊的 I2cConfigChanged 事件
             ConfigChanged += (sender, e) =>
             {
+                _logger?.Information($"[I2cConfigService] ConfigChanged event raised, forwarding to I2cConfigChanged. DeviceAddress=0x{e.NewConfig.DeviceAddress:X2}");
+                _logger?.Information($"[I2cConfigService] I2cConfigChanged has {I2cConfigChanged?.GetInvocationList().Length ?? 0} subscribers");
                 I2cConfigChanged?.Invoke(sender, new I2cConfigChangedEventArgs(e.NewConfig, "Config"));
             };
         }

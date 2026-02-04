@@ -18,6 +18,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [2026-02-04]
 
 ### Added
+- **I2C Test View Synchronization in Multi-Chip Mode** ✅
+  - **Feature**: I2C Test View now automatically synchronizes with the active chip tab's I2C address
+  - **Behavior**: When switching between chip tabs, I2C Test View updates to show the currently active chip's address
+  - **Use Case**: Allows testing different chips without manually changing the address in I2C Test View
+  - **Root Cause**: `[ObservableProperty]` doesn't trigger OnChanged handler when value doesn't change
+    - Setting `I2cDeviceAddress = 0x90` when it's already `0x90` doesn't fire `OnI2cDeviceAddressChanged()`
+    - Event chain was breaking before reaching I2cConfigService
+  - **Solution**: Directly call `I2cConfigService.UpdateDeviceAddressAsync()` instead of relying on property setter
+  - **Implementation**:
+    - `SyncI2cAddressToConfigServiceAsync()` now directly updates config service (RegisterViewViewModel.cs:~1247)
+    - `GxxxxViewModel.UpdateActiveRegisterView()` triggers sync on tab change (GxxxxViewModel.cs:~933)
+  - **Logging**: Shows complete event chain:
+    ```
+    [MultiChip Sync] Current chip I2C address: 0xE6 → Syncing to I2C Test View
+    [I2cConfigService] ConfigChanged event raised, forwarding to I2cConfigChanged. DeviceAddress=0xE6
+    [I2C Test View] Received config update from I2cConfigService: Device Address: 0xE6
+    [I2C Test View] Config updated - DisplayDeviceAddress is now: 0x73
+    ```
+  - **Test Results**:
+    - ✅ G8202P tab → I2C Test View shows 0x48 (7-bit) / 0x90 (8-bit)
+    - ✅ G8202L tab → I2C Test View shows 0x73 (7-bit) / 0xE6 (8-bit)
+    - ✅ Event propagation confirmed via logs
+  - **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs` (fixed sync method to directly call config service)
+    - `ViewModels/Families/GxxxxViewModel.cs` (triggers sync on tab change)
+
 - **GXXXX Multi-Chip I2C Address Fix and Optimization**
   - **Problem**: I2C addresses showing incorrect 0xA0 instead of chip-specific addresses in multi-chip mode
   - **Issues Fixed**:

@@ -115,6 +115,17 @@ Each chip in multi-chip mode maintains its own independent I2C address as define
 - Independent mode prevents shared config from overwriting chip-specific addresses (RegisterViewViewModel.cs:~635)
 - Each chip tab uses its own `RegisterViewViewModel` instance with `_disableGlobalSync = true`
 
+**I2C Test View Synchronization** (Added 2026-02-04):
+- When switching between chip tabs, the active tab's I2C address is automatically synchronized to I2C Test View
+- This allows I2C Test View to always show and use the address of the currently active chip
+- Synchronization occurs via `I2cConfigService` shared configuration service
+- Log message: `[MultiChipView] Syncing active tab to I2C Test View (Protocol: I2C (0xXX [8-bit]))`
+- Implementation:
+  - `GxxxxViewModel.UpdateActiveRegisterView()` calls `SyncI2cAddressToConfigServiceAsync()` on tab switch
+  - `RegisterViewViewModel.SyncI2cAddressToConfigServiceAsync()` updates config service (RegisterViewViewModel.cs:~1230)
+  - `I2cTestViewModel` receives update via `I2cConfigService.I2cConfigChanged` event
+- Only applies when the active chip tab protocol is I2C
+
 ## GXXXX Multi-chip Register Operation
 
 **These rules apply to ALL GXXXX family chips** (G8200, G8202L, G8202P, and any other chips defined in `chips/GXXXX.json`)

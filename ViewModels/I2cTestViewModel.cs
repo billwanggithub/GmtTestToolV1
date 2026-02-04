@@ -334,9 +334,15 @@ namespace GmtTestTool.ViewModels
         {
             // 如果變更來自本 ViewModel，則不需要更新（避免循環）
             if (sender == this)
+            {
+                _logger.Debug("[I2C Test View] Config change from self, skipping update");
                 return;
+            }
 
             // 從其他 ViewModel 收到配置變更通知，更新本地屬性
+            _logger.Information($"[I2C Test View] Received config update from {sender?.GetType().Name ?? "unknown"}:");
+            _logger.Information($"  Device Address: 0x{e.Config.DeviceAddress:X2}, Is8Bit: {e.Config.Is8BitAddress}");
+
             _isUpdatingFromService = true;
 
             Clock = e.Config.Clock;
@@ -351,6 +357,8 @@ namespace GmtTestTool.ViewModels
             BytesPerPage = e.Config.BytesPerPage;
 
             _isUpdatingFromService = false;
+
+            _logger.Information($"[I2C Test View] Config updated - DisplayDeviceAddress is now: 0x{DisplayDeviceAddress:X2}");
 
             _logger.Debug($"已同步 I2C 配置變更（來源: {sender?.GetType().Name ?? "Unknown"}，變更屬性: {e.ChangedProperty}）");
         }

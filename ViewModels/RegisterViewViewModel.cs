@@ -766,16 +766,24 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>I2C 設備地址變更時</summary>
     partial void OnI2cDeviceAddressChanged(byte value)
     {
+        _logger.Debug($"[OnI2cDeviceAddressChanged] Called with value=0x{value:X2}, _isUpdatingFromService={_isUpdatingFromService}, _disableGlobalSync={_disableGlobalSync}");
+
         // 同步到硬體服務
         if (_hardwareService is II2cService i2cService)
         {
             i2cService.DeviceAddress = value;
+            _logger.Debug($"[OnI2cDeviceAddressChanged] Updated hardware service DeviceAddress to 0x{value:X2}");
         }
 
         // 更新共享配置服務（避免循環通知）
         if (!_isUpdatingFromService)
         {
+            _logger.Information($"[OnI2cDeviceAddressChanged] Calling UpdateDeviceAddressAsync with 0x{value:X2}");
             _ = _i2cConfigService.UpdateDeviceAddressAsync(value, this);
+        }
+        else
+        {
+            _logger.Debug($"[OnI2cDeviceAddressChanged] Skipped UpdateDeviceAddressAsync because _isUpdatingFromService=true");
         }
 
         OnPropertyChanged(nameof(CurrentProtocol));
@@ -1232,13 +1240,18 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (_currentProtocol == ProtocolType.I2C && _hardwareService is II2cService i2cService)
         {
             var currentAddress = i2cService.DeviceAddress;
-            _logger.Debug($"[MultiChip] Syncing I2C address to config service: 0x{currentAddress:X2}");
+            _logger.Information($"[MultiChip Sync] Current chip I2C address: 0x{currentAddress:X2} → Syncing to I2C Test View");
 
-            _isUpdatingFromService = true; // Prevent circular updates
-            I2cDeviceAddress = i2cService.DeviceAddress; // Triggers OnI2cDeviceAddressChanged
-            _isUpdatingFromService = false;
+            // Directly update the config service to force event propagation
+            // (Setting the property won't trigger OnChanged if the value is already the same)
+            await _i2cConfigService.UpdateDeviceAddressAsync(currentAddress, sender: this);
+
+            _logger.Information($"[MultiChip Sync] Config service updated, I2C Test View should receive the new address");
         }
-        await Task.CompletedTask;
+        else
+        {
+            _logger.Debug($"[MultiChip Sync] Skipping - Protocol: {_currentProtocol}, HasI2cService: {_hardwareService is II2cService}");
+        }
     }
 
     /// <summary>

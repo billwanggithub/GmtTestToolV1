@@ -939,6 +939,9 @@ namespace GmtTestTool.ViewModels.Families
                 return;
 
             // Sync I2C address to shared config service (for I2C Test View synchronization)
+            // This ensures I2C Test View always shows the address of the currently active chip tab
+            // Note: SyncI2cAddressToConfigServiceAsync checks if protocol is I2C internally
+            _logger.Debug($"[MultiChipView] Syncing active tab to I2C Test View (Protocol: {concreteVm.CurrentProtocol})");
             _ = concreteVm.SyncI2cAddressToConfigServiceAsync();
 
             // Force CRC update to ensure values are current
