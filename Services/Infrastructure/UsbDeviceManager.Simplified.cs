@@ -72,7 +72,9 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 日誌訊息接收事件
         /// </summary>
+#pragma warning disable CS0067 // Event is never used - reserved for future functionality
         public event EventHandler<string>? LogMessageReceived;
+#pragma warning restore CS0067
 
         public UsbDeviceManagerSimplified(ILogger logger)
         {

@@ -323,7 +323,14 @@ namespace GmtTestTool.ViewModels.Families
             // 防護 1: 忽略自己發出的事件
             if (sender == this || chipName == null) return;
 
-            // 防護 2: 如果當前已經是該晶片，直接返回
+            // 防護 2: 如果是 GXXXX 多晶片模式，忽略全域晶片變更事件
+            if (this is GxxxxViewModel gxxxxVm && gxxxxVm.IsMultiChipMode)
+            {
+                _logger.Debug($"[{FamilyName}] 多晶片模式已啟用，忽略全域晶片變更事件: {chipName}");
+                return;
+            }
+
+            // 防護 3: 如果當前已經是該晶片，直接返回
             if (SelectedChip?.Name == chipName) return;
 
             _logger.Debug($"[{FamilyName}] 全域晶片變更: {chipName}");
