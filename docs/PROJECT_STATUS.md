@@ -33,6 +33,49 @@
 
 ### ✅ Recently Completed (最近完成)
 
+* [x] **GXXXX Multi-Chip I2C Address Fix and Optimization** (2026-02-04):
+  * **Problem**: I2C addresses showing incorrect 0xA0 instead of chip-specific addresses in multi-chip mode
+  * **Root Cause**: Multiple compounding issues:
+    1. `SyncSettingsToHardwareService()` was overwriting service's DeviceAddress with shared ViewModel property (0xA0)
+    2. 7-bit addresses from JSON not being converted to 8-bit format before service creation
+    3. Protocol switch early return preventing address updates when switching between same protocol
+    4. Each tab loading GXXXX.json independently (6 times total)
+  * **Issues Fixed**:
+    1. **I2C Address Display**: Each chip now correctly shows its specific 8-bit I2C address
+       - G8202P: `0x90` (8-bit format of 7-bit address 0x48)
+       - G8202L: `0xE6` (8-bit format of 7-bit address 0x73)
+    2. **Duplicate JSON Loading**: GXXXX.json now loaded once and shared across all tabs
+    3. **Protocol Switch Detection**: Now detects both protocol and address changes
+    4. **Independent Mode Address Isolation**: Prevents shared config from overwriting chip-specific addresses
+  * **Key Changes**:
+    - Added `ParseI2cAddress()` helper method for 7-bit to 8-bit address conversion (RegisterViewViewModel.cs:~1579)
+    - Modified `SwitchProtocol()` to convert addresses before service creation (RegisterViewViewModel.cs:~1510)
+    - Fixed `SyncSettingsToHardwareService()` to skip DeviceAddress sync in independent mode (RegisterViewViewModel.cs:~635)
+    - Added `PreloadChipDefinitionsAsync()` in GxxxxViewModel to cache chip definitions (GxxxxViewModel.cs:~632)
+    - Created `SelectChipByNameWithPreloadedChipsAsync()` to accept pre-parsed chips (RegisterViewViewModel.cs:~1313)
+    - Enhanced protocol change detection to include address changes (RegisterViewViewModel.cs:~1470)
+  * **Performance Impact**:
+    - JSON file reads: 6 reads → 1 read (83% reduction)
+    - Each chip tab maintains correct independent I2C address
+    - Eliminated duplicate "載入晶片定義檔: GXXXX.json" log messages
+  * **Debugging Process**:
+    - Added extensive debug logging to trace execution flow
+    - Discovered address overwrite in SyncSettingsToHardwareService()
+    - Verified 7-bit to 8-bit conversion working correctly
+    - Confirmed service creation with correct address
+    - Cleaned up all debug logs after verification
+  * **Testing Results**:
+    - ✅ G8202P shows correct address: 0x90
+    - ✅ G8202L shows correct address: 0xE6
+    - ✅ Each tab maintains independent I2C address
+    - ✅ GXXXX.json loaded once, shared across tabs
+    - ✅ Clean logs with correct protocol switch messages
+  * **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs` (7 key changes)
+    - `ViewModels/Families/GxxxxViewModel.cs` (preloading optimization)
+    - `Services/Hardware/HardwareControlService.cs` (debug logging removed after fix)
+  * **Build Status**: ✅ 0 errors, 0 warnings
+
 * [x] **RegisterViewViewModel Major Refactoring** (2026-02-04, Commit: 1581eea):
   * **Purpose**: Refactor 3,977-line "God Class" into modular architecture following SOLID principles
   * **Results**: Reduced by 569 lines (-14.3%), extracted to 5 specialized services

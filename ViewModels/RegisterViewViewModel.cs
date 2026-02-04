@@ -122,13 +122,20 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 防護 1: 忽略自己發出的事件
         if (sender == this || chipName == null || _disableGlobalSync) return;
 
-        // 防護 2: 如果當前已經是該晶片，直接返回（避免重複載入）
+        // 防護 2: 如果是 GXXXX 多晶片模式，忽略全域晶片變更事件
+        if (MainViewModel?.CurrentFamilyViewModel is Families.GxxxxViewModel gxxxxVm && gxxxxVm.IsMultiChipMode)
+        {
+            _logger.Debug($"[RegisterView] GXXXX 多晶片模式已啟用，忽略全域晶片變更事件: {chipName}");
+            return;
+        }
+
+        // 防護 3: 如果當前已經是該晶片，直接返回（避免重複載入）
         if (SelectedChip?.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase) == true)
         {
             return;
         }
 
-        // 防護 3: 在 AvailableChips 中尋找匹配的晶片
+        // 防護 4: 在 AvailableChips 中尋找匹配的晶片
         var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
         if (match != null)
         {
@@ -625,7 +632,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             i2cService.DefaultWriteTimeout = I2cWriteTimeout;     // 新增：寫入超時
             i2cService.AddressSize = I2cAddressSize;              // 新增：位址寬度
             i2cService.ValueSize = I2cValueSize;                  // 新增：數值寬度
-            i2cService.DeviceAddress = I2cDeviceAddress;          // 新增：設備地址
+
+            // 注意：在獨立模式下，不同步設備地址（每個 Tab 有自己的地址）
+            if (!_disableGlobalSync)
+            {
+                i2cService.DeviceAddress = I2cDeviceAddress;      // 僅在非獨立模式下同步設備地址
+            }
         }
         else if (_hardwareService is UartOverHidService uartService)
         {
@@ -1250,7 +1262,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         if (needReload)
         {
-            _logger.Information($"[Sync] 載入晶片定義檔: {targetJsonFile}...");
+            // 使用 Debug 層級避免多晶片模式下的重複日誌（每個獨立 Tab 都會載入一次）
+            _logger.Debug($"[Sync] 載入晶片定義檔: {targetJsonFile} (目標晶片: {chipName})");
             try
             {
                 await LoadFile(expectedFilePath);
@@ -1262,11 +1275,15 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 if (jsonFileName != familyName)
                 {
                     string fallbackFile = $"{familyName}.json";
-                    _logger.Information($"[Sync] 嘗試 Fallback 載入: {fallbackFile}...");
+                    _logger.Debug($"[Sync] 嘗試 Fallback 載入: {fallbackFile}...");
                     string fallbackPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", fallbackFile);
                     try { await LoadFile(fallbackPath); } catch { /* Ignore fallback error */ }
                 }
             }
+        }
+        else
+        {
+            _logger.Debug($"[Sync] 晶片定義檔 {targetJsonFile} 已載入，跳過重複載入");
         }
 
         // 2. 搜尋並選中目標晶片
@@ -1296,6 +1313,63 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         else
         {
             _logger.Warning($"[Sync] 在 {targetJsonFile} 中找不到晶片: {chipName}");
+        }
+    }
+
+    /// <summary>
+    /// 預先填充晶片列表並選擇特定晶片（用於多晶片模式，避免重複載入同一 JSON 檔案）
+    /// </summary>
+    /// <param name="chips">預先載入的晶片列表</param>
+    /// <param name="chipName">要選擇的晶片名稱</param>
+    /// <param name="filePath">JSON 檔案路徑（用於記錄 _currentFilePath）</param>
+    public async Task SelectChipByNameWithPreloadedChipsAsync(
+        IEnumerable<ChipInfo> chips,
+        string chipName,
+        string filePath)
+    {
+        // 1. 填充 AvailableChips（如果尚未填充）
+        if (AvailableChips.Count == 0)
+        {
+            _logger.Debug($"[Sync] 使用預先載入的晶片列表 (共 {chips.Count()} 個晶片)");
+
+            foreach (var chip in chips)
+            {
+                AvailableChips.Add(chip);
+            }
+
+            // 記錄檔案路徑，避免後續重複載入
+            _currentFilePath = filePath;
+            CurrentFileName = Path.GetFileName(_currentFilePath);
+            IsViewVisible = AvailableChips.Count > 0;
+        }
+
+        // 2. 搜尋並選中目標晶片
+        var targetChip = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+        if (targetChip != null)
+        {
+            // 重要：只在晶片真的不同時才設定，避免觸發不必要的事件循環
+            if (SelectedChip != targetChip)
+            {
+                _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Name ?? "null"} → {chipName}");
+
+                // 更新 SelectedChip (這會觸發 OnSelectedChipChanged，啟動一個背景任務並建立 _loadTcs)
+                SelectedChip = targetChip;
+
+                // 等待由 OnSelectedChipChanged 啟動的載入任務完成
+                if (_loadTcs != null)
+                {
+                    _logger.Information($"[Sync] 已同步選中晶片: {chipName}，正在等待定義載入完成...");
+                    await _loadTcs.Task;
+                }
+            }
+            else
+            {
+                _logger.Debug($"[Sync] 晶片 {chipName} 已經是當前選中項，跳過重複選擇");
+            }
+        }
+        else
+        {
+            _logger.Warning($"[Sync] 在預先載入的晶片列表中找不到晶片: {chipName}");
         }
     }
 
@@ -1398,51 +1472,91 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // 解析協議類型
             ProtocolType newProtocol = chipInfo.Protocol.ToProtocolType();
 
-            // 如果協議沒變，不需要切換
-            if (newProtocol == _currentProtocol)
+            // 檢查是否需要切換（協議或設備地址改變）
+            bool protocolChanged = newProtocol != _currentProtocol;
+            bool addressChanged = false;
+
+            // 對於 I2C 協議，檢查設備地址是否改變
+            if (newProtocol == ProtocolType.I2C && _currentProtocol == ProtocolType.I2C)
             {
-                _logger.Debug($"協議未變更: {CurrentProtocol}");
+                // 解析新的 I2C 設備地址
+                byte newAddress = ParseI2cAddress(chipInfo.Address, chipInfo.Is8BitAddress);
+                addressChanged = newAddress != I2cDeviceAddress;
+
+                if (addressChanged)
+                {
+                    _logger.Debug($"I2C 設備地址變更: 0x{I2cDeviceAddress:X2} → 0x{newAddress:X2}");
+                }
+            }
+
+            // 如果協議和地址都沒變，不需要切換
+            if (!protocolChanged && !addressChanged)
+            {
+                _logger.Debug($"協議和設備地址均未變更: {CurrentProtocol}，跳過切換");
                 return;
             }
 
-            _logger.Information($"切換協議: {_currentProtocol.ToDisplayString()} → {newProtocol.ToDisplayString()}");
+            if (protocolChanged)
+            {
+                _logger.Information($"切換協議: {_currentProtocol.ToDisplayString()} → {newProtocol.ToDisplayString()}");
+            }
 
             // 記錄之前的連線狀態
             bool wasConnected = IsConnected;
 
             // 更新協議
             _currentProtocol = newProtocol;
-            OnPropertyChanged(nameof(CurrentProtocol));
+
+            // 對於 I2C 協議，轉換地址為 8-bit 格式
+            string deviceAddress = chipInfo.Address;
+            if (newProtocol == ProtocolType.I2C)
+            {
+                byte addr8bit = ParseI2cAddress(chipInfo.Address, chipInfo.Is8BitAddress);
+                deviceAddress = $"0x{addr8bit:X2}";
+            }
 
             // 創建新的硬體服務
             _hardwareService = _hardwareControlService.CreateProtocolService(
                 _currentProtocol,
                 useMock: UseMockService,
-                deviceAddress: chipInfo.Address);
+                deviceAddress: deviceAddress);
 
             // 設定硬體服務的格式資訊
             if (_hardwareService != null)
             {
                 _hardwareService.AddressSize = chipInfo.AddressSize;
                 _hardwareService.ValueSize = chipInfo.ValueSize;
-                _logger.Debug($"已設定硬體服務格式: AddressSize={chipInfo.AddressSize}, ValueSize={chipInfo.ValueSize}");
 
                 // 同步硬體通訊參數（延遲、頁大小等）
                 SyncSettingsToHardwareService();
-                _logger.Debug($"已同步硬體通訊參數至新服務");
 
-                // 同步 I2C 設備地址到配置服務（特別是在多晶片模式下切換 Tab 時）
+                // 同步 I2C 設備地址到 ViewModel 屬性
+                // 注意：在獨立模式下，不同步到共享的 I2cConfigService，每個 Tab 維護自己的地址
                 if (newProtocol == ProtocolType.I2C && _hardwareService is II2cService i2cService)
                 {
-                    // 更新 I2cDeviceAddress 屬性，這會觸發 I2cConfigService 同步
-                    _isUpdatingFromService = true; // 避免循環更新
-                    I2cDeviceAddress = i2cService.DeviceAddress;
-                    _isUpdatingFromService = false;
-                    _logger.Debug($"已同步 I2C 設備地址至配置服務: 0x{i2cService.DeviceAddress:X2}");
+                    // 在獨立模式下，直接從硬體服務讀取地址，不觸發配置同步
+                    if (_disableGlobalSync)
+                    {
+                        // 獨立模式：使用 SetProperty 更新屬性，但設置 _isUpdatingFromService 防止同步到共享配置
+                        _isUpdatingFromService = true;
+                        I2cDeviceAddress = i2cService.DeviceAddress;
+                        _isUpdatingFromService = false;
+                        _logger.Debug($"[獨立模式] 已更新 I2C 設備地址: 0x{i2cService.DeviceAddress:X2} (不同步到共享配置)");
+                    }
+                    else
+                    {
+                        // 正常模式：更新屬性並同步到共享配置
+                        _isUpdatingFromService = true; // 避免循環更新
+                        I2cDeviceAddress = i2cService.DeviceAddress;
+                        _isUpdatingFromService = false;
+                    }
                 }
             }
 
-            _logger.Notice($"已切換至 {CurrentProtocol} 協議，設備地址: {chipInfo.Address}");
+            // 通知 CurrentProtocol 屬性變更（必須在 I2cDeviceAddress 同步之後，確保顯示正確位址）
+            OnPropertyChanged(nameof(CurrentProtocol));
+
+            _logger.Notice($"已切換至 {CurrentProtocol} 協議");
 
             // 同步連接狀態：由於 USB 連接由 UsbDeviceManager 統一管理，
             // 切換協議不會影響底層連接，直接同步狀態即可
@@ -1471,6 +1585,35 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             _logger.Exception("切換協議失敗", ex);
             StatusMessage = $"切換協議失敗: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// 解析 I2C 設備地址字串為 byte（8-bit 格式）
+    /// </summary>
+    /// <param name="addressStr">地址字串（例如 "0x48"）</param>
+    /// <param name="is8BitAddress">是否為 8-bit 格式（false 表示 7-bit，需要左移）</param>
+    /// <returns>8-bit I2C 設備地址</returns>
+    private byte ParseI2cAddress(string addressStr, bool is8BitAddress)
+    {
+        try
+        {
+            // 移除 "0x" 前綴並解析為 byte
+            string cleanStr = addressStr.Replace("0x", "").Replace("0X", "").Trim();
+            byte address = Convert.ToByte(cleanStr, 16);
+
+            // 如果是 7-bit 格式，左移一位轉為 8-bit
+            if (!is8BitAddress)
+            {
+                address = (byte)(address << 1);
+            }
+
+            return address;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning($"解析 I2C 地址失敗: {addressStr}, 錯誤: {ex.Message}，使用預設值 0xA0");
+            return 0xA0; // 預設值
         }
     }
 

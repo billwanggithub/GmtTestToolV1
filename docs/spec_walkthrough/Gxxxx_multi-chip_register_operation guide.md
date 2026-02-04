@@ -80,6 +80,41 @@ Result: Three tabs, each with its own register set and controls.
 - **Family Requirement**: Multi-chip mode only works when `chipFamily` is set to `"GXXXX"`
 - **Available Chips**: To see all available GXXXX chips, open `chips/GXXXX.json` and look for `"name"` fields under `devices[].chips[]`
 
+### I2C Address Handling in Multi-Chip Mode
+
+Each chip in multi-chip mode maintains its own independent I2C address as defined in `GXXXX.json`:
+
+**Address Configuration Example**:
+```json
+{
+  "name": "G8202P",
+  "address": "0x48",
+  "is8BitAddress": false,
+  "protocol": "I2C"
+}
+```
+
+**Key Features** (Fixed in 2026-02-04):
+- **7-bit to 8-bit Conversion**: Chip definitions use 7-bit I2C addresses (e.g., 0x48), which are automatically converted to 8-bit format (e.g., 0x90) for hardware communication
+- **Independent Address Isolation**: Each chip tab maintains its own I2C address, preventing interference from shared configuration
+- **Optimized JSON Loading**: `GXXXX.json` is loaded once and shared across all chip tabs (83% reduction in file reads)
+- **Protocol Switch Messages**: Logs correctly display chip-specific addresses:
+  - G8202P: `已切換至 I2C (0x90 [8-bit]) 協議`
+  - G8202L: `已切換至 I2C (0xE6 [8-bit]) 協議`
+
+**Address Examples**:
+| Chip | 7-bit Address (JSON) | 8-bit Address (Hardware) | Display in Log |
+|------|---------------------|-------------------------|----------------|
+| G8202P | 0x48 | 0x90 | I2C (0x90 [8-bit]) |
+| G8202L | 0x73 | 0xE6 | I2C (0xE6 [8-bit]) |
+| G8200 | 0x50 | 0xA0 | I2C (0xA0 [8-bit]) |
+
+**Technical Implementation**:
+- `ParseI2cAddress()` converts 7-bit to 8-bit format (RegisterViewViewModel.cs:~1579)
+- Address conversion occurs before hardware service creation (RegisterViewViewModel.cs:~1510)
+- Independent mode prevents shared config from overwriting chip-specific addresses (RegisterViewViewModel.cs:~635)
+- Each chip tab uses its own `RegisterViewViewModel` instance with `_disableGlobalSync = true`
+
 ## GXXXX Multi-chip Register Operation
 
 **These rules apply to ALL GXXXX family chips** (G8200, G8202L, G8202P, and any other chips defined in `chips/GXXXX.json`)

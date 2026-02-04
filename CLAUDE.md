@@ -1085,6 +1085,7 @@ private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
 | 進度對話框重疊 | SemaphoreSlim 重複鎖定 → 使用 "Core" 模式 | [OPT-6 Fix](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
 | UI 卡頓 2-5秒 | DataTrigger 動態創建 → 預先創建 + Visibility | [Perf Fix](docs/SpeedCurve_Performance_Optimization_Summary.md) |
 | I2C 位址不同步 | 未使用配置服務 → 注入 I2cConfigService | [OPT-6 Guide](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
+| GXXXX 多晶片顯示錯誤 I2C 位址 | `SyncSettingsToHardwareService()` 覆寫地址 → 獨立模式跳過 DeviceAddress 同步 | CHANGELOG.md 2026-02-04 |
 
 ### 關鍵修復模式
 
@@ -1186,6 +1187,43 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 ## Latest Updates (最新更新)
 
 ### 2026-02-04
+
+**GXXXX 多晶片 I2C 位址修復與優化**
+- **問題**：多晶片模式下 I2C 位址顯示錯誤的 0xA0 而非晶片特定位址
+- **根本原因**：多個複合問題：
+  1. `SyncSettingsToHardwareService()` 使用共享 ViewModel 屬性 (0xA0) 覆寫服務的 DeviceAddress
+  2. JSON 中的 7-bit 位址未在服務創建前轉換為 8-bit 格式
+  3. 協議切換提前返回，阻止相同協議下的位址更新
+  4. 每個 Tab 獨立載入 GXXXX.json（共 6 次）
+- **修復內容**：
+  1. **I2C 位址顯示**：每個晶片現在正確顯示其特定的 8-bit I2C 位址
+     - G8202P: `0x90`（7-bit 位址 0x48 的 8-bit 格式）
+     - G8202L: `0xE6`（7-bit 位址 0x73 的 8-bit 格式）
+  2. **重複 JSON 載入**：GXXXX.json 現在載入一次並在所有 Tab 間共享
+  3. **協議切換偵測**：現在偵測協議和位址的變更
+  4. **獨立模式位址隔離**：防止共享配置覆寫晶片特定位址
+- **關鍵變更**：
+  - 新增 `ParseI2cAddress()` 輔助方法進行 7-bit 到 8-bit 位址轉換（RegisterViewViewModel.cs:~1579）
+  - 修改 `SwitchProtocol()` 在服務創建前轉換位址（RegisterViewViewModel.cs:~1510）
+  - 修復 `SyncSettingsToHardwareService()` 在獨立模式下跳過 DeviceAddress 同步（RegisterViewViewModel.cs:~635）
+  - 在 GxxxxViewModel 新增 `PreloadChipDefinitionsAsync()` 快取晶片定義（GxxxxViewModel.cs:~632）
+  - 創建 `SelectChipByNameWithPreloadedChipsAsync()` 接受預解析的晶片（RegisterViewViewModel.cs:~1313）
+  - 增強協議變更偵測以包含位址變更（RegisterViewViewModel.cs:~1470）
+- **效能影響**：
+  - JSON 檔案讀取：6 次 → 1 次（減少 83%）
+  - 每個晶片 Tab 維護正確的獨立 I2C 位址
+  - 消除重複的「載入晶片定義檔: GXXXX.json」日誌訊息
+- **測試結果**：
+  - ✅ G8202P 顯示正確位址：0x90
+  - ✅ G8202L 顯示正確位址：0xE6
+  - ✅ 每個 Tab 維護獨立的 I2C 位址
+  - ✅ GXXXX.json 載入一次，在 Tab 間共享
+  - ✅ 清晰的日誌，協議切換訊息正確
+- **修改檔案**：
+  - `ViewModels/RegisterViewViewModel.cs`（7 處關鍵變更）
+  - `ViewModels/Families/GxxxxViewModel.cs`（預載入優化）
+  - `Services/Hardware/HardwareControlService.cs`（修復後移除除錯日誌）
+- **建置狀態**：✅ 0 錯誤，0 警告
 
 **RegisterViewViewModel 大規模重構**（Commit: 1581eea）
 - **目的**：將 3,977 行的 "God Class" 重構為遵循 SOLID 原則的模組化架構

@@ -30,6 +30,10 @@ namespace GmtTestTool.ViewModels.Families
         // Store RegisterViewViewModel for each chip tab (for window reuse and synchronization)
         private readonly Dictionary<string, RegisterViewViewModel> _tabRegisterViewModels = new();
 
+        // Cache for preloaded chips from GXXXX.json (shared across all tabs)
+        private List<ChipInfo>? _preloadedChips;
+        private string? _preloadedChipsFilePath;
+
         // GPIO Control Window 實例
         private Window? _gpioControlWindow;
 
@@ -233,6 +237,21 @@ namespace GmtTestTool.ViewModels.Families
 
             // Proceed with base class logic (auto-selection)
             await base.OnAfterChipsLoadedAsync();
+        }
+
+        /// <summary>
+        /// Override: 在多晶片模式下跳過自動選擇
+        /// </summary>
+        protected override async Task AutoSelectChipAsync()
+        {
+            if (IsMultiChipMode)
+            {
+                _logger.Information("[GXXXX] 多晶片模式已啟用，跳過 AutoSelectChipAsync");
+                return;
+            }
+
+            // 單晶片模式：執行基類邏輯
+            await base.AutoSelectChipAsync();
         }
 
         /// <summary>
@@ -596,6 +615,9 @@ namespace GmtTestTool.ViewModels.Families
             {
                 MultiChipTabs.Clear();
 
+                // 預先載入 GXXXX.json 一次（所有晶片共用）
+                await PreloadChipDefinitionsAsync();
+
                 foreach (var chipName in chipNames)
                 {
                     await LoadChipTabAsync(chipName);
@@ -607,6 +629,42 @@ namespace GmtTestTool.ViewModels.Families
             {
                 _logger.Error($"[MultiChipView] Critical error loading multi-chip view: {ex.Message}");
                 IsMultiChipMode = false; // Fallback to single-chip mode
+            }
+        }
+
+        /// <summary>
+        /// 預先載入 GXXXX.json 晶片定義（僅載入一次，所有 Tab 共用）
+        /// </summary>
+        private async Task PreloadChipDefinitionsAsync()
+        {
+            if (_preloadedChips != null)
+            {
+                _logger.Debug("[MultiChipView] 使用已快取的晶片定義，跳過重複載入");
+                return;
+            }
+
+            try
+            {
+                var settings = SystemSettings.Load();
+                string jsonFileName = !string.IsNullOrEmpty(settings.ChipFamily) ? settings.ChipFamily : FamilyName;
+                string targetJsonFile = $"{jsonFileName}.json";
+                string filePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", targetJsonFile);
+
+                _logger.Information($"[MultiChipView] 預先載入晶片定義檔: {targetJsonFile}");
+
+                // 使用 JsonParser 載入晶片列表
+                var jsonParser = _serviceProvider.GetRequiredService<JsonParser>();
+                var chips = await jsonParser.GetAvailableChipsAsync(filePath, null);
+
+                _preloadedChips = chips.ToList();
+                _preloadedChipsFilePath = filePath;
+
+                _logger.Debug($"[MultiChipView] 成功預先載入 {_preloadedChips.Count} 個晶片定義");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[MultiChipView] 預先載入晶片定義失敗: {ex.Message}");
+                throw; // 重新拋出異常，讓上層處理
             }
         }
 
@@ -662,8 +720,20 @@ namespace GmtTestTool.ViewModels.Families
             independentRegisterView.SetIndependentMode();  // Disable cache, each tab is independent
             independentRegisterView.SetGxxxxMultiChipMode(true);  // Hide ComboBox, show reload button
 
-            // Pre-load chip definition
-            await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
+            // 使用預先載入的晶片列表（避免重複載入 GXXXX.json）
+            if (_preloadedChips != null && _preloadedChipsFilePath != null)
+            {
+                await independentRegisterView.SelectChipByNameWithPreloadedChipsAsync(
+                    _preloadedChips,
+                    chipName,
+                    _preloadedChipsFilePath);
+            }
+            else
+            {
+                // Fallback: 如果預載失敗，使用原本的方法
+                _logger.Warning($"[MultiChipView] 預載晶片列表為空，回退到標準載入方法");
+                await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
+            }
 
             // Store for window reuse (enables tab-window synchronization)
             _tabRegisterViewModels[chipName] = independentRegisterView;

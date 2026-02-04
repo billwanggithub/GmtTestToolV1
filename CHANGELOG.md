@@ -18,6 +18,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [2026-02-04]
 
 ### Added
+- **GXXXX Multi-Chip I2C Address Fix and Optimization**
+  - **Problem**: I2C addresses showing incorrect 0xA0 instead of chip-specific addresses in multi-chip mode
+  - **Issues Fixed**:
+    1. **I2C Address Display**: Each chip now correctly shows its specific 8-bit I2C address
+       - G8202P: `0x90` (8-bit format of 7-bit address 0x48)
+       - G8202L: `0xE6` (8-bit format of 7-bit address 0x73)
+    2. **Duplicate JSON Loading**: GXXXX.json now loaded once and shared across all tabs (was loading 6 times)
+    3. **Protocol Switch Detection**: Now detects both protocol and address changes (I2C→I2C with different address)
+    4. **Independent Mode Address Isolation**: Prevents shared config from overwriting chip-specific addresses
+  - **Key Changes**:
+    - Added `ParseI2cAddress()` helper method for 7-bit to 8-bit address conversion (RegisterViewViewModel.cs:~1579)
+    - Modified `SwitchProtocol()` to convert addresses before service creation (RegisterViewViewModel.cs:~1510)
+    - Fixed `SyncSettingsToHardwareService()` to skip DeviceAddress sync in independent mode (RegisterViewViewModel.cs:~635)
+    - Added `PreloadChipDefinitionsAsync()` in GxxxxViewModel to cache chip definitions (GxxxxViewModel.cs:~632)
+    - Created `SelectChipByNameWithPreloadedChipsAsync()` to accept pre-parsed chips (RegisterViewViewModel.cs:~1313)
+    - Enhanced protocol change detection to include address changes (RegisterViewViewModel.cs:~1470)
+  - **Performance Impact**:
+    - JSON file reads: 6 reads → 1 read (83% reduction)
+    - Each chip tab maintains correct independent I2C address
+  - **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs` (7 key changes)
+    - `ViewModels/Families/GxxxxViewModel.cs` (preloading optimization)
+    - `Services/Hardware/HardwareControlService.cs` (debug logging for investigation)
+
 - **Detailed Unmatched Items List After Batch Operations** (Commit: 22567cd)
   - **Purpose**: Show complete list of all registers that failed verification after Read All/Write All
   - **Features**:
