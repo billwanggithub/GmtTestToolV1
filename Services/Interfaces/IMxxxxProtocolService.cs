@@ -31,25 +31,10 @@ namespace GmtTestTool.Services
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// 退出程式化模式
-        /// </summary>
-        Task<string> ExitProgrammingModeAsync(CancellationToken cancellationToken = default);
-
-        /// <summary>
         /// 退出程式化模式並初始化 PWM (複合指令)
         /// 格式: UART:setb:1\nA5\nPWM:init:0:0:0:{freq}\n
         /// </summary>
         Task ExitModeAndInitPwmAsync(CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 寫入單一位元組暫存器
-        /// </summary>
-        Task WriteByteAsync(byte address, byte data, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 讀取單一位元組暫存器
-        /// </summary>
-        Task<byte> ReadByteAsync(byte address, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 批次寫入暫存器 (awrite)
@@ -62,11 +47,6 @@ namespace GmtTestTool.Services
         Task<byte[]> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// 盲寫原始位元組
-        /// </summary>
-        Task BlindWriteAsync(byte data, CancellationToken cancellationToken = default, bool silent = false);
-
-        /// <summary>
         /// 獲取配置結構
         /// </summary>
         /// <returns>配置資料 (HID Report 0xA1)</returns>
@@ -76,11 +56,6 @@ namespace GmtTestTool.Services
         /// 將配置儲存至 Flash
         /// </summary>
         Task<bool> SaveConfigAsync(CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 設定看門狗定時器
-        /// </summary>
-        Task SetWatchdogTimerAsync(int timeout, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 建立 M8XXX 任務
@@ -101,5 +76,14 @@ namespace GmtTestTool.Services
         /// 初始化 GPIOs
         /// </summary>
         Task InitializeGpioAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 發送原始 UART 命令位元組（透過 UART:setb 格式）
+        /// 用於直接發送 A0-A9 命令
+        /// </summary>
+        /// <param name="data">要發送的位元組（例如：0xA4, 0xA5）</param>
+        /// <param name="cancellationToken">取消標記</param>
+        /// <param name="silent">是否靜默模式（不記錄日誌）</param>
+        Task SendRawUartByteAsync(byte data, CancellationToken cancellationToken = default, bool silent = false);
     }
 }

@@ -29,12 +29,12 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private decimal _pwmDuty = 50;
         [ObservableProperty] private bool _useFullInit = true;
 
-        // Register Parameters
+        // Register Parameters (DEPRECATED - for reference only)
         [ObservableProperty] private string _regAddr = "00";
         [ObservableProperty] private string _regData = "00";
-        [ObservableProperty] private string _blindByte = "00";
+        // [ObservableProperty] private string _blindByte = "00";  // REMOVED: Blind write API deprecated
 
-        // WDT
+        // WDT (DEPRECATED - for reference only)
         [ObservableProperty] private string _wdtTimeout = "FF";
 
         public MxxxxApiTestViewModel(
@@ -52,30 +52,33 @@ namespace GmtTestTool.ViewModels
             // For now, let's keep them independent or have the sub-VM manage its own.
         }
 
-        [RelayCommand]
-        private Task WriteRegAsync() => RunAsync(async () =>
-        {
-            byte addr = Convert.ToByte(RegAddr, 16);
-            byte data = Convert.ToByte(RegData, 16);
-            await _mxxxxService.WriteByteAsync(addr, data);
-            StatusMessage = $"Write 0x{addr:X2} = 0x{data:X2} sent";
-        });
+        // DEPRECATED: M8XXX:write command removed - use A0 command via UART instead
+        // [RelayCommand]
+        // private Task WriteRegAsync() => RunAsync(async () =>
+        // {
+        //     byte addr = Convert.ToByte(RegAddr, 16);
+        //     byte data = Convert.ToByte(RegData, 16);
+        //     // Use UartOverHidService.WriteRegisterAsync (A0 command) instead
+        //     StatusMessage = $"DEPRECATED: Use A0 command";
+        // });
 
-        [RelayCommand]
-        private Task ReadRegAsync() => RunAsync(async () =>
-        {
-            byte addr = Convert.ToByte(RegAddr, 16);
-            await _mxxxxService.ReadByteAsync(addr);
-            StatusMessage = $"Read 0x{addr:X2} command sent (Check Console for value)";
-        });
+        // DEPRECATED: M8XXX:read command removed - use A2 command via UART instead
+        // [RelayCommand]
+        // private Task ReadRegAsync() => RunAsync(async () =>
+        // {
+        //     byte addr = Convert.ToByte(RegAddr, 16);
+        //     // Use UartOverHidService.ReadRegisterAsync (A2 command) instead
+        //     StatusMessage = $"DEPRECATED: Use A2 command";
+        // });
 
-        [RelayCommand]
-        private Task BlindWriteAsync() => RunAsync(async () =>
-        {
-            byte data = Convert.ToByte(BlindByte, 16);
-            await _mxxxxService.BlindWriteAsync(data);
-            StatusMessage = $"Blind Write 0x{data:X2} sent";
-        });
+        // DEPRECATED: M8XXX:bwrite command removed - use A0 command via UART instead
+        // [RelayCommand]
+        // private Task BlindWriteAsync() => RunAsync(async () =>
+        // {
+        //     byte data = Convert.ToByte(BlindByte, 16);
+        //     // Use direct UART command instead
+        //     StatusMessage = $"DEPRECATED: Use direct UART command";
+        // });
 
         [RelayCommand]
         private Task GetConfigAsync() => RunAsync(async () =>
@@ -92,13 +95,14 @@ namespace GmtTestTool.ViewModels
             StatusMessage = success ? "Save Config Success (ACK)" : "Save Config Failed (NACK)";
         });
 
-        [RelayCommand]
-        private Task SetWdtAsync() => RunAsync(async () =>
-        {
-            int timeout = Convert.ToInt32(WdtTimeout, 16);
-            await _mxxxxService.SetWatchdogTimerAsync(timeout);
-            StatusMessage = $"WDT set to 0x{timeout:X2}";
-        });
+        // DEPRECATED: M8XXX:wdt:set command removed - use A4 command via UART instead
+        // [RelayCommand]
+        // private Task SetWdtAsync() => RunAsync(async () =>
+        // {
+        //     int timeout = Convert.ToInt32(WdtTimeout, 16);
+        //     // Use A4 watchdog reset command via UART:setb instead
+        //     StatusMessage = $"DEPRECATED: Use A4 command";
+        // });
 
         [RelayCommand]
         private Task CreateTaskAsync() => RunAsync(() => _mxxxxService.CreateTaskAsync());

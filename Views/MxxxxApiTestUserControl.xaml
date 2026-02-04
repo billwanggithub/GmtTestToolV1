@@ -72,34 +72,13 @@
                 <!-- PGM Mode -->
                 <local:ProgrammingModeUserControl DataContext="{Binding PgmViewModel}"/>
 
-                <!-- Register Ops -->
-                <GroupBox Header="Register Operations">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Address (Hex):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RegAddr}" Margin="2"
-                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
-
-                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Data (Hex):" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding RegData}" Margin="2"
-                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
-
-                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                            <Button Content="Read (UART)" Command="{Binding ReadRegCommand}"/>
-                            <Button Content="Write" Command="{Binding WriteRegCommand}"/>
-                        </StackPanel>
-                    </Grid>
+                <!-- REMOVED: Register Ops (deprecated M8XXX:read/write - use A0/A2 commands via UART instead) -->
+                <!--
+                <GroupBox Header="Register Operations (DEPRECATED)">
+                    <TextBlock Text="DEPRECATED: Use A0/A2 commands via UART Test View instead"
+                               Foreground="Red" TextWrapping="Wrap" Padding="10"/>
                 </GroupBox>
+                -->
 
                 <!-- Configuration -->
                 <GroupBox Header="Configuration &amp; Flash">
@@ -109,16 +88,11 @@
                     </UniformGrid>
                 </GroupBox>
 
-                <!-- Others -->
+                <!-- System & Tasks -->
                 <GroupBox Header="System &amp; Tasks">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,10">
-                            <TextBlock Text="WDT Timeout (Hex):" Style="{StaticResource LabelStyle}" DockPanel.Dock="Left"/>
-                            <Button Content="Set WDT" Command="{Binding SetWdtCommand}" DockPanel.Dock="Right"/>
-                            <TextBox Text="{Binding WdtTimeout}" Margin="5,0"
-                                     helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
-                        </DockPanel>
-                        
+                        <!-- REMOVED: Set WDT command (deprecated M8XXX:wdt:set - use A4 watchdog reset instead) -->
+
                         <UniformGrid Columns="2">
                             <Button Content="Create Task" Command="{Binding CreateTaskCommand}"/>
                             <Button Content="Delete Task" Command="{Binding DeleteTaskCommand}"/>
@@ -170,15 +144,7 @@
                     </Grid>
                 </GroupBox>
 
-                <!-- Blind Write -->
-                <GroupBox Header="Blind Write">
-                    <DockPanel>
-                        <TextBlock Text="Byte (Hex):" Style="{StaticResource LabelStyle}" DockPanel.Dock="Left"/>
-                        <Button Content="Blind Write" Command="{Binding BlindWriteCommand}" DockPanel.Dock="Right"/>
-                        <TextBox Text="{Binding BlindByte}" Margin="5,0"
-                                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"/>
-                    </DockPanel>
-                </GroupBox>
+                <!-- REMOVED: Blind Write API (deprecated - use SendRawUartByteAsync instead) -->
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

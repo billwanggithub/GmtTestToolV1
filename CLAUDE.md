@@ -362,6 +362,50 @@ var data = await _hidReportParser.WaitForCommandAsync(timeout);
 
 **參考文件**：`USB_HID自動偵測與讀寫流程.md`, `HID_REPORT_PARSER_實作說明.md`
 
+#### MXXXX UART 命令集（A0-A9）
+
+MXXXX 晶片系列透過 UART over HID 支援以下命令（使用 `UART:setb` 格式封裝）：
+
+| 命令 | 格式 | 功能 | 回應 | 實作位置 |
+|-----|------|------|------|---------|
+| **A2** | `A2[Addr]` | 讀取單一暫存器 | UART 資料流 | `UartOverHidService.cs:340` |
+| **A3** | `A3[Addr][Length]` | 讀取多個暫存器 | UART 資料流 | `UartOverHidService.cs:444` |
+| **A0** | `A0[Addr][Data...]` | 批次寫入暫存器（隱含長度） | 無 | `UartOverHidService.cs:577` |
+| **A1** | `A1[Addr][Length][Data...]` | 批次寫入暫存器（明確長度） | 無 | `UartOverHidService.cs:572` |
+| **A6** | `A6` | 重新載入記憶體 | 無 | `UartOverHidService.cs:669` |
+| **A7** | `A7[Addr]` | 寫入單個 eFuse 位元組 ⚠️ | 無 | `UartOverHidService.cs:691` |
+| **A8** | `A8[Addr][Length]` | 寫入多個 eFuse 位元組 ⚠️ | 無 | `UartOverHidService.cs:746` |
+| **A9** | `A9[Data]` | 握手操作 | UART 單位元組 | `UartOverHidService.cs:811` |
+
+**高階包裝**（`MxxxxProtocolService.cs`）：
+- `ReloadMemoryDataAsync()` - A6 命令包裝（line 318）
+- `ProgramEfuseAsync(addr, length, confirmed)` - A7/A8 命令包裝，包含安全確認機制（line 348）
+- `PerformHandshakeAsync(data, expectedResponse)` - A9 命令包裝，包含驗證邏輯（line 412）
+
+**範例用法**：
+
+```csharp
+// 批次寫入（帶長度前綴）
+await uartService.WriteMultipleRegistersWithLengthAsync(0x10, new uint[] { 0xAA, 0xBB, 0xCC });
+
+// 重新載入記憶體
+await mxxxxProtocol.ReloadMemoryDataAsync();
+
+// eFuse 寫入（需明確確認！）
+await mxxxxProtocol.ProgramEfuseAsync(address: 0x10, length: 1, confirmed: true);
+
+// 握手檢查
+byte response = await mxxxxProtocol.PerformHandshakeAsync(data: 0xAA, expectedResponse: 0xAA);
+```
+
+**安全注意事項**：
+- ⚠️ **eFuse 命令（A7/A8）不可逆**：必須設定 `confirmed = true` 才能執行
+- 所有 eFuse 操作都會記錄 WARNING 級別日誌
+- A6 命令可能影響所有記憶體區域，建議延遲 50ms
+- A9 握手預設超時 2 秒
+
+**參考文件**：`MXXXX_API_REFERENCE.md`, `UART_OVER_HID_COMMAND_FLOW.md`
+
 ### 4. 資料流程
 
 #### 晶片載入流程

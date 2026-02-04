@@ -145,8 +145,8 @@ namespace GmtTestTool.Services
                 {
                     try
                     {
-                        // 根據計畫使用 A4 (BlindWrite)
-                        await _protocol.BlindWriteAsync(0xA4, token); 
+                        // 發送 A4 看門狗重置命令
+                        await _protocol.SendRawUartByteAsync(0xA4, token);
                         await Task.Delay(500, token);
                     }
                     catch (OperationCanceledException) { break; }

@@ -68,8 +68,9 @@ namespace GmtTestTool.ViewModels
         private Task ExitPgmAsync() => RunAsync(async () =>
         {
             StopWdt();
-            await _mxxxxService.ExitProgrammingModeAsync();
-            StatusMessage = "PGM Exit Command Sent";
+            // 使用 A5 命令退出 PGM 模式
+            await _mxxxxService.SendRawUartByteAsync(0xA5);
+            StatusMessage = "PGM Exit Command Sent (A5)";
         });
 
         [RelayCommand]
@@ -105,11 +106,12 @@ namespace GmtTestTool.ViewModels
                 {
                     while (!token.IsCancellationRequested)
                     {
-                        await _mxxxxService.BlindWriteAsync(0xA5, token, !IsWdtVerbose);
-                        
+                        // 發送 A4 看門狗重置命令（注意：不是 A5！）
+                        await _mxxxxService.SendRawUartByteAsync(0xA4, token, !IsWdtVerbose);
+
                         if (IsWdtVerbose)
-                            _logger.Debug($"WDT Reset (A5) sent at {DateTime.Now:HH:mm:ss.fff}");
-                        
+                            _logger.Debug($"WDT Reset (A4) sent at {DateTime.Now:HH:mm:ss.fff}");
+
                         await Task.Delay(WdtIntervalMs, token);
                     }
                 }

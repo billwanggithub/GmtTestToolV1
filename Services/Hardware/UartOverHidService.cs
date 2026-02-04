@@ -333,15 +333,80 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步讀取單一暫存器
-        /// 使用 UART:setb 格式發送讀取命令（M8xxx 指令格式：R[Addr]）
-        /// 協議格式：UART:setb:[byte_count]\n[hex_string]\n
+        /// 異步讀取單一暫存器（使用 A2 命令）
+        /// 使用 UART:setb 格式發送讀取命令（M8xxx 指令格式：A2[Addr]）
+        /// 協議格式：UART:setb:[byte_count]\nA2[Addr]\n
+        /// 回應：透過 HID Report 0xA3 接收 UART 資料
         /// </summary>
         public async Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
         {
-            // 使用批次讀取，count = 1
-            var results = await ReadMultipleRegistersAsync(address, 1, cancellationToken);
-            return results[0];
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法讀取暫存器");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過讀取操作");
+                return 0;
+            }
+
+            if (!await _operationLock.WaitAsync(5000, cancellationToken))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，讀取操作已中止。");
+            }
+
+            try
+            {
+                // 計算顯示位數（十六進位字元數）
+                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
+                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+                int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
+
+                string addressHex = address.ToString($"X{addressHexDigits}");
+                _logger.Debug($"UART 讀取: 位址=0x{addressHex}");
+
+                // 建立 M8xxx A2 讀取命令（格式：A2[Addr]）
+                string m8xxxCommand = $"A2{addressHex}";
+
+                _logger.Debug($"發送 UART A2 讀取命令：{m8xxxCommand}");
+
+                // 使用 UART:setb 格式發送命令並讀取回應
+                byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
+
+                if (responseData == null || responseData.Length == 0)
+                {
+                    _logger.Error($"UART 讀取失敗：位址=0x{addressHex}, 無回應");
+                    throw new InvalidOperationException($"UART 讀取暫存器超時或無回應");
+                }
+
+                // 檢查回應資料長度
+                if (responseData.Length < bytesPerRegister)
+                {
+                    _logger.Warning($"UART 讀取回應資料不足：預期 {bytesPerRegister} bytes，實際 {responseData.Length} bytes");
+                }
+
+                // 轉換為 uint
+                uint value = BytesToUInt(responseData);
+
+                string valHex = value.ToString($"X{valueHexDigits}");
+                _logger.Information($"UART 讀取完成：位址=0x{addressHex}, 值=0x{valHex}");
+
+                // 讀取後延遲
+                await Task.Delay(DefaultReadDelay, cancellationToken);
+
+                return value;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"UART 讀取暫存器時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
         }
 
         /// <summary>
@@ -372,9 +437,10 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 異步讀取多個暫存器（使用批次命令：R[Addr][Count][Bytes]）
-        /// 協議格式：UART:setb:[byte_count]\n[R[Addr][Count][Bytes]]\n
-        /// 範例：R00040004 = 從 0x00 讀取 4 個位元組（4 個暫存器）
+        /// 異步讀取多個暫存器（使用 A3 命令）
+        /// 協議格式：UART:setb:[byte_count]\nA3[Addr][Length]\n
+        /// 範例：A30004 = 從 0x00 讀取 4 個暫存器
+        /// 回應：透過 HID Report 0xA3 接收 UART 資料
         /// </summary>
         public async Task<uint[]> ReadMultipleRegistersAsync(uint startAddress, int count, CancellationToken cancellationToken = default)
         {
@@ -411,16 +477,15 @@ namespace GmtTestTool.Services
                 int totalBytes = count * bytesPerRegister;
 
                 string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
-                _logger.Debug($"UART 批次讀取: 起始位址=0x{startAddrHex}, 暫存器數量={count}, 總位元組數={totalBytes}");
+                _logger.Debug($"UART 批次讀取: 起始位址=0x{startAddrHex}, 暫存器數量={count}");
 
-                // 建立 M8xxx 批次讀取命令（格式：R[Addr][Count][Bytes]）
-                // 範例：R00040004 = 從 0x00 讀取 0x04 個位元組
+                // 建立 M8xxx A3 批次讀取命令（格式：A3[Addr][Length]）
+                // 範例：A30004 = 從 0x00 讀取 4 個暫存器
                 string addressHex = startAddress.ToString($"X{addressHexDigits}");
-                string countHex = count.ToString("X2");  // Count 佔 2 位十六進位（最多 255）
-                string bytesHex = totalBytes.ToString("X4");  // Bytes 佔 4 位十六進位
-                string m8xxxCommand = $"R{addressHex}{countHex}{bytesHex}";
+                string lengthHex = count.ToString("X2");  // Length 佔 2 位十六進位（最多 255）
+                string m8xxxCommand = $"A3{addressHex}{lengthHex}";
 
-                _logger.Debug($"發送 UART 批次讀取命令：{m8xxxCommand}");
+                _logger.Debug($"發送 UART A3 批次讀取命令：{m8xxxCommand}");
 
                 // 使用 UART:setb 格式發送命令並讀取回應
                 byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay * count);
@@ -506,6 +571,92 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 異步寫入多個暫存器（使用批次命令：A1[Addr][Length][Data1][Data2]...）
+        /// 協議格式：UART:setb:[byte_count]\n[A1[Addr][Length][Data1][Data2]...]\n
+        /// 範例：A11005AABBCC = 從 0x10 寫入 5 個暫存器，數值為 0xAA, 0xBB, 0xCC...
+        /// </summary>
+        /// <param name="startAddress">起始位址</param>
+        /// <param name="values">要寫入的值陣列</param>
+        /// <param name="cancellationToken">取消標記</param>
+        public async Task WriteMultipleRegistersWithLengthAsync(uint startAddress, uint[] values, CancellationToken cancellationToken = default)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法寫入多個暫存器 (A1 命令)");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過寫入操作 (A1 命令)");
+                return;
+            }
+
+            if (values == null || values.Length == 0)
+            {
+                _logger.Warning("A1 批次寫入：值陣列為空，忽略操作");
+                return;
+            }
+
+            if (!await _operationLock.WaitAsync(5000, cancellationToken))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，A1 批次寫入操作已中止。");
+            }
+
+            try
+            {
+                // 計算顯示位數（十六進位字元數）
+                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
+                int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
+
+                string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                _logger.Debug($"A1 批次寫入: 起始位址=0x{startAddrHex}, 暫存器數量={values.Length}");
+
+                // 建立 M8xxx A1 命令（格式：A1[Addr][Length][Data1][Data2]...）
+                StringBuilder commandBuilder = new StringBuilder();
+                commandBuilder.Append("A1");  // A1 命令前綴
+                commandBuilder.Append(startAddress.ToString($"X{addressHexDigits}"));  // 起始位址
+                commandBuilder.Append(values.Length.ToString("X2"));  // 長度（2 位十六進位，最多 255）
+
+                // 附加所有暫存器值
+                foreach (var value in values)
+                {
+                    commandBuilder.Append(value.ToString($"X{valueHexDigits}"));
+                }
+
+                string m8xxxCommand = commandBuilder.ToString();
+
+                _logger.Debug($"發送 A1 批次寫入命令：{m8xxxCommand}");
+
+                // 記錄每個暫存器的值（調試模式）
+                for (int i = 0; i < values.Length; i++)
+                {
+                    uint address = startAddress + (uint)i;
+                    string addrHex = address.ToString($"X{addressHexDigits}");
+                    string valHex = values[i].ToString($"X{valueHexDigits}");
+                    _logger.Debug($"  [A1 批次寫入] 0x{addrHex} = 0x{valHex}");
+                }
+
+                // 使用 UART:setb 格式發送命令
+                await WriteByteStringAsync(m8xxxCommand);
+
+                // 寫入後延遲
+                await Task.Delay(DefaultWriteDelay, cancellationToken);
+
+                _logger.Information($"A1 批次寫入完成：起始位址=0x{startAddrHex}, 成功寫入 {values.Length} 個暫存器");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"A1 批次寫入暫存器時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
         /// 異步寫入多個暫存器（使用批次命令：A0[Addr][Data1][Data2]...）
         /// 協議格式：UART:setb:[byte_count]\n[A0[Addr][Data1][Data2]...]\n
         /// 範例：A000123456 = 從 0x00 寫入 0x12, 0x34, 0x56（3 個暫存器）
@@ -581,6 +732,221 @@ namespace GmtTestTool.Services
             catch (Exception ex)
             {
                 _logger.Error($"UART 批次寫入暫存器時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 異步重新載入記憶體資料（使用 A6 命令）
+        /// 協議格式：UART:setb:1\nA6\n
+        /// 功能：重新載入記憶體資料
+        /// 注意：此命令無回應
+        /// </summary>
+        public async Task ReloadMemoryAsync(CancellationToken cancellationToken = default)
+        {
+            await ExecuteGuardedAsync(async () =>
+            {
+                _logger.Debug("發送 A6 重新載入記憶體命令");
+
+                // 建立 M8xxx A6 命令（格式：A6）
+                string m8xxxCommand = "A6";
+
+                // 使用 UART:setb 格式發送命令
+                await WriteByteStringAsync(m8xxxCommand);
+
+                // 重載可能需要較長時間，增加延遲
+                await Task.Delay(50, cancellationToken);
+
+                _logger.Information("A6 重新載入記憶體命令已發送");
+            }, "A6 重新載入記憶體");
+        }
+
+        /// <summary>
+        /// 異步寫入單個 eFuse 位元組（使用 A7 命令）
+        /// 協議格式：UART:setb:[byte_count]\n[A7[Addr]]\n
+        /// 範例：A710 = 寫入 eFuse 位址 0x10
+        /// ⚠️ 警告：此操作不可逆！eFuse 一旦寫入無法恢復
+        /// 注意：此命令無回應
+        /// </summary>
+        /// <param name="address">eFuse 位址</param>
+        /// <param name="cancellationToken">取消標記</param>
+        public async Task WriteEfuseSingleAsync(uint address, CancellationToken cancellationToken = default)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法寫入 eFuse (A7 命令)");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過 eFuse 寫入操作 (A7 命令)");
+                return;
+            }
+
+            if (!await _operationLock.WaitAsync(5000, cancellationToken))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，A7 eFuse 寫入操作已中止。");
+            }
+
+            try
+            {
+                // 計算顯示位數（十六進位字元數）
+                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
+
+                string addressHex = address.ToString($"X{addressHexDigits}");
+                _logger.Warning($"⚠️ 準備寫入 eFuse：位址=0x{addressHex} (此操作不可逆！)");
+
+                // 建立 M8xxx A7 命令（格式：A7[Addr]）
+                string m8xxxCommand = $"A7{addressHex}";
+
+                _logger.Debug($"發送 A7 eFuse 寫入命令：{m8xxxCommand}");
+
+                // 使用 UART:setb 格式發送命令
+                await WriteByteStringAsync(m8xxxCommand);
+
+                // eFuse 寫入需要時間，增加延遲
+                await Task.Delay(100, cancellationToken);
+
+                _logger.Information($"A7 eFuse 寫入命令已發送：位址=0x{addressHex}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"A7 eFuse 寫入時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 異步寫入多個 eFuse 位元組（使用 A8 命令）
+        /// 協議格式：UART:setb:[byte_count]\n[A8[Addr][Length]]\n
+        /// 範例：A81005 = 從 eFuse 位址 0x10 寫入 5 個位元組
+        /// ⚠️ 警告：此操作不可逆！eFuse 一旦寫入無法恢復
+        /// 注意：此命令無回應
+        /// </summary>
+        /// <param name="startAddress">起始 eFuse 位址</param>
+        /// <param name="length">要寫入的位元組數</param>
+        /// <param name="cancellationToken">取消標記</param>
+        public async Task WriteEfuseMultipleAsync(uint startAddress, byte length, CancellationToken cancellationToken = default)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法寫入 eFuse (A8 命令)");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過 eFuse 寫入操作 (A8 命令)");
+                return;
+            }
+
+            if (length == 0)
+            {
+                _logger.Warning("A8 eFuse 批次寫入：長度為 0，忽略操作");
+                return;
+            }
+
+            if (!await _operationLock.WaitAsync(5000, cancellationToken))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，A8 eFuse 批次寫入操作已中止。");
+            }
+
+            try
+            {
+                // 計算顯示位數（十六進位字元數）
+                int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
+
+                string addressHex = startAddress.ToString($"X{addressHexDigits}");
+                _logger.Warning($"⚠️ 準備批次寫入 eFuse：起始位址=0x{addressHex}, 長度={length} (此操作不可逆！)");
+
+                // 建立 M8xxx A8 命令（格式：A8[Addr][Length]）
+                string m8xxxCommand = $"A8{addressHex}{length:X2}";
+
+                _logger.Debug($"發送 A8 eFuse 批次寫入命令：{m8xxxCommand}");
+
+                // 使用 UART:setb 格式發送命令
+                await WriteByteStringAsync(m8xxxCommand);
+
+                // eFuse 批次寫入需要更長時間，根據長度調整延遲
+                int delay = Math.Max(100, length * 20);
+                await Task.Delay(delay, cancellationToken);
+
+                _logger.Information($"A8 eFuse 批次寫入命令已發送：起始位址=0x{addressHex}, 長度={length}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"A8 eFuse 批次寫入時發生錯誤：{ex.Message}");
+                throw;
+            }
+            finally
+            {
+                _operationLock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 異步執行握手操作（使用 A9 命令）
+        /// 協議格式：UART:setb:2\n[A9[Data]]\n
+        /// 範例：A9AA = 發送握手資料 0xAA
+        /// 功能：雙向通訊檢查，發送一個位元組並接收一個位元組回應
+        /// </summary>
+        /// <param name="data">要發送的握手資料位元組</param>
+        /// <param name="cancellationToken">取消標記</param>
+        /// <returns>裝置回應的位元組</returns>
+        public async Task<byte> HandshakeAsync(byte data, CancellationToken cancellationToken = default)
+        {
+            if (!IsConnected)
+            {
+                _logger.Warning("傳輸層未連接，無法執行握手 (A9 命令)");
+                throw new InvalidOperationException("傳輸層未連接");
+            }
+
+            if (IsBootDevice())
+            {
+                _logger.Warning("裝置處於 Boot 模式，略過握手操作 (A9 命令)");
+                return 0;
+            }
+
+            if (!await _operationLock.WaitAsync(5000, cancellationToken))
+            {
+                throw new TimeoutException("取得 UART 資源鎖定超時，A9 握手操作已中止。");
+            }
+
+            try
+            {
+                _logger.Debug($"發送 A9 握手命令：data=0x{data:X2}");
+
+                // 建立 M8xxx A9 命令（格式：A9[Data]）
+                string m8xxxCommand = $"A9{data:X2}";
+
+                _logger.Debug($"發送 A9 握手命令：{m8xxxCommand}");
+
+                // 使用 UART:setb 格式發送命令並讀取回應
+                byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
+
+                if (responseData == null || responseData.Length == 0)
+                {
+                    _logger.Error($"A9 握手失敗：發送 0x{data:X2}，無回應");
+                    throw new InvalidOperationException($"A9 握手操作超時或無回應");
+                }
+
+                byte response = responseData[0];
+                _logger.Information($"A9 握手成功：發送=0x{data:X2}, 接收=0x{response:X2}");
+
+                return response;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"A9 握手操作時發生錯誤：{ex.Message}");
                 throw;
             }
             finally
