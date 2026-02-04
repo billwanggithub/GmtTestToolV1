@@ -3065,9 +3065,39 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             // 掃描全樹找出最終不匹配的數量（透過 IsValueChanged 判斷）
             var allRegs = RegisterTree.SelectMany(p => p.Children).Where(r => r.Type == RegisterItemViewModel.ItemType.Register).ToList();
-            int totalMismatches = allRegs.Count(r => r.IsValueChanged);
+            var mismatchedRegs = allRegs.Where(r => r.IsValueChanged).ToList();
+            int totalMismatches = mismatchedRegs.Count;
 
             _logger.Information($"[Batch] 全部流程結束。UI 呈現失敗項總數: {totalMismatches}");
+
+            // 列出所有不匹配項目的詳細資訊
+            if (totalMismatches > 0)
+            {
+                _logger.Warning("=== 不匹配項目列表 ===");
+                foreach (var reg in mismatchedRegs)
+                {
+                    // 取得周邊名稱和位址
+                    var peripheral = RegisterTree.FirstOrDefault(p => p.Children.Contains(reg));
+                    string peripheralName = peripheral?.DisplayName ?? "Unknown";
+
+                    if (reg.Register == null) continue;
+
+                    // 根據隱私設定決定是否顯示位址和數值
+                    if (ShouldHideRegisterDetails())
+                    {
+                        _logger.Warning($"  [{peripheralName}] {reg.Register.Name}");
+                    }
+                    else
+                    {
+                        uint address = reg.Register.AddressOffset + (peripheral?.Peripheral?.BaseAddress ?? 0);
+                        string addressStr = address.ToString($"X{SelectedChip?.AddressSize / 4 ?? 2}");
+                        string resetVal = reg.Register.ResetValue.ToString($"X{SelectedChip?.ValueSize / 4 ?? 2}");
+                        string currentVal = reg.Register.Value.ToString($"X{SelectedChip?.ValueSize / 4 ?? 2}");
+                        _logger.Warning($"  [{peripheralName}] {reg.Register.Name} @ 0x{addressStr}: 預設=0x{resetVal}, 當前=0x{currentVal}");
+                    }
+                }
+                _logger.Warning("=== 不匹配項目列表結束 ===");
+            }
 
             string summary = (totalMismatches > 0)
                 ? $"操作完成，但發現 {totalMismatches} 個項目不匹配！\n\n不匹配項已標記為紅色（包含驗證失敗或連動變更）。"
