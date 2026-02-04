@@ -72,19 +72,20 @@ namespace GmtTestTool
             var cacheService = ServiceProvider.GetRequiredService<IRegistryCacheService>();
             cacheService.Initialize();
 
-            // 初始化語言服務（在 Logger 之前，因為需要從 Registry 讀取語言偏好）
-            System.Diagnostics.Debug.WriteLine("[App] 初始化語言服務...");
+            // 取得 Logger 以記錄啟動流程（Registry 快取已初始化）
+            var logger = ServiceProvider.GetRequiredService<ILogger>();
+            logger.Debug("[App] 初始化語言服務...");
+
+            // 初始化語言服務（需要從 Registry 讀取語言偏好）
             var languageService = ServiceProvider.GetRequiredService<Services.Interfaces.ILanguageService>();
-            System.Diagnostics.Debug.WriteLine($"[App] 語言服務初始化完成，當前語言: {languageService.CurrentLanguage}");
+            logger.Debug($"[App] 語言服務初始化完成，當前語言: {languageService.CurrentLanguage}");
 
             // OPT-6: 初始化配置管理器（含自動遷移）
-            System.Diagnostics.Debug.WriteLine("[App] 開始初始化配置...");
+            logger.Debug("[App] 開始初始化配置...");
             var configManager = ServiceProvider.GetRequiredService<Services.Infrastructure.ConfigurationManager>();
             await configManager.InitializeAsync();
-            System.Diagnostics.Debug.WriteLine("[App] 配置初始化完成");
+            logger.Debug("[App] 配置初始化完成");
 
-            // 取得 Logger 以記錄後續啟動流程（現在 Registry 快取已就緒）
-            var logger = ServiceProvider.GetRequiredService<ILogger>();
             logger.Information("=== 應用程式啟動：DI 容器已就緒 ===");
             logger.Information("開始執行平行化啟動任務...");
 

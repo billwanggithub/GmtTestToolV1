@@ -367,9 +367,9 @@ namespace GmtTestTool.Views.M8322ca
                     }
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                System.Diagnostics.Debug.WriteLine("Import Layout Error: " + ex.Message);
+                // Silently fail - layout import is non-critical
             }
         }
     }

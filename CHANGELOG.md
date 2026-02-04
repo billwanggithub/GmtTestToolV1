@@ -17,6 +17,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2026-02-04]
 
+### Changed
+- **Replace Debug.WriteLine with Logger.Debug for Console Window Visibility**
+  - **Purpose**: Move all Visual Studio debug output to Console window as [DEBUG] messages
+  - **Changes**:
+    - App.xaml.cs: 4 calls → Logger.Debug (startup flow logging)
+    - LanguageService.cs: 3 calls → Logger.Debug (language dictionary loading)
+    - RegistryCacheService.cs: 8 calls → Logger.Debug (cache operations)
+    - ConfigurationManager.cs: 11 calls → Logger.Debug (config initialization & migration) + ILogger injection
+    - IOperationModeService.cs: 3 calls → Logger.Debug with try-catch (mode changes)
+    - M8322ViewModelBase.cs: 1 call removed (non-essential diagnostic)
+    - SpeedCurve controls: 5 calls removed (layout import errors - non-critical)
+  - **Impact**:
+    - ✅ All startup debug messages now visible in Console window with [DEBUG] prefix
+    - ✅ Better debugging experience - no need to check VS Output window
+    - ✅ Consistent logging infrastructure across the application
+    - ✅ Startup flow: Registry cache → Language service → Configuration manager all logged
+  - **Modified Files** (10 files):
+    - App.xaml.cs, ConfigurationManager.cs, LanguageService.cs, RegistryCacheService.cs
+    - IOperationModeService.cs, M8322ViewModelBase.cs
+    - SpeedCurveOooControl.xaml.cs, SpeedCurveCooControl.xaml.cs
+    - SpeedCurveCcoControl.xaml.cs, SpeedCurveCopControl.xaml.cs
+
 ### Fixed
 - **Auto Verify Logging Visibility Issue**
   - **Problem**: Auto verify logs invisible when AutoWrite + AutoVerify enabled

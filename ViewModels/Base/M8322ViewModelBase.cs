@@ -26,12 +26,10 @@ namespace GmtTestTool.ViewModels.Base
         public override IDictionary<string, object?> GetExtendedAttributes()
         {
             var attributes = base.GetExtendedAttributes();
-            
-            // Diagnostic logging
+
             var openLoopValue = RpmSettingOpenLoopSelectedIndex;
             var closeLoopValue = RpmSettingCloseLoopSelectedIndex;
-            System.Diagnostics.Debug.WriteLine($"[M8322ViewModelBase] GetExtendedAttributes: OpenLoop={openLoopValue}, CloseLoop={closeLoopValue}");
-            
+
             attributes["RpmSettingOpenLoopSelectedIndex"] = openLoopValue;
             attributes["RpmSettingCloseLoopSelectedIndex"] = closeLoopValue;
             return attributes;

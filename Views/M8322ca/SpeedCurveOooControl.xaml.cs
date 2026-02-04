@@ -107,8 +107,6 @@ namespace GmtTestTool.Views.M8322ca
                 double yp2 = 75.0 - (63.0 - (_viewModel.Field0800?.Field?.NumericValue ?? 0)) * 0.782;
                 double yp3 = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
 
-                System.Diagnostics.Debug.WriteLine($"[OOO Plot] XP1={xp1:F1}, XP2={xp2:F1}, XP3={xp3:F1}, YP1={yp1:F1}, YP2={yp2:F1}, YP3={yp3:F1}");
-                
                 bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
                 
                 double xp1ModeVal = 0;
@@ -364,9 +362,9 @@ namespace GmtTestTool.Views.M8322ca
                     }
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                System.Diagnostics.Debug.WriteLine("Import Layout Error: " + ex.Message);
+                // Silently fail - layout import is non-critical
             }
         }
     }

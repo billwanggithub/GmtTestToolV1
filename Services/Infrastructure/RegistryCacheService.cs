@@ -72,18 +72,18 @@ namespace GmtTestTool.Services
                         if (val != null)
                         {
                             _cache[valueName] = val;
-                            System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] Initialize: 載入 {valueName} = {val}");
+                            Logger.Debug($"[RegistryCacheService] Initialize: 載入 {valueName} = {val}");
                         }
                     }
                 }
                 _isInitialized = true;
                 Logger.Information($"Registry 快取初始化完成 (同步)，載入 {_cache.Count} 個項目");
-                System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] Initialize 完成，快取項目數: {_cache.Count}");
+                Logger.Debug($"[RegistryCacheService] Initialize 完成，快取項目數: {_cache.Count}");
             }
             catch (Exception ex)
             {
                 Logger.Error($"Registry 快取初始化失敗 (同步): {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] Initialize 失敗: {ex.Message}");
+                Logger.Debug($"[RegistryCacheService] Initialize 失敗: {ex.Message}");
             }
         }
 
@@ -148,16 +148,16 @@ namespace GmtTestTool.Services
                         return (T)(object)(intVal != 0);
                     }
                     var result = (T)Convert.ChangeType(val, typeof(T));
-                    System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] GetValue: key={key}, value={result}");
+                    Logger.Debug($"[RegistryCacheService] GetValue: key={key}, value={result}");
                     return result;
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] GetValue: key={key}, 轉換失敗 ({ex.Message})，使用預設值={defaultValue}");
+                    Logger.Debug($"[RegistryCacheService] GetValue: key={key}, 轉換失敗 ({ex.Message})，使用預設值={defaultValue}");
                     return defaultValue;
                 }
             }
-            System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] GetValue: key={key}, 快取未命中，使用預設值={defaultValue}");
+            Logger.Debug($"[RegistryCacheService] GetValue: key={key}, 快取未命中，使用預設值={defaultValue}");
             return defaultValue;
         }
 
@@ -165,7 +165,7 @@ namespace GmtTestTool.Services
         {
             // 更新快取
             _cache[key] = value ?? throw new ArgumentNullException(nameof(value));
-            System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] SetValue: key={key}, value={value} (快取已更新)");
+            Logger.Debug($"[RegistryCacheService] SetValue: key={key}, value={value} (快取已更新)");
 
             // 背景寫入 Registry
             Task.Run(() =>
@@ -179,7 +179,7 @@ namespace GmtTestTool.Services
                         if (value is bool b) valToSave = b ? 1 : 0;
 
                         regKey.SetValue(key, valToSave);
-                        System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] SetValue: key={key}, value={valToSave} (已寫入 Registry)");
+                        Logger.Debug($"[RegistryCacheService] SetValue: key={key}, value={valToSave} (已寫入 Registry)");
                     }
                 }
                 catch (Exception ex)

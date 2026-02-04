@@ -23,17 +23,17 @@ namespace GmtTestTool.Services
             {
                 if (SetProperty(ref _currentMode, value))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OperationModeService] CurrentMode 變更: {value} (儲存到 Registry)");
                     _registryCache.SetValue("OperationMode", (int)value);
 
                     // 使用 try-catch 避免 Logger 循環相依問題
                     try
                     {
+                        _logger.Debug($"[OperationModeService] CurrentMode 變更: {value} (儲存到 Registry)");
                         _logger.Information($"[OperationModeService] Operation Mode changed to: {value}");
                     }
                     catch
                     {
-                        System.Diagnostics.Debug.WriteLine($"[OperationModeService] Logger 不可用，跳過日誌記錄");
+                        _logger.Debug($"[OperationModeService] Logger 不可用，跳過日誌記錄");
                     }
 
                     if (_logger is LoggerService loggerService)
@@ -57,8 +57,15 @@ namespace GmtTestTool.Services
                 ? (OperationMode)modeInt
                 : OperationMode.UserMode;
 
-            // 記錄載入的模式（使用 Debug.WriteLine 避免循環相依）
-            System.Diagnostics.Debug.WriteLine($"[OperationModeService] 從 Registry 載入模式: modeInt={modeInt}, CurrentMode={_currentMode}");
+            // 記錄載入的模式（使用 try-catch 避免循環相依）
+            try
+            {
+                _logger.Debug($"[OperationModeService] 從 Registry 載入模式: modeInt={modeInt}, CurrentMode={_currentMode}");
+            }
+            catch
+            {
+                // Logger 可能還未完全初始化，靜默失敗
+            }
 
             if (_logger is LoggerService loggerService)
             {

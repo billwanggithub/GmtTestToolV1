@@ -14,6 +14,7 @@ namespace GmtTestTool.Services.Infrastructure
         private readonly I2cConfigService _i2cConfigService;
         private readonly UartConfigService _uartConfigService;
         private readonly PwmConfigService _pwmConfigService;
+        private readonly ILogger _logger;
         private readonly string _configDirectory;
 
         /// <summary>
@@ -22,11 +23,13 @@ namespace GmtTestTool.Services.Infrastructure
         public ConfigurationManager(
             I2cConfigService i2cConfigService,
             UartConfigService uartConfigService,
-            PwmConfigService pwmConfigService)
+            PwmConfigService pwmConfigService,
+            ILogger logger)
         {
             _i2cConfigService = i2cConfigService;
             _uartConfigService = uartConfigService;
             _pwmConfigService = pwmConfigService;
+            _logger = logger;
             _configDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration");
         }
 
@@ -35,7 +38,7 @@ namespace GmtTestTool.Services.Infrastructure
         /// </summary>
         public async Task InitializeAsync()
         {
-            System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 開始初始化配置...");
+            _logger.Debug("[ConfigurationManager] 開始初始化配置...");
 
             // 檢查並遷移舊配置檔案
             await MigrateConfigsIfNeededAsync();
@@ -43,7 +46,7 @@ namespace GmtTestTool.Services.Infrastructure
             // 載入所有配置
             await LoadAllAsync();
 
-            System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 配置初始化完成");
+            _logger.Debug("[ConfigurationManager] 配置初始化完成");
         }
 
         /// <summary>
@@ -80,11 +83,11 @@ namespace GmtTestTool.Services.Infrastructure
 
             if (!needsMigration)
             {
-                System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 無需遷移配置");
+                _logger.Debug("[ConfigurationManager] 無需遷移配置");
                 return;
             }
 
-            System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 偵測到舊配置檔案，開始遷移...");
+            _logger.Debug("[ConfigurationManager] 偵測到舊配置檔案，開始遷移...");
 
             try
             {
@@ -94,7 +97,7 @@ namespace GmtTestTool.Services.Infrastructure
                 // 遷移 I2C 配置
                 if (File.Exists(i2cPath))
                 {
-                    System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 遷移 i2cconfig.json...");
+                    _logger.Debug("[ConfigurationManager] 遷移 i2cconfig.json...");
                     var i2cConfig = await Task.Run(() => I2cConfig.LoadFromFile(i2cPath));
                     settings.I2c = i2cConfig;
                     BackupOldConfig(i2cPath);
@@ -103,7 +106,7 @@ namespace GmtTestTool.Services.Infrastructure
                 // 遷移 UART 配置
                 if (File.Exists(uartPath))
                 {
-                    System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 遷移 uartconfig.json...");
+                    _logger.Debug("[ConfigurationManager] 遷移 uartconfig.json...");
                     var uartConfig = await Task.Run(() => UartConfig.LoadFromFile(uartPath));
                     settings.Uart = uartConfig;
                     BackupOldConfig(uartPath);
@@ -112,7 +115,7 @@ namespace GmtTestTool.Services.Infrastructure
                 // 遷移 PWM 配置
                 if (File.Exists(pwmPath))
                 {
-                    System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 遷移 pwmconfig.json...");
+                    _logger.Debug("[ConfigurationManager] 遷移 pwmconfig.json...");
                     var pwmConfig = await Task.Run(() => PwmConfig.LoadFromFile(pwmPath));
                     settings.Pwm = pwmConfig;
                     BackupOldConfig(pwmPath);
@@ -120,11 +123,11 @@ namespace GmtTestTool.Services.Infrastructure
 
                 // 儲存整合後的配置
                 await Task.Run(() => SystemSettings.Save(settings, systemPath));
-                System.Diagnostics.Debug.WriteLine("[ConfigurationManager] 配置遷移完成");
+                _logger.Debug("[ConfigurationManager] 配置遷移完成");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[ConfigurationManager] 配置遷移失敗：{ex.Message}");
+                _logger.Debug($"[ConfigurationManager] 配置遷移失敗：{ex.Message}");
                 // 遷移失敗不阻塞啟動，將使用預設配置
             }
         }
@@ -145,11 +148,11 @@ namespace GmtTestTool.Services.Infrastructure
                 }
 
                 File.Move(filePath, backupPath);
-                System.Diagnostics.Debug.WriteLine($"[ConfigurationManager] 已備份：{Path.GetFileName(filePath)} → {Path.GetFileName(backupPath)}");
+                _logger.Debug($"[ConfigurationManager] 已備份：{Path.GetFileName(filePath)} → {Path.GetFileName(backupPath)}");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[ConfigurationManager] 備份失敗 {filePath}：{ex.Message}");
+                _logger.Debug($"[ConfigurationManager] 備份失敗 {filePath}：{ex.Message}");
             }
         }
     }

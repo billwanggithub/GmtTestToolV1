@@ -85,7 +85,7 @@ public partial class LanguageService : ObservableObject, ILanguageService
             if (oldDict != null)
             {
                 Application.Current.Resources.MergedDictionaries.Remove(oldDict);
-                System.Diagnostics.Debug.WriteLine($"[LanguageService] 移除舊語言字典: {oldDict.Source}");
+                _logger.Debug($"[LanguageService] 移除舊語言字典: {oldDict.Source}");
             }
 
             // Determine new resource path
@@ -109,7 +109,7 @@ public partial class LanguageService : ObservableObject, ILanguageService
             // Update string cache for code-behind access
             UpdateStringCache(newDict);
 
-            System.Diagnostics.Debug.WriteLine($"[LanguageService] 已載入語言字典: {resourcePath}");
+            _logger.Debug($"[LanguageService] 已載入語言字典: {resourcePath}");
         }
         catch (Exception ex)
         {
@@ -140,7 +140,7 @@ public partial class LanguageService : ObservableObject, ILanguageService
             }
         }
 
-        System.Diagnostics.Debug.WriteLine($"[LanguageService] 字串快取已更新: {_stringCache.Count} 項");
+        _logger.Debug($"[LanguageService] 字串快取已更新: {_stringCache.Count} 項");
     }
 
     /// <summary>

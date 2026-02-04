@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-02-04 10:30
-> **Current Phase:** Logging & User Experience Improvements
+> **Last Updated:** 2026-02-04 12:00
+> **Current Phase:** Logging Infrastructure Improvements
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,59 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Debug.WriteLine Migration to Logger.Debug** (2026-02-04):
+  * **Purpose**: Move all Visual Studio debug output to Console window as [DEBUG] messages for better debugging experience
+  * **Problem**:
+    - 30+ Debug.WriteLine calls scattered across codebase
+    - Debug output only visible in Visual Studio Output window
+    - Inconsistent logging - some messages in Console, some in VS Output
+    - Users couldn't see startup flow and diagnostic messages
+  * **Solution**: Replace all Debug.WriteLine with Logger.Debug() calls
+  * **Changes by File**:
+    1. **App.xaml.cs** (4 calls):
+       - Language service initialization messages
+       - Configuration manager initialization messages
+       - Moved Logger initialization earlier for better logging coverage
+    2. **LanguageService.cs** (3 calls):
+       - Language dictionary loading/removal
+       - String cache update notifications
+    3. **RegistryCacheService.cs** (8 calls):
+       - Cache initialization (each key-value pair)
+       - GetValue/SetValue operations
+       - Registry read/write confirmations
+    4. **ConfigurationManager.cs** (11 calls):
+       - Added ILogger injection to constructor
+       - Config migration start/complete messages
+       - I2C/UART/PWM migration progress
+       - Backup file notifications
+    5. **IOperationModeService.cs** (3 calls):
+       - Mode changes and Registry saves
+       - Mode loading from Registry
+       - Wrapped in try-catch to avoid circular dependency
+    6. **M8322ViewModelBase.cs** (1 call removed):
+       - Removed non-essential GetExtendedAttributes diagnostic
+    7. **SpeedCurve Controls** (5 calls removed):
+       - Removed layout import error messages (non-critical)
+       - Removed plot coordinate debugging (not user-facing)
+  * **Modified Files** (10 total):
+    - Core services: App.xaml.cs, ConfigurationManager.cs, LanguageService.cs, RegistryCacheService.cs, IOperationModeService.cs
+    - ViewModels: M8322ViewModelBase.cs
+    - Views: SpeedCurveOooControl, SpeedCurveCooControl, SpeedCurveCcoControl, SpeedCurveCopControl
+  * **Impact**:
+    - ✅ All startup debug messages now visible in Console window with [DEBUG] prefix
+    - ✅ Complete visibility into: Registry cache loading, language service, config migration
+    - ✅ Operation mode changes logged to Console
+    - ✅ Unified logging infrastructure - no need to check VS Output window
+    - ✅ Better debugging experience for users and developers
+  * **Example Debug Messages Now Visible**:
+    ```
+    [DEBUG] [App] 初始化語言服務...
+    [DEBUG] [LanguageService] 字串快取已更新: 245 項
+    [DEBUG] [RegistryCacheService] GetValue: key=Language, value=2
+    [DEBUG] [ConfigurationManager] 開始初始化配置...
+    [DEBUG] [OperationModeService] 從 Registry 載入模式: modeInt=0, CurrentMode=UserMode
+    ```
 
 * [x] **Auto Verify Logging Visibility Fix** (2026-02-04):
   * **Purpose**: Fix missing auto verify logs when AutoWrite + AutoVerify are enabled

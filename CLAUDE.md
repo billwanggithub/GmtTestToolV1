@@ -1179,6 +1179,20 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 
 ### 2026-02-04
 
+**Debug.WriteLine 遷移至 Logger.Debug**
+- **目的**：將所有 Visual Studio 除錯輸出移至 Console 視窗，以 [DEBUG] 訊息顯示
+- **變更**：
+  - 移除所有 `System.Diagnostics.Debug.WriteLine` 調用（30+ 處）
+  - 替換為 `Logger.Debug()` 以顯示在 Console 視窗
+  - ConfigurationManager 新增 ILogger 依賴注入
+  - 移除非必要的 UI 診斷訊息（SpeedCurve 控制項）
+- **影響範圍**：
+  - ✅ 啟動流程日誌：Registry 快取、語言服務、配置管理器全部可見
+  - ✅ 操作模式變更日誌現在顯示在 Console 視窗
+  - ✅ 配置遷移過程完整記錄
+  - ✅ 統一的日誌基礎設施，無需查看 VS 輸出視窗
+- **修改檔案**（10 個）：App.xaml.cs, ConfigurationManager.cs, LanguageService.cs, RegistryCacheService.cs, IOperationModeService.cs, M8322ViewModelBase.cs, 4 個 SpeedCurve 控制項
+
 **Auto Verify 日誌可見性修復**
 - **問題**：啟用 AutoWrite + AutoVerify 時看不到驗證日誌
 - **根本原因**：`VerifyRegisterWrite()` 使用 `_logger.Debug()` 僅在 Debug 建置中可見
