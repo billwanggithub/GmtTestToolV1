@@ -372,6 +372,22 @@
                 </StatusBarItem>
                 <Separator />
 
+                <!--  Current Protocol  -->
+                <StatusBarItem ToolTip="Current Communication Protocol">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            FontFamily="Segoe MDL2 Assets"
+                            Margin="0,1,5,0"
+                            Foreground="#2196F3"
+                            Text="&#xE8F1;" />
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Foreground="#2196F3"
+                            Text="{Binding RegisterView.CurrentProtocol}" />
+                    </StackPanel>
+                </StatusBarItem>
+                <Separator />
+
                 <!--  Auto Write Status  -->
                 <StatusBarItem ToolTip="Auto Write Status">
                     <StackPanel Orientation="Horizontal">
