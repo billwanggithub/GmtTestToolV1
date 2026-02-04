@@ -1,4 +1,3 @@
 <Solution>
   <Project Path="GmtTestTool.csproj" />
-  <Project Path="GmtTestTool.Tests/GmtTestTool.Tests.csproj" />
 </Solution>

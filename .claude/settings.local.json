@@ -24,7 +24,9 @@
       "Bash(findstr:*)",
       "Bash(test:*)",
       "Bash(Select-String -Pattern \"(error|warning|succeeded|failed)\")",
-      "Bash(Select-Object -First 50)"
+      "Bash(Select-Object -First 50)",
+      "Bash(rd /s /q \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\GmtTestTool.Tests\")",
+      "Bash(powershell -Command \"Remove-Item -Path ''D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\GmtTestTool.Tests'' -Recurse -Force\")"
     ],
     "deny": [],
     "ask": []
