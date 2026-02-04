@@ -318,13 +318,13 @@
                     SelectedIndex="{Binding CurrentLanguageIndex}"
                     ToolTip="Switch Language / 切換語言 / 切换语言">
                     <ComboBoxItem>
-                        <TextBlock Text="🇬🇧" FontSize="16" VerticalAlignment="Center"/>
+                        <TextBlock Text="EN" FontSize="16" VerticalAlignment="Center"/>
                     </ComboBoxItem>
                     <ComboBoxItem>
-                        <TextBlock Text="🇹🇼" FontSize="16" VerticalAlignment="Center"/>
+                        <TextBlock Text="繁" FontSize="16" VerticalAlignment="Center"/>
                     </ComboBoxItem>
                     <ComboBoxItem>
-                        <TextBlock Text="🇨🇳" FontSize="16" VerticalAlignment="Center"/>
+                        <TextBlock Text="简" FontSize="16" VerticalAlignment="Center"/>
                     </ComboBoxItem>
                 </ComboBox>
             </DockPanel>
