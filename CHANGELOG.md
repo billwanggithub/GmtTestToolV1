@@ -15,6 +15,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026-02-04]
+
+### Fixed
+- **Auto Verify Logging Visibility Issue**
+  - **Problem**: Auto verify logs invisible when AutoWrite + AutoVerify enabled
+  - **Root Cause**:
+    - `VerifyRegisterWrite()` used `_logger.Debug()` disabled in Release builds (`#if DEBUG`)
+    - Manual write verification used `_logger.Information()` (always visible)
+    - Inconsistent logging levels caused user confusion
+  - **Solution**: Changed auto verify logs from `Debug` to `Information` level
+  - **Modified Lines** in `ViewModels/RegisterViewViewModel.cs`:
+    - Line 3785, 3789: Read operation logs
+    - Line 3797, 3801: Success verification logs
+    - (Failure logs already used `Warning` level - no change)
+  - **Log Format**:
+    - `[AutoVerify] 讀取暫存器 {name} 以驗證寫入`
+    - `[AutoVerify] 驗證成功: {name} = 0x{value}`
+    - `[AutoVerify] 驗證失敗: 寫入=0x{w}, 讀回=0x{r}` (Warning)
+  - **Privacy Protection**:
+    - `ShouldHideRegisterDetails()` still applies
+    - MXXXX + User Mode: Shows register names only (hides address/values)
+    - Other combinations: Shows full details
+  - **Impact**:
+    - ✅ Auto verify logs now visible in Debug AND Release builds
+    - ✅ Consistent behavior with manual write verification
+    - ✅ Better UX with real-time verification feedback in Console window
+    - ✅ No security/privacy regression
+
+---
+
 ## [2026-02-03]
 
 ### Changed

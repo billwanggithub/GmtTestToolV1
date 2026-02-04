@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-02-03 18:45
-> **Current Phase:** UI/UX Improvements & Toolbar Optimization
+> **Last Updated:** 2026-02-04 10:30
+> **Current Phase:** Logging & User Experience Improvements
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,32 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **Auto Verify Logging Visibility Fix** (2026-02-04):
+  * **Purpose**: Fix missing auto verify logs when AutoWrite + AutoVerify are enabled
+  * **Problem**:
+    - Auto verify logs used `_logger.Debug()` which was disabled in Release builds (`#if DEBUG`)
+    - Users couldn't see verification feedback in production
+    - Inconsistent with manual write verification (which used `Information` level)
+  * **Solution**:
+    - Changed 4 logging statements in `VerifyRegisterWrite()` from `Debug` to `Information` level
+    - Lines modified: 3785, 3789 (read operation), 3797, 3801 (success verification)
+    - Failure logs already used `Warning` level (no change needed)
+  * **Modified Files**:
+    - `ViewModels/RegisterViewViewModel.cs`: Log level changes in VerifyRegisterWrite method
+  * **Log Format**:
+    - Read: `[AutoVerify] 讀取暫存器 {name} 以驗證寫入`
+    - Success: `[AutoVerify] 驗證成功: {name} = 0x{value}`
+    - Failure: `[AutoVerify] 驗證失敗: 寫入=0x{w}, 讀回=0x{r}` (Warning level)
+  * **Privacy Protection Maintained**:
+    - `ShouldHideRegisterDetails()` still applies to all logs
+    - MXXXX + User Mode: Hides address/values, shows register names only
+    - Other combinations: Shows full details
+  * **Impact**:
+    - ✅ Auto verify logs now visible in both Debug and Release builds
+    - ✅ Consistent logging behavior with manual write verification
+    - ✅ Better user experience with real-time verification feedback
+    - ✅ No security/privacy regression
 
 * [x] **Register View Toolbar Icons Replacement** (2026-02-03):
   * **Purpose**: Replace text buttons with icons for cleaner, more compact toolbar

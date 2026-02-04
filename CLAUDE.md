@@ -1177,6 +1177,26 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 
 ## Latest Updates (最新更新)
 
+### 2026-02-04
+
+**Auto Verify 日誌可見性修復**
+- **問題**：啟用 AutoWrite + AutoVerify 時看不到驗證日誌
+- **根本原因**：`VerifyRegisterWrite()` 使用 `_logger.Debug()` 僅在 Debug 建置中可見
+  - Auto Write 驗證使用 `Debug` 層級（Release 中被 `#if DEBUG` 停用）
+  - 手動寫入驗證使用 `Information` 層級（總是可見）
+  - 不一致的日誌層級導致用戶困惑
+- **解決方案**：將 Auto Verify 日誌從 `Debug` 改為 `Information` 層級
+  - 修改 `RegisterViewViewModel.cs` 第 3785, 3789, 3797, 3801 行
+  - 讀取操作：`[AutoVerify] 讀取暫存器 {name} 以驗證寫入`
+  - 成功驗證：`[AutoVerify] 驗證成功: {name} = 0x{value}`
+  - 失敗日誌已使用 `Warning` 層級（保持不變）
+- **影響**：
+  - ✅ Auto Verify 日誌現在在 Debug 和 Release 建置中都可見
+  - ✅ 與手動寫入驗證行為一致
+  - ✅ 隱私過濾 `ShouldHideRegisterDetails()` 保持完整
+  - ✅ MXXXX + User Mode 組合仍然隱藏位址/數值
+- **用戶體驗改善**：用戶現在可以在 Console 視窗中看到即時的自動驗證反饋
+
 ### 2026-02-03
 
 **OperationMode 持久化修復**（Commit: edce5b1）

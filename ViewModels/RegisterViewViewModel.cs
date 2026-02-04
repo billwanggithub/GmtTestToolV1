@@ -3782,11 +3782,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // MXXXX 晶片在 User Mode 下隱藏位址和數值
             if (ShouldHideRegisterDetails())
             {
-                _logger.Debug($"[AutoVerify] 讀取暫存器 {register.Name} 以驗證寫入");
+                _logger.Information($"[AutoVerify] 讀取暫存器 {register.Name} 以驗證寫入");
             }
             else
             {
-                _logger.Debug($"[AutoVerify] 讀取 0x{address.ToString(addressFormat)} 以驗證寫入");
+                _logger.Information($"[AutoVerify] 讀取 0x{address.ToString(addressFormat)} 以驗證寫入");
             }
             uint readbackValue = await _hardwareService.ReadRegisterAsync(address);
 
@@ -3794,11 +3794,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             {
                 if (ShouldHideRegisterDetails())
                 {
-                    _logger.Debug($"[AutoVerify] 驗證成功: {register.Name}");
+                    _logger.Information($"[AutoVerify] 驗證成功: {register.Name}");
                 }
                 else
                 {
-                    _logger.Debug($"[AutoVerify] 驗證成功: 0x{address.ToString(addressFormat)} = 0x{readbackValue.ToString(valueFormat)}");
+                    _logger.Information($"[AutoVerify] 驗證成功: 0x{address.ToString(addressFormat)} = 0x{readbackValue.ToString(valueFormat)}");
                 }
             }
             else
