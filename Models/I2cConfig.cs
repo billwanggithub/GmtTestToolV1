@@ -77,10 +77,10 @@ namespace GmtTestTool.Models
 
         /// <summary>
         /// EEPROM 頁大小（bytes）
-        /// 預設：16 bytes（適用於大多數 24Cxx EEPROM）
+        /// 預設：8 bytes（適用於批次寫入操作）
         /// </summary>
         [JsonProperty("bytesPerPage")]
-        public int BytesPerPage { get; set; } = 16;
+        public int BytesPerPage { get; set; } = 8;
 
         /// <summary>
         /// 暫存器起始位址

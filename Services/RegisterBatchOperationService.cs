@@ -217,7 +217,8 @@ public class RegisterBatchOperationService
         {
             if (p.Peripheral != null)
             {
-                var regs = p.Children.Where(r => r.Register != null && !r.Register.IsReadOnly).ToList();
+                // Write All 操作包含所有暫存器（包括唯讀暫存器）
+                var regs = p.Children.Where(r => r.Register != null).ToList();
                 totalRegisters += regs.Count;
                 if (isResetMode)
                 {
@@ -245,7 +246,8 @@ public class RegisterBatchOperationService
             if (pItem.Peripheral == null) continue;
             UpdateI2cDeviceAddressForPeripheral(hardwareService, pItem.Peripheral, registerTree);
 
-            var writableRegs = pItem.Children.Where(r => r.Register != null && !r.Register.IsReadOnly)
+            // Write All 操作包含所有暫存器（包括唯讀暫存器）
+            var writableRegs = pItem.Children.Where(r => r.Register != null)
                                 .OrderBy(r => r.Register!.AddressOffset).ToList();
 
             int i = 0;
@@ -292,11 +294,6 @@ public class RegisterBatchOperationService
                     }
                 }
 
-                foreach (var node in batch)
-                {
-                    node.SaveCurrentValueAsReference();
-                }
-
                 processedCount += batch.Count;
                 bytesInCurrentPage += currentBatchBytes;
 
@@ -323,13 +320,22 @@ public class RegisterBatchOperationService
     /// <summary>
     /// 執行批次驗證操作
     /// </summary>
+    /// <param name="registerTree">暫存器樹狀結構</param>
+    /// <param name="hardwareService">硬體服務</param>
+    /// <param name="currentProtocol">當前協議類型</param>
+    /// <param name="currentPeripheralNode">當前選中的周邊節點</param>
+    /// <param name="token">取消標記</param>
+    /// <param name="onProgress">進度回調</param>
     public async Task VerifyBatchAsync(
         ObservableCollection<RegisterItemViewModel> registerTree,
         IHardwareInterface hardwareService,
+        ProtocolType currentProtocol,
         RegisterItemViewModel? currentPeripheralNode,
         CancellationToken token,
         Action<int, int, double>? onProgress = null)
     {
+        _logger.Debug($"[VerifyBatch] 開始執行，協定: {currentProtocol}");
+
         IEnumerable<RegisterItemViewModel> peripheralsToProcess;
 
         if (currentPeripheralNode != null)
@@ -343,7 +349,8 @@ public class RegisterBatchOperationService
         {
             if (p.Peripheral != null)
             {
-                var regs = p.Children.Where(r => r.Register != null && !r.Register.IsReadOnly).ToList();
+                // Verify All 操作包含所有暫存器（包括唯讀暫存器）
+                var regs = p.Children.Where(r => r.Register != null).ToList();
                 totalRegisters += regs.Count;
             }
         }
@@ -354,12 +361,15 @@ public class RegisterBatchOperationService
         }
 
         int verifiedCount = 0;
+        var mismatchedItems = new List<(RegisterItemViewModel Item, uint WrittenValue, uint ReadbackValue, uint Address, string PeripheralName)>();
+
         foreach (var pItem in peripheralsList)
         {
             if (pItem.Peripheral == null) continue;
             UpdateI2cDeviceAddressForPeripheral(hardwareService, pItem.Peripheral, registerTree);
 
-            var regsToVerify = pItem.Children.Where(r => r.Register != null && !r.Register.IsReadOnly)
+            // Verify All 操作包含所有暫存器（包括唯讀暫存器）
+            var regsToVerify = pItem.Children.Where(r => r.Register != null)
                                 .OrderBy(r => r.Register!.AddressOffset).ToList();
 
             int i = 0;
@@ -380,20 +390,64 @@ public class RegisterBatchOperationService
                 {
                     if (batch.Count == 1)
                     {
+                        // Save written value before verification
+                        uint writtenValue = batch[0].Register!.Value;
+                        batch[0].SaveCurrentValueAsReference();
+
                         uint readback = await hardwareService.ReadRegisterAsync(startAddr, token);
-                        if (readback != batch[0].Register!.Value)
+
+                        // I2C protocol: log verification read
+                        if (currentProtocol == ProtocolType.I2C)
                         {
+                            _logger.Information($"[I2C Verify Read] 0x{startAddr:X4} = 0x{readback:X2} (期望: 0x{writtenValue:X2})");
+                        }
+
+                        if (readback != writtenValue)
+                        {
+                            // Update register with readback value
                             batch[0].Register!.SetValueFromHardware(readback);
+
+                            // Record mismatch for I2C protocol logging
+                            if (currentProtocol == ProtocolType.I2C)
+                            {
+                                mismatchedItems.Add((batch[0], writtenValue, readback, startAddr, pItem.DisplayName));
+                            }
                         }
                     }
                     else
                     {
+                        // Save written values before verification
+                        uint[] writtenValues = batch.Select(r => r.Register!.Value).ToArray();
+                        foreach (var reg in batch)
+                        {
+                            reg.SaveCurrentValueAsReference();
+                        }
+
                         uint[] readbacks = await hardwareService.ReadMultipleRegistersAsync(startAddr, batch.Count, token);
+
+                        // I2C protocol: log batch verification reads
+                        if (currentProtocol == ProtocolType.I2C)
+                        {
+                            for (int j = 0; j < batch.Count; j++)
+                            {
+                                uint address = pItem.Peripheral.BaseAddress + batch[j].Register!.AddressOffset;
+                                _logger.Information($"[I2C Verify Read] 0x{address:X4} = 0x{readbacks[j]:X2} (期望: 0x{writtenValues[j]:X2})");
+                            }
+                        }
+
                         for (int j = 0; j < batch.Count; j++)
                         {
-                            if (readbacks[j] != batch[j].Register!.Value)
+                            if (readbacks[j] != writtenValues[j])
                             {
+                                // Update register with readback value
                                 batch[j].Register!.SetValueFromHardware(readbacks[j]);
+
+                                // Record mismatch for I2C protocol logging
+                                if (currentProtocol == ProtocolType.I2C)
+                                {
+                                    uint address = pItem.Peripheral.BaseAddress + batch[j].Register!.AddressOffset;
+                                    mismatchedItems.Add((batch[j], writtenValues[j], readbacks[j], address, pItem.DisplayName));
+                                }
                             }
                         }
                     }
@@ -411,6 +465,26 @@ public class RegisterBatchOperationService
                 await Task.Delay(5, token);
             }
         }
+
+        // I2C protocol: Log verification summary
+        if (currentProtocol == ProtocolType.I2C)
+        {
+            if (mismatchedItems.Count > 0)
+            {
+                _logger.Warning($"=== [I2C Verify] 發現 {mismatchedItems.Count} 個不匹配項目 ===");
+                foreach (var (item, written, readback, address, peripheralName) in mismatchedItems)
+                {
+                    _logger.Warning($"  [{peripheralName}] {item.Register!.Name} @ 0x{address:X4}: 寫入=0x{written:X2}, 讀回=0x{readback:X2}");
+                }
+                _logger.Warning("=== [I2C Verify] 不匹配項目列表結束 ===");
+            }
+            else
+            {
+                _logger.Information($"[I2C Verify] 驗證完成：所有 {verifiedCount} 個暫存器匹配");
+            }
+        }
+
+        _logger.Debug($"[VerifyBatch] 完成，共驗證 {verifiedCount} 個暫存器，不匹配: {mismatchedItems.Count}");
     }
 
     /// <summary>

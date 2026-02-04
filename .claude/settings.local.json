@@ -22,7 +22,9 @@
       "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\TestRegistryRead.cs\")",
       "Bash(del \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\docs\\spec_walkthrough\\GXXXX_MultiChip_Operation.md\")",
       "Bash(findstr:*)",
-      "Bash(test:*)"
+      "Bash(test:*)",
+      "Bash(Select-String -Pattern \"(error|warning|succeeded|failed)\")",
+      "Bash(Select-Object -First 50)"
     ],
     "deny": [],
     "ask": []

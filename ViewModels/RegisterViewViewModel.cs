@@ -169,7 +169,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
     /// <summary>允許編輯唯讀暫存器（測試模式）</summary>
     [ObservableProperty]
-    private bool _allowEditReadOnly = false;
+    private bool _allowEditReadOnly = true;
 
     /// <summary>是否顯示視圖（成功載入檔案後顯示）</summary>
     [ObservableProperty]
@@ -2718,9 +2718,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // 3. 驗證階段（委派給批次操作服務）
             if (AutoVerify && !_operationCts.Token.IsCancellationRequested)
             {
+                _logger.Information($"[Batch] 開始驗證階段，協定: {_currentProtocol}");
                 await _batchOperationService.VerifyBatchAsync(
                     RegisterTree,
                     _hardwareService!,  // Safe: checked by writeToHardware above
+                    _currentProtocol,
                     currentPeripheral,
                     _operationCts.Token,
                     (current, total, progress) =>
@@ -2728,6 +2730,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                         OpProgress = progress;
                         progressWindow.ViewModel.UpdateMessage($"驗證中... {current}/{total}");
                     });
+                _logger.Information($"[Batch] 驗證階段完成");
+            }
+            else if (!AutoVerify)
+            {
+                _logger.Information($"[Batch] AutoVerify 未啟用，跳過驗證階段");
             }
 
             StatusMessage = $"{operationName}硬體操作完成，正在執行最終同步...";
@@ -2754,55 +2761,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 記錄執行後的連動狀態
         _logger.Information($"[Batch] {operationName} 硬體操作結束，目前欄位連動狀態: {(IsLinkageEnabled ? "開啟" : "關閉")}");
 
-        // 4. 延遲彈窗通知：確保連動刷新完全結束後再掃描
+        // 4. 更新狀態列
         _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
-            // 掃描全樹找出最終不匹配的數量（透過 IsValueChanged 判斷）
-            var allRegs = RegisterTree.SelectMany(p => p.Children).Where(r => r.Type == RegisterItemViewModel.ItemType.Register).ToList();
-            var mismatchedRegs = allRegs.Where(r => r.IsValueChanged).ToList();
-            int totalMismatches = mismatchedRegs.Count;
-
-            _logger.Information($"[Batch] 全部流程結束。UI 呈現失敗項總數: {totalMismatches}");
-
-            // 列出所有不匹配項目的詳細資訊
-            if (totalMismatches > 0)
-            {
-                _logger.Warning("=== 不匹配項目列表 ===");
-                foreach (var reg in mismatchedRegs)
-                {
-                    // 取得周邊名稱和位址
-                    var peripheral = RegisterTree.FirstOrDefault(p => p.Children.Contains(reg));
-                    string peripheralName = peripheral?.DisplayName ?? "Unknown";
-
-                    if (reg.Register == null) continue;
-
-                    // 根據隱私設定決定是否顯示位址和數值
-                    if (ShouldHideRegisterDetails())
-                    {
-                        _logger.Warning($"  [{peripheralName}] {reg.Register.Name}");
-                    }
-                    else
-                    {
-                        uint address = reg.Register.AddressOffset + (peripheral?.Peripheral?.BaseAddress ?? 0);
-                        string addressStr = address.ToString($"X{SelectedChip?.AddressSize / 4 ?? 2}");
-                        string resetVal = reg.Register.ResetValue.ToString($"X{SelectedChip?.ValueSize / 4 ?? 2}");
-                        string currentVal = reg.Register.Value.ToString($"X{SelectedChip?.ValueSize / 4 ?? 2}");
-                        _logger.Warning($"  [{peripheralName}] {reg.Register.Name} @ 0x{addressStr}: 預設=0x{resetVal}, 當前=0x{currentVal}");
-                    }
-                }
-                _logger.Warning("=== 不匹配項目列表結束 ===");
-            }
-
-            string summary = (totalMismatches > 0)
-                ? $"操作完成，但發現 {totalMismatches} 個項目不匹配！\n\n不匹配項已標記為紅色（包含驗證失敗或連動變更）。"
-                : "操作完成，所有暫存器驗證通過且與連動邏輯同步。";
-
-            // 更新最終狀態列 (這一步在 UI 執行緒執行)
-            StatusMessage = (totalMismatches > 0)
-                ? $"{operationName}完成：發現 {totalMismatches} 個項目不匹配"
-                : $"{operationName}完成：驗證通過";
-
-            CustomMessageBox.Show(summary, $"{operationName} 結果", MsgBoxButton.OK, (totalMismatches > 0 ? MsgBoxImage.Warning : MsgBoxImage.Information));
+            StatusMessage = $"{operationName}完成";
+            _logger.Information($"[Batch] 全部流程結束");
         }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
