@@ -869,8 +869,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (!_isUpdatingFromService)
         {
             _ = _uartConfigService.UpdateBaudRateAsync(value, sender: this);
+            _ = ApplyUartSettingsAsync();
         }
-        _ = ApplyUartSettingsAsync();
     }
 
     /// <summary>UART 停止位變更時</summary>
@@ -879,8 +879,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (!_isUpdatingFromService)
         {
             _ = _uartConfigService.UpdateStopBitsAsync(value, sender: this);
+            _ = ApplyUartSettingsAsync();
         }
-        _ = ApplyUartSettingsAsync();
     }
 
     /// <summary>UART 同位檢查變更時</summary>
@@ -889,8 +889,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (!_isUpdatingFromService)
         {
             _ = _uartConfigService.UpdateParityAsync(value, sender: this);
+            _ = ApplyUartSettingsAsync();
         }
-        _ = ApplyUartSettingsAsync();
     }
 
     /// <summary>

@@ -51,19 +51,15 @@ public class LoggerService : ILogger
 
         // 初始化日誌（預設加密模式，因為啟動時尚未知操作模式）
         InitializeLogger(shouldEncrypt: true);
-        
-        // 延遲訂閱操作模式變更事件
-        Task.Run(async () =>
-        {
-            await Task.Delay(1000); // 等待 DI 容器完全初始化
-            SubscribeToModeChanges();
-        });
+
+        // 延遲訂閱操作模式變更事件 - 移到 MainWindow 初始化後再處理
+        // 避免在 Logger 構造時觸發循環相依
     }
 
     /// <summary>
-    /// 訂閱操作模式變更事件
+    /// 訂閱操作模式變更事件（必須在 DI 容器完全初始化後調用）
     /// </summary>
-    private void SubscribeToModeChanges()
+    public void InitializeModeSubscription()
     {
         var modeService = GetOperationModeService();
         if (modeService != null)
@@ -77,7 +73,7 @@ public class LoggerService : ILogger
                     SwitchLogger(shouldEncrypt);
                 }
             };
-            
+
             // 初始化時根據當前模式決定加密
             bool shouldEncrypt = modeService.CurrentMode != OperationMode.EngineeringMode;
             SwitchLogger(shouldEncrypt);

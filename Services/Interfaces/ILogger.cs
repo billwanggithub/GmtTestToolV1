@@ -16,4 +16,5 @@ namespace GmtTestTool.Services;
         void Exception(string message, Exception ex, bool toFile = true);
         void Debug(string message, bool toFile = true);
         void SetDebugEnabled(bool enabled);
+        void InitializeModeSubscription();
     }

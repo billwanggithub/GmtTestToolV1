@@ -527,16 +527,9 @@ public partial class MainViewModel : ObservableObject
                 });
             }
 
-            _logger.Debug("Step 3: Hardware Initialization...");
-            try
-            {
-                await _hardwareInitializationService.InitializeHardwareAsync();
-                _logger.Notice("Hardware initialization complete.");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"Hardware Init Failed: {ex.Message}");
-            }
+            // Hardware initialization is now handled automatically by UsbConnectionViewModel.OnDeviceConnected
+            // This avoids duplicate initialization during startup
+            _logger.Debug("Step 3: Hardware initialization handled by UsbConnectionViewModel");
         }
 
         // Initialize Register Engine (Backend)

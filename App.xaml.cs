@@ -86,6 +86,10 @@ namespace GmtTestTool
             await configManager.InitializeAsync();
             logger.Debug("[App] 配置初始化完成");
 
+            // 初始化 Logger 的操作模式訂閱（所有服務都已準備好）
+            logger.InitializeModeSubscription();
+            logger.Debug("[App] Logger 操作模式訂閱已初始化");
+
             logger.Information("=== 應用程式啟動：DI 容器已就緒 ===");
             logger.Information("開始執行平行化啟動任務...");
 

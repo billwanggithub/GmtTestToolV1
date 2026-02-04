@@ -47,10 +47,11 @@ namespace GmtTestTool.Services
         private readonly ConcurrentDictionary<string, object> _cache = new();
         private readonly IServiceProvider _serviceProvider;
         private bool _isInitialized = false;
+        private ILogger? _logger;
 
         public bool IsInitialized => _isInitialized;
 
-        private ILogger Logger => _serviceProvider.GetRequiredService<ILogger>();
+        private ILogger Logger => _logger ??= _serviceProvider.GetRequiredService<ILogger>();
 
         public RegistryCacheService(IServiceProvider serviceProvider)
         {
@@ -72,18 +73,16 @@ namespace GmtTestTool.Services
                         if (val != null)
                         {
                             _cache[valueName] = val;
-                            Logger.Debug($"[RegistryCacheService] Initialize: 載入 {valueName} = {val}");
+                            System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] Initialize: 載入 {valueName} = {val}");
                         }
                     }
                 }
                 _isInitialized = true;
-                Logger.Information($"Registry 快取初始化完成 (同步)，載入 {_cache.Count} 個項目");
-                Logger.Debug($"[RegistryCacheService] Initialize 完成，快取項目數: {_cache.Count}");
+                System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] Registry 快取初始化完成 (同步)，載入 {_cache.Count} 個項目");
             }
             catch (Exception ex)
             {
-                Logger.Error($"Registry 快取初始化失敗 (同步): {ex.Message}");
-                Logger.Debug($"[RegistryCacheService] Initialize 失敗: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] Initialize 失敗: {ex.Message}");
             }
         }
 
@@ -148,16 +147,25 @@ namespace GmtTestTool.Services
                         return (T)(object)(intVal != 0);
                     }
                     var result = (T)Convert.ChangeType(val, typeof(T));
-                    Logger.Debug($"[RegistryCacheService] GetValue: key={key}, value={result}");
+                    if (_logger != null)
+                        Logger.Debug($"[RegistryCacheService] GetValue: key={key}, value={result}");
+                    else
+                        System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] GetValue: key={key}, value={result}");
                     return result;
                 }
                 catch (Exception ex)
                 {
-                    Logger.Debug($"[RegistryCacheService] GetValue: key={key}, 轉換失敗 ({ex.Message})，使用預設值={defaultValue}");
+                    if (_logger != null)
+                        Logger.Debug($"[RegistryCacheService] GetValue: key={key}, 轉換失敗 ({ex.Message})，使用預設值={defaultValue}");
+                    else
+                        System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] GetValue: key={key}, 轉換失敗 ({ex.Message})，使用預設值={defaultValue}");
                     return defaultValue;
                 }
             }
-            Logger.Debug($"[RegistryCacheService] GetValue: key={key}, 快取未命中，使用預設值={defaultValue}");
+            if (_logger != null)
+                Logger.Debug($"[RegistryCacheService] GetValue: key={key}, 快取未命中，使用預設值={defaultValue}");
+            else
+                System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] GetValue: key={key}, 快取未命中，使用預設值={defaultValue}");
             return defaultValue;
         }
 
@@ -165,9 +173,13 @@ namespace GmtTestTool.Services
         {
             // 更新快取
             _cache[key] = value ?? throw new ArgumentNullException(nameof(value));
-            Logger.Debug($"[RegistryCacheService] SetValue: key={key}, value={value} (快取已更新)");
+            if (_logger != null)
+                Logger.Debug($"[RegistryCacheService] SetValue: key={key}, value={value} (快取已更新)");
+            else
+                System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] SetValue: key={key}, value={value} (快取已更新)");
 
             // 背景寫入 Registry
+            var logger = _logger; // Snapshot for async operation
             Task.Run(() =>
             {
                 try
@@ -179,12 +191,18 @@ namespace GmtTestTool.Services
                         if (value is bool b) valToSave = b ? 1 : 0;
 
                         regKey.SetValue(key, valToSave);
-                        Logger.Debug($"[RegistryCacheService] SetValue: key={key}, value={valToSave} (已寫入 Registry)");
+                        if (logger != null)
+                            logger.Debug($"[RegistryCacheService] SetValue: key={key}, value={valToSave} (已寫入 Registry)");
+                        else
+                            System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] SetValue: key={key}, value={valToSave} (已寫入 Registry)");
                     }
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error($"背景寫入 Registry 失敗 ({key}): {ex.Message}");
+                    if (logger != null)
+                        logger.Error($"背景寫入 Registry 失敗 ({key}): {ex.Message}");
+                    else
+                        System.Diagnostics.Debug.WriteLine($"[RegistryCacheService] 背景寫入 Registry 失敗 ({key}): {ex.Message}");
                 }
             });
         }
