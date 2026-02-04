@@ -42,6 +42,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private readonly GmtTestTool.Services.Interfaces.IChipStateService _chipStateService;
     private readonly GmtTestTool.Services.Interfaces.ICsvSnapshotService _csvSnapshotService;
     private readonly ChipModelCacheService _chipModelCacheService;
+    private readonly GmtTestTool.Helpers.RegisterTreeFilter _registerTreeFilter;
+    private readonly GmtTestTool.Helpers.I2cAddressResolver _i2cAddressResolver;
+    private readonly JsonExportService _jsonExportService;
+    private readonly RegisterBatchOperationService _batchOperationService;
+    private readonly GmtTestTool.Helpers.RegisterViewHelper _registerViewHelper;
     private IHardwareInterface? _hardwareService;
     private string _currentFilePath = string.Empty;
     private ProtocolType _currentProtocol = ProtocolType.Unknown;
@@ -359,7 +364,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         GmtTestTool.Services.Interfaces.IChipStateService chipStateService,
         GmtTestTool.Services.Interfaces.ICsvSnapshotService csvSnapshotService,
         ChipModelCacheService chipModelCacheService,
-        CommunityToolkit.Mvvm.Messaging.IMessenger messenger)
+        CommunityToolkit.Mvvm.Messaging.IMessenger messenger,
+        GmtTestTool.Helpers.RegisterTreeFilter registerTreeFilter,
+        GmtTestTool.Helpers.I2cAddressResolver i2cAddressResolver,
+        JsonExportService jsonExportService,
+        RegisterBatchOperationService batchOperationService,
+        GmtTestTool.Helpers.RegisterViewHelper registerViewHelper)
     {
         _logger = logger;
         _jsonParser = jsonParser;
@@ -378,6 +388,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         _csvSnapshotService = csvSnapshotService;
         _chipModelCacheService = chipModelCacheService;
         _messenger = messenger;
+        _registerTreeFilter = registerTreeFilter;
+        _i2cAddressResolver = i2cAddressResolver;
+        _jsonExportService = jsonExportService;
+        _batchOperationService = batchOperationService;
+        _registerViewHelper = registerViewHelper;
 
         // 初始化加密 UI 狀態
         UpdateEncryptionUiState();
@@ -773,21 +788,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (_currentProtocol != ProtocolType.I2C)
             return;
 
-        PeripheralModel? peripheral = null;
-
-        if (value?.Type == RegisterItemViewModel.ItemType.Peripheral)
-        {
-            peripheral = value.Peripheral;
-        }
-        else if (value?.Type == RegisterItemViewModel.ItemType.Register)
-        {
-            peripheral = FindPeripheralForRegister(value);
-        }
-        else if (value?.Type == RegisterItemViewModel.ItemType.Field)
-        {
-            var (p, _) = FindRegisterInfoForField(value);
-            peripheral = p;
-        }
+        // 使用 I2cAddressResolver 提取 Peripheral
+        PeripheralModel? peripheral = _i2cAddressResolver.ExtractPeripheralFromSelection(value, RegisterTree);
 
         // 如果找到周邊且有定義 I2C 設備地址，更新 UI 和同步到 I2C Test View
         if (peripheral?.I2cDeviceAddress != null)
@@ -1603,23 +1605,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     public void UpdateChipCrc()
     {
-        try
-        {
-            if (RegisterTree.Count > 0)
-            {
-                string crc = _chipSnapshotService.CalculateStandardCrc(RegisterTree);
-                ChipCrc = $"REG: 0x{crc}";
-            }
-            else
-            {
-                ChipCrc = "REG: 0x0000";
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"更新晶片即時 CRC 失敗: {ex.Message}");
-            ChipCrc = "REG: ERROR";
-        }
+        ChipCrc = _registerViewHelper.CalculateChipCrc(RegisterTree);
     }
 
     /// <summary>
@@ -1628,23 +1614,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     public void UpdateFileCrc()
     {
-        try
-        {
-            if (RegisterTree.Count > 0)
-            {
-                string crc = _chipSnapshotService.CalculateStandardCrc(RegisterTree);
-                FileCrc = $"FILE: 0x{crc}";
-            }
-            else
-            {
-                FileCrc = "FILE: 0x0000";
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.Error($"更新晶片基準 CRC 失敗: {ex.Message}");
-            FileCrc = "FILE: ERROR";
-        }
+        FileCrc = _registerViewHelper.CalculateFileCrc(RegisterTree);
     }
 
     private List<RegisterModel> GetNonBackdoorRegisters()
@@ -2520,93 +2490,13 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     #endregion
 
     /// <summary>
-    /// 檢查是否為 Backdoor 周邊
-    /// </summary>
-    private bool IsBackdoorPeripheral(RegisterItemViewModel item)
-    {
-        return item.Type == RegisterItemViewModel.ItemType.Peripheral &&
-               item.Peripheral?.Tag?.Contains("backdoor", StringComparison.OrdinalIgnoreCase) == true;
-    }
-
-    /// <summary>
     /// 過濾暫存器（依搜尋文字和操作模式）
+    /// 使用 RegisterTreeFilter 輔助類別
     /// </summary>
     private void FilterRegisters()
     {
         bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
-        bool isSearching = !string.IsNullOrWhiteSpace(SearchText);
-
-        foreach (var item in RegisterTree)
-        {
-            // 如果是 UserMode 且是 backdoor 周邊，強制隱藏
-            if (isUserMode && IsBackdoorPeripheral(item))
-            {
-                SetVisibility(item, false);
-                continue;
-            }
-
-            if (isSearching)
-            {
-                // 過濾搜尋
-                FilterItem(item, SearchText);
-            }
-            else
-            {
-                // 顯示全部（除了被強制隱藏的）
-                SetVisibility(item, true);
-            }
-        }
-    }
-
-    /// <summary>
-    /// 遞迴過濾項目
-    /// </summary>
-    private bool FilterItem(RegisterItemViewModel item, string searchText)
-    {
-        // 1. 檢查當前項目本身是否匹配
-        bool selfMatches =
-            item.DisplayName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-            item.AddressInfo.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-            (item.Description != null && item.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
-            (item.Type == RegisterItemViewModel.ItemType.Peripheral && item.Peripheral?.Tag != null && item.Peripheral.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
-            (item.Type == RegisterItemViewModel.ItemType.Register && item.Register?.Tag != null && item.Register.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase)) ||
-            (item.Field?.Tag != null && item.Field.Tag.Contains(searchText, StringComparison.OrdinalIgnoreCase));
-
-        // 2. 遞迴檢查子項目，並收集是否有任何子項目匹配
-        bool anyChildMatches = false;
-        foreach (var child in item.Children)
-        {
-            if (FilterItem(child, searchText))
-            {
-                anyChildMatches = true;
-            }
-        }
-
-        // 3. 決定當前項目的可見性：
-        // - 如果自己匹配，則可見
-        // - 如果任何子項目匹配，則自己也必須可見（以顯示匹配的子項）
-        bool isVisible = selfMatches || anyChildMatches;
-        item.IsVisible = isVisible;
-
-        // 如果是因為子項目匹配而顯示，自動展開以顯示結果
-        if (anyChildMatches && !string.IsNullOrWhiteSpace(searchText))
-        {
-            item.IsExpanded = true;
-        }
-
-        return isVisible;
-    }
-
-    /// <summary>
-    /// 設定項目及其子項目的可見性
-    /// </summary>
-    private void SetVisibility(RegisterItemViewModel item, bool isVisible)
-    {
-        item.IsVisible = isVisible;
-        foreach (var child in item.Children)
-        {
-            SetVisibility(child, isVisible);
-        }
+        _registerTreeFilter.ApplyFilter(RegisterTree, SearchText, isUserMode);
     }
 
     /// <summary>
@@ -2643,20 +2533,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             // 決定要讀取的周邊範圍
             var currentPeripheral = GetCurrentPeripheralNode();
-            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
-            string progressTitle;
-
-            if (currentPeripheral != null)
-            {
-                peripheralsToProcess = new List<RegisterItemViewModel> { currentPeripheral };
-                progressTitle = $"正在讀取 {currentPeripheral.DisplayName}...";
-            }
-            else
-            {
-                // 讀取所有「可見」的周邊
-                peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
-                progressTitle = "正在讀取所有暫存器...";
-            }
+            string progressTitle = currentPeripheral != null
+                ? $"正在讀取 {currentPeripheral.DisplayName}..."
+                : "正在讀取所有暫存器...";
 
             // 建立進度視窗
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
@@ -2667,111 +2546,20 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             StatusMessage = progressTitle;
             _logger.Information($"開始非同步讀取暫存器，目標: {(currentPeripheral != null ? currentPeripheral.DisplayName : "所有可見周邊")}");
 
-            // 暫時抑制所有 Peripheral 的 CRC 更新
-            foreach (var pNode in RegisterTree)
-            {
-                if (pNode.Peripheral != null) pNode.Peripheral.IsSuppressingCrcUpdate = true;
-            }
-
-            string addressFormat = GetHexFormat(SelectedChip?.AddressSize ?? 8);
-            string valueFormat = GetHexFormat(SelectedChip?.ValueSize ?? 8);
-
-            int readCount = 0;
-            int totalRegisters = 0;
-            int mismatchCount = 0;
-
-            foreach (var peripheralItem in peripheralsToProcess)
-            {
-                if (peripheralItem.Peripheral != null)
-                    totalRegisters += peripheralItem.Children.Count;
-            }
-
-            foreach (var peripheralItem in peripheralsToProcess)
-            {
-                _operationCts.Token.ThrowIfCancellationRequested();
-
-                if (peripheralItem.Peripheral == null) continue;
-                UpdateI2cDeviceAddressForPeripheral(peripheralItem.Peripheral);
-
-                uint baseAddress = peripheralItem.Peripheral.BaseAddress;
-                var registerList = peripheralItem.Children
-                    .Where(r => r.Register != null)
-                    .OrderBy(r => r.Register!.AddressOffset)
-                    .ToList();
-
-                // 批次分組邏輯
-                var groups = new List<List<RegisterItemViewModel>>();
-                List<RegisterItemViewModel> currentGroup = new();
-
-                foreach (var regItem in registerList)
+            // 委派給批次操作服務
+            var (readCount, mismatchCount) = await _batchOperationService.ReadAllRegistersAsync(
+                RegisterTree,
+                _hardwareService,
+                _currentProtocol,
+                SelectedChip,
+                _operationCts.Token,
+                (current, total, progress) =>
                 {
-                    if (currentGroup.Count == 0) currentGroup.Add(regItem);
-                    else
-                    {
-                        uint lastOffset = currentGroup[^1].Register!.AddressOffset;
-                        if (regItem.Register!.AddressOffset == lastOffset + 1) currentGroup.Add(regItem);
-                        else { groups.Add(currentGroup); currentGroup = new List<RegisterItemViewModel> { regItem }; }
-                    }
-                }
-                if (currentGroup.Count > 0) groups.Add(currentGroup);
+                    OpProgress = progress;
+                    progressWindow.ViewModel.UpdateMessage($"正在讀取... {current}/{total}");
+                    StatusMessage = $"正在讀取... {current}/{total} ({(int)progress}%)";
+                });
 
-                foreach (var group in groups)
-                {
-                    _operationCts.Token.ThrowIfCancellationRequested();
-
-                    if (group.Count >= 2)
-                    {
-                        uint startAddress = baseAddress + group[0].Register!.AddressOffset;
-                        uint[] values = await _hardwareService.ReadMultipleRegistersAsync(startAddress, group.Count, _operationCts.Token);
-
-                        for (int i = 0; i < group.Count; i++)
-                        {
-                            var reg = group[i].Register!;
-                            uint oldValue = reg.Value;
-                            reg.SetValueFromHardware(values[i]);
-                            if (oldValue != values[i]) mismatchCount++;
-
-                            // I2C protocol: log each register in batch read
-                            if (_currentProtocol == ProtocolType.I2C)
-                            {
-                                uint address = baseAddress + reg.AddressOffset;
-                                _logger.Information($"[I2C Read] 0x{address:X4} = 0x{values[i]:X2}");
-                            }
-                        }
-                        readCount += group.Count;
-                    }
-                    else
-                    {
-                        var reg = group[0].Register!;
-                        uint address = baseAddress + reg.AddressOffset;
-                        uint oldValue = reg.Value;
-                        uint value = await _hardwareService.ReadRegisterAsync(address, _operationCts.Token);
-                        reg.SetValueFromHardware(value);
-                        if (oldValue != value) mismatchCount++;
-                        readCount++;
-
-                        // I2C protocol: log individual register read
-                        if (_currentProtocol == ProtocolType.I2C)
-                        {
-                            _logger.Information($"[I2C Read] 0x{address:X4} = 0x{value:X2}");
-                        }
-                    }
-
-                    OpProgress = (double)readCount * 100 / totalRegisters;
-                    progressWindow.ViewModel.UpdateMessage($"正在讀取... {readCount}/{totalRegisters}");
-                    StatusMessage = $"正在讀取... {readCount}/{totalRegisters} ({(int)OpProgress}%)";
-                }
-            }
-
-            // 恢復並執行一次性更新
-            foreach (var pNode in RegisterTree)
-            {
-                if (pNode.Peripheral != null)
-                {
-                    pNode.Peripheral.IsSuppressingCrcUpdate = false;
-                    pNode.Peripheral.UpdateCrc();
-                }
-            }
             UpdateChipCrc();
 
             string resultMsg = $"已讀取 {readCount} 個暫存器 (發現 {mismatchCount} 個不匹配)";
@@ -2827,8 +2615,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     public void SyncAllReferences()
     {
-        foreach (var p in RegisterTree)
-            foreach (var r in p.Children) r.SaveCurrentValueAsReference();
+        RegisterViewHelper.SyncAllReferences(RegisterTree);
     }
 
     /// <summary>
@@ -2852,29 +2639,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
 
         _operationCts = new System.Threading.CancellationTokenSource();
-
         IsWritingAll = true;
-
         OpProgress = 0;
-
-
 
         ProgressWindow? progressWindow = null;
 
-
-
         try
-
         {
-
-            IEnumerable<RegisterItemViewModel> peripheralsToProcess;
             var currentPeripheral = GetCurrentPeripheralNode();
-
-            if (currentPeripheral != null)
-                peripheralsToProcess = new List<RegisterItemViewModel> { currentPeripheral };
-            else
-                peripheralsToProcess = RegisterTree.Where(p => p.IsVisible).ToList();
-
             string progressTitle = isResetMode ? "正在執行批次重置..." : "正在執行全部寫入...";
             if (!writeToHardware) progressTitle += " (僅本地)";
 
@@ -2888,156 +2660,74 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
             // 1. 數據預處理
             uint resetValue = 0;
-            if (isResetMode) { try { resetValue = Convert.ToUInt32(ResetValueHex.Trim().Replace("0x", ""), 16); } catch { } }
-
-            var peripheralsList = peripheralsToProcess.ToList();
-            int totalRegisters = 0;
-            foreach (var p in peripheralsList)
+            if (isResetMode)
             {
-                if (p.Peripheral != null)
-                {
-                    var regs = p.Children.Where(r => r.Register != null && !r.Register.IsReadOnly).ToList();
-                    totalRegisters += regs.Count;
-                    if (isResetMode) foreach (var r in regs) r.Register!.Value = resetValue;
-                }
+                try { resetValue = Convert.ToUInt32(ResetValueHex.Trim().Replace("0x", ""), 16); }
+                catch { }
             }
-
-            if (totalRegisters == 0) { StatusMessage = "沒有可操作的暫存器"; return; }
 
             if (!writeToHardware)
             {
-                foreach (var p in peripheralsList) foreach (var r in p.Children) r.SaveCurrentValueAsReference();
+                var peripheralsToProcess = currentPeripheral != null
+                    ? new List<RegisterItemViewModel> { currentPeripheral }
+                    : RegisterTree.Where(p => p.IsVisible).ToList();
+
+                foreach (var p in peripheralsToProcess)
+                {
+                    if (isResetMode && p.Peripheral != null)
+                    {
+                        foreach (var r in p.Children.Where(r => r.Register != null && !r.Register.IsReadOnly))
+                        {
+                            r.Register!.Value = resetValue;
+                        }
+                    }
+                    foreach (var r in p.Children)
+                    {
+                        r.SaveCurrentValueAsReference();
+                    }
+                }
                 StatusMessage = $"{operationName}完成 (僅本地數值)";
                 return;
             }
 
-            // 2. 寫入階段
-            int processedCount = 0;
-            int bytesInCurrentPage = 0;
-            int pageSize = _currentProtocol == ProtocolType.I2C ? I2cBytesPerPage : UartBytesPerPage;
-            int writeDelay = _currentProtocol == ProtocolType.I2C ? I2cWriteDelay : UartWriteDelay;
-
-            foreach (var pItem in peripheralsList)
-            {
-                if (pItem.Peripheral == null) continue;
-                UpdateI2cDeviceAddressForPeripheral(pItem.Peripheral);
-
-                var writableRegs = pItem.Children.Where(r => r.Register != null && !r.Register.IsReadOnly)
-                                    .OrderBy(r => r.Register!.AddressOffset).ToList();
-
-                int i = 0;
-                while (i < writableRegs.Count)
+            // 2. 寫入階段（委派給批次操作服務）
+            int processedCount = await _batchOperationService.WriteBatchAsync(
+                RegisterTree,
+                _hardwareService!,  // Safe: checked by writeToHardware above
+                _currentProtocol,
+                I2cBytesPerPage,
+                UartBytesPerPage,
+                I2cWriteDelay,
+                UartWriteDelay,
+                currentPeripheral,
+                isResetMode,
+                resetValue,
+                _operationCts.Token,
+                (current, total, progress) =>
                 {
-                    _operationCts.Token.ThrowIfCancellationRequested();
-                    var batch = new List<RegisterItemViewModel> { writableRegs[i] };
-                    int currentBatchBytes = (int)(writableRegs[i].Register!.Size / 8);
+                    OpProgress = progress;
+                    progressWindow.ViewModel.UpdateMessage($"寫入中... {current}/{total}");
+                });
 
-                    while (i + 1 < writableRegs.Count &&
-                           writableRegs[i + 1].Register!.AddressOffset == writableRegs[i].Register!.AddressOffset + 1 &&
-                           (bytesInCurrentPage + currentBatchBytes + (int)(writableRegs[i + 1].Register!.Size / 8)) <= pageSize)
-                    {
-                        i++; batch.Add(writableRegs[i]);
-                        currentBatchBytes += (int)(writableRegs[i].Register!.Size / 8);
-                    }
-
-                    uint startAddr = pItem.Peripheral.BaseAddress + batch[0].Register!.AddressOffset;
-                    uint[] values = batch.Select(r => r.Register!.Value).ToArray();
-
-                    if (batch.Count == 1)
-                    {
-                        await _hardwareService!.WriteRegisterAsync(startAddr, values[0], _operationCts.Token);
-
-                        // I2C protocol: log individual register write
-                        if (_currentProtocol == ProtocolType.I2C)
-                        {
-                            _logger.Information($"[I2C Write] 0x{startAddr:X4} = 0x{values[0]:X2}");
-                        }
-                    }
-                    else
-                    {
-                        await _hardwareService!.WriteMultipleRegistersAsync(startAddr, values, _operationCts.Token);
-
-                        // I2C protocol: log each register in batch write
-                        if (_currentProtocol == ProtocolType.I2C)
-                        {
-                            for (int j = 0; j < batch.Count; j++)
-                            {
-                                uint address = pItem.Peripheral.BaseAddress + batch[j].Register!.AddressOffset;
-                                _logger.Information($"[I2C Write] 0x{address:X4} = 0x{values[j]:X2}");
-                            }
-                        }
-                    }
-
-                    foreach (var node in batch) node.SaveCurrentValueAsReference();
-
-                    processedCount += batch.Count;
-                    bytesInCurrentPage += currentBatchBytes;
-
-                    if (bytesInCurrentPage >= pageSize) { await Task.Delay(writeDelay, _operationCts.Token); bytesInCurrentPage = 0; }
-                    else await Task.Delay(5, _operationCts.Token);
-
-                    OpProgress = (double)processedCount * 50 / totalRegisters;
-                    progressWindow.ViewModel.UpdateMessage($"寫入中... {processedCount}/{totalRegisters}");
-                    i++;
-                }
+            if (processedCount == 0)
+            {
+                StatusMessage = "沒有可操作的暫存器";
+                return;
             }
 
-            // 3. 驗證階段
+            // 3. 驗證階段（委派給批次操作服務）
             if (AutoVerify && !_operationCts.Token.IsCancellationRequested)
             {
-                int verifiedCount = 0;
-                foreach (var pItem in peripheralsList)
-                {
-                    if (pItem.Peripheral == null) continue;
-                    UpdateI2cDeviceAddressForPeripheral(pItem.Peripheral);
-
-                    var regsToVerify = pItem.Children.Where(r => r.Register != null && !r.Register.IsReadOnly)
-                                        .OrderBy(r => r.Register!.AddressOffset).ToList();
-
-                    int i = 0;
-                    while (i < regsToVerify.Count)
+                await _batchOperationService.VerifyBatchAsync(
+                    RegisterTree,
+                    _hardwareService!,  // Safe: checked by writeToHardware above
+                    currentPeripheral,
+                    _operationCts.Token,
+                    (current, total, progress) =>
                     {
-                        _operationCts.Token.ThrowIfCancellationRequested();
-                        var batch = new List<RegisterItemViewModel> { regsToVerify[i] };
-                        while (i + 1 < regsToVerify.Count && regsToVerify[i + 1].Register!.AddressOffset == regsToVerify[i].Register!.AddressOffset + 1 && batch.Count < 8)
-                        {
-                            i++; batch.Add(regsToVerify[i]);
-                        }
-
-                        uint startAddr = pItem.Peripheral.BaseAddress + batch[0].Register!.AddressOffset;
-                        try
-                        {
-                            if (batch.Count == 1)
-                            {
-                                uint readback = await _hardwareService!.ReadRegisterAsync(startAddr, _operationCts.Token);
-                                if (readback != batch[0].Register!.Value)
-                                {
-                                    // SetValueFromHardware 會自動觸發 CheckValueChange()，將 ValueColor 設為紅色
-                                    batch[0].Register!.SetValueFromHardware(readback);
-                                }
-                            }
-                            else
-                            {
-                                uint[] readbacks = await _hardwareService!.ReadMultipleRegistersAsync(startAddr, batch.Count, _operationCts.Token);
-                                for (int j = 0; j < batch.Count; j++)
-                                {
-                                    if (readbacks[j] != batch[j].Register!.Value)
-                                    {
-                                        // SetValueFromHardware 會自動觸發 CheckValueChange()，將 ValueColor 設為紅色
-                                        batch[j].Register!.SetValueFromHardware(readbacks[j]);
-                                    }
-                                }
-                            }
-
-                        }
-                        catch { }
-
-                        verifiedCount += batch.Count;
-                        OpProgress = 50 + ((double)verifiedCount * 50 / totalRegisters);
-                        progressWindow.ViewModel.UpdateMessage($"驗證中... {verifiedCount}/{totalRegisters}");
-                        i++; await Task.Delay(5, _operationCts.Token);
-                    }
-                }
+                        OpProgress = progress;
+                        progressWindow.ViewModel.UpdateMessage($"驗證中... {current}/{total}");
+                    });
             }
 
             StatusMessage = $"{operationName}硬體操作完成，正在執行最終同步...";
@@ -3051,16 +2741,20 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
         finally
         {
-            if (progressWindow != null) { progressWindow.Close(); progressWindow = null; }
+            if (progressWindow != null)
+            {
+                progressWindow.Close();
+                progressWindow = null;
+            }
             IsWritingAll = false;
-            _operationCts?.Dispose(); _operationCts = null;
+            _operationCts?.Dispose();
+            _operationCts = null;
         }
 
         // 記錄執行後的連動狀態
         _logger.Information($"[Batch] {operationName} 硬體操作結束，目前欄位連動狀態: {(IsLinkageEnabled ? "開啟" : "關閉")}");
 
         // 4. 延遲彈窗通知：確保連動刷新完全結束後再掃描
-
         _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() =>
         {
             // 掃描全樹找出最終不匹配的數量（透過 IsValueChanged 判斷）
@@ -3120,20 +2814,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [RelayCommand]
     private void ResetColor()
     {
-        foreach (var peripheralItem in RegisterTree)
-        {
-            if (peripheralItem.Peripheral == null) continue;
-
-            foreach (var registerItem in peripheralItem.Children)
-            {
-                if (registerItem.Register != null)
-                {
-                    // 呼叫 RegisterItemViewModel 的 SaveCurrentValueAsReference 方法
-                    // 這會重置 _previousValue 為當前值，並將顏色設為黑色
-                    registerItem.SaveCurrentValueAsReference();
-                }
-            }
-        }
+        RegisterViewHelper.ResetAllColors(RegisterTree);
         StatusMessage = "已重置所有暫存器顏色";
         _logger.Information("使用者手動重置所有暫存器顏色");
     }
@@ -3294,23 +2975,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
     /// <summary>
     /// 找到 RegisterItemViewModel 對應的 Peripheral
+    /// 使用 I2cAddressResolver 輔助類別
     /// </summary>
     private PeripheralModel? FindPeripheralForRegister(RegisterItemViewModel registerItem)
     {
-        foreach (var peripheralItem in RegisterTree)
-        {
-            if (peripheralItem.Peripheral != null)
-            {
-                foreach (var regItem in peripheralItem.Children)
-                {
-                    if (regItem == registerItem)
-                    {
-                        return peripheralItem.Peripheral;
-                    }
-                }
-            }
-        }
-        return null;
+        return _i2cAddressResolver.ExtractPeripheralFromSelection(registerItem, RegisterTree);
     }
 
     /// <summary>
@@ -3318,46 +2987,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     private RegisterItemViewModel? GetCurrentPeripheralNode()
     {
-        var current = SelectedTreeItem;
-        while (current != null)
-        {
-            if (current.Type == RegisterItemViewModel.ItemType.Peripheral)
-                return current;
-            current = current.Parent;
-        }
-        return null;
-    }
-
-    /// <summary>
-    /// 取得周邊的有效 I2C 設備地址
-    /// </summary>
-    /// <param name="peripheral">周邊模組（可為 null）</param>
-    /// <returns>I2C 設備地址（8-bit 格式）</returns>
-    /// <remarks>
-    /// 優先順序：
-    /// 1. 如果 peripheral 有定義 I2cDeviceAddress，使用該值
-    /// 2. 否則使用 i2cconfig.json 中的 deviceAddress 設定
-    /// </remarks>
-    private byte GetEffectiveI2cDeviceAddress(PeripheralModel? peripheral)
-    {
-        return peripheral?.I2cDeviceAddress ?? I2cDeviceAddress;
-    }
-
-    /// <summary>
-    /// 取得 "General" 標籤的周邊作為預設周邊
-    /// </summary>
-    /// <returns>General 周邊，若不存在則返回 null</returns>
-    private PeripheralModel? GetDefaultPeripheral()
-    {
-        foreach (var peripheralItem in RegisterTree)
-        {
-            if (peripheralItem.Peripheral != null &&
-                string.Equals(peripheralItem.Peripheral.Tag, "General", StringComparison.OrdinalIgnoreCase))
-            {
-                return peripheralItem.Peripheral;
-            }
-        }
-        return RegisterTree.FirstOrDefault()?.Peripheral;
+        return RegisterViewHelper.GetCurrentPeripheralNode(SelectedTreeItem);
     }
 
     /// <summary>
@@ -3366,65 +2996,23 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <param name="peripheral">目標周邊（若為 null 則使用 General 周邊）</param>
     private void UpdateI2cDeviceAddressForPeripheral(PeripheralModel? peripheral)
     {
-        if (_currentProtocol != ProtocolType.I2C)
-            return;
-
-        // 如果沒有指定周邊，使用 General 周邊
-        peripheral ??= GetDefaultPeripheral();
-
-        byte effectiveAddress = GetEffectiveI2cDeviceAddress(peripheral);
-
-        // 更新 I2C 設備地址
-        if (_hardwareService is II2cService i2cService)
-        {
-            // Only log if address actually changed to reduce log noise
-            if (i2cService.DeviceAddress != effectiveAddress)
-            {
-                i2cService.DeviceAddress = effectiveAddress;
-                _logger.Debug($"已更新 I2C 設備地址: 0x{effectiveAddress:X2} (周邊: {peripheral?.Name ?? "Default"})");
-            }
-        }
+        RegisterViewHelper.UpdateI2cDeviceAddressForPeripheral(
+            _hardwareService!,  // Checked by helper method
+            _currentProtocol,
+            peripheral,
+            I2cDeviceAddress,
+            RegisterTree,
+            _i2cAddressResolver);
     }
 
     /// <summary>
-    /// 找到 Field 項目所屬的周邊與暫存器資訊
+    /// 根據位元大小計算十六進位顯示格式（委派給 RegisterViewHelper）
     /// </summary>
-    private (PeripheralModel? Peripheral, RegisterModel? Register) FindRegisterInfoForField(RegisterItemViewModel fieldItem)
-    {
-        foreach (var peripheralItem in RegisterTree)
-        {
-            if (peripheralItem.Peripheral == null) continue;
-
-            foreach (var registerItem in peripheralItem.Children)
-            {
-                if (registerItem.Register == null) continue;
-
-                foreach (var child in registerItem.Children)
-                {
-                    if (child == fieldItem)
-                    {
-                        return (peripheralItem.Peripheral, registerItem.Register);
-                    }
-                }
-            }
-        }
-        return (null, null);
-    }
-
-    /// <summary>
-    /// 根據位元大小計算十六進位顯示格式
-    /// </summary>
-    /// <param name="sizeInBits">位元數</param>
-    /// <returns>十六進位格式字串（例如 "X2", "X4", "X8"）</returns>
-    private static string GetHexFormat(uint sizeInBits)
-    {
-        // 計算需要的十六進位位數：每 4 位元 = 1 個十六進位字元
-        int hexDigits = (int)((sizeInBits + 3) / 4); // 向上取整
-        return $"X{hexDigits}";
-    }
+    private static string GetHexFormat(uint sizeInBits) => RegisterViewHelper.GetHexFormat(sizeInBits);
 
     /// <summary>
     /// 儲存暫存器定義為 JSON 檔案（可選擇儲存所有 devices 或只儲存當前 chip）
+    /// 使用 JsonExportService 輔助服務
     /// </summary>
     [RelayCommand]
     public void SaveToJson()
@@ -3474,14 +3062,24 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
             if (saveFileDialog.ShowDialog() == true)
             {
+                string successMsg;
                 if (saveAllDevices)
                 {
-                    SaveAllDevicesToJson(saveFileDialog.FileName);
+                    successMsg = _jsonExportService.SaveAllDevicesToJson(
+                        saveFileDialog.FileName,
+                        _currentFilePath,
+                        SelectedChip.Name,
+                        RegisterTree);
                 }
                 else
                 {
-                    SaveCurrentChipToJson(saveFileDialog.FileName);
+                    successMsg = _jsonExportService.SaveCurrentChipToJson(
+                        saveFileDialog.FileName,
+                        SelectedChip,
+                        RegisterTree);
                 }
+
+                StatusMessage = successMsg;
             }
         }
         catch (Exception ex)
@@ -3494,172 +3092,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 MsgBoxButton.OK,
                 MsgBoxImage.Error);
         }
-    }
-
-    /// <summary>
-    /// 儲存所有 devices 到 JSON 檔案
-    /// </summary>
-    private void SaveAllDevicesToJson(string filePath)
-    {
-        StatusMessage = "正在儲存所有 devices...";
-        _logger.Information($"儲存所有 devices 至 {filePath}");
-
-        // 讀取原始 JSON 檔案（可能是嵌入式資源）
-        if (string.IsNullOrEmpty(_currentFilePath))
-        {
-            throw new Exception("找不到原始檔案，無法儲存所有 devices");
-        }
-
-        string originalJson = EmbeddedResourceHelper.LoadJsonFile(_currentFilePath);
-        var deviceData = Newtonsoft.Json.JsonConvert.DeserializeObject<DeviceData>(originalJson);
-
-        if (deviceData == null || deviceData.Devices == null)
-        {
-            throw new Exception("原始檔案格式不正確，無法解析為完整 device 格式");
-        }
-
-        // 更新當前選中的 chip 的資料
-        bool chipUpdated = false;
-        foreach (var device in deviceData.Devices)
-        {
-            foreach (var chip in device.Chips)
-            {
-                if (chip.Name == SelectedChip?.Name)
-                {
-                    // 收集目前的 peripherals 資料
-                    var peripherals = new List<PeripheralModel>();
-                    foreach (var item in RegisterTree)
-                    {
-                        if (item.Peripheral != null)
-                        {
-                            peripherals.Add(item.Peripheral);
-                        }
-                    }
-
-                    // 更新這個 chip 的資料
-                    chip.Peripherals = ConvertPeripheralsToData(peripherals);
-                    chipUpdated = true;
-                    break;
-                }
-            }
-            if (chipUpdated) break;
-        }
-
-        // 序列化為 JSON
-        var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-        {
-            Formatting = Newtonsoft.Json.Formatting.Indented,
-            ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
-        };
-        string json = Newtonsoft.Json.JsonConvert.SerializeObject(deviceData, jsonSettings);
-
-        File.WriteAllText(filePath, json);
-
-        int totalChips = deviceData.Devices.Sum(d => d.Chips.Count);
-        StatusMessage = $"成功儲存所有 devices（共 {deviceData.Devices.Count} 個 devices，{totalChips} 個 chips）至 {Path.GetFileName(filePath)}";
-        _logger.Notice($"所有 devices 已儲存至 {filePath}");
-    }
-
-    /// <summary>
-    /// 只儲存當前 chip 到 JSON 檔案
-    /// </summary>
-    private void SaveCurrentChipToJson(string filePath)
-    {
-        StatusMessage = $"正在儲存晶片 {SelectedChip?.Name}...";
-        _logger.Information($"儲存晶片 {SelectedChip?.Name} 至 {filePath}");
-
-        // 收集目前的 peripherals 資料
-        var peripherals = new List<PeripheralModel>();
-        foreach (var item in RegisterTree)
-        {
-            if (item.Peripheral != null)
-            {
-                peripherals.Add(item.Peripheral);
-            }
-        }
-
-        // 建立 ChipData
-        var chipData = new ChipData
-        {
-            Name = SelectedChip?.Name ?? "Unknown",
-            Protocol = SelectedChip?.Protocol ?? "",
-            Address = SelectedChip?.Address ?? "",
-            HardwareVersion = SelectedChip?.HardwareVersion ?? "",
-            RegisterVersion = SelectedChip?.RegisterVersion ?? "0",
-            Description = SelectedChip?.Description ?? ""
-        };
-
-        // 轉換 peripherals 為 PeripheralData
-        chipData.Peripherals = ConvertPeripheralsToData(peripherals);
-
-        // 序列化為 JSON
-        var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-        {
-            Formatting = Newtonsoft.Json.Formatting.Indented,
-            ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver()
-        };
-        string json = Newtonsoft.Json.JsonConvert.SerializeObject(chipData, jsonSettings);
-
-        File.WriteAllText(filePath, json);
-
-        StatusMessage = $"成功儲存晶片 {SelectedChip?.Name} 至 {Path.GetFileName(filePath)}";
-        _logger.Notice($"晶片定義已儲存至 {filePath}");
-    }
-
-    /// <summary>
-    /// 將 PeripheralModel 列表轉換為 PeripheralData 列表
-    /// </summary>
-    private List<PeripheralData> ConvertPeripheralsToData(List<PeripheralModel> peripherals)
-    {
-        var result = new List<PeripheralData>();
-
-        foreach (var p in peripherals)
-        {
-            var pData = new PeripheralData
-            {
-                Name = p.Name,
-                Tag = p.Tag,
-                Description = p.Description,
-                GroupName = p.GroupName,
-                BaseAddress = p.BaseAddress,
-                I2cDeviceAddress = p.I2cDeviceAddress,
-                Registers = new List<RegisterData>()
-            };
-
-            foreach (var r in p.Registers)
-            {
-                var rData = new RegisterData
-                {
-                    Name = r.Name,
-                    Tag = r.Tag,
-                    DisplayName = r.DisplayName,
-                    Description = r.Description,
-                    AddressOffset = r.AddressOffset,
-                    // Size 由 chip 層級的 valueSize 決定，不需要在此序列化
-                    Access = r.Access,
-                    ResetValue = r.ResetValue,
-                    Fields = new List<FieldData>()
-                };
-
-                foreach (var f in r.Fields)
-                {
-                    rData.Fields.Add(new FieldData
-                    {
-                        Name = f.Name,
-                        Tag = f.Tag,
-                        Description = f.Description,
-                        BitOffset = f.BitOffset,
-                        BitWidth = f.BitWidth
-                    });
-                }
-
-                pData.Registers.Add(rData);
-            }
-
-            result.Add(pData);
-        }
-
-        return result;
     }
 
     /// <summary>

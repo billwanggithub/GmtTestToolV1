@@ -88,6 +88,17 @@ public static class ServiceCollectionExtensions
         // 註冊硬體初始化服務（Singleton - 統一管理硬體啟動序列）
         services.AddSingleton<IHardwareInitializationService, HardwareInitializationService>();
 
+        // 註冊 Phase 1 簡化輔助服務 (Singleton - 輕量級無狀態工具類別)
+        services.AddSingleton<GmtTestTool.Helpers.RegisterTreeFilter>();
+        services.AddSingleton<GmtTestTool.Helpers.I2cAddressResolver>();
+        services.AddSingleton<JsonExportService>();
+
+        // 註冊 Phase 2 批次操作服務 (Singleton - 無狀態批次處理引擎)
+        services.AddSingleton<RegisterBatchOperationService>();
+
+        // 註冊 Phase 3 工具輔助服務 (Singleton - CRC 計算和格式化工具)
+        services.AddSingleton<GmtTestTool.Helpers.RegisterViewHelper>();
+
         // 註冊快照服務 (Singleton)
         services.AddSingleton<GmtTestTool.Services.Interfaces.ISnapshotService, GmtTestTool.Services.Data.SnapshotService>();
         services.AddSingleton<GmtTestTool.Services.Interfaces.IChipSnapshotService, GmtTestTool.Services.Data.ChipSnapshotService>();
