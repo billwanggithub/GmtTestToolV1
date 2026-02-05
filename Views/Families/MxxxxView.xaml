@@ -65,8 +65,8 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Resources>
-                        <Button Content="Programming" Command="{Binding EnterMxxxxProgrammingCommand}" Padding="10,3" Margin="2,0"/>
                         <Button Content="Online" Command="{Binding EnterMxxxxOnlineCommand}" Padding="10,3" Margin="2,0"/>
+                        <Button Content="Programming" Command="{Binding EnterMxxxxProgrammingCommand}" Padding="10,3" Margin="2,0"/>
                         <Button Content="Exit" Command="{Binding ExitMxxxxModeCommand}" Padding="10,3" Margin="2,0" Background="#A00000" Foreground="White" FontWeight="Bold"/>
                     </StackPanel>
                 </StackPanel>
