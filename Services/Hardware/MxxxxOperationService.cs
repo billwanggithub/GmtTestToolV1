@@ -58,6 +58,16 @@ namespace GmtTestTool.Services
         /// </summary>
         public event EventHandler<ushort>? RegisterCrcUpdated;
 
+        /// <summary>
+        /// Register 資料更新事件（供 UI 更新暫存器值）
+        /// </summary>
+        public event EventHandler<(byte[] Data, int BaseAddress)>? RegisterDataUpdated;
+
+        /// <summary>
+        /// 取得 GUI 暫存器值的回調（供 PGM 進入時寫入晶片）
+        /// </summary>
+        public Func<(int BaseAddress, byte[] Values)?>? GetGuiRegisterValuesCallback { get; set; }
+
         public MxxxxOperationService(
             IMxxxxProtocolService protocol,
             IPlotService plotService,
@@ -244,6 +254,9 @@ namespace GmtTestTool.Services
                 // 等待 10ms 確保寫入完成
                 await Task.Delay(10, token);
 
+                // 寫入 GUI 當前非 backdoor 暫存器值到晶片
+                await WriteGuiValuesToChipAsync(token);
+
                 // 關閉自動重載 (寫入 0x01 到 0x86)
                 _logger.Information("[WDT Init] Setting auto-reload off (0x86 = 0x01)");
                 await _protocol.SetAutoReloadOffAsync(0x01, token);
@@ -257,6 +270,43 @@ namespace GmtTestTool.Services
             catch (Exception ex)
             {
                 _logger.Error($"[WDT Init] Failed to set WDT timer: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 寫入 GUI 當前非 backdoor 暫存器值到晶片（A1 命令）
+        /// </summary>
+        private async Task WriteGuiValuesToChipAsync(CancellationToken token)
+        {
+            try
+            {
+                var callback = GetGuiRegisterValuesCallback;
+                if (callback == null)
+                {
+                    _logger.Debug("[WDT Init] No GUI register values callback set, skipping write");
+                    return;
+                }
+
+                var result = callback();
+                if (result == null)
+                {
+                    _logger.Debug("[WDT Init] No non-backdoor registers to write, skipping");
+                    return;
+                }
+
+                var (baseAddress, values) = result.Value;
+                _logger.Information($"[WDT Init] Writing {values.Length} GUI register values to chip via A1 (base=0x{baseAddress:X2})");
+
+                await _protocol.WriteRegistersViaA1Async((byte)baseAddress, values, token);
+
+                await Task.Delay(10, token);
+                _logger.Information($"[WDT Init] GUI register values written successfully");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                _logger.Warning($"[WDT Init] Failed to write GUI values to chip: {ex.Message}");
+                // 不中斷 PGM 進入流程
             }
         }
 
@@ -350,6 +400,7 @@ namespace GmtTestTool.Services
                                 {
                                     ushort crc = CalculateCrc16(data);
                                     RegisterCrcUpdated?.Invoke(this, crc);
+                                    RegisterDataUpdated?.Invoke(this, (data, baseAddress));
 
                                     if (isVerbose)
                                         _logger.Information($"[RegPoll] CRC=0x{crc:X4}");
@@ -441,6 +492,7 @@ namespace GmtTestTool.Services
                             // 計算 CRC-16 (Modbus)
                             ushort crc = CalculateCrc16(data);
                             RegisterCrcUpdated?.Invoke(this, crc);
+                            RegisterDataUpdated?.Invoke(this, (data, baseAddress));
 
                             if (_configService.CurrentConfig.IsPgmModeVerbose)
                                 _logger.Debug($"[RegPoll] CRC=0x{crc:X4} from {registerCount} bytes @ 0x{baseAddress:X2}-0x{baseAddress + registerCount - 1:X2}");
@@ -467,24 +519,9 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 計算暫存器資料的 CRC-16 (Modbus standard)
+        /// 計算暫存器資料的 CRC-16-CCITT（委派至 CrcHelper）
         /// </summary>
-        private ushort CalculateCrc16(byte[] data)
-        {
-            ushort crc = 0xFFFF;
-            foreach (byte b in data)
-            {
-                crc ^= b;
-                for (int i = 0; i < 8; i++)
-                {
-                    if ((crc & 0x0001) != 0)
-                        crc = (ushort)((crc >> 1) ^ 0xA001);
-                    else
-                        crc >>= 1;
-                }
-            }
-            return crc;
-        }
+        private ushort CalculateCrc16(byte[] data) => Helpers.CrcHelper.CalculateCrc16(data);
 
         private async Task RpmPollingLoop(CancellationToken token)
         {

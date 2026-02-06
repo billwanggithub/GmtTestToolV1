@@ -9,9 +9,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [專案概覽](#專案概覽)
 - [核心架構](#核心架構)
 - [開發規範](#開發規範)
+- [OPT-6 配置整合架構](#opt-6-配置整合架構-快速參考)
 - [常見工作流程](#常見工作流程)
 - [效能與最佳化](#效能與最佳化)
-- [常見陷阱與解決方案](#常見陷阱與解決方案)
+- [緊急救援指南](#緊急救援指南)
 - [文件索引](#文件索引)
 
 ---
@@ -127,8 +128,8 @@ dotnet test --verbosity detailed
 **自動清理保留檔名**：清除 Windows 保留檔名（NUL, CON, PRN 等）
 
 ```bash
-# 手動刪除（PowerShell）
-del "\\?\D:\github\Motor_Test_APP\GmtTestToolWrokspace\GmtTestToolV1\nul"
+# 手動刪除（PowerShell，在專案根目錄執行）
+del "\\?\$(Get-Location)\nul"
 ```
 
 ### 技術堆疊
@@ -597,7 +598,7 @@ private async Task SaveAsyncCore()
 - OPT-6 死鎖修復（BaseConfigService.cs）
 - UsbDeviceManager Thread Safety Fix（2026-01-27）
 
-### 5. 視窗管理規範
+### 6. 視窗管理規範
 
 **重要：子視窗不設定 Owner**
 
@@ -623,7 +624,7 @@ private void MainWindow_Closing(object? sender, CancelEventArgs e)
 }
 ```
 
-### 6. 設計時資料支援
+### 7. 設計時資料支援
 
 ```csharp
 // ViewModel 建構子
@@ -644,7 +645,7 @@ public MyViewModel()
 
 **參考文件**：`DESIGN_TIME_DATA.md`
 
-### 7. 日誌隱私保護規範
+### 8. 日誌隱私保護規範
 
 ⚠️ **MXXXX 晶片在 User Mode 下必須隱藏暫存器位址和數值**
 
@@ -728,7 +729,7 @@ taggedVM.RegisterAction("MotorControl", field => {
 });
 ```
 
-**參考文件**：`TaggedFields/TAGGED_FIELDS_DEMO.md`
+**參考**：`Helpers/RegisterLookupHelper.cs`, `ViewModels/TaggedFieldsViewModel.cs`
 
 ### 使用晶片定義檔（嵌入式資源）
 
@@ -842,9 +843,9 @@ _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 | 啟動時卡住（RegistryCache） | Logger 循環依賴 → 使用延遲初始化 + Debug.WriteLine | CHANGELOG.md 2026-02-04 |
 | 啟動時卡住（LoggerService） | OperationModeService 循環依賴 → InitializeModeSubscription() 延遲訂閱 | CHANGELOG.md 2026-02-04 |
 | 啟動時卡住（舊問題） | Logger + Task.WaitAll → 使用 Debug.WriteLine | [OPT-4 Fix](docs/OPT4_DEADLOCK_FIX.md) |
-| **PGM 循環在 A4 命令卡住** | SendRawUartByteAsync 重複鎖定 → 使用 SendRawUartByteAsyncCore | [Deadlock Fix](docs/DEADLOCK_FIX_SENDRAWUARTBYTEASYNC.md) |
+| **PGM 循環在 A4 命令卡住** | SendRawUartByteAsync 重複鎖定 → 使用 SendRawUartByteAsyncCore | [Deadlock Fix](docs/MXXXX_DEADLOCK_FIX_SENDRAWUARTBYTEASYNC.md) |
 | 30+ 行重複日誌 | 獨立模式禁用快取：`_chipModelCacheService = null` | [LOG-VERBOSITY-FIX](docs/LOG_VERBOSITY_FIX_2026-01-29.md) |
-| 斷線時崩潰 | TOCTOU 錯誤 → 使用 Snapshot Pattern | [Thread Safety](docs/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md) |
+| 斷線時崩潰 | TOCTOU 錯誤 → 使用 Snapshot Pattern | [Thread Safety](docs/archive/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md) |
 | AutoVerify 失敗 | 增加 10ms 延遲：`await Task.Delay(10, token)` | Line ~3150 |
 | 進度對話框重疊 | SemaphoreSlim 重複鎖定 → 使用 "Core" 模式 | [OPT-6 Fix](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
 | UI 卡頓 2-5秒 | DataTrigger 動態創建 → 預先創建 + Visibility | [Perf Fix](docs/SpeedCurve_Performance_Optimization_Summary.md) |
@@ -898,7 +899,7 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 
 | 主題 | 文件 |
 |-----|------|
-| 標籤欄位監控 | `TaggedFields/TAGGED_FIELDS_DEMO.md` |
+| 標籤欄位監控 | `Helpers/RegisterLookupHelper.cs` |
 | 值變更高亮 | `REGISTER_COLOR_HIGHLIGHTING.md` |
 | 設計時預覽 | `DESIGN_TIME_DATA.md` |
 | 速度曲線優化 | `docs/SpeedCurve_Performance_Optimization_Summary.md` |
@@ -915,52 +916,8 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 | 視窗切換卡頓 | `docs/M8322CA_SpeedCurve_UI_Update_Report.md` |
 | HID 讀取問題 | `HID_REPORT_PARSER_實作說明.md` |
 | DI 注入問題 | `WPF_DI_DataContext綁定機制.md` |
-| **晶片自動選擇不工作** | `docs/CHIP_INITIALIZATION_ANALYSIS.md` (已修復於 OPT-2) |
+| **晶片自動選擇不工作** | `docs/CHIP_INITIALIZATION_ANALYSIS_AND_OPTIMIZATION_part1.md` (已修復於 OPT-2) |
 
 ---
 
-## 專案慣例總結
-
-### ✅ 必須遵守
-
-1. **Source Generators**：所有 ViewModel 使用 `[ObservableProperty]` 和 `[RelayCommand]`
-2. **DI 注入**：所有服務透過建構子注入
-3. **TextBox 綁定**：`UpdateSourceTrigger=LostFocus`
-4. **非同步 I/O**：所有 I/O 操作使用 `async/await`
-5. **錯誤處理**：`[RelayCommand]` async 方法包裝 try-catch
-6. **視窗管理**：子視窗不設定 `Owner`
-7. **HID 讀取**：使用事件驅動，禁止輪詢
-8. **日誌隱私**：MXXXX 晶片在 User Mode 下使用 `ShouldHideRegisterDetails()` 保護暫存器資訊
-
-### ⚠️ 效能考量
-
-1. **重量級控制項**：優先使用預先創建 + Visibility 切換
-2. **ScottPlot 刷新**：必須非同步執行（Background 優先級）
-3. **Grid 嵌套**：不超過 3 層
-4. **資源引用**：優先使用 `StaticResource`（除非必須動態）
-
-### 📝 文件要求
-
-1. **設計時支援**：新 ViewModel 提供範例資料
-2. **單元測試**：所有 `[RelayCommand]` 和 Service 公開方法
-3. **日誌記錄**：關鍵操作和系統錯誤
-4. **註解說明**：使用繁體中文
-
----
-
-## Latest Updates (最新更新)
-
-詳細變更紀錄請參見 [CHANGELOG.md](CHANGELOG.md)。以下僅列出近期重要變更摘要：
-
-| 日期 | 重要變更 |
-|------|---------|
-| 2026-02-04 | I2C Test View 多晶片同步、GXXXX I2C 位址修復、RegisterViewViewModel 重構（-14.3%）、啟動死鎖修復、Debug→Logger.Debug 遷移 |
-| 2026-02-03 | OperationMode 持久化修復、I2C Test View 配置持久化、批次 I2C 日誌 |
-| 2026-02-02 | G8202pViewModel 重構（-38%）、VoltageControlHelper、AutoWrite 重複寫入修復 |
-| 2026-01-30 | MXXXX User Mode 日誌隱私保護 |
-| 2026-01-29 | 日誌冗餘修復（-77%）、獨立模式快取禁用 |
-
----
-
-**最後更新**：2026-02-06
-**維護者**：開發團隊
+詳細變更紀錄：[CHANGELOG.md](CHANGELOG.md)

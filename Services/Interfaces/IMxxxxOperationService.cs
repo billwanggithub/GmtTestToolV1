@@ -48,5 +48,17 @@ namespace GmtTestTool.Services
         /// Register CRC 更新事件（供 UI 訂閱）
         /// </summary>
         event EventHandler<ushort>? RegisterCrcUpdated;
+
+        /// <summary>
+        /// Register 資料更新事件（供 UI 更新暫存器值）
+        /// 參數: (byte[] Data, int BaseAddress)
+        /// </summary>
+        event EventHandler<(byte[] Data, int BaseAddress)>? RegisterDataUpdated;
+
+        /// <summary>
+        /// 設定取得 GUI 暫存器值的回調（供 PGM 進入時寫入晶片）
+        /// 回調返回 (baseAddress, values) 或 null
+        /// </summary>
+        Func<(int BaseAddress, byte[] Values)?>? GetGuiRegisterValuesCallback { get; set; }
     }
 }

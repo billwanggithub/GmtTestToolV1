@@ -113,15 +113,23 @@ namespace GmtTestTool.Services
             }
         }
 
-        public async Task WriteMultipleBytesAsync(byte address, byte[] data, CancellationToken cancellationToken = default)
+        /// <summary>
+        /// 使用 UART A1 命令批次寫入暫存器（PGM 模式專用）
+        /// 格式: UART:setb:{3+N}\nA1{addr:X2}{len:X2}{data[0]:X2}...{data[N-1]:X2}\n
+        /// </summary>
+        public async Task WriteRegistersViaA1Async(byte address, byte[] data, CancellationToken cancellationToken = default)
         {
             await _lock.WaitAsync(cancellationToken);
             try
             {
+                // A1 命令: A1[Addr][Length][Data0][Data1]...
+                int byteCount = 3 + data.Length; // A1 + addr + len + data bytes
                 string hex = string.Join("", data.Select(b => b.ToString("X2")));
-                string cmd = $"awrite:{address:X2}:{data.Length:X2}:{hex}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken: cancellationToken);
-                _logger.Debug($"M8XXX 批次寫入: Addr=0x{address:X2}, Len={data.Length}");
+                string command = $"UART:setb:{byteCount}\nA1{address:X2}{data.Length:X2}{hex}\n";
+                await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+
+                await Task.Delay(10, cancellationToken);
+                _logger.Debug($"[A1 Write] Addr=0x{address:X2}, Len={data.Length}");
             }
             finally
             {

@@ -38,7 +38,8 @@
       "Bash(nul)",
       "Bash(cmd /c \"if exist bin\\Debug\\net9.0-windows\\configuration\\mxxxxConfiguration.json (echo File exists) else (echo File not found)\")",
       "Bash(del nul 2)",
-      "Bash(NUL)"
+      "Bash(NUL)",
+      "Bash(wc:*)"
     ],
     "deny": [],
     "ask": []

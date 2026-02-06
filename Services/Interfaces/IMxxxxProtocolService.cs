@@ -37,11 +37,6 @@ namespace GmtTestTool.Services
         Task ExitModeAndInitPwmAsync(CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// 批次寫入暫存器 (awrite)
-        /// </summary>
-        Task WriteMultipleBytesAsync(byte address, byte[] data, CancellationToken cancellationToken = default);
-
-        /// <summary>
         /// 批次讀取暫存器 (aread)
         /// </summary>
         Task<byte[]?> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default);
@@ -104,5 +99,11 @@ namespace GmtTestTool.Services
         /// 清除 UART 接收緩衝區
         /// </summary>
         void ClearUartRxBuffer();
+
+        /// <summary>
+        /// 使用 UART A1 命令批次寫入暫存器（PGM 模式專用）
+        /// 格式: UART:setb:{3+N}\nA1{addr}{len}{data...}\n
+        /// </summary>
+        Task WriteRegistersViaA1Async(byte address, byte[] data, CancellationToken cancellationToken = default);
     }
 }

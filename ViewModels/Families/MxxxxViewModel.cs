@@ -12,6 +12,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace GmtTestTool.ViewModels.Families
 {
@@ -96,6 +97,17 @@ namespace GmtTestTool.ViewModels.Families
                 MxxxxOpMode = mode;
                 OnPropertyChanged(nameof(MxxxxOpStatusColor));
                 UpdateModeCommands();
+            };
+
+            // 設定 GUI 暫存器值回調（PGM 進入時寫入晶片）
+            _mxxxOpService.GetGuiRegisterValuesCallback = () =>
+                _registerViewViewModel.GetNonBackdoorRegisterValues();
+
+            // 訂閱暫存器資料更新事件（A3 輪詢後更新 GUI）
+            _mxxxOpService.RegisterDataUpdated += (s, e) =>
+            {
+                Application.Current?.Dispatcher?.BeginInvoke(() =>
+                    _registerViewViewModel.UpdateRegistersFromPolledData(e.Data, e.BaseAddress));
             };
 
             // NOTE: 不再呼叫 InitializeFamily()，改由 MainViewModel 呼叫 InitializeAsync()
