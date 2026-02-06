@@ -273,6 +273,11 @@
                                 </MenuItem>
                             </MenuItem>
                             <Separator />
+                            <MenuItem Command="{Binding OpenScriptsTerminalCommand}" Header="Scripts Terminal">
+                                <MenuItem.Icon>
+                                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE756;" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <MenuItem Command="{Binding OpenConsoleCommand}" Header="{DynamicResource Menu_Console}" />
                         </MenuItem>
                     </MenuItem>

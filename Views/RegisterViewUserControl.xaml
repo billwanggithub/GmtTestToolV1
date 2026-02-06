@@ -257,6 +257,13 @@
                             Header="{DynamicResource RegisterView_ShowInfoPanel}"
                             IsCheckable="True"
                             IsChecked="{Binding Data.IsShowInfoPanel, Source={StaticResource BindingProxy}}"/>
+                        <Separator/>
+                        <MenuItem Command="{Binding Data.DumpRegistersToCsvCommand, Source={StaticResource BindingProxy}}"
+                                Header="Dump Registers to CSV">
+                            <MenuItem.Icon>
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                     </ContextMenu>
                 </Setter.Value>
             </Setter>
@@ -335,6 +342,9 @@
                     Header="{DynamicResource RegisterView_ShowInfoPanel}"
                     IsCheckable="True"
                     IsChecked="{Binding IsShowInfoPanel}"/>
+                <Separator/>
+                <MenuItem Command="{Binding DumpRegistersToCsvCommand}"
+                        Header="Dump Registers to CSV"/>
             </ContextMenu>
         </DockPanel.ContextMenu>
         <!--  選單列  -->

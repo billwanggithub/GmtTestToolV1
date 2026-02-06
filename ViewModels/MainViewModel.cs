@@ -1127,6 +1127,73 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 開啟腳本終端機（在 scripts 資料夾中）
+    /// </summary>
+    [RelayCommand]
+    private void OpenScriptsTerminal()
+    {
+        try
+        {
+            string scriptsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scripts");
+
+            // 確保 scripts 目錄存在
+            if (!Directory.Exists(scriptsPath))
+            {
+                Directory.CreateDirectory(scriptsPath);
+                _logger.Information($"Created scripts directory: {scriptsPath}");
+            }
+
+            // 顯示使用說明
+            string instructions = "Scripts Terminal Usage:\n\n" +
+                                "Available Scripts:\n" +
+                                "• calculate_crc_from_csv.py - Calculate CRC-16 from exported register CSV\n\n" +
+                                "Example:\n" +
+                                "  python calculate_crc_from_csv.py <your_csv_file>\n\n" +
+                                "How to get CSV file:\n" +
+                                "1. Open Register View\n" +
+                                "2. Right-click on register tree\n" +
+                                "3. Select 'Dump Registers to CSV'\n" +
+                                "4. Save the CSV file to the scripts folder\n" +
+                                "5. Run the Python script in the terminal that's about to open\n\n" +
+                                "Terminal will open in:\n" +
+                                scriptsPath;
+
+            var result = CustomMessageBox.Show(
+                instructions,
+                "Scripts Terminal - Instructions",
+                MsgBoxButton.OKCancel,
+                MsgBoxImage.Information);
+
+            if (result != MsgBoxResult.OK)
+            {
+                _logger.Information("User cancelled opening scripts terminal");
+                return;
+            }
+
+            // 開啟終端機
+            var startInfo = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/K cd /d \"{scriptsPath}\"",
+                UseShellExecute = true,
+                WorkingDirectory = scriptsPath
+            };
+
+            System.Diagnostics.Process.Start(startInfo);
+            _logger.Information($"Opened terminal in scripts directory: {scriptsPath}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Failed to open scripts terminal: {ex.Message}");
+            CustomMessageBox.Show(
+                $"Failed to open terminal:\n{ex.Message}",
+                "Error",
+                MsgBoxButton.OK,
+                MsgBoxImage.Error);
+        }
+    }
+
+    /// <summary>
     /// 將 PwmTestWindow 定位到 MainWindow 右側
     /// </summary>
     private void PositionPwmTestWindowToRightOfMainWindow()

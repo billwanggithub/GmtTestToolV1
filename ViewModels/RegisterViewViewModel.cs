@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Windows;
@@ -3207,6 +3208,121 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             _logger.Exception("儲存 JSON 失敗", ex);
             CustomMessageBox.Show(
                 $"儲存失敗：{ex.Message}",
+                "錯誤",
+                MsgBoxButton.OK,
+                MsgBoxImage.Error);
+        }
+    }
+
+    /// <summary>
+    /// 將所有暫存器匯出為 CSV 檔案（位址和數值）
+    /// 格式: Address,Value (Hex)
+    /// </summary>
+    [RelayCommand]
+    public void DumpRegistersToCsv()
+    {
+        try
+        {
+            if (SelectedChip == null)
+            {
+                StatusMessage = "請先選擇晶片版本";
+                return;
+            }
+
+            if (RegisterTree.Count == 0)
+            {
+                StatusMessage = "沒有可匯出的暫存器資料";
+                return;
+            }
+
+            // 選擇輸出的 CSV 檔案
+            var saveFileDialog = new SaveFileDialog
+            {
+                Title = "匯出暫存器為 CSV",
+                Filter = "CSV 檔案 (*.csv)|*.csv|所有檔案 (*.*)|*.*",
+                FilterIndex = 1,
+                InitialDirectory = AppDomain.CurrentDomain.BaseDirectory,
+                FileName = $"{SelectedChip.Name}_registers_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+            };
+
+            if (saveFileDialog.ShowDialog() != true)
+                return;
+
+            // 收集所有暫存器的位址、數值和大小（僅包含可見的周邊）
+            var registerData = new List<(uint address, uint value, uint size)>();
+            int skippedPeripherals = 0;
+
+            foreach (var peripheralNode in RegisterTree)
+            {
+                if (peripheralNode.Peripheral == null)
+                    continue;
+
+                // 僅匯出可見的周邊
+                if (!peripheralNode.IsVisible)
+                {
+                    skippedPeripherals++;
+                    _logger.Debug($"[CSV Export] Skipping hidden peripheral: {peripheralNode.Peripheral.Name}");
+                    continue;
+                }
+
+                uint baseAddress = peripheralNode.Peripheral.BaseAddress;
+
+                foreach (var registerNode in peripheralNode.Children)
+                {
+                    if (registerNode.Type == RegisterItemViewModel.ItemType.Register && registerNode.Register != null)
+                    {
+                        uint address = baseAddress + registerNode.Register.AddressOffset;
+                        uint value = registerNode.Register.Value;
+                        uint size = registerNode.Register.Size;
+
+                        registerData.Add((address, value, size));
+                    }
+                }
+            }
+
+            // 排序（按位址）
+            registerData.Sort((a, b) => a.address.CompareTo(b.address));
+
+            // 寫入 CSV 檔案
+            using (var writer = new StreamWriter(saveFileDialog.FileName, false, Encoding.UTF8))
+            {
+                // 寫入標頭
+                writer.WriteLine("Address,Value,Size");
+
+                // 寫入資料
+                foreach (var (address, value, size) in registerData)
+                {
+                    writer.WriteLine($"0x{address:X2},0x{value:X2},{size}");
+                }
+            }
+
+            int totalRegisters = registerData.Count;
+            int visiblePeripherals = RegisterTree.Count(p => p.IsVisible);
+            int totalPeripherals = RegisterTree.Count;
+
+            StatusMessage = $"已匯出 {totalRegisters} 個暫存器 ({visiblePeripherals}/{totalPeripherals} 個周邊) 到 {Path.GetFileName(saveFileDialog.FileName)}";
+            _logger.Information($"[CSV Export] Exported {totalRegisters} registers from {visiblePeripherals} visible peripherals (skipped {skippedPeripherals} hidden) to {saveFileDialog.FileName}");
+
+            string message = $"成功匯出 {totalRegisters} 個暫存器到：\n{saveFileDialog.FileName}\n\n" +
+                           $"可見周邊: {visiblePeripherals}/{totalPeripherals}";
+
+            if (skippedPeripherals > 0)
+            {
+                message += $"\n已跳過 {skippedPeripherals} 個隱藏的周邊";
+            }
+
+            CustomMessageBox.Show(
+                message,
+                "匯出成功",
+                MsgBoxButton.OK,
+                MsgBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"匯出 CSV 失敗: {ex.Message}";
+            _logger.Exception("匯出 CSV 失敗", ex);
+            CustomMessageBox.Show(
+                $"匯出失敗：{ex.Message}",
                 "錯誤",
                 MsgBoxButton.OK,
                 MsgBoxImage.Error);
