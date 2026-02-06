@@ -53,14 +53,9 @@ namespace GmtTestTool.Models
         public int PwmDurationMs { get; set; } = 1000;
 
         /// <summary>
-        /// Watchdog 重置間隔 (毫秒)
+        /// PGM 模式詳細日誌 (WDT reset + register polling)
         /// </summary>
-        public int WdtIntervalMs { get; set; } = 500;
-
-        /// <summary>
-        /// Watchdog 詳細日誌
-        /// </summary>
-        public bool IsWdtVerbose { get; set; } = true;
+        public bool IsPgmModeVerbose { get; set; } = false;
 
         // ==================== 新增參數 ====================
 

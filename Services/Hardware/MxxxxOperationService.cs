@@ -18,9 +18,7 @@ namespace GmtTestTool.Services
         private readonly IPlotService _plotService;
         private readonly ILogger _logger;
         private readonly IMxxxxConfigService _configService;
-        // 使用系統自定義的 MessageBox 或透過介面注入
-        // 考慮到專案現狀，我們先透過 ILogger 記錄並假設 UI 層處理通知，
-        // 或後續注入 IDialogService。
+        private readonly IOperationModeService _operationModeService;
 
         private IMxxxxSpecificStrategy? _strategy;
         private MxxxxOperationMode _currentMode = MxxxxOperationMode.Exit;
@@ -64,12 +62,14 @@ namespace GmtTestTool.Services
             IMxxxxProtocolService protocol,
             IPlotService plotService,
             ILogger logger,
-            IMxxxxConfigService configService)
+            IMxxxxConfigService configService,
+            IOperationModeService operationModeService)
         {
             _protocol = protocol;
             _plotService = plotService;
             _logger = logger;
             _configService = configService;
+            _operationModeService = operationModeService;
 
             ReadInterval = 50;
             _registerPollingEnabled = configService.CurrentConfig.RegisterPollingEnabled;
@@ -144,6 +144,22 @@ namespace GmtTestTool.Services
                 // 2. 硬體轉換邏輯
                 if (targetMode == MxxxxOperationMode.Exit)
                 {
+                    // 非 User Mode 時，提示是否重置 auto-reload 位元
+                    if (_operationModeService.CurrentMode != OperationMode.UserMode)
+                    {
+                        var result = CustomMessageBox.Show(
+                            "Reset auto-reload bit (0x86 = 0x00) before exit?",
+                            "Auto Reload Reset",
+                            MsgBoxButton.YesNo,
+                            MsgBoxImage.Question);
+
+                        if (result == MsgBoxResult.Yes)
+                        {
+                            await _protocol.SetAutoReloadOffAsync(0x00);
+                            _logger.Information("[PGM Exit] Auto-reload bit reset (0x86 = 0x00)");
+                        }
+                    }
+
                     await _protocol.ExitModeAndInitPwmAsync();
                 }
                 else if (_currentMode == MxxxxOperationMode.Exit)
@@ -228,6 +244,10 @@ namespace GmtTestTool.Services
                 // 等待 10ms 確保寫入完成
                 await Task.Delay(10, token);
 
+                // 關閉自動重載 (寫入 0x01 到 0x86)
+                _logger.Information("[WDT Init] Setting auto-reload off (0x86 = 0x01)");
+                await _protocol.SetAutoReloadOffAsync(0x01, token);
+
                 _logger.Information("[WDT Init] WDT timer setup complete");
             }
             catch (OperationCanceledException)
@@ -279,7 +299,7 @@ namespace GmtTestTool.Services
 
                         // ✅ 每個週期動態讀取配置
                         int pollInterval = _configService.CurrentConfig.RegisterPollingIntervalMs;
-                        bool isVerbose = _configService.CurrentConfig.IsWdtVerbose;
+                        bool isVerbose = _configService.CurrentConfig.IsPgmModeVerbose;
                         bool registerPollingEnabled = RegisterPollingEnabled;
 
                         // 檢測配置變更並記錄
@@ -331,12 +351,14 @@ namespace GmtTestTool.Services
                                     ushort crc = CalculateCrc16(data);
                                     RegisterCrcUpdated?.Invoke(this, crc);
 
-                                    // Concise CRC log format
-                                    _logger.Information($"[RegPoll] CRC=0x{crc:X4}");
+                                    if (isVerbose)
+                                        _logger.Information($"[RegPoll] CRC=0x{crc:X4}");
                                 }
                                 else
                                 {
-                                    _logger.Warning($"[PGM Loop] Cycle #{cycleCount}: ReadMultipleBytesAsync returned null");
+                                    _logger.Error($"[PGM Loop] Cycle #{cycleCount}: Register read timeout (A3 returned null)");
+                                    await ForceExitAsync("Register read timeout (A3 command failed). PGM mode has been exited.");
+                                    return;
                                 }
                             }
                             catch (Exception ex)
@@ -407,17 +429,25 @@ namespace GmtTestTool.Services
                         // 讀取 General 周邊的所有暫存器（從 baseAddress 開始）
                         var data = await _protocol.ReadMultipleBytesAsync((byte)baseAddress, registerCount, token);
 
-                        if (data != null && data.Length == registerCount)
+                        if (data == null)
+                        {
+                            _logger.Error("[RegPoll] Register read timeout (A3 returned null)");
+                            await ForceExitAsync("Register read timeout (A3 command failed). PGM mode has been exited.");
+                            return;
+                        }
+
+                        if (data.Length == registerCount)
                         {
                             // 計算 CRC-16 (Modbus)
                             ushort crc = CalculateCrc16(data);
                             RegisterCrcUpdated?.Invoke(this, crc);
 
-                            _logger.Debug($"[RegPoll] CRC=0x{crc:X4} from {registerCount} bytes @ 0x{baseAddress:X2}-0x{baseAddress + registerCount - 1:X2}");
+                            if (_configService.CurrentConfig.IsPgmModeVerbose)
+                                _logger.Debug($"[RegPoll] CRC=0x{crc:X4} from {registerCount} bytes @ 0x{baseAddress:X2}-0x{baseAddress + registerCount - 1:X2}");
                         }
                         else
                         {
-                            _logger.Warning($"[RegPoll] Invalid data received: Expected {registerCount} bytes, got {data?.Length ?? 0}");
+                            _logger.Warning($"[RegPoll] Invalid data received: Expected {registerCount} bytes, got {data.Length}");
                         }
 
                         await Task.Delay(pollInterval, token);
@@ -531,20 +561,22 @@ namespace GmtTestTool.Services
         private async Task ForceExitAsync(string message)
         {
             _logger.Error($"FORCE EXIT: {message}");
-            
+
             _cts?.Cancel();
             _currentMode = MxxxxOperationMode.Exit;
-            
+
             try
             {
                 await _protocol.ExitModeAndInitPwmAsync();
             }
             catch { }
 
-            ModeChanged?.Invoke(this, _currentMode);
-            
-            // 通知 UI
-            CustomMessageBox.Show(message, "MXXXX System Alert", MsgBoxButton.OK, MsgBoxImage.Warning);
+            // 必須在 UI 執行緒上觸發事件和顯示 MessageBox
+            _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+            {
+                ModeChanged?.Invoke(this, _currentMode);
+                CustomMessageBox.Show(message, "MXXXX System Alert", MsgBoxButton.OK, MsgBoxImage.Warning);
+            });
         }
 
         private void InitializeLogging()

@@ -44,7 +44,7 @@ namespace GmtTestTool.Services
         /// <summary>
         /// 批次讀取暫存器 (aread)
         /// </summary>
-        Task<byte[]> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default);
+        Task<byte[]?> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 獲取配置結構
@@ -92,6 +92,13 @@ namespace GmtTestTool.Services
         /// <param name="timerValue">定時器值 (單位: 125ms)</param>
         /// <param name="cancellationToken">取消令牌</param>
         Task SetWatchdogTimerAsync(byte timerValue, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 設置 Auto Reload Off 位元 (寫入 0x86 暫存器)
+        /// </summary>
+        /// <param name="value">0x01 = 關閉自動重載, 0x00 = 恢復自動重載</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        Task SetAutoReloadOffAsync(byte value, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 清除 UART 接收緩衝區

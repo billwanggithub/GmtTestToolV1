@@ -10,7 +10,8 @@
     d:DataContext="{d:DesignInstance Type=viewmodels:ProgrammingModeViewModel}"
     d:DesignHeight="450"
     d:DesignWidth="650"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    d:Background="White">
     <UserControl.Resources>
         <Style TargetType="Button">
             <Setter Property="Margin" Value="4,2" />
@@ -64,35 +65,6 @@
 
     <GroupBox Padding="10" Header="Programming Mode (PGM) &amp; Watchdog">
         <DockPanel>
-            <!--  Bottom Buttons Bar  -->
-            <StackPanel
-                Margin="0,15,0,0"
-                HorizontalAlignment="Right"
-                DockPanel.Dock="Bottom"
-                Orientation="Horizontal">
-                <Button
-                    MinWidth="130"
-                    Background="{Binding WdtStatusColor}"
-                    Command="{Binding ToggleWdtResetCommand}"
-                    Content="WDT RESET (A5)"
-                    FontWeight="Bold"
-                    Foreground="White" />
-                <Separator Width="20" Background="Transparent" />
-                <Button
-                    Command="{Binding EnterPgmCommand}"
-                    Content="Enter PGM"
-                    Style="{StaticResource SuccessButton}" />
-                <Button
-                    Command="{Binding ExitPgmCommand}"
-                    Content="Exit PGM"
-                    Style="{StaticResource DangerButton}" />
-                <Button
-                    Command="{Binding ExitModeAndInitPwmCommand}"
-                    Content="Exit &amp; Init PWM"
-                    Style="{StaticResource WarningButton}"
-                    ToolTip="Sends UART:setb:1 + A5 + PWM:init compound command" />
-            </StackPanel>
-
             <!--  Main Content with ScrollViewer for safety  -->
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel>
@@ -200,7 +172,7 @@
                         </DockPanel>
                     </UniformGrid>
 
-                    <!--  Row 6: PWM Dur & WDT  -->
+                    <!--  Row 6: PWM Dur  -->
                     <UniformGrid Columns="2">
                         <DockPanel Margin="5,3">
                             <TextBlock
@@ -208,26 +180,6 @@
                                 Style="{StaticResource LabelStyle}"
                                 Text="PWM Dur (ms):" />
                             <TextBox helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True" Text="{Binding PgmDur}" />
-                        </DockPanel>
-                        <DockPanel Margin="5,3">
-                            <TextBlock
-                                DockPanel.Dock="Left"
-                                FontWeight="Bold"
-                                Foreground="DarkRed"
-                                Style="{StaticResource LabelStyle}"
-                                Text="WDT Intvl (ms):" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBox
-                                    Width="100"
-                                    helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
-                                    BorderBrush="DarkRed"
-                                    Text="{Binding WdtIntervalMs}" />
-                                <CheckBox
-                                    Margin="10,0,0,0"
-                                    VerticalAlignment="Center"
-                                    Content="Log Verbose"
-                                    IsChecked="{Binding IsWdtVerbose}" />
-                            </StackPanel>
                         </DockPanel>
                     </UniformGrid>
 
@@ -257,14 +209,8 @@
                         </DockPanel>
                     </UniformGrid>
 
-                    <!--  Row 8: Register Polling Controls  -->
+                    <!--  Row 8: Register CRC  -->
                     <UniformGrid Columns="2">
-                        <CheckBox
-                            Margin="113,5,5,5"
-                            VerticalAlignment="Center"
-                            Content="Enable Register Polling"
-                            IsChecked="{Binding RegisterPollingEnabled}"
-                            ToolTip="Enable continuous register monitoring with CRC calculation" />
                         <DockPanel Margin="5,3">
                             <TextBlock
                                 DockPanel.Dock="Left"
@@ -302,6 +248,21 @@
                             Foreground="Gray"
                             Text="Note: WDT Intvl controls A4 timing, Reg Poll Intvl controls full cycle timing"
                             TextWrapping="Wrap" />
+                    </UniformGrid>
+
+                    <!--  Row 10: Toggles  -->
+                    <UniformGrid Columns="2">
+                        <CheckBox
+                            Margin="113,5,5,5"
+                            VerticalAlignment="Center"
+                            Content="PGM Mode Log Verbose"
+                            IsChecked="{Binding IsPgmModeVerbose}" />
+                        <CheckBox
+                            Margin="113,5,5,5"
+                            VerticalAlignment="Center"
+                            Content="Enable Register Polling"
+                            IsChecked="{Binding RegisterPollingEnabled}"
+                            ToolTip="Enable continuous register monitoring with CRC calculation" />
                     </UniformGrid>
 
                 </StackPanel>

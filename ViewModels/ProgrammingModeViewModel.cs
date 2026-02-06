@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Services.Infrastructure;
 using System;
@@ -13,6 +14,7 @@ namespace GmtTestTool.ViewModels
         private readonly ILogger _logger;
         private readonly IMxxxxConfigService _mxxxxConfigService;
         private readonly IMxxxxOperationService? _mxxxxOperationService;
+        private readonly IOperationModeService _operationModeService;
 
         [ObservableProperty] private bool _isBusy;
         [ObservableProperty] private string _statusMessage = "Ready";
@@ -29,8 +31,7 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private int _pgmDuty = 5;
         [ObservableProperty] private int _pgmDur = 100;
         [ObservableProperty] private int _pgmExitOnError = 0;
-        [ObservableProperty] private int _wdtIntervalMs = 500;
-        [ObservableProperty] private bool _isWdtVerbose = true; // Default to verbose
+        [ObservableProperty] private bool _isPgmModeVerbose = false;
         [ObservableProperty] private bool _isWdtRunning;
 
         // NEW Properties
@@ -50,11 +51,13 @@ namespace GmtTestTool.ViewModels
             IMxxxxProtocolService mxxxxService,
             ILogger logger,
             IMxxxxConfigService mxxxxConfigService,
+            IOperationModeService operationModeService,
             IMxxxxOperationService? mxxxxOperationService = null)
         {
             _mxxxxService = mxxxxService;
             _logger = logger;
             _mxxxxConfigService = mxxxxConfigService;
+            _operationModeService = operationModeService;
             _mxxxxOperationService = mxxxxOperationService;
 
             // Load configuration synchronously to ensure values are ready before window shows
@@ -93,6 +96,7 @@ namespace GmtTestTool.ViewModels
         private Task ExitPgmAsync() => RunAsync(async () =>
         {
             StopWdt();
+            await PromptResetAutoReloadAsync();
             // 使用 A5 命令退出 PGM 模式
             await _mxxxxService.SendRawUartByteAsync(0xA5);
             StatusMessage = "PGM Exit Command Sent (A5)";
@@ -102,6 +106,7 @@ namespace GmtTestTool.ViewModels
         private Task ExitModeAndInitPwmAsync() => RunAsync(async () =>
         {
             StopWdt();
+            await PromptResetAutoReloadAsync();
             await _mxxxxService.ExitModeAndInitPwmAsync();
             StatusMessage = "Exit Mode & Init PWM Command Sent";
         });
@@ -129,6 +134,10 @@ namespace GmtTestTool.ViewModels
                 await Task.Delay(10);
                 _logger.Information("[WDT] Step 2: WDT setup complete");
 
+                // Step 2.5: 關閉自動重載 (寫入 0x01 到 0x86)
+                _logger.Information("[WDT] Step 2.5: Setting auto-reload off (0x86 = 0x01)");
+                await _mxxxxService.SetAutoReloadOffAsync(0x01);
+
                 // Step 3: 啟動週期性 A4 重置任務
                 _wdtCts = new CancellationTokenSource();
                 IsWdtRunning = true;
@@ -137,18 +146,18 @@ namespace GmtTestTool.ViewModels
                 _ = Task.Run(async () =>
                 {
                     var token = _wdtCts.Token;
-                    _logger.Information($"[WDT] Step 3: Starting periodic A4 reset loop (Interval: {WdtIntervalMs}ms)");
+                    _logger.Information("[WDT] Step 3: Starting periodic A4 reset loop (Interval: 500ms)");
 
                     try
                     {
                         while (!token.IsCancellationRequested)
                         {
-                            await _mxxxxService.SendRawUartByteAsync(0xA4, token, !IsWdtVerbose);
+                            await _mxxxxService.SendRawUartByteAsync(0xA4, token, !IsPgmModeVerbose);
 
-                            if (IsWdtVerbose)
+                            if (IsPgmModeVerbose)
                                 _logger.Debug($"[WDT] A4 reset sent at {DateTime.Now:HH:mm:ss.fff}");
 
-                            await Task.Delay(WdtIntervalMs, token);
+                            await Task.Delay(500, token);
                         }
                     }
                     catch (OperationCanceledException) { }
@@ -178,6 +187,27 @@ namespace GmtTestTool.ViewModels
             _wdtCts?.Cancel();
             _wdtCts?.Dispose();
             _wdtCts = null;
+        }
+
+        /// <summary>
+        /// 非 User Mode 時，提示使用者是否在退出前重置 auto-reload 位元 (0x86 = 0x00)
+        /// </summary>
+        private async Task PromptResetAutoReloadAsync()
+        {
+            if (_operationModeService.CurrentMode == OperationMode.UserMode)
+                return;
+
+            var result = CustomMessageBox.Show(
+                "Reset auto-reload bit (0x86 = 0x00) before exit?",
+                "Auto Reload Reset",
+                MsgBoxButton.YesNo,
+                MsgBoxImage.Question);
+
+            if (result == MsgBoxResult.Yes)
+            {
+                await _mxxxxService.SetAutoReloadOffAsync(0x00);
+                _logger.Information("[PGM Exit] Auto-reload bit reset (0x86 = 0x00)");
+            }
         }
 
         private bool EnsureConnected()
@@ -229,8 +259,7 @@ namespace GmtTestTool.ViewModels
             PgmFreq = (uint)config.PwmFreqHz;
             PgmDuty = config.PwmDutyPercent;
             PgmDur = config.PwmDurationMs;
-            WdtIntervalMs = config.WdtIntervalMs;
-            IsWdtVerbose = config.IsWdtVerbose;
+            IsPgmModeVerbose = config.IsPgmModeVerbose;
 
             // NEW parameters
             WatchdogTimerValue = config.WatchdogTimerValue;
@@ -297,15 +326,9 @@ namespace GmtTestTool.ViewModels
             _ = _mxxxxConfigService.SaveAsync();
         }
 
-        partial void OnWdtIntervalMsChanged(int value)
+        partial void OnIsPgmModeVerboseChanged(bool value)
         {
-            _mxxxxConfigService.CurrentConfig.WdtIntervalMs = value;
-            _ = _mxxxxConfigService.SaveAsync();
-        }
-
-        partial void OnIsWdtVerboseChanged(bool value)
-        {
-            _mxxxxConfigService.CurrentConfig.IsWdtVerbose = value;
+            _mxxxxConfigService.CurrentConfig.IsPgmModeVerbose = value;
             _ = _mxxxxConfigService.SaveAsync();
         }
 

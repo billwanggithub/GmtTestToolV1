@@ -133,7 +133,7 @@ namespace GmtTestTool.Services
         /// 讀取多個暫存器 (使用 A3 命令)
         /// 格式: A3[Addr][Length]
         /// </summary>
-        public async Task<byte[]> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default)
+        public async Task<byte[]?> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default)
         {
             await _lock.WaitAsync(cancellationToken);
             try
@@ -166,14 +166,14 @@ namespace GmtTestTool.Services
                     catch (OperationCanceledException)
                     {
                         _logger.Warning($"[A3 Read] Timeout waiting for response (Addr=0x{address:X2}, Len={length})");
-                        return new byte[length]; // Return dummy data on timeout
+                        return null; // Return null on timeout so caller can detect failure
                     }
                 }
 
                 if (responseData == null || responseData.Length < length)
                 {
                     _logger.Warning($"[A3 Read] Insufficient data received: expected {length}, got {responseData?.Length ?? 0}");
-                    return new byte[length]; // Return dummy data
+                    return null; // Return null so caller can detect failure
                 }
 
                 _logger.Debug($"[A3 Read] Successfully read {responseData.Length} bytes from 0x{address:X2}");
@@ -473,6 +473,30 @@ namespace GmtTestTool.Services
                 await SendRawUartByteAsyncCore(0xA4, cancellationToken, silent: false);
 
                 _logger.Information("[SetWDT] Watchdog Timer 設置完成並已重置");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 設置 Auto Reload Off 位元 (寫入 0x86 暫存器)
+        /// </summary>
+        /// <param name="value">0x01 = 關閉自動重載, 0x00 = 恢復自動重載</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        public async Task SetAutoReloadOffAsync(byte value, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                // 使用 A0 命令寫入暫存器: A0[Addr][Data]
+                // UART:setb:3 表示發送 3 字節: A0 86 {value}
+                string command = $"UART:setb:3\nA086{value:X2}\n";
+                await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+
+                await Task.Delay(10, cancellationToken);
+                _logger.Information($"[AutoReload] Set register 0x86 = 0x{value:X2}");
             }
             finally
             {
