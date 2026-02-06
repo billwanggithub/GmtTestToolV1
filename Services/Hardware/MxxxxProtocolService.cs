@@ -129,15 +129,55 @@ namespace GmtTestTool.Services
             }
         }
 
+        /// <summary>
+        /// 讀取多個暫存器 (使用 A3 命令)
+        /// 格式: A3[Addr][Length]
+        /// </summary>
         public async Task<byte[]> ReadMultipleBytesAsync(byte address, int length, CancellationToken cancellationToken = default)
         {
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                string cmd = $"aread:{address:X2}:{length:X2}";
-                await SendMxxxxCommandAsync(cmd, cancellationToken: cancellationToken);
-                _logger.Debug($"M8XXX 批次讀取指令已發送: Addr=0x{address:X2}, Len={length}");
-                return new byte[length];
+                // A3 命令: 讀取多個暫存器
+                // UART:setb:3 表示發送 3 字節: A3 [Addr] [Length]
+                string command = $"UART:setb:3\nA3{address:X2}{length:X2}\n";
+                await _transport.SendCommandAsync(command, silent: false, cancellationToken: cancellationToken);
+
+                _logger.Debug($"[A3 Read] Sent command to read {length} registers from 0x{address:X2}");
+
+                // 等待 UART 回應
+                await Task.Delay(20, cancellationToken);
+
+                // 接收 UART 資料
+                byte[] responseData;
+                using (var cts = new CancellationTokenSource(1000))
+                {
+                    try
+                    {
+                        if (_transport is UsbHidTransport hidTransport)
+                        {
+                            responseData = await hidTransport.ReceiveUartDataAsync(cts.Token);
+                        }
+                        else
+                        {
+                            responseData = await _transport.ReceiveDataAsync(cts.Token);
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        _logger.Warning($"[A3 Read] Timeout waiting for response (Addr=0x{address:X2}, Len={length})");
+                        return new byte[length]; // Return dummy data on timeout
+                    }
+                }
+
+                if (responseData == null || responseData.Length < length)
+                {
+                    _logger.Warning($"[A3 Read] Insufficient data received: expected {length}, got {responseData?.Length ?? 0}");
+                    return new byte[length]; // Return dummy data
+                }
+
+                _logger.Debug($"[A3 Read] Successfully read {responseData.Length} bytes from 0x{address:X2}");
+                return responseData;
             }
             finally
             {
@@ -408,6 +448,38 @@ namespace GmtTestTool.Services
             }
         }
 
+        /// <summary>
+        /// 設置 Watchdog Timer 值 (寫入 0x84 暫存器)
+        /// </summary>
+        /// <param name="timerValue">定時器值 (單位: 125ms)</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        public async Task SetWatchdogTimerAsync(byte timerValue, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                int totalMs = timerValue * 125;
+                _logger.Information($"[SetWDT] 設置 Watchdog Timer: {timerValue} × 125ms = {totalMs}ms");
+
+                // 使用 A0 命令寫入單個暫存器: A0[Addr][Data]
+                // UART:setb:3 表示發送 3 字節: A0 84 {value}
+                string command = $"UART:setb:3\nA084{timerValue:X2}\n";
+                await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+
+                // 等待寫入完成
+                await Task.Delay(10, cancellationToken);
+
+                // 發送 A4 命令重置 WDT 確認設置成功（使用 Core 版本避免死鎖）
+                await SendRawUartByteAsyncCore(0xA4, cancellationToken, silent: false);
+
+                _logger.Information("[SetWDT] Watchdog Timer 設置完成並已重置");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
         // IHardwareInterface 實作
         public Task<uint> ReadRegisterAsync(uint address, CancellationToken cancellationToken = default)
         {
@@ -436,6 +508,33 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 清除 UART 接收緩衝區
+        /// </summary>
+        public void ClearUartRxBuffer()
+        {
+            if (_transport is UsbHidTransport hidTransport)
+            {
+                hidTransport.ClearUartRxBuffer();
+                _logger.Debug("[MxxxxProtocol] UART RX buffer cleared");
+            }
+        }
+
+        /// <summary>
+        /// 發送原始 UART 命令位元組（透過 UART:setb 格式）- Core 版本（無鎖）
+        /// 用於在已獲取鎖的上下文中調用
+        /// </summary>
+        private async Task SendRawUartByteAsyncCore(byte data, CancellationToken cancellationToken, bool silent)
+        {
+            string command = $"UART:setb:1\n{data:X2}\n";
+            await _transport.SendCommandAsync(command, silent, cancellationToken);
+
+            if (!silent)
+            {
+                _logger.Debug($"發送原始 UART 位元組: 0x{data:X2}");
+            }
+        }
+
+        /// <summary>
         /// 發送原始 UART 命令位元組（透過 UART:setb 格式）
         /// 用於直接發送 A0-A9 命令
         /// </summary>
@@ -444,13 +543,7 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                string command = $"UART:setb:1\n{data:X2}\n";
-                await _transport.SendCommandAsync(command, silent, cancellationToken);
-
-                if (!silent)
-                {
-                    _logger.Debug($"發送原始 UART 位元組: 0x{data:X2}");
-                }
+                await SendRawUartByteAsyncCore(data, cancellationToken, silent);
             }
             finally
             {

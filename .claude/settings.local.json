@@ -26,7 +26,19 @@
       "Bash(Select-String -Pattern \"(error|warning|succeeded|failed)\")",
       "Bash(Select-Object -First 50)",
       "Bash(rd /s /q \"D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\GmtTestTool.Tests\")",
-      "Bash(powershell -Command \"Remove-Item -Path ''D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\GmtTestTool.Tests'' -Recurse -Force\")"
+      "Bash(powershell -Command \"Remove-Item -Path ''D:\\github\\Motor_Test_APP\\GmtTestToolWrokspace\\GmtTestToolV1\\GmtTestTool.Tests'' -Recurse -Force\")",
+      "Bash(cmd /c \"dir %USERPROFILE%\\.claude\\skills 2>nul || echo No skills directory found\")",
+      "Bash(cmd /c \"dir /b %USERPROFILE%\\.claude 2>nul\")",
+      "Bash(cmd /c \"dir /b C:\\Users\\billw\\.claude\\plugins 2>nul\")",
+      "Bash(cmd /c \"dir C:\\Users\\billw\\.claude\\plugins\")",
+      "Bash(cmd /c \"if exist C:\\Users\\billw\\.claude\\plugins (dir C:\\Users\\billw\\.claude\\plugins) else (echo Directory does not exist)\")",
+      "Bash(powershell:*)",
+      "Bash(python:*)",
+      "Bash(Select-String -Pattern \"error|warning|succeeded|failed\")",
+      "Bash(nul)",
+      "Bash(cmd /c \"if exist bin\\Debug\\net9.0-windows\\configuration\\mxxxxConfiguration.json (echo File exists) else (echo File not found)\")",
+      "Bash(del nul 2)",
+      "Bash(NUL)"
     ],
     "deny": [],
     "ask": []

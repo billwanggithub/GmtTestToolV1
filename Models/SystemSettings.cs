@@ -48,6 +48,12 @@ namespace GmtTestTool.Models
         public UartConfig Uart { get; set; } = new();
 
         /// <summary>
+        /// MXXXX Programming Mode 配置 (OPT-6: 配置整合)
+        /// </summary>
+        [JsonProperty("mxxxx")]
+        public MxxxxConfiguration MxxxxProgramming { get; set; } = new();
+
+        /// <summary>
         /// PWM 配置 (OPT-6: 配置整合)
         /// </summary>
         [JsonProperty("pwm")]

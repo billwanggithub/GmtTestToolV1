@@ -38,5 +38,15 @@ namespace GmtTestTool.Services
         /// 設定 RPM 讀取間隔 (ms)
         /// </summary>
         int ReadInterval { get; set; }
+
+        /// <summary>
+        /// 啟用或停用暫存器輪詢
+        /// </summary>
+        bool RegisterPollingEnabled { get; set; }
+
+        /// <summary>
+        /// Register CRC 更新事件（供 UI 訂閱）
+        /// </summary>
+        event EventHandler<ushort>? RegisterCrcUpdated;
     }
 }

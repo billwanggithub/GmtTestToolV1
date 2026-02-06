@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9531.514</AssemblyVersion>
-    <FileVersion>1.0.9531.513</FileVersion>
+    <AssemblyVersion>1.0.9533.542</AssemblyVersion>
+    <FileVersion>1.0.9533.541</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -52,12 +52,15 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
     <EmbeddedResource Include="chips\MXXXX.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
      </EmbeddedResource>
     <!-- configuration 資料夾的 JSON 文件作為嵌入式資源 -->
     <EmbeddedResource Include="configuration\usbconfig.json">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </EmbeddedResource>
+    <None Update="configuration\mxxxxConfiguration.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <!-- 圖片與圖示資源 -->
      <Resource Include="Assets\**" />
     <!-- 語言資源字典 (Language ResourceDictionaries) - WPF SDK 自動包含所有 .xaml 檔案 -->

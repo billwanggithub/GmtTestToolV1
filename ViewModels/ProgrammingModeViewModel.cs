@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GmtTestTool.Services;
+using GmtTestTool.Services.Infrastructure;
 using System;
 using System.Threading.Tasks;
 
@@ -10,6 +11,8 @@ namespace GmtTestTool.ViewModels
     {
         private readonly IMxxxxProtocolService _mxxxxService;
         private readonly ILogger _logger;
+        private readonly IMxxxxConfigService _mxxxxConfigService;
+        private readonly IMxxxxOperationService? _mxxxxOperationService;
 
         [ObservableProperty] private bool _isBusy;
         [ObservableProperty] private string _statusMessage = "Ready";
@@ -30,16 +33,38 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private bool _isWdtVerbose = true; // Default to verbose
         [ObservableProperty] private bool _isWdtRunning;
 
+        // NEW Properties
+        [ObservableProperty] private int _watchdogTimerValue = 10;
+        [ObservableProperty] private double _rpmRatio = 1.0;
+        [ObservableProperty] private bool _registerPollingEnabled = true;
+        [ObservableProperty] private ushort _registerCrc = 0x0000;
+        [ObservableProperty] private int _registerPollingIntervalMs = 1000;
+
         public string WdtStatusColor => IsWdtRunning ? "#DC3545" : "#6C757D"; // Running: Red, Stopped: Gray
 
         private CancellationTokenSource? _wdtCts;
 
         public string[] AvailablePatterns => new[] { "legacy", "modern", "cascade" };
 
-        public ProgrammingModeViewModel(IMxxxxProtocolService mxxxxService, ILogger logger)
+        public ProgrammingModeViewModel(
+            IMxxxxProtocolService mxxxxService,
+            ILogger logger,
+            IMxxxxConfigService mxxxxConfigService,
+            IMxxxxOperationService? mxxxxOperationService = null)
         {
             _mxxxxService = mxxxxService;
             _logger = logger;
+            _mxxxxConfigService = mxxxxConfigService;
+            _mxxxxOperationService = mxxxxOperationService;
+
+            // Load configuration synchronously to ensure values are ready before window shows
+            LoadConfiguration();
+
+            // Subscribe to CRC updates
+            if (_mxxxxOperationService != null)
+            {
+                _mxxxxOperationService.RegisterCrcUpdated += OnRegisterCrcUpdated;
+            }
         }
 
         [RelayCommand]
@@ -94,41 +119,58 @@ namespace GmtTestTool.ViewModels
         {
             if (IsWdtRunning || !EnsureConnected()) return;
 
-            _wdtCts = new CancellationTokenSource();
-            IsWdtRunning = true;
-            OnPropertyChanged(nameof(WdtStatusColor));
-            
-            _ = Task.Run(async () =>
+            try
             {
-                var token = _wdtCts.Token;
-                _logger.Information($"WDT Watchdog Task Started (Interval: {WdtIntervalMs}ms)");
-                try
+                // Step 1: 設置 Watchdog Timer 值到 0x84 暫存器
+                _logger.Information($"[WDT] Step 1: Setting WDT timer value = {WatchdogTimerValue} (×125ms = {WatchdogTimerValue * 125}ms)");
+                await _mxxxxService.SetWatchdogTimerAsync((byte)WatchdogTimerValue);
+
+                // Step 2: 等待 10ms 確保寫入完成
+                await Task.Delay(10);
+                _logger.Information("[WDT] Step 2: WDT setup complete");
+
+                // Step 3: 啟動週期性 A4 重置任務
+                _wdtCts = new CancellationTokenSource();
+                IsWdtRunning = true;
+                OnPropertyChanged(nameof(WdtStatusColor));
+
+                _ = Task.Run(async () =>
                 {
-                    while (!token.IsCancellationRequested)
+                    var token = _wdtCts.Token;
+                    _logger.Information($"[WDT] Step 3: Starting periodic A4 reset loop (Interval: {WdtIntervalMs}ms)");
+
+                    try
                     {
-                        // 發送 A4 看門狗重置命令（注意：不是 A5！）
-                        await _mxxxxService.SendRawUartByteAsync(0xA4, token, !IsWdtVerbose);
+                        while (!token.IsCancellationRequested)
+                        {
+                            await _mxxxxService.SendRawUartByteAsync(0xA4, token, !IsWdtVerbose);
 
-                        if (IsWdtVerbose)
-                            _logger.Debug($"WDT Reset (A4) sent at {DateTime.Now:HH:mm:ss.fff}");
+                            if (IsWdtVerbose)
+                                _logger.Debug($"[WDT] A4 reset sent at {DateTime.Now:HH:mm:ss.fff}");
 
-                        await Task.Delay(WdtIntervalMs, token);
+                            await Task.Delay(WdtIntervalMs, token);
+                        }
                     }
-                }
-                catch (OperationCanceledException) { }
-                catch (Exception ex)
-                {
-                    _logger.Error($"WDT Watchdog Task Error: {ex.Message}");
-                }
-                finally
-                {
-                    IsWdtRunning = false;
-                    OnPropertyChanged(nameof(WdtStatusColor));
-                    _logger.Information("WDT Watchdog Task Stopped");
-                }
-            });
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex)
+                    {
+                        _logger.Error($"[WDT] Watchdog Task Error: {ex.Message}");
+                    }
+                    finally
+                    {
+                        IsWdtRunning = false;
+                        OnPropertyChanged(nameof(WdtStatusColor));
+                        _logger.Information("[WDT] Watchdog Task Stopped");
+                    }
+                });
 
-            await Task.CompletedTask;
+                StatusMessage = "WDT Started";
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[WDT] Failed to start: {ex.Message}");
+                StatusMessage = $"WDT Start Error: {ex.Message}";
+            }
         }
 
         private void StopWdt()
@@ -164,6 +206,149 @@ namespace GmtTestTool.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        // ==================== Configuration Loading ====================
+
+        /// <summary>
+        /// Load configuration synchronously to ensure values are available immediately
+        /// </summary>
+        private void LoadConfiguration()
+        {
+            // LoadAsync() typically just reads from CurrentConfig which is already loaded
+            // by the singleton ConfigService during startup
+            var config = _mxxxxConfigService.CurrentConfig;
+
+            // Existing parameters
+            PgmBaud = (uint)config.BaudRate;
+            PgmExitOnError = config.ExitOnError;
+            PgmHigh = config.HighTimeMs;
+            PgmLow = config.LowTimeMs;
+            PgmRetry = config.RetryCount;
+            PgmTimeout = config.RxTimeout;
+            PgmFreq = (uint)config.PwmFreqHz;
+            PgmDuty = config.PwmDutyPercent;
+            PgmDur = config.PwmDurationMs;
+            WdtIntervalMs = config.WdtIntervalMs;
+            IsWdtVerbose = config.IsWdtVerbose;
+
+            // NEW parameters
+            WatchdogTimerValue = config.WatchdogTimerValue;
+            RpmRatio = config.RpmRatio;
+            RegisterPollingEnabled = config.RegisterPollingEnabled;
+            RegisterPollingIntervalMs = config.RegisterPollingIntervalMs;
+
+            _logger.Debug($"[PgmVM] Configuration loaded: Baud={PgmBaud}, High={PgmHigh}ms, Low={PgmLow}ms");
+        }
+
+        // ==================== Property Change Handlers ====================
+
+        partial void OnPgmBaudChanged(uint value)
+        {
+            _mxxxxConfigService.CurrentConfig.BaudRate = (int)value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmExitOnErrorChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.ExitOnError = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmHighChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.HighTimeMs = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmLowChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.LowTimeMs = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmRetryChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.RetryCount = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmTimeoutChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.RxTimeout = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmFreqChanged(uint value)
+        {
+            _mxxxxConfigService.CurrentConfig.PwmFreqHz = (int)value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmDutyChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.PwmDutyPercent = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnPgmDurChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.PwmDurationMs = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnWdtIntervalMsChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.WdtIntervalMs = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        partial void OnIsWdtVerboseChanged(bool value)
+        {
+            _mxxxxConfigService.CurrentConfig.IsWdtVerbose = value;
+            _ = _mxxxxConfigService.SaveAsync();
+        }
+
+        // NEW parameter save handlers
+        partial void OnWatchdogTimerValueChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.WatchdogTimerValue = value;
+            _ = _mxxxxConfigService.SaveAsync();
+            _logger.Information($"[PgmVM] Watchdog Timer Value updated: {value} (×125ms = {value * 125}ms)");
+        }
+
+        partial void OnRpmRatioChanged(double value)
+        {
+            _mxxxxConfigService.CurrentConfig.RpmRatio = value;
+            _ = _mxxxxConfigService.SaveAsync();
+            _logger.Information($"[PgmVM] RPM Ratio updated: {value}");
+        }
+
+        partial void OnRegisterPollingEnabledChanged(bool value)
+        {
+            _mxxxxConfigService.CurrentConfig.RegisterPollingEnabled = value;
+            _ = _mxxxxConfigService.SaveAsync();
+
+            if (_mxxxxOperationService != null)
+            {
+                _mxxxxOperationService.RegisterPollingEnabled = value;
+            }
+
+            _logger.Information($"[PgmVM] Register Polling: {(value ? "ENABLED" : "DISABLED")}");
+        }
+
+        partial void OnRegisterPollingIntervalMsChanged(int value)
+        {
+            _mxxxxConfigService.CurrentConfig.RegisterPollingIntervalMs = value;
+            _ = _mxxxxConfigService.SaveAsync();
+            _logger.Information($"[PgmVM] Register Polling Interval updated: {value}ms");
+        }
+
+        // ==================== CRC Update Handler ====================
+
+        private void OnRegisterCrcUpdated(object? sender, ushort crc)
+        {
+            RegisterCrc = crc;
         }
     }
 }

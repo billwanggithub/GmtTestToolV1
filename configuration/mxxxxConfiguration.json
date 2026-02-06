@@ -1,0 +1,17 @@
+{
+  "baudRate": 9600,
+  "exitOnError": 0,
+  "highTimeMs": 1,
+  "lowTimeMs": 20,
+  "retryCount": 3,
+  "rxTimeout": 1000,
+  "pwmFreqHz": 1000,
+  "pwmDutyPercent": 5,
+  "pwmDurationMs": 1000,
+  "wdtIntervalMs": 500,
+  "isWdtVerbose": true,
+  "watchdogTimerValue": 255,
+  "rpmRatio": 1.0,
+  "registerPollingEnabled": true,
+  "registerPollingIntervalMs": 1000
+}

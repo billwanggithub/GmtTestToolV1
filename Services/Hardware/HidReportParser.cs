@@ -407,6 +407,19 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 清除 UART 資料佇列
+        /// </summary>
+        public void ClearUartQueue()
+        {
+            int count = 0;
+            while (UartDataQueue.TryDequeue(out _)) { count++; }
+            if (count > 0)
+            {
+                DebugBufferReceived?.Invoke(this, $"[Parser] UART queue cleared ({count} items removed)");
+            }
+        }
+
+        /// <summary>
         /// 等待命令數據到達（事件驅動，無輪詢）
         /// </summary>
         /// <param name="cancellationToken">取消標記</param>

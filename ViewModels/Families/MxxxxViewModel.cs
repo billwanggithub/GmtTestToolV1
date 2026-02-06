@@ -4,6 +4,7 @@ using GmtTestTool.Interfaces;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
 using GmtTestTool.Services.Data;
+using GmtTestTool.Services.Infrastructure;
 using GmtTestTool.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
@@ -135,7 +136,8 @@ namespace GmtTestTool.ViewModels.Families
 
                 // Set MXXXX operation strategy
                 var protocol = _serviceProvider.GetRequiredService<IMxxxxProtocolService>();
-                var strategy = new MxxxxSpecificStrategy(protocol, chipData, _logger);
+                var configService = _serviceProvider.GetRequiredService<IMxxxxConfigService>();
+                var strategy = new MxxxxSpecificStrategy(protocol, chipData, _logger, configService);
                 _mxxxOpService.SetStrategy(strategy);
 
                 _logger.Debug($"[MXXXX] 晶片切換完成: {chipData.Name}");
@@ -309,7 +311,8 @@ namespace GmtTestTool.ViewModels.Families
         {
             var pgmWindow = _serviceProvider.GetRequiredService<Views.ProgrammingModeWindow>();
 
-            // 同步當前佈局的 PGM 設定到視窗 ViewModel
+            // ProgrammingModeViewModel 會從 IMxxxxConfigService 同步載入所有參數
+            // 只需同步當前 UI 上可能被修改的 Pattern 和 Cascadable
             pgmWindow.ViewModel.PgmPattern = this.PgmPattern;
             pgmWindow.ViewModel.PgmCascadable = this.PgmCascadable;
 
@@ -318,7 +321,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 this.PgmPattern = pgmWindow.ViewModel.PgmPattern;
                 this.PgmCascadable = pgmWindow.ViewModel.PgmCascadable;
-                _logger.Information($"[MxxxxViewModel] PGM settings updated from popup: {PgmPattern}, Cascade={PgmCascadable}");
+                _logger.Information($"[MxxxxViewModel] PGM settings updated from popup: Pattern={PgmPattern}, Cascade={PgmCascadable}");
             };
 
             pgmWindow.Owner = App.Current.MainWindow;

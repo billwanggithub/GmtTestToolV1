@@ -14,6 +14,7 @@ namespace GmtTestTool.Services.Infrastructure
         private readonly I2cConfigService _i2cConfigService;
         private readonly UartConfigService _uartConfigService;
         private readonly PwmConfigService _pwmConfigService;
+        private readonly IMxxxxConfigService _mxxxxConfigService;
         private readonly ILogger _logger;
         private readonly string _configDirectory;
 
@@ -24,11 +25,13 @@ namespace GmtTestTool.Services.Infrastructure
             I2cConfigService i2cConfigService,
             UartConfigService uartConfigService,
             PwmConfigService pwmConfigService,
+            IMxxxxConfigService mxxxxConfigService,
             ILogger logger)
         {
             _i2cConfigService = i2cConfigService;
             _uartConfigService = uartConfigService;
             _pwmConfigService = pwmConfigService;
+            _mxxxxConfigService = mxxxxConfigService;
             _logger = logger;
             _configDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration");
         }
@@ -57,6 +60,7 @@ namespace GmtTestTool.Services.Infrastructure
             await _i2cConfigService.LoadAsync();
             await _uartConfigService.LoadAsync();
             await _pwmConfigService.LoadAsync();
+            await _mxxxxConfigService.LoadAsync();
         }
 
         /// <summary>
@@ -67,6 +71,7 @@ namespace GmtTestTool.Services.Infrastructure
             await _i2cConfigService.SaveAsync();
             await _uartConfigService.SaveAsync();
             await _pwmConfigService.SaveAsync();
+            await _mxxxxConfigService.SaveAsync();
         }
 
         /// <summary>

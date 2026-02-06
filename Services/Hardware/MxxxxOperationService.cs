@@ -1,10 +1,12 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using GmtTestTool.Models;
+using GmtTestTool.Services.Infrastructure;
 using GmtTestTool.Services.Interfaces;
 using System.Windows;
 
@@ -15,6 +17,7 @@ namespace GmtTestTool.Services
         private readonly IMxxxxProtocolService _protocol;
         private readonly IPlotService _plotService;
         private readonly ILogger _logger;
+        private readonly IMxxxxConfigService _configService;
         // 使用系統自定義的 MessageBox 或透過介面注入
         // 考慮到專案現狀，我們先透過 ILogger 記錄並假設 UI 層處理通知，
         // 或後續注入 IDialogService。
@@ -31,26 +34,99 @@ namespace GmtTestTool.Services
         private int _failureCount = 0;
         private const int MaxFailures = 3;
 
+        private bool _registerPollingEnabled = true;
+
         public MxxxxOperationMode CurrentMode => _currentMode;
         public bool IsSwitching => _isSwitching;
         public int ReadInterval { get; set; } = 50;
 
+        /// <summary>
+        /// 啟用或停用暫存器輪詢
+        /// </summary>
+        public bool RegisterPollingEnabled
+        {
+            get => _registerPollingEnabled;
+            set
+            {
+                _registerPollingEnabled = value;
+                _logger.Information($"[RegPoll] Register Polling: {(value ? "ENABLED" : "DISABLED")}");
+            }
+        }
+
         public event EventHandler<MxxxxOperationMode>? ModeChanged;
 
+        /// <summary>
+        /// Register CRC 更新事件（供 UI 訂閱）
+        /// </summary>
+        public event EventHandler<ushort>? RegisterCrcUpdated;
+
         public MxxxxOperationService(
-            IMxxxxProtocolService protocol, 
-            IPlotService plotService, 
-            ILogger logger)
+            IMxxxxProtocolService protocol,
+            IPlotService plotService,
+            ILogger logger,
+            IMxxxxConfigService configService)
         {
             _protocol = protocol;
             _plotService = plotService;
             _logger = logger;
+            _configService = configService;
+
+            ReadInterval = 50;
+            _registerPollingEnabled = configService.CurrentConfig.RegisterPollingEnabled;
         }
 
         public void SetStrategy(IMxxxxSpecificStrategy strategy)
         {
             _strategy = strategy;
             _logger.Information($"MXXXX Strategy set: {strategy.GetType().Name}");
+
+            // 應用 RPM Ratio
+            if (strategy is MxxxxSpecificStrategy specificStrategy)
+            {
+                specificStrategy.SetRpmRatio(_configService.CurrentConfig.RpmRatio);
+            }
+        }
+
+        /// <summary>
+        /// 獲取標記為 "General" 的周邊資訊（基址和暫存器總數）
+        /// </summary>
+        /// <returns>Tuple (baseAddress, registerCount) 如果找不到則返回 null</returns>
+        private (int baseAddress, int registerCount)? GetGeneralPeripheralInfo()
+        {
+            if (_strategy is not MxxxxSpecificStrategy specificStrategy)
+            {
+                _logger.Warning("[RegPoll] Strategy is not MxxxxSpecificStrategy type");
+                return null;
+            }
+
+            var chipData = specificStrategy.ChipData;
+            if (chipData?.Peripherals == null)
+            {
+                _logger.Warning("[RegPoll] ChipData or Peripherals is null");
+                return null;
+            }
+
+            // ✅ 修正：根據 tag 屬性查找（不是 name）
+            var generalPeripheral = chipData.Peripherals
+                .FirstOrDefault(p => p.Tag != null && p.Tag.Equals("General", StringComparison.OrdinalIgnoreCase));
+
+            if (generalPeripheral == null)
+            {
+                _logger.Warning("[RegPoll] Peripheral with tag='General' not found in chip definition");
+                return null;
+            }
+
+            int baseAddress = (int)generalPeripheral.BaseAddress;
+            int registerCount = generalPeripheral.Registers?.Count ?? 0;
+
+            if (registerCount == 0)
+            {
+                _logger.Warning($"[RegPoll] General peripheral '{generalPeripheral.Name}' has no registers");
+                return null;
+            }
+
+            _logger.Information($"[RegPoll] General peripheral found: Name='{generalPeripheral.Name}', Tag='{generalPeripheral.Tag}', BaseAddress=0x{baseAddress:X}, RegisterCount={registerCount}");
+            return (baseAddress, registerCount);
         }
 
         public async Task<bool> SetModeAsync(MxxxxOperationMode targetMode)
@@ -107,8 +183,9 @@ namespace GmtTestTool.Services
             switch (mode)
             {
                 case MxxxxOperationMode.Programming:
-                    _ = Task.Run(() => WatchdogLoop(token), token);
-                    _ = Task.Run(() => RegisterPollingLoop(token), token);
+                    // Set WDT timer first, then start polling loop (A4 + optional register read)
+                    _ = Task.Run(async () => await InitializeWatchdogTimerAsync(token), token);
+                    _ = Task.Run(() => WatchdogAndRegisterPollingLoop(token), token);
                     break;
 
                 case MxxxxOperationMode.Online:
@@ -136,63 +213,254 @@ namespace GmtTestTool.Services
             _onlineStopwatch.Stop();
         }
 
-        private async Task WatchdogLoop(CancellationToken token)
+        /// <summary>
+        /// 初始化 Watchdog Timer 值到 0x84 暫存器
+        /// </summary>
+        private async Task InitializeWatchdogTimerAsync(CancellationToken token)
         {
-            _logger.Information("Watchdog Task: STARTED");
             try
             {
+                int wdtValue = _configService.CurrentConfig.WatchdogTimerValue;
+                _logger.Information($"[WDT Init] Setting WDT timer value = {wdtValue} (×125ms = {wdtValue * 125}ms)");
+
+                await _protocol.SetWatchdogTimerAsync((byte)wdtValue);
+
+                // 等待 10ms 確保寫入完成
+                await Task.Delay(10, token);
+
+                _logger.Information("[WDT Init] WDT timer setup complete");
+            }
+            catch (OperationCanceledException)
+            {
+                _logger.Warning("[WDT Init] Initialization cancelled");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[WDT Init] Failed to set WDT timer: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 統一的看門狗和暫存器輪詢循環
+        /// 每個週期: 1) 發送 A4 重置命令 (必須), 2) 讀取暫存器 (可選)
+        /// </summary>
+        private async Task WatchdogAndRegisterPollingLoop(CancellationToken token)
+        {
+            try
+            {
+                // 等待 WDT 初始化完成
+                _logger.Information("[PGM Loop] Waiting 50ms for WDT initialization...");
+                await Task.Delay(50, token);
+
+                // 獲取暫存器資訊（在迴圈外部只獲取一次）
+                (int baseAddress, int registerCount)? generalInfo = GetGeneralPeripheralInfo();
+
+                if (generalInfo != null)
+                {
+                    _logger.Information($"[PGM Loop] General peripheral found: {generalInfo.Value.registerCount} registers from 0x{generalInfo.Value.baseAddress:X2}");
+                }
+                else
+                {
+                    _logger.Warning("[PGM Loop] General peripheral not found, register polling will be disabled");
+                }
+
+                _logger.Information($"[PGM Loop] STARTED (Dynamic config mode: settings will update on-the-fly)");
+
+                int cycleCount = 0;
+                int lastPollInterval = 0;
+                bool lastIsVerbose = false;
+                bool lastRegisterPollingEnabled = false;
+
                 while (!token.IsCancellationRequested)
                 {
                     try
                     {
-                        // 發送 A4 看門狗重置命令
-                        await _protocol.SendRawUartByteAsync(0xA4, token);
-                        await Task.Delay(500, token);
+                        cycleCount++;
+
+                        // ✅ 每個週期動態讀取配置
+                        int pollInterval = _configService.CurrentConfig.RegisterPollingIntervalMs;
+                        bool isVerbose = _configService.CurrentConfig.IsWdtVerbose;
+                        bool registerPollingEnabled = RegisterPollingEnabled;
+
+                        // 檢測配置變更並記錄
+                        if (cycleCount == 1 ||
+                            pollInterval != lastPollInterval ||
+                            isVerbose != lastIsVerbose ||
+                            registerPollingEnabled != lastRegisterPollingEnabled)
+                        {
+                            _logger.Information($"[PGM Loop] Config updated - Interval: {pollInterval}ms, Verbose: {isVerbose}, RegPoll: {registerPollingEnabled}");
+                            lastPollInterval = pollInterval;
+                            lastIsVerbose = isVerbose;
+                            lastRegisterPollingEnabled = registerPollingEnabled;
+                        }
+
+                        // Step 1: 發送 A4 看門狗重置命令 (必須執行)
+                        try
+                        {
+                            await _protocol.SendRawUartByteAsync(0xA4, token, silent: !isVerbose);
+
+                            if (isVerbose)
+                            {
+                                _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.Error($"[PGM Loop] Cycle #{cycleCount}: A4 command failed: {ex.GetType().Name} - {ex.Message}");
+                            throw; // Re-throw to be caught by outer handler
+                        }
+
+                        // 延遲 10ms 讓 A4 命令完成
+                        await Task.Delay(10, token);
+
+                        // 清除 UART RX 緩衝區，避免讀取到舊資料
+                        _protocol.ClearUartRxBuffer();
+
+                        // Step 2: 讀取暫存器 (可選，動態檢查)
+                        if (registerPollingEnabled && generalInfo != null)
+                        {
+                            try
+                            {
+                                int baseAddress = generalInfo.Value.baseAddress;
+                                int registerCount = generalInfo.Value.registerCount;
+
+                                var data = await _protocol.ReadMultipleBytesAsync((byte)baseAddress, registerCount);
+
+                                if (data != null)
+                                {
+                                    ushort crc = CalculateCrc16(data);
+                                    RegisterCrcUpdated?.Invoke(this, crc);
+
+                                    // Concise CRC log format
+                                    _logger.Information($"[RegPoll] CRC=0x{crc:X4}");
+                                }
+                                else
+                                {
+                                    _logger.Warning($"[PGM Loop] Cycle #{cycleCount}: ReadMultipleBytesAsync returned null");
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                _logger.Warning($"[PGM Loop] Cycle #{cycleCount}: Register read failed: {ex.Message}");
+                            }
+                        }
+
+                        // ✅ 使用動態讀取的 pollInterval
+                        await Task.Delay(pollInterval, token);
                     }
-                    catch (OperationCanceledException) { break; }
+                    catch (OperationCanceledException)
+                    {
+                        _logger.Information($"[PGM Loop] Cancelled after {cycleCount} cycles");
+                        break;
+                    }
                     catch (Exception ex)
                     {
-                        _logger.Warning($"Watchdog tick failed: {ex.Message}");
+                        _logger.Warning($"[PGM Loop] Cycle #{cycleCount} failed: {ex.Message}");
                         if (await IncrementFailureAsync()) break;
                     }
                 }
             }
+            catch (OperationCanceledException)
+            {
+                _logger.Information("[PGM Loop] Initialization cancelled");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[PGM Loop] Unexpected error: {ex.Message}");
+            }
             finally
             {
-                _logger.Information("Watchdog Task: STOPPED");
+                _logger.Information("[PGM Loop] STOPPED");
             }
         }
 
         private async Task RegisterPollingLoop(CancellationToken token)
         {
-            _logger.Information("Register Polling Task: STARTED");
+            if (!RegisterPollingEnabled)
+            {
+                _logger.Information("[RegPoll] Register Polling Task: DISABLED by configuration");
+                return;
+            }
+
+            _logger.Information("[RegPoll] Register Polling Task: STARTED");
+            int pollInterval = _configService.CurrentConfig.RegisterPollingIntervalMs;
+
+            // 獲取標記為 "General" 的周邊資訊
+            var generalInfo = GetGeneralPeripheralInfo();
+            if (generalInfo == null)
+            {
+                _logger.Error("[RegPoll] Cannot determine General peripheral info (tag='General' not found), polling aborted");
+                return;
+            }
+
+            int baseAddress = generalInfo.Value.baseAddress;
+            int registerCount = generalInfo.Value.registerCount;
+
+            _logger.Information($"[RegPoll] Polling {registerCount} registers starting from base address 0x{baseAddress:X2}");
+
             try
             {
                 while (!token.IsCancellationRequested)
                 {
                     try
                     {
-                        // 使用 A30010 讀取暫存器
-                        // 這裡暫時模擬呼叫，因為 ReadMultipleRegistersAsync 在 MxxxxProtocolService 中回傳空
-                        _logger.Debug("MXXXX Register Polling... (Simulated A30010)");
-                        await Task.Delay(1000, token);
+                        // 讀取 General 周邊的所有暫存器（從 baseAddress 開始）
+                        var data = await _protocol.ReadMultipleBytesAsync((byte)baseAddress, registerCount, token);
+
+                        if (data != null && data.Length == registerCount)
+                        {
+                            // 計算 CRC-16 (Modbus)
+                            ushort crc = CalculateCrc16(data);
+                            RegisterCrcUpdated?.Invoke(this, crc);
+
+                            _logger.Debug($"[RegPoll] CRC=0x{crc:X4} from {registerCount} bytes @ 0x{baseAddress:X2}-0x{baseAddress + registerCount - 1:X2}");
+                        }
+                        else
+                        {
+                            _logger.Warning($"[RegPoll] Invalid data received: Expected {registerCount} bytes, got {data?.Length ?? 0}");
+                        }
+
+                        await Task.Delay(pollInterval, token);
                     }
                     catch (OperationCanceledException) { break; }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
+                        _logger.Warning($"[RegPoll] Polling error: {ex.Message}");
                         if (await IncrementFailureAsync()) break;
                     }
                 }
             }
             finally
             {
-                _logger.Information("Register Polling Task: STOPPED");
+                _logger.Information("[RegPoll] Register Polling Task: STOPPED");
             }
+        }
+
+        /// <summary>
+        /// 計算暫存器資料的 CRC-16 (Modbus standard)
+        /// </summary>
+        private ushort CalculateCrc16(byte[] data)
+        {
+            ushort crc = 0xFFFF;
+            foreach (byte b in data)
+            {
+                crc ^= b;
+                for (int i = 0; i < 8; i++)
+                {
+                    if ((crc & 0x0001) != 0)
+                        crc = (ushort)((crc >> 1) ^ 0xA001);
+                    else
+                        crc >>= 1;
+                }
+            }
+            return crc;
         }
 
         private async Task RpmPollingLoop(CancellationToken token)
         {
-            _logger.Information("RPM Polling Task: STARTED");
+            _logger.Information("RPM Polling Task: STARTED (Dynamic config mode: RPM Ratio will update on-the-fly)");
+            double lastRpmRatio = 0;
+
             try
             {
                 while (!token.IsCancellationRequested)
@@ -200,6 +468,19 @@ namespace GmtTestTool.Services
                     try
                     {
                         if (_strategy == null) break;
+
+                        // ✅ 每個週期動態更新 RPM Ratio
+                        double currentRpmRatio = _configService.CurrentConfig.RpmRatio;
+                        if (Math.Abs(currentRpmRatio - lastRpmRatio) > 0.001)
+                        {
+                            if (_strategy is MxxxxSpecificStrategy specificStrategy)
+                            {
+                                specificStrategy.SetRpmRatio(currentRpmRatio);
+                                _logger.Information($"[RPM Loop] RPM Ratio updated on-the-fly: {currentRpmRatio}");
+                            }
+                            lastRpmRatio = currentRpmRatio;
+                        }
+
                         var raw = await _strategy.ReadRpmRawDataAsync();
                         if (raw == null)
                         {

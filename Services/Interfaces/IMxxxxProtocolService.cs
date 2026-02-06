@@ -85,5 +85,17 @@ namespace GmtTestTool.Services
         /// <param name="cancellationToken">取消標記</param>
         /// <param name="silent">是否靜默模式（不記錄日誌）</param>
         Task SendRawUartByteAsync(byte data, CancellationToken cancellationToken = default, bool silent = false);
+
+        /// <summary>
+        /// 設置 Watchdog Timer 值 (寫入 0x84 暫存器)
+        /// </summary>
+        /// <param name="timerValue">定時器值 (單位: 125ms)</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        Task SetWatchdogTimerAsync(byte timerValue, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 清除 UART 接收緩衝區
+        /// </summary>
+        void ClearUartRxBuffer();
     }
 }

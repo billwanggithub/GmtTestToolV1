@@ -1,31 +1,40 @@
 using System;
 using System.Threading.Tasks;
 using GmtTestTool.Models;
+using GmtTestTool.Services.Infrastructure;
 using GmtTestTool.Services.Interfaces;
 
 namespace GmtTestTool.Services
 {
     /// <summary>
-    /// MXXXX 晶片特定行為實作，使用 JSON 中的 pgmOptions
+    /// MXXXX 晶片特定行為實作，使用配置服務中的參數
     /// </summary>
     public class MxxxxSpecificStrategy : IMxxxxSpecificStrategy
     {
         private readonly IMxxxxProtocolService _protocol;
         private readonly ChipData _chipData;
         private readonly ILogger _logger;
+        private readonly IMxxxxConfigService _configService;
+        private double _rpmRatio = 1.0;
 
-        public MxxxxSpecificStrategy(IMxxxxProtocolService protocol, ChipData chipData, ILogger logger)
+        // ✅ 公開 ChipData 供 MxxxxOperationService 查詢周邊資訊
+        public ChipData ChipData => _chipData;
+
+        public MxxxxSpecificStrategy(IMxxxxProtocolService protocol, ChipData chipData, ILogger logger, IMxxxxConfigService configService)
         {
             _protocol = protocol;
             _chipData = chipData;
             _logger = logger;
+            _configService = configService;
         }
 
         public async Task ExecuteProgrammingPatternAsync()
         {
             var options = _chipData.PgmOptions ?? new PgmOptions();
-            
+            var config = _configService.CurrentConfig;
+
             _logger.Information($"Executing Programming Pattern for {_chipData.Name} (Pattern: {options.Pattern})");
+            _logger.Debug($"[PGM] Using config: Baud={config.BaudRate}, High={config.HighTimeMs}ms, Low={config.LowTimeMs}ms");
 
             // 解析 Pattern 映射
             int modeInt = options.Pattern.ToLower() switch
@@ -36,19 +45,18 @@ namespace GmtTestTool.Services
                 _ => 1
             };
 
-            // 使用預設參數執行進入模式
-            // 這些參數後續可根據需求從 JSON 擴充或從 UI 取得
+            // 使用配置服務中的參數執行進入模式
             bool success = await _protocol.EnterProgrammingModeAsync(
                 mode: modeInt,
-                baud: 115200,
-                high: 1,
-                low: 0,
-                retry: 3,
-                to: 1000,
-                freq: 1000,
-                duty: 50,
-                dur: 100,
-                exit: 0
+                baud: (uint)config.BaudRate,
+                high: config.HighTimeMs,
+                low: config.LowTimeMs,
+                retry: config.RetryCount,
+                to: config.RxTimeout,
+                freq: (uint)config.PwmFreqHz,
+                duty: config.PwmDutyPercent,
+                dur: config.PwmDurationMs,
+                exit: config.ExitOnError
             );
 
             if (!success)
@@ -76,10 +84,20 @@ namespace GmtTestTool.Services
             }
         }
 
+        /// <summary>
+        /// 設置 RPM 比例係數
+        /// </summary>
+        public void SetRpmRatio(double ratio)
+        {
+            _rpmRatio = ratio;
+            _logger.Information($"[MxxxxSpecificStrategy] RPM Ratio set to: {ratio}");
+        }
+
         public double CalculateRpm(ushort rawData)
         {
-            // 預設轉換邏輯 (根據具體晶片規格可能不同，但暫時統一)
-            return rawData;
+            // 應用 RPM 比例係數
+            double scaledRpm = rawData * _rpmRatio;
+            return scaledRpm;
         }
     }
 }

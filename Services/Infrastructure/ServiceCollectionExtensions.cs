@@ -73,6 +73,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<I2cConfigService>();
         services.AddSingleton<UartConfigService>();
         services.AddSingleton<PwmConfigService>();
+        services.AddSingleton<IMxxxxConfigService, MxxxxConfigService>();
         services.AddSingleton<ConfigurationManager>();
 
         // 註冊使用者偏好設定服務（Singleton - 管理 USB 連接、韌體版本、晶片配置等持久化設定）

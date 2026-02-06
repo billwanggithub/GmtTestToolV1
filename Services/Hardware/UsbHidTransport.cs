@@ -114,9 +114,18 @@ namespace GmtTestTool.Services
             var data = await ExecuteWithTimeoutAsync(
                 token => GetDeviceOrThrow().ReportParser.WaitForUartDataAsync(token),
                 5000, "接收 UART 資料逾時", cancellationToken);
-            
+
             _logger.Debug($"從 UartDataQueue 讀取 {data.Length} 位元組");
             return data;
+        }
+
+        /// <summary>
+        /// 清除 UART 接收佇列
+        /// </summary>
+        public void ClearUartRxBuffer()
+        {
+            GetDeviceOrThrow().ReportParser.ClearUartQueue();
+            _logger.Debug("[UsbHidTransport] UART RX buffer cleared");
         }
 
         /// <summary>

@@ -97,6 +97,10 @@ public partial class ConsoleViewModel : ObservableObject
         if (!AutoRefresh)
             return;
 
+        // 防止 Application.Current 為 null（在背景執行緒或應用程式關閉時）
+        if (Application.Current?.Dispatcher == null)
+            return;
+
         Application.Current.Dispatcher.Invoke(() =>
         {
             var message = new ConsoleMessage(text, level, ShowTimestamp, DefaultFontSize, DefaultFontFamily);
