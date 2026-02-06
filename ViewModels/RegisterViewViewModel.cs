@@ -227,11 +227,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
     /// <summary>自動寫入：當暫存器值變更時自動寫入硬體</summary>
     [ObservableProperty]
-    private bool _autoWrite = false;
+    private bool _autoWrite = true;
 
     /// <summary>自動驗證：寫入後自動讀取驗證</summary>
     [ObservableProperty]
-    private bool _autoVerify = false;
+    private bool _autoVerify = true;
 
     /// <summary>是否為後門模式或工程模式</summary>
     public bool IsBackDoorOrEngineeringMode => _operationModeService.CurrentMode != OperationMode.UserMode;
@@ -1152,11 +1152,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             IsConnected = (state == HidConnectionState.Connected);
             _logger.Debug($"USB 連接狀態變更: {state}, IsConnected={IsConnected}");
 
-            // 如果連接到 I2C 協定的 USB 裝置，自動啟用 AutoWrite 和 AutoVerify
             if (IsConnected)
             {
-                UpdateAutoWriteAndVerifyForI2c();
-
                 // 如果是 I2C 協定，自動初始化時鐘頻率
                 if (_currentProtocol == ProtocolType.I2C)
                 {
@@ -1182,24 +1179,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             StatusMessage = "USB 裝置已斷開";
             _logger.Information("USB 裝置已斷開連接");
         });
-    }
-
-    /// <summary>
-    /// 當使用 I2C 協定且 USB 已連接時，自動啟用 AutoWrite 和 AutoVerify
-    /// </summary>
-    private void UpdateAutoWriteAndVerifyForI2c()
-    {
-        // 檢查當前協定是否為 I2C 且 USB 已連接
-        if (_currentProtocol == ProtocolType.I2C && IsConnected)
-        {
-            // 自動啟用 AutoWrite 和 AutoVerify
-            if (!AutoWrite || !AutoVerify)
-            {
-                AutoWrite = true;
-                AutoVerify = true;
-                _logger.Notice("I2C 協定已連接，自動啟用 AutoWrite 和 AutoVerify");
-            }
-        }
     }
 
     /// <summary>
@@ -1581,9 +1560,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             {
                 StatusMessage = $"已切換至 {CurrentProtocol} 協議（連接中）";
 
-                // 如果切換到 I2C 協定且 USB 已連接，自動啟用 AutoWrite 和 AutoVerify
-                UpdateAutoWriteAndVerifyForI2c();
-
                 // 如果切換到 UART 協定且 USB 已連接，應用 UART 設定
                 if (_currentProtocol == ProtocolType.UART)
                 {
@@ -1792,6 +1768,57 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             }
         }
         return allRegisters;
+    }
+
+    /// <summary>
+    /// 取得所有非 backdoor 暫存器的當前 GUI 值，供 PGM 進入時寫入晶片
+    /// </summary>
+    /// <returns>(baseAddress, values) 或 null（無暫存器時）</returns>
+    public (int BaseAddress, byte[] Values)? GetNonBackdoorRegisterValues()
+    {
+        var registers = GetNonBackdoorRegisters();
+        if (registers.Count == 0) return null;
+
+        // 按位址排序
+        var sorted = registers.OrderBy(r => r.AddressOffset).ToList();
+        int baseAddress = (int)sorted[0].AddressOffset;
+        var values = sorted.Select(r => (byte)(r.Value & 0xFF)).ToArray();
+
+        return (baseAddress, values);
+    }
+
+    /// <summary>
+    /// 從 A3 輪詢資料更新非 backdoor 暫存器的 GUI 值
+    /// 必須在 UI 執行緒上呼叫
+    /// </summary>
+    public void UpdateRegistersFromPolledData(byte[] data, int baseAddress)
+    {
+        foreach (var peripheralNode in RegisterTree)
+        {
+            if (peripheralNode.Peripheral == null) continue;
+
+            // 跳過 backdoor 周邊
+            if (peripheralNode.Peripheral.Tag != null &&
+                peripheralNode.Peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (var child in peripheralNode.Children)
+            {
+                if (child.Register == null) continue;
+
+                int index = (int)child.Register.AddressOffset - baseAddress;
+                if (index < 0 || index >= data.Length) continue;
+
+                byte newValue = data[index];
+                if (child.Register.Value != newValue)
+                {
+                    child.Register.SetValueFromHardware(newValue);
+                    child.CheckValueChange();
+                }
+            }
+        }
     }
 
     /// <summary>

@@ -126,14 +126,6 @@ namespace GmtTestTool.ViewModels
             // 訂閱 USB 設備連接事件
             _usbDeviceManager.DeviceConnected += OnUsbDeviceConnected;
 
-            // 如果已經連接且為 Normal 模式，立即執行自動初始化
-            if (_usbDeviceManager.IsConnected &&
-                _usbDeviceManager.ConnectedDeviceName != null &&
-                _usbDeviceManager.ConnectedDeviceName.Contains("Normal", StringComparison.OrdinalIgnoreCase))
-            {
-                _ = AutoInitializePwm0();
-            }
-
             // 初始化完成，啟用自動保存
             _isInitializing = false;
 
