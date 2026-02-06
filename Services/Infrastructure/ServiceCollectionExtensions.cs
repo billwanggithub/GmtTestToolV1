@@ -35,6 +35,9 @@ public static class ServiceCollectionExtensions
         // 註冊 USB 裝置管理器（Singleton - 全應用唯一）
         services.AddSingleton<UsbDeviceManager>();
 
+        // 註冊 UART 通道鎖（Singleton - MxxxxProtocolService 和 UartOverHidService 共用）
+        services.AddSingleton<UartChannelLock>();
+
         // 註冊傳輸層（Transient - 依賴 UsbDeviceManager）
         services.AddTransient<ITransportLayer, UsbHidTransport>();
         services.AddTransient<UsbCdcTransport>();

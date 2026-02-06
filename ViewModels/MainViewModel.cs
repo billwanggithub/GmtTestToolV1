@@ -952,7 +952,14 @@ public partial class MainViewModel : ObservableObject
     // --- Window Openers ---
 
     [RelayCommand]
-    private void OpenRegisterView() => OpenWindow(_registerViewWindow, w => _registerViewWindow = w);
+    private void OpenRegisterView()
+    {
+        OpenWindow(
+            _registerViewWindow,
+            w => _registerViewWindow = w,
+            factory: () => new Views.RegisterViewWindow(RegisterView)
+        );
+    }
 
     [RelayCommand]
     private void OpenRegisterTestWindow() => OpenWindow(_registerTestWindow, w => _registerTestWindow = w);

@@ -33,6 +33,7 @@ namespace GmtTestTool.Services
         private const int MaxFailures = 3;
 
         private bool _registerPollingEnabled = true;
+        private TaskCompletionSource<bool>? _wdtInitComplete;
 
         public MxxxxOperationMode CurrentMode => _currentMode;
         public bool IsSwitching => _isSwitching;
@@ -210,6 +211,7 @@ namespace GmtTestTool.Services
             {
                 case MxxxxOperationMode.Programming:
                     // Set WDT timer first, then start polling loop (A4 + optional register read)
+                    _wdtInitComplete = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _ = Task.Run(async () => await InitializeWatchdogTimerAsync(token), token);
                     _ = Task.Run(() => WatchdogAndRegisterPollingLoop(token), token);
                     break;
@@ -227,6 +229,9 @@ namespace GmtTestTool.Services
 
         private void StopAllTasks()
         {
+            _wdtInitComplete?.TrySetCanceled();
+            _wdtInitComplete = null;
+
             if (_cts != null)
             {
                 _logger.Information("Stopping all MXXXX background tasks...");
@@ -262,14 +267,17 @@ namespace GmtTestTool.Services
                 await _protocol.SetAutoReloadOffAsync(0x01, token);
 
                 _logger.Information("[WDT Init] WDT timer setup complete");
+                _wdtInitComplete?.TrySetResult(true);
             }
             catch (OperationCanceledException)
             {
                 _logger.Warning("[WDT Init] Initialization cancelled");
+                _wdtInitComplete?.TrySetCanceled();
             }
             catch (Exception ex)
             {
                 _logger.Error($"[WDT Init] Failed to set WDT timer: {ex.Message}");
+                _wdtInitComplete?.TrySetResult(false);
             }
         }
 
@@ -318,9 +326,24 @@ namespace GmtTestTool.Services
         {
             try
             {
-                // 等待 WDT 初始化完成
-                _logger.Information("[PGM Loop] Waiting 50ms for WDT initialization...");
-                await Task.Delay(50, token);
+                // 等待 WDT 初始化完成（取代 Task.Delay(50ms) 的啟發式等待）
+                _logger.Information("[PGM Loop] Waiting for WDT initialization...");
+                try
+                {
+                    var initTask = _wdtInitComplete?.Task ?? Task.FromResult(true);
+                    using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    timeoutCts.CancelAfter(5000);
+                    bool initOk = await initTask.WaitAsync(timeoutCts.Token);
+
+                    if (!initOk)
+                        _logger.Warning("[PGM Loop] WDT initialization reported failure, proceeding anyway");
+                    else
+                        _logger.Information("[PGM Loop] WDT initialization confirmed complete");
+                }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                {
+                    _logger.Warning("[PGM Loop] WDT init wait timed out (5s), proceeding anyway");
+                }
 
                 // 獲取暫存器資訊（在迴圈外部只獲取一次）
                 (int baseAddress, int registerCount)? generalInfo = GetGeneralPeripheralInfo();
@@ -364,37 +387,21 @@ namespace GmtTestTool.Services
                             lastRegisterPollingEnabled = registerPollingEnabled;
                         }
 
-                        // Step 1: 發送 A4 看門狗重置命令 (必須執行)
-                        try
-                        {
-                            await _protocol.SendRawUartByteAsync(0xA4, token, silent: !isVerbose);
-
-                            if (isVerbose)
-                            {
-                                _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.Error($"[PGM Loop] Cycle #{cycleCount}: A4 command failed: {ex.GetType().Name} - {ex.Message}");
-                            throw; // Re-throw to be caught by outer handler
-                        }
-
-                        // 延遲 10ms 讓 A4 命令完成
-                        await Task.Delay(10, token);
-
-                        // 清除 UART RX 緩衝區，避免讀取到舊資料
-                        _protocol.ClearUartRxBuffer();
-
-                        // Step 2: 讀取暫存器 (可選，動態檢查)
+                        // 原子化: A4 (WDT reset) + A3 (register read) 在同一個鎖定範圍內
+                        // 防止 AutoWrite/AutoVerify (A0/A2) 在 A4 和 A3 之間交錯
                         if (registerPollingEnabled && generalInfo != null)
                         {
+                            // Atomic: A4 + clear buffer + A3 under single lock
                             try
                             {
                                 int baseAddress = generalInfo.Value.baseAddress;
                                 int registerCount = generalInfo.Value.registerCount;
 
-                                var data = await _protocol.ReadMultipleBytesAsync((byte)baseAddress, registerCount);
+                                var data = await _protocol.ResetWdtAndReadRegistersAsync(
+                                    (byte)baseAddress, registerCount, token);
+
+                                if (isVerbose)
+                                    _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
 
                                 if (data != null)
                                 {
@@ -412,9 +419,28 @@ namespace GmtTestTool.Services
                                     return;
                                 }
                             }
+                            catch (OperationCanceledException) { throw; }
                             catch (Exception ex)
                             {
-                                _logger.Warning($"[PGM Loop] Cycle #{cycleCount}: Register read failed: {ex.Message}");
+                                _logger.Warning($"[PGM Loop] Cycle #{cycleCount}: WDT+Read failed: {ex.Message}");
+                                if (await IncrementFailureAsync()) break;
+                            }
+                        }
+                        else
+                        {
+                            // Atomic: A4 + consume response under single lock
+                            try
+                            {
+                                await _protocol.ResetWdtAsync(token);
+
+                                if (isVerbose)
+                                    _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
+                            }
+                            catch (OperationCanceledException) { throw; }
+                            catch (Exception ex)
+                            {
+                                _logger.Error($"[PGM Loop] Cycle #{cycleCount}: A4 failed: {ex.GetType().Name} - {ex.Message}");
+                                throw;
                             }
                         }
 

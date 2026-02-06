@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using GmtTestTool.Services.Infrastructure;
 
 namespace GmtTestTool.Services
 {
@@ -15,18 +16,19 @@ namespace GmtTestTool.Services
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
         private readonly IPwmService _pwmService;
-        private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _lock;
         private bool _disposed;
 
         public uint AddressSize { get; set; } = 8;
         public uint ValueSize { get; set; } = 8;
         public bool IsConnected => _transport.IsConnected;
 
-        public MxxxxProtocolService(ITransportLayer transport, ILogger logger, IPwmService pwmService)
+        public MxxxxProtocolService(ITransportLayer transport, ILogger logger, IPwmService pwmService, UartChannelLock uartChannelLock)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _pwmService = pwmService ?? throw new ArgumentNullException(nameof(pwmService));
+            _lock = (uartChannelLock ?? throw new ArgumentNullException(nameof(uartChannelLock))).Lock;
         }
 
         /// <summary>
@@ -146,46 +148,52 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                // A3 命令: 讀取多個暫存器
-                // UART:setb:3 表示發送 3 字節: A3 [Addr] [Length]
-                string command = $"UART:setb:3\nA3{address:X2}{length:X2}\n";
-                await _transport.SendCommandAsync(command, silent: false, cancellationToken: cancellationToken);
+                return await ReadMultipleBytesAsyncCore(address, length, cancellationToken);
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
 
-                _logger.Debug($"[A3 Read] Sent command to read {length} registers from 0x{address:X2}");
+        /// <summary>
+        /// 原子化 WDT 重置 + 暫存器讀取操作
+        /// 在同一個鎖定範圍內執行 A4 + 清除緩衝區 + A3，
+        /// 防止 AutoWrite/AutoVerify 在中間交錯導致回應混亂
+        /// </summary>
+        public async Task<byte[]?> ResetWdtAndReadRegistersAsync(byte address, int length, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                // A4 WDT reset (Core 版本，不重複獲取鎖)
+                await SendRawUartByteAsyncCore(0xA4, cancellationToken, silent: true);
+                await Task.Delay(10, cancellationToken);
+                // A3 read (Core 版本，內含清除緩衝區 + 發送 + 接收)
+                return await ReadMultipleBytesAsyncCore(address, length, cancellationToken);
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
 
-                // 等待 UART 回應
-                await Task.Delay(20, cancellationToken);
-
-                // 接收 UART 資料
-                byte[] responseData;
-                using (var cts = new CancellationTokenSource(1000))
+        /// <summary>
+        /// 原子化 WDT 重置操作（不含暫存器讀取）
+        /// 在同一個鎖定範圍內執行 A4 + 等待 + 清除緩衝區，
+        /// 確保 A4 的回應被消費後才釋放鎖
+        /// </summary>
+        public async Task ResetWdtAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                await SendRawUartByteAsyncCore(0xA4, cancellationToken, silent: true);
+                await Task.Delay(10, cancellationToken);
+                if (_transport is UsbHidTransport hidTransport)
                 {
-                    try
-                    {
-                        if (_transport is UsbHidTransport hidTransport)
-                        {
-                            responseData = await hidTransport.ReceiveUartDataAsync(cts.Token);
-                        }
-                        else
-                        {
-                            responseData = await _transport.ReceiveDataAsync(cts.Token);
-                        }
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        _logger.Warning($"[A3 Read] Timeout waiting for response (Addr=0x{address:X2}, Len={length})");
-                        return null; // Return null on timeout so caller can detect failure
-                    }
+                    hidTransport.ClearUartRxBuffer();
                 }
-
-                if (responseData == null || responseData.Length < length)
-                {
-                    _logger.Warning($"[A3 Read] Insufficient data received: expected {length}, got {responseData?.Length ?? 0}");
-                    return null; // Return null so caller can detect failure
-                }
-
-                _logger.Debug($"[A3 Read] Successfully read {responseData.Length} bytes from 0x{address:X2}");
-                return responseData;
             }
             finally
             {
@@ -567,6 +575,60 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 讀取多個暫存器 Core 版本（無鎖）
+        /// 用於在已獲取鎖的上下文中調用（如 ResetWdtAndReadRegistersAsync）
+        /// </summary>
+        private async Task<byte[]?> ReadMultipleBytesAsyncCore(byte address, int length, CancellationToken cancellationToken)
+        {
+            // 清除 UART RX 緩衝區中的殘留資料（例如 A4 WDT 回應的 1 byte）
+            if (_transport is UsbHidTransport hidTransportForClear)
+            {
+                hidTransportForClear.ClearUartRxBuffer();
+            }
+
+            // A3 命令: 讀取多個暫存器
+            // UART:setb:3 表示發送 3 字節: A3 [Addr] [Length]
+            string command = $"UART:setb:3\nA3{address:X2}{length:X2}\n";
+            await _transport.SendCommandAsync(command, silent: false, cancellationToken: cancellationToken);
+
+            _logger.Debug($"[A3 Read] Sent command to read {length} registers from 0x{address:X2}");
+
+            // 等待 UART 回應
+            await Task.Delay(20, cancellationToken);
+
+            // 接收 UART 資料
+            byte[] responseData;
+            using (var cts = new CancellationTokenSource(1000))
+            {
+                try
+                {
+                    if (_transport is UsbHidTransport hidTransport)
+                    {
+                        responseData = await hidTransport.ReceiveUartDataAsync(cts.Token);
+                    }
+                    else
+                    {
+                        responseData = await _transport.ReceiveDataAsync(cts.Token);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    _logger.Warning($"[A3 Read] Timeout waiting for response (Addr=0x{address:X2}, Len={length})");
+                    return null;
+                }
+            }
+
+            if (responseData == null || responseData.Length < length)
+            {
+                _logger.Warning($"[A3 Read] Insufficient data received: expected {length}, got {responseData?.Length ?? 0}");
+                return null;
+            }
+
+            _logger.Debug($"[A3 Read] Successfully read {responseData.Length} bytes from 0x{address:X2}");
+            return responseData;
+        }
+
+        /// <summary>
         /// 發送原始 UART 命令位元組（透過 UART:setb 格式）
         /// 用於直接發送 A0-A9 命令
         /// </summary>
@@ -586,7 +648,7 @@ namespace GmtTestTool.Services
         public void Dispose()
         {
             if (_disposed) return;
-            _lock.Dispose();
+            // _lock is owned by UartChannelLock singleton — do not dispose here
             _disposed = true;
         }
     }

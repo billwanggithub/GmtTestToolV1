@@ -3,6 +3,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using GmtTestTool.Helpers;
 
 namespace GmtTestTool.Models;
@@ -187,8 +188,11 @@ public partial class RegisterModel : ObservableObject
     private bool _isUpdatingFromHardware;
     private bool _isInternalUpdating;
 
-    /// <summary>追蹤當前正在寫入的 ViewModel ID，防止多視窗重複寫入</summary>
-    private Guid? _currentWriteSource = null;
+    /// <summary>防止並行寫入同一暫存器（0=free, 1=locked）</summary>
+    private int _isWriteInProgress = 0;
+
+    /// <summary>檢查是否有寫入正在進行中（用於輪詢跳過判斷，避免覆蓋使用者變更）</summary>
+    public bool IsWriteInProgress => Volatile.Read(ref _isWriteInProgress) != 0;
 
     /// <summary>主要訂閱者 ID（第一個訂閱的 RegisterItemViewModel，負責日誌記錄）</summary>
     private Guid? _primarySubscriberId = null;
@@ -312,30 +316,23 @@ public partial class RegisterModel : ObservableObject
     }
 
     /// <summary>
-    /// 嘗試獲取寫入鎖（防止多視窗重複寫入）
+    /// 嘗試獲取寫入鎖（防止並行寫入同一暫存器）
+    /// 使用 Interlocked 確保執行緒安全且不可重入。
     /// </summary>
-    /// <param name="sourceId">寫入來源的唯一識別碼</param>
+    /// <param name="sourceId">保留供 API 相容（不再使用）</param>
     /// <returns>如果成功獲取鎖返回 true，否則返回 false</returns>
     public bool TryAcquireWriteLock(Guid sourceId)
     {
-        if (_currentWriteSource == null)
-        {
-            _currentWriteSource = sourceId;
-            return true;
-        }
-        return _currentWriteSource == sourceId;
+        return Interlocked.CompareExchange(ref _isWriteInProgress, 1, 0) == 0;
     }
 
     /// <summary>
     /// 釋放寫入鎖
     /// </summary>
-    /// <param name="sourceId">寫入來源的唯一識別碼</param>
+    /// <param name="sourceId">保留供 API 相容（不再使用）</param>
     public void ReleaseWriteLock(Guid sourceId)
     {
-        if (_currentWriteSource == sourceId)
-        {
-            _currentWriteSource = null;
-        }
+        Interlocked.Exchange(ref _isWriteInProgress, 0);
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Buffers.Binary;
 using System.Threading.Tasks;
+using GmtTestTool.Services.Infrastructure;
 
 namespace GmtTestTool.Services
 {
@@ -26,7 +27,8 @@ namespace GmtTestTool.Services
         private readonly ITransportLayer _transport;
         private readonly ILogger _logger;
         private readonly UsbDeviceManager _usbDeviceManager;
-        private readonly SemaphoreSlim _operationLock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _operationLock;
+        private readonly bool _ownsLock;
         private bool _disposed;
 
         /// <summary>
@@ -91,11 +93,27 @@ namespace GmtTestTool.Services
         /// </summary>
         public bool IsAutoReadEnabled { get; set; }
 
-        public UartOverHidService(ITransportLayer transport, ILogger logger, UsbDeviceManager usbDeviceManager)
+        /// <summary>
+        /// 隱私檢查回呼：回傳 true 時隱藏暫存器位址和數值（MXXXX User Mode 用）
+        /// </summary>
+        public Func<bool>? ShouldHideRegisterDetails { get; set; }
+
+        public UartOverHidService(ITransportLayer transport, ILogger logger, UsbDeviceManager usbDeviceManager, UartChannelLock? uartChannelLock = null)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
+
+            if (uartChannelLock != null)
+            {
+                _operationLock = uartChannelLock.Lock;
+                _ownsLock = false;
+            }
+            else
+            {
+                _operationLock = new SemaphoreSlim(1, 1);
+                _ownsLock = true;
+            }
         }
 
         private bool IsBootDevice()
@@ -364,20 +382,27 @@ namespace GmtTestTool.Services
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
                 int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
 
+                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+
                 string addressHex = address.ToString($"X{addressHexDigits}");
-                _logger.Debug($"UART 讀取: 位址=0x{addressHex}");
+                if (!hideDetails)
+                    _logger.Debug($"UART 讀取: 位址=0x{addressHex}");
 
                 // 建立 M8xxx A2 讀取命令（格式：A2[Addr]）
                 string m8xxxCommand = $"A2{addressHex}";
 
-                _logger.Debug($"發送 UART A2 讀取命令：{m8xxxCommand}");
+                if (!hideDetails)
+                    _logger.Debug($"發送 UART A2 讀取命令：{m8xxxCommand}");
 
                 // 使用 UART:setb 格式發送命令並讀取回應
                 byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
 
                 if (responseData == null || responseData.Length == 0)
                 {
-                    _logger.Error($"UART 讀取失敗：位址=0x{addressHex}, 無回應");
+                    if (hideDetails)
+                        _logger.Error("UART 讀取失敗：無回應");
+                    else
+                        _logger.Error($"UART 讀取失敗：位址=0x{addressHex}, 無回應");
                     throw new InvalidOperationException($"UART 讀取暫存器超時或無回應");
                 }
 
@@ -391,7 +416,14 @@ namespace GmtTestTool.Services
                 uint value = BytesToUInt(responseData);
 
                 string valHex = value.ToString($"X{valueHexDigits}");
-                _logger.Information($"UART 讀取完成：位址=0x{addressHex}, 值=0x{valHex}");
+                if (hideDetails)
+                {
+                    _logger.Information($"UART 讀取完成");
+                }
+                else
+                {
+                    _logger.Information($"UART 讀取完成：位址=0x{addressHex}, 值=0x{valHex}");
+                }
 
                 // 讀取後延遲
                 await Task.Delay(DefaultReadDelay, cancellationToken);
@@ -476,8 +508,11 @@ namespace GmtTestTool.Services
                 // 計算總共要讀取的位元組數
                 int totalBytes = count * bytesPerRegister;
 
+                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+
                 string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
-                _logger.Debug($"UART 批次讀取: 起始位址=0x{startAddrHex}, 暫存器數量={count}");
+                if (!hideDetails)
+                    _logger.Debug($"UART 批次讀取: 起始位址=0x{startAddrHex}, 暫存器數量={count}");
 
                 // 建立 M8xxx A3 批次讀取命令（格式：A3[Addr][Length]）
                 // 範例：A30004 = 從 0x00 讀取 4 個暫存器
@@ -485,14 +520,18 @@ namespace GmtTestTool.Services
                 string lengthHex = count.ToString("X2");  // Length 佔 2 位十六進位（最多 255）
                 string m8xxxCommand = $"A3{addressHex}{lengthHex}";
 
-                _logger.Debug($"發送 UART A3 批次讀取命令：{m8xxxCommand}");
+                if (!hideDetails)
+                    _logger.Debug($"發送 UART A3 批次讀取命令：{m8xxxCommand}");
 
                 // 使用 UART:setb 格式發送命令並讀取回應
                 byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay * count);
 
                 if (responseData == null || responseData.Length == 0)
                 {
-                    _logger.Error($"UART 批次讀取失敗：位址=0x{addressHex}, 數量={count}, 無回應");
+                    if (hideDetails)
+                        _logger.Error($"UART 批次讀取失敗：數量={count}, 無回應");
+                    else
+                        _logger.Error($"UART 批次讀取失敗：位址=0x{addressHex}, 數量={count}, 無回應");
                     throw new InvalidOperationException($"UART 批次讀取暫存器超時或無回應");
                 }
 
@@ -503,17 +542,27 @@ namespace GmtTestTool.Services
                 }
 
                 // 解析批次讀取回應（將位元組陣列分割為多個暫存器值）
-                uint[] results = ParseBatchReadResponse(responseData, count, bytesPerRegister, valueHexDigits);
+                uint[] results = ParseBatchReadResponse(responseData, count, bytesPerRegister, valueHexDigits, hideDetails);
 
-                _logger.Information($"UART 批次讀取完成：起始位址=0x{addressHex}, 成功讀取 {results.Length} 個暫存器");
+                if (hideDetails)
+                {
+                    _logger.Information($"UART 批次讀取完成：成功讀取 {results.Length} 個暫存器");
+                }
+                else
+                {
+                    _logger.Information($"UART 批次讀取完成：起始位址=0x{addressHex}, 成功讀取 {results.Length} 個暫存器");
+                }
 
                 // 記錄每個暫存器的值（調試模式）
-                for (int i = 0; i < results.Length; i++)
+                if (!hideDetails)
                 {
-                    uint address = startAddress + (uint)i;
-                    string addrHex = address.ToString($"X{addressHexDigits}");
-                    string valHex = results[i].ToString($"X{valueHexDigits}");
-                    _logger.Debug($"  [批次讀取] 0x{addrHex} = 0x{valHex}");
+                    for (int i = 0; i < results.Length; i++)
+                    {
+                        uint address = startAddress + (uint)i;
+                        string addrHex = address.ToString($"X{addressHexDigits}");
+                        string valHex = results[i].ToString($"X{valueHexDigits}");
+                        _logger.Debug($"  [批次讀取] 0x{addrHex} = 0x{valHex}");
+                    }
                 }
 
                 // 讀取後延遲
@@ -540,7 +589,7 @@ namespace GmtTestTool.Services
         /// <param name="bytesPerRegister">每個暫存器的位元組數</param>
         /// <param name="valueHexDigits">值的十六進位位數（用於日誌）</param>
         /// <returns>暫存器值陣列</returns>
-        private uint[] ParseBatchReadResponse(byte[] responseData, int registerCount, int bytesPerRegister, int valueHexDigits)
+        private uint[] ParseBatchReadResponse(byte[] responseData, int registerCount, int bytesPerRegister, int valueHexDigits, bool hideDetails = false)
         {
             uint[] results = new uint[registerCount];
 
@@ -564,7 +613,8 @@ namespace GmtTestTool.Services
                 results[i] = BytesToUInt(registerBytes);
 
                 string valHex = results[i].ToString($"X{valueHexDigits}");
-                _logger.Debug($"  解析暫存器 #{i}: bytes={BitConverter.ToString(registerBytes)}, value=0x{valHex}");
+                if (!hideDetails)
+                    _logger.Debug($"  解析暫存器 #{i}: bytes={BitConverter.ToString(registerBytes)}, value=0x{valHex}");
             }
 
             return results;
@@ -609,8 +659,11 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
 
+                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+
                 string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
-                _logger.Debug($"A1 批次寫入: 起始位址=0x{startAddrHex}, 暫存器數量={values.Length}");
+                if (!hideDetails)
+                    _logger.Debug($"A1 批次寫入: 起始位址=0x{startAddrHex}, 暫存器數量={values.Length}");
 
                 // 建立 M8xxx A1 命令（格式：A1[Addr][Length][Data1][Data2]...）
                 StringBuilder commandBuilder = new StringBuilder();
@@ -626,15 +679,19 @@ namespace GmtTestTool.Services
 
                 string m8xxxCommand = commandBuilder.ToString();
 
-                _logger.Debug($"發送 A1 批次寫入命令：{m8xxxCommand}");
+                if (!hideDetails)
+                    _logger.Debug($"發送 A1 批次寫入命令：{m8xxxCommand}");
 
                 // 記錄每個暫存器的值（調試模式）
-                for (int i = 0; i < values.Length; i++)
+                if (!hideDetails)
                 {
-                    uint address = startAddress + (uint)i;
-                    string addrHex = address.ToString($"X{addressHexDigits}");
-                    string valHex = values[i].ToString($"X{valueHexDigits}");
-                    _logger.Debug($"  [A1 批次寫入] 0x{addrHex} = 0x{valHex}");
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        uint address = startAddress + (uint)i;
+                        string addrHex = address.ToString($"X{addressHexDigits}");
+                        string valHex = values[i].ToString($"X{valueHexDigits}");
+                        _logger.Debug($"  [A1 批次寫入] 0x{addrHex} = 0x{valHex}");
+                    }
                 }
 
                 // 使用 UART:setb 格式發送命令
@@ -643,7 +700,14 @@ namespace GmtTestTool.Services
                 // 寫入後延遲
                 await Task.Delay(DefaultWriteDelay, cancellationToken);
 
-                _logger.Information($"A1 批次寫入完成：起始位址=0x{startAddrHex}, 成功寫入 {values.Length} 個暫存器");
+                if (hideDetails)
+                {
+                    _logger.Information($"A1 批次寫入完成：成功寫入 {values.Length} 個暫存器");
+                }
+                else
+                {
+                    _logger.Information($"A1 批次寫入完成：起始位址=0x{startAddrHex}, 成功寫入 {values.Length} 個暫存器");
+                }
             }
             catch (Exception ex)
             {
@@ -692,8 +756,11 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
 
+                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+
                 string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
-                _logger.Debug($"UART 批次寫入: 起始位址=0x{startAddrHex}, 暫存器數量={values.Length}");
+                if (!hideDetails)
+                    _logger.Debug($"UART 批次寫入: 起始位址=0x{startAddrHex}, 暫存器數量={values.Length}");
 
                 // 建立 M8xxx 批次寫入命令（格式：A0[Addr][Data1][Data2]...）
                 // 範例：A000123456 = 從 0x00 寫入 0x12, 0x34, 0x56
@@ -709,15 +776,19 @@ namespace GmtTestTool.Services
 
                 string m8xxxCommand = commandBuilder.ToString();
 
-                _logger.Debug($"發送 UART 批次寫入命令：{m8xxxCommand}");
+                if (!hideDetails)
+                    _logger.Debug($"發送 UART 批次寫入命令：{m8xxxCommand}");
 
                 // 記錄每個暫存器的值（調試模式）
-                for (int i = 0; i < values.Length; i++)
+                if (!hideDetails)
                 {
-                    uint address = startAddress + (uint)i;
-                    string addrHex = address.ToString($"X{addressHexDigits}");
-                    string valHex = values[i].ToString($"X{valueHexDigits}");
-                    _logger.Debug($"  [批次寫入] 0x{addrHex} = 0x{valHex}");
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        uint address = startAddress + (uint)i;
+                        string addrHex = address.ToString($"X{addressHexDigits}");
+                        string valHex = values[i].ToString($"X{valueHexDigits}");
+                        _logger.Debug($"  [批次寫入] 0x{addrHex} = 0x{valHex}");
+                    }
                 }
 
                 // 使用 UART:setb 格式發送命令
@@ -726,8 +797,15 @@ namespace GmtTestTool.Services
                 // 寫入後延遲
                 await Task.Delay(DefaultWriteDelay, cancellationToken);
 
-                string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
-                _logger.Information($"UART 批次寫入完成：起始位址=0x{finalAddrHex}, 成功寫入 {values.Length} 個暫存器");
+                if (hideDetails)
+                {
+                    _logger.Information($"UART 批次寫入完成：成功寫入 {values.Length} 個暫存器");
+                }
+                else
+                {
+                    string finalAddrHex = startAddress.ToString($"X{addressHexDigits}");
+                    _logger.Information($"UART 批次寫入完成：起始位址=0x{finalAddrHex}, 成功寫入 {values.Length} 個暫存器");
+                }
             }
             catch (Exception ex)
             {
@@ -1181,7 +1259,8 @@ namespace GmtTestTool.Services
             if (_disposed)
                 return;
 
-            _operationLock?.Dispose();
+            if (_ownsLock)
+                _operationLock?.Dispose();
             _disposed = true;
             // ITransportLayer 由 DI 容器管理，不在此處釋放
         }

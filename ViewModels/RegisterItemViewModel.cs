@@ -28,6 +28,11 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
     // 標記此 RegisterItemViewModel 是否為主要訂閱者（負責日誌記錄）
     private bool _isPrimarySubscriber;
 
+    /// <summary>
+    /// 隱私檢查回呼：回傳 true 時隱藏暫存器位址和數值（MXXXX User Mode 用）
+    /// </summary>
+    internal Func<bool>? ShouldHideRegisterDetails { get; set; }
+
     /// <summary>X 座標 (用於 Canvas 佈局)</summary>
     [ObservableProperty]
     private double _x;
@@ -452,7 +457,14 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
             // 記錄暫存器值變更（僅主要訂閱者記錄，避免重複日誌）
             if (_previousValue != Register.Value && _logger != null && _isPrimarySubscriber)
             {
-                _logger.Information($"暫存器 [{Register.Name}] 值變更: 0x{_previousValue.ToString(valueFormat)} → 0x{Register.Value.ToString(valueFormat)} (位址: 0x{address.ToString(addressFormat)})");
+                if (ShouldHideRegisterDetails?.Invoke() == true)
+                {
+                    _logger.Information("暫存器值變更");
+                }
+                else
+                {
+                    _logger.Information($"暫存器 [{Register.Name}] 值變更: 0x{_previousValue.ToString(valueFormat)} → 0x{Register.Value.ToString(valueFormat)} (位址: 0x{address.ToString(addressFormat)})");
+                }
                 _previousValue = Register.Value;
             }
 

@@ -82,6 +82,18 @@ namespace GmtTestTool.Services
         Task SendRawUartByteAsync(byte data, CancellationToken cancellationToken = default, bool silent = false);
 
         /// <summary>
+        /// 原子化 WDT 重置 + 暫存器讀取。
+        /// 單一鎖定範圍內執行 A4 + 清除緩衝區 + A3，防止 AutoWrite 交錯。
+        /// </summary>
+        Task<byte[]?> ResetWdtAndReadRegistersAsync(byte address, int length, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 原子化 WDT 重置（不含暫存器讀取）。
+        /// 單一鎖定範圍內執行 A4 + 等待 + 清除回應，確保 A4 回應被消費後才釋放鎖。
+        /// </summary>
+        Task ResetWdtAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 設置 Watchdog Timer 值 (寫入 0x84 暫存器)
         /// </summary>
         /// <param name="timerValue">定時器值 (單位: 125ms)</param>

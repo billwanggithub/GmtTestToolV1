@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using GmtTestTool.Models;
 using GmtTestTool.Services.Hardware.Pwm;
+using GmtTestTool.Services.Infrastructure;
 
 namespace GmtTestTool.Services
 {
@@ -18,6 +19,7 @@ namespace GmtTestTool.Services
         private readonly ITransportLayer _transport;
         private readonly UsbDeviceManager _usbDeviceManager;
         private readonly ILogger _logger;
+        private readonly UartChannelLock _uartChannelLock;
         private readonly Guid _instanceId = Guid.NewGuid();
 
         // Cache protocol instances to avoid duplicate creations (keyed by protocol/useMock/deviceAddress)
@@ -29,13 +31,15 @@ namespace GmtTestTool.Services
         public IEnumerable<IPwm> Pwms => _pwms;
 
         public HardwareControlService(
-            ITransportLayer transport, 
+            ITransportLayer transport,
             UsbDeviceManager usbDeviceManager,
-            ILogger logger)
+            ILogger logger,
+            UartChannelLock uartChannelLock)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _usbDeviceManager = usbDeviceManager ?? throw new ArgumentNullException(nameof(usbDeviceManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _uartChannelLock = uartChannelLock ?? throw new ArgumentNullException(nameof(uartChannelLock));
 
             _logger.Debug($"HardwareControlService ctor InstanceId={_instanceId}");
 
@@ -135,11 +139,11 @@ namespace GmtTestTool.Services
 
         private IHardwareInterface CreateRealUartOverHidService()
         {
-            _logger.Debug("創建 UartOverHidService + UsbHidTransport");
+            _logger.Debug("創建 UartOverHidService + UsbHidTransport (shared UART channel lock)");
             // 創建新的 USB HID 傳輸層實例 (Transient)
             var transport = new UsbHidTransport(_usbDeviceManager, _logger);
-            // 創建 UART 協議層
-            return new UartOverHidService(transport, _logger, _usbDeviceManager);
+            // 創建 UART 協議層，傳入共享鎖以與 MxxxxProtocolService 序列化
+            return new UartOverHidService(transport, _logger, _usbDeviceManager, _uartChannelLock);
         }
 
         private IHardwareInterface CreateRealI2cOverHidService(string deviceAddress)

@@ -50,10 +50,10 @@ namespace GmtTestTool.Services.Data
                 string specificPath = Path.Combine(chipsDir, fileName);
                 files = File.Exists(specificPath) ? new[] { specificPath } : Array.Empty<string>();
                 
-                // 如果檔案不存在,記錄警告
+                // 如果檔案不存在,記錄除錯訊息（嵌入式資源回退是正常路徑）
                 if (files.Length == 0)
                 {
-                    _logger.Warning($"指定的晶片定義檔不存在: {fileName}");
+                    _logger.Debug($"指定的晶片定義檔不存在: {fileName}");
                 }
             }
             else
@@ -101,7 +101,7 @@ namespace GmtTestTool.Services.Data
             // 如果指定了檔案名稱但沒有載入任何裝置,嘗試從嵌入式資源載入
             if (allDevices.Count == 0 && !string.IsNullOrEmpty(fileName))
             {
-                _logger.Warning($"檔案系統中未找到或無法載入 {fileName}，嘗試使用嵌入式資源");
+                _logger.Debug($"檔案系統中未找到或無法載入 {fileName}，嘗試使用嵌入式資源");
                 var familyName = fileName.Replace(".json", "", StringComparison.OrdinalIgnoreCase);
                 allDevices = LoadFromEmbeddedResource(familyName);
             }

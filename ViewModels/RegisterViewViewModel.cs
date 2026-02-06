@@ -36,6 +36,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private readonly UartConfigService _uartConfigService;
     private readonly RegisterTestViewModel _registerTestViewModel;
     private readonly IOperationModeService _operationModeService;
+    private readonly IMxxxxOperationService _mxxxxOperationService;
     private readonly IRegistryCacheService _registryCache;
     private readonly CommunityToolkit.Mvvm.Messaging.IMessenger _messenger;
     private readonly GmtTestTool.Services.Interfaces.ISnapshotService _snapshotService;
@@ -55,6 +56,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private RegisterAccessDemoWindow? _accessDemoWindow; // 程式化存取示範視窗
     private RegisterTestWindow? _registerTestWindow; // 暫存器測試視窗
     private bool _disableGlobalSync = false; // 禁用全域晶片同步（用於多視窗模式）
+    private bool _isRevertingChipSelection = false; // 防止 OnSelectedChipChanged 重入（還原選擇時）
     private bool _isIndependentMode = false; // 獨立模式（不與全域 I2C 配置同步）
     private readonly Guid _instanceId = Guid.NewGuid(); // 此 ViewModel 的唯一識別碼（用於防止多視窗重複寫入）
 
@@ -365,6 +367,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         UartConfigService uartConfigService,
         RegisterTestViewModel registerTestViewModel,
         IOperationModeService operationModeService,
+        IMxxxxOperationService mxxxxOperationService,
         IHardwareControlService hardwareControlService,
         IRegistryCacheService registryCache,
         GmtTestTool.Services.Interfaces.ISnapshotService snapshotService,
@@ -388,6 +391,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         _uartConfigService = uartConfigService;
         _registerTestViewModel = registerTestViewModel;
         _operationModeService = operationModeService;
+        _mxxxxOperationService = mxxxxOperationService;
         _hardwareControlService = hardwareControlService;
         _registryCache = registryCache;
         _snapshotService = snapshotService;
@@ -423,6 +427,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             _currentProtocol,
             useMock: UseMockService,
             deviceAddress: null); // Explicitly pass null for address or omit if default
+        SetHardwareServicePrivacyCallback();
 
         // 訂閱 USB 連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnUsbConnectionStateChanged;
@@ -1389,8 +1394,23 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>
     /// 當 SelectedChip 改變時觸發
     /// </summary>
-    partial void OnSelectedChipChanged(ChipInfo? value)
+    partial void OnSelectedChipChanged(ChipInfo? oldValue, ChipInfo? newValue)
     {
+        // 防止重入：還原選擇時會再次觸發此方法，直接返回
+        if (_isRevertingChipSelection) return;
+
+        // 防護: MXXXX 處於 PGM/Online 模式時，禁止切換晶片（會發送 UART 配置命令干擾輪詢）
+        if (_mxxxxOperationService.CurrentMode != MxxxxOperationMode.Exit)
+        {
+            _logger.Warning($"[RegisterView] Chip selection blocked: MXXXX is in {_mxxxxOperationService.CurrentMode} mode");
+            _isRevertingChipSelection = true;
+            SelectedChip = oldValue;
+            _isRevertingChipSelection = false;
+            return;
+        }
+
+        var value = newValue;
+
         // 更新加密 UI 狀態
         UpdateEncryptionUiState();
 
@@ -1513,6 +1533,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 _currentProtocol,
                 useMock: UseMockService,
                 deviceAddress: deviceAddress);
+            SetHardwareServicePrivacyCallback();
 
             // 設定硬體服務的格式資訊
             if (_hardwareService != null)
@@ -1811,6 +1832,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 int index = (int)child.Register.AddressOffset - baseAddress;
                 if (index < 0 || index >= data.Length) continue;
 
+                // 跳過正在被 AutoWrite 寫入的暫存器，避免輪詢的舊資料覆蓋使用者的變更
+                // （Dispatcher.BeginInvoke 的輪詢回調可能在 AutoWrite 的 await 期間執行）
+                if (child.Register.IsWriteInProgress)
+                    continue;
+
                 byte newValue = data[index];
                 if (child.Register.Value != newValue)
                 {
@@ -2068,6 +2094,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             ClearRegisterTree();
             foreach (var item in treeResult)
             {
+                // 設定隱私檢查回呼（MXXXX User Mode 隱藏位址和數值）
+                SetHideRegisterDetailsCallback(item);
                 RegisterTree.Add(item);
             }
 
@@ -2706,6 +2734,13 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (_hardwareService == null || IsBusy)
             return;
 
+        // MXXXX 晶片在非 PGM/Online 模式下不允許硬體讀取
+        if (IsMxxxxHardwareBlocked())
+        {
+            StatusMessage = "請先進入 PGM 或 Online 模式";
+            return;
+        }
+
         IsBatchOperating = true;
         _operationCts = new System.Threading.CancellationTokenSource();
         IsReadingAll = true;
@@ -2816,9 +2851,15 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         bool writeToHardware = IsConnected && _hardwareService != null;
 
+        // MXXXX 晶片在非 PGM/Online 模式下不發送硬體命令
+        if (writeToHardware && IsMxxxxHardwareBlocked())
+            writeToHardware = false;
+
         if (!writeToHardware && !isResetMode)
         {
-            StatusMessage = "硬體未連線，無法執行全部寫入";
+            StatusMessage = IsMxxxxHardwareBlocked()
+                ? "請先進入 PGM 或 Online 模式"
+                : "硬體未連線，無法執行全部寫入";
             return;
         }
 
@@ -2993,6 +3034,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (_hardwareService == null || registerItem.Register == null)
             return;
 
+        // MXXXX 晶片在非 PGM/Online 模式下不允許硬體讀取
+        if (IsMxxxxHardwareBlocked())
+        {
+            _logger.Debug($"[R] 跳過 {registerItem.Register.Name}: MXXXX 未進入 PGM/Online 模式");
+            StatusMessage = "請先進入 PGM 或 Online 模式";
+            return;
+        }
+
         try
         {
             // 找到對應的 Peripheral
@@ -3018,7 +3067,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // MXXXX 晶片在 User Mode 下隱藏位址和數值
             if (ShouldHideRegisterDetails())
             {
-                _logger.Information($"[R] 讀取暫存器 {registerItem.Register.Name}");
+                _logger.Information("[R] 讀取暫存器");
             }
             else
             {
@@ -3058,6 +3107,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (_hardwareService == null || registerItem.Register == null)
             return;
 
+        // MXXXX 晶片在非 PGM/Online 模式下不允許硬體寫入
+        if (IsMxxxxHardwareBlocked())
+        {
+            _logger.Debug($"[W] 跳過 {registerItem.Register.Name}: MXXXX 未進入 PGM/Online 模式");
+            StatusMessage = "請先進入 PGM 或 Online 模式";
+            return;
+        }
+
         // 檢查是否為唯讀暫存器
         if (registerItem.Register.IsReadOnly && !AllowEditReadOnly)
         {
@@ -3090,7 +3147,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // MXXXX 晶片在 User Mode 下隱藏位址和數值
             if (ShouldHideRegisterDetails())
             {
-                _logger.Information($"[W] 寫入暫存器 {registerItem.Register.Name}");
+                _logger.Information("[W] 寫入暫存器");
             }
             else
             {
@@ -3413,6 +3470,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (!AutoWrite || IsSuppressingAutoWrite)
             return;
 
+        // MXXXX 晶片在非 PGM/Online 模式下僅更新 GUI，不發送硬體命令
+        if (IsMxxxxHardwareBlocked())
+            return;
+
         // 檢查是否已連線
         if (!IsConnected || _hardwareService == null)
         {
@@ -3457,7 +3518,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // MXXXX 晶片在 User Mode 下隱藏位址和數值
             if (ShouldHideRegisterDetails())
             {
-                _logger.Debug($"[AutoWrite] 寫入暫存器 {register.Name}");
+                _logger.Debug("[AutoWrite] 寫入暫存器");
             }
             else
             {
@@ -3473,7 +3534,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
         catch (Exception ex)
         {
-            _logger.Exception($"自動寫入失敗: {register.Name}", ex);
+            if (ShouldHideRegisterDetails())
+                _logger.Exception("自動寫入失敗", ex);
+            else
+                _logger.Exception($"自動寫入失敗: {register.Name}", ex);
             StatusMessage = $"自動寫入失敗: {ex.Message}";
         }
         finally
@@ -3506,7 +3570,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // MXXXX 晶片在 User Mode 下隱藏位址和數值
             if (ShouldHideRegisterDetails())
             {
-                _logger.Information($"[AutoVerify] 讀取暫存器 {register.Name} 以驗證寫入");
+                _logger.Information("[AutoVerify] 讀取暫存器以驗證寫入");
             }
             else
             {
@@ -3518,7 +3582,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             {
                 if (ShouldHideRegisterDetails())
                 {
-                    _logger.Information($"[AutoVerify] 驗證成功: {register.Name}");
+                    _logger.Information("[AutoVerify] 驗證成功");
                 }
                 else
                 {
@@ -3529,13 +3593,15 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             {
                 if (ShouldHideRegisterDetails())
                 {
-                    _logger.Warning($"[AutoVerify] 驗證失敗: {register.Name}");
+                    _logger.Warning("[AutoVerify] 驗證失敗");
                 }
                 else
                 {
                     _logger.Warning($"[AutoVerify] 驗證失敗: 寫入=0x{writtenValue.ToString(valueFormat)}, 讀回=0x{readbackValue.ToString(valueFormat)}");
                 }
-                StatusMessage = $"驗證失敗: {register.Name} 寫入值與讀回值不符";
+                StatusMessage = ShouldHideRegisterDetails()
+                    ? "驗證失敗: 寫入值與讀回值不符"
+                    : $"驗證失敗: {register.Name} 寫入值與讀回值不符";
 
                 // 更新 Register 值為實際讀回的值（使用 SetValueFromHardware 避免觸發 AutoWrite）
                 // 這會自動觸發 CheckValueChange()，將 ValueColor 設為紅色
@@ -3544,7 +3610,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
         catch (Exception ex)
         {
-            _logger.Exception($"自動驗證失敗: {register.Name}", ex);
+            if (ShouldHideRegisterDetails())
+                _logger.Exception("自動驗證失敗", ex);
+            else
+                _logger.Exception($"自動驗證失敗: {register.Name}", ex);
         }
     }
 
@@ -3553,14 +3622,52 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     private bool ShouldHideRegisterDetails()
     {
-        // 檢查是否為 MXXXX 晶片
-        bool isMxxxxChip = MainViewModel?.CurrentFamilyViewModel is Families.MxxxxViewModel;
+        // 檢查是否為 MXXXX 晶片（Tag 以 "M" 開頭）
+        bool isMxxxxChip = SelectedChip?.Tag?.StartsWith("M", StringComparison.OrdinalIgnoreCase) == true;
 
         // 檢查是否為 User Mode
         bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
 
         // 僅在 MXXXX 晶片 + User Mode 時隱藏
         return isMxxxxChip && isUserMode;
+    }
+
+    /// <summary>
+    /// 檢查 MXXXX 晶片是否允許硬體讀寫操作。
+    /// MXXXX 晶片僅在 Programming 或 Online 模式下允許硬體通訊，
+    /// Exit 模式（閒置）下僅更新 GUI，不發送 UART 命令。
+    /// 非 MXXXX 晶片不受此限制。
+    /// </summary>
+    private bool IsMxxxxHardwareBlocked()
+    {
+        // 非 MXXXX 晶片不受限制（Tag 以 "M" 開頭 = MXXXX 系列）
+        if (SelectedChip?.Tag?.StartsWith("M", StringComparison.OrdinalIgnoreCase) != true)
+            return false;
+
+        return _mxxxxOperationService.CurrentMode == MxxxxOperationMode.Exit;
+    }
+
+    /// <summary>
+    /// 遞迴設定 RegisterItemViewModel 及其子項目的隱私檢查回呼
+    /// </summary>
+    private void SetHideRegisterDetailsCallback(RegisterItemViewModel item)
+    {
+        item.ShouldHideRegisterDetails = ShouldHideRegisterDetails;
+        foreach (var child in item.Children)
+        {
+            SetHideRegisterDetailsCallback(child);
+        }
+    }
+
+    /// <summary>
+    /// 設定硬體服務的隱私檢查回呼（MXXXX User Mode 隱藏位址和數值）
+    /// </summary>
+    private void SetHardwareServicePrivacyCallback()
+    {
+        if (_hardwareService is UartOverHidService uartService)
+        {
+            uartService.ShouldHideRegisterDetails = ShouldHideRegisterDetails;
+        }
     }
 
     [RelayCommand]
