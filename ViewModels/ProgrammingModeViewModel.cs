@@ -135,7 +135,9 @@ namespace GmtTestTool.ViewModels
                 _logger.Information("[WDT] Step 2: WDT setup complete");
 
                 // Step 2.5: 關閉自動重載 (寫入 0x01 到 0x86)
-                _logger.Information("[WDT] Step 2.5: Setting auto-reload off (0x86 = 0x01)");
+                _logger.Information(_operationModeService.CurrentMode == OperationMode.UserMode
+                    ? "[WDT] Step 2.5: Setting auto-reload off"
+                    : "[WDT] Step 2.5: Setting auto-reload off (0x86 = 0x01)");
                 await _mxxxxService.SetAutoReloadOffAsync(0x01);
 
                 // Step 3: 啟動週期性 A4 重置任務
@@ -206,7 +208,9 @@ namespace GmtTestTool.ViewModels
             if (result == MsgBoxResult.Yes)
             {
                 await _mxxxxService.SetAutoReloadOffAsync(0x00);
-                _logger.Information("[PGM Exit] Auto-reload bit reset (0x86 = 0x00)");
+                _logger.Information(_operationModeService.CurrentMode == OperationMode.UserMode
+                    ? "[PGM Exit] Auto-reload bit reset"
+                    : "[PGM Exit] Auto-reload bit reset (0x86 = 0x00)");
             }
         }
 

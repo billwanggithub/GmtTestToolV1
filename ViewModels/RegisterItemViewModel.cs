@@ -357,7 +357,10 @@ public partial class RegisterItemViewModel : ObservableObject, IDisposable
             bool isBackdoor = Peripheral.Tag.Contains("backdoor", StringComparison.OrdinalIgnoreCase);
             if (!isBackdoor)
             {
-                _logger.Information($"[{Peripheral.Name}] CRC 變更: 0x{_previousCrc:X4} → 0x{Peripheral.Crc:X4}");
+                if (ShouldHideRegisterDetails?.Invoke() == true)
+                    _logger.Information("CRC 變更");
+                else
+                    _logger.Information($"[{Peripheral.Name}] CRC 變更: 0x{_previousCrc:X4} → 0x{Peripheral.Crc:X4}");
             }
             _previousCrc = Peripheral.Crc;
         }

@@ -33,11 +33,22 @@ namespace GmtTestTool.Services
         private const int MaxFailures = 3;
 
         private bool _registerPollingEnabled = true;
+        private bool _hideRegisterDetails;
         private TaskCompletionSource<bool>? _wdtInitComplete;
 
         public MxxxxOperationMode CurrentMode => _currentMode;
         public bool IsSwitching => _isSwitching;
         public int ReadInterval { get; set; } = 50;
+
+        public bool HideRegisterDetails
+        {
+            get => _hideRegisterDetails;
+            set
+            {
+                _hideRegisterDetails = value;
+                _protocol.HideRegisterDetails = value;
+            }
+        }
 
         /// <summary>
         /// 啟用或停用暫存器輪詢
@@ -132,11 +143,17 @@ namespace GmtTestTool.Services
 
             if (registerCount == 0)
             {
-                _logger.Warning($"[RegPoll] General peripheral '{generalPeripheral.Name}' has no registers");
+                if (!HideRegisterDetails)
+                    _logger.Warning($"[RegPoll] General peripheral '{generalPeripheral.Name}' has no registers");
+                else
+                    _logger.Warning("[RegPoll] General peripheral has no registers");
                 return null;
             }
 
-            _logger.Information($"[RegPoll] General peripheral found: Name='{generalPeripheral.Name}', Tag='{generalPeripheral.Tag}', BaseAddress=0x{baseAddress:X}, RegisterCount={registerCount}");
+            if (!HideRegisterDetails)
+                _logger.Information($"[RegPoll] General peripheral found: Name='{generalPeripheral.Name}', Tag='{generalPeripheral.Tag}', BaseAddress=0x{baseAddress:X}, RegisterCount={registerCount}");
+            else
+                _logger.Information($"[RegPoll] General peripheral found: RegisterCount={registerCount}");
             return (baseAddress, registerCount);
         }
 
@@ -263,7 +280,10 @@ namespace GmtTestTool.Services
                 await WriteGuiValuesToChipAsync(token);
 
                 // 關閉自動重載 (寫入 0x01 到 0x86)
-                _logger.Information("[WDT Init] Setting auto-reload off (0x86 = 0x01)");
+                if (!HideRegisterDetails)
+                    _logger.Information("[WDT Init] Setting auto-reload off (0x86 = 0x01)");
+                else
+                    _logger.Information("[WDT Init] Setting auto-reload off");
                 await _protocol.SetAutoReloadOffAsync(0x01, token);
 
                 _logger.Information("[WDT Init] WDT timer setup complete");
@@ -303,7 +323,10 @@ namespace GmtTestTool.Services
                 }
 
                 var (baseAddress, values) = result.Value;
-                _logger.Information($"[WDT Init] Writing {values.Length} GUI register values to chip via A1 (base=0x{baseAddress:X2})");
+                if (!HideRegisterDetails)
+                    _logger.Information($"[WDT Init] Writing {values.Length} GUI register values to chip via A1 (base=0x{baseAddress:X2})");
+                else
+                    _logger.Information($"[WDT Init] Writing {values.Length} GUI register values to chip via A1");
 
                 await _protocol.WriteRegistersViaA1Async((byte)baseAddress, values, token);
 
@@ -350,7 +373,10 @@ namespace GmtTestTool.Services
 
                 if (generalInfo != null)
                 {
-                    _logger.Information($"[PGM Loop] General peripheral found: {generalInfo.Value.registerCount} registers from 0x{generalInfo.Value.baseAddress:X2}");
+                    if (!HideRegisterDetails)
+                        _logger.Information($"[PGM Loop] General peripheral found: {generalInfo.Value.registerCount} registers from 0x{generalInfo.Value.baseAddress:X2}");
+                    else
+                        _logger.Information($"[PGM Loop] General peripheral found: {generalInfo.Value.registerCount} registers");
                 }
                 else
                 {
@@ -409,7 +435,7 @@ namespace GmtTestTool.Services
                                     RegisterCrcUpdated?.Invoke(this, crc);
                                     RegisterDataUpdated?.Invoke(this, (data, baseAddress));
 
-                                    if (isVerbose)
+                                    if (isVerbose && !HideRegisterDetails)
                                         _logger.Information($"[RegPoll] CRC=0x{crc:X4}");
                                 }
                                 else
@@ -495,7 +521,10 @@ namespace GmtTestTool.Services
             int baseAddress = generalInfo.Value.baseAddress;
             int registerCount = generalInfo.Value.registerCount;
 
-            _logger.Information($"[RegPoll] Polling {registerCount} registers starting from base address 0x{baseAddress:X2}");
+            if (!HideRegisterDetails)
+                _logger.Information($"[RegPoll] Polling {registerCount} registers starting from base address 0x{baseAddress:X2}");
+            else
+                _logger.Information($"[RegPoll] Polling {registerCount} registers");
 
             try
             {
@@ -520,7 +549,7 @@ namespace GmtTestTool.Services
                             RegisterCrcUpdated?.Invoke(this, crc);
                             RegisterDataUpdated?.Invoke(this, (data, baseAddress));
 
-                            if (_configService.CurrentConfig.IsPgmModeVerbose)
+                            if (_configService.CurrentConfig.IsPgmModeVerbose && !HideRegisterDetails)
                                 _logger.Debug($"[RegPoll] CRC=0x{crc:X4} from {registerCount} bytes @ 0x{baseAddress:X2}-0x{baseAddress + registerCount - 1:X2}");
                         }
                         else

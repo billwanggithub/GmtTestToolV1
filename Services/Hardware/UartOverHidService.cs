@@ -94,9 +94,9 @@ namespace GmtTestTool.Services
         public bool IsAutoReadEnabled { get; set; }
 
         /// <summary>
-        /// 隱私檢查回呼：回傳 true 時隱藏暫存器位址和數值（MXXXX User Mode 用）
+        /// 隱私模式：設為 true 時隱藏暫存器位址和數值（MXXXX User Mode 用）
         /// </summary>
-        public Func<bool>? ShouldHideRegisterDetails { get; set; }
+        public bool HideRegisterDetails { get; set; }
 
         public UartOverHidService(ITransportLayer transport, ILogger logger, UsbDeviceManager usbDeviceManager, UartChannelLock? uartChannelLock = null)
         {
@@ -382,7 +382,7 @@ namespace GmtTestTool.Services
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
                 int bytesPerRegister = (int)Math.Ceiling(ValueSize / 8.0);
 
-                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+                bool hideDetails = HideRegisterDetails;
 
                 string addressHex = address.ToString($"X{addressHexDigits}");
                 if (!hideDetails)
@@ -508,7 +508,7 @@ namespace GmtTestTool.Services
                 // 計算總共要讀取的位元組數
                 int totalBytes = count * bytesPerRegister;
 
-                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+                bool hideDetails = HideRegisterDetails;
 
                 string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
                 if (!hideDetails)
@@ -659,7 +659,7 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
 
-                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+                bool hideDetails = HideRegisterDetails;
 
                 string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
                 if (!hideDetails)
@@ -756,7 +756,7 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 int valueHexDigits = (int)Math.Ceiling(ValueSize / 4.0);
 
-                bool hideDetails = ShouldHideRegisterDetails?.Invoke() == true;
+                bool hideDetails = HideRegisterDetails;
 
                 string startAddrHex = startAddress.ToString($"X{addressHexDigits}");
                 if (!hideDetails)
@@ -877,12 +877,14 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
 
                 string addressHex = address.ToString($"X{addressHexDigits}");
-                _logger.Warning($"⚠️ 準備寫入 eFuse：位址=0x{addressHex} (此操作不可逆！)");
+                if (!HideRegisterDetails)
+                    _logger.Warning($"⚠️ 準備寫入 eFuse：位址=0x{addressHex} (此操作不可逆！)");
 
                 // 建立 M8xxx A7 命令（格式：A7[Addr]）
                 string m8xxxCommand = $"A7{addressHex}";
 
-                _logger.Debug($"發送 A7 eFuse 寫入命令：{m8xxxCommand}");
+                if (!HideRegisterDetails)
+                    _logger.Debug($"發送 A7 eFuse 寫入命令：{m8xxxCommand}");
 
                 // 使用 UART:setb 格式發送命令
                 await WriteByteStringAsync(m8xxxCommand);
@@ -890,7 +892,8 @@ namespace GmtTestTool.Services
                 // eFuse 寫入需要時間，增加延遲
                 await Task.Delay(100, cancellationToken);
 
-                _logger.Information($"A7 eFuse 寫入命令已發送：位址=0x{addressHex}");
+                if (!HideRegisterDetails)
+                    _logger.Information($"A7 eFuse 寫入命令已發送：位址=0x{addressHex}");
             }
             catch (Exception ex)
             {
@@ -944,12 +947,14 @@ namespace GmtTestTool.Services
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
 
                 string addressHex = startAddress.ToString($"X{addressHexDigits}");
-                _logger.Warning($"⚠️ 準備批次寫入 eFuse：起始位址=0x{addressHex}, 長度={length} (此操作不可逆！)");
+                if (!HideRegisterDetails)
+                    _logger.Warning($"⚠️ 準備批次寫入 eFuse：起始位址=0x{addressHex}, 長度={length} (此操作不可逆！)");
 
                 // 建立 M8xxx A8 命令（格式：A8[Addr][Length]）
                 string m8xxxCommand = $"A8{addressHex}{length:X2}";
 
-                _logger.Debug($"發送 A8 eFuse 批次寫入命令：{m8xxxCommand}");
+                if (!HideRegisterDetails)
+                    _logger.Debug($"發送 A8 eFuse 批次寫入命令：{m8xxxCommand}");
 
                 // 使用 UART:setb 格式發送命令
                 await WriteByteStringAsync(m8xxxCommand);
@@ -958,7 +963,8 @@ namespace GmtTestTool.Services
                 int delay = Math.Max(100, length * 20);
                 await Task.Delay(delay, cancellationToken);
 
-                _logger.Information($"A8 eFuse 批次寫入命令已發送：起始位址=0x{addressHex}, 長度={length}");
+                if (!HideRegisterDetails)
+                    _logger.Information($"A8 eFuse 批次寫入命令已發送：起始位址=0x{addressHex}, 長度={length}");
             }
             catch (Exception ex)
             {
@@ -1001,24 +1007,28 @@ namespace GmtTestTool.Services
 
             try
             {
-                _logger.Debug($"發送 A9 握手命令：data=0x{data:X2}");
+                if (!HideRegisterDetails)
+                    _logger.Debug($"發送 A9 握手命令：data=0x{data:X2}");
 
                 // 建立 M8xxx A9 命令（格式：A9[Data]）
                 string m8xxxCommand = $"A9{data:X2}";
 
-                _logger.Debug($"發送 A9 握手命令：{m8xxxCommand}");
+                if (!HideRegisterDetails)
+                    _logger.Debug($"發送 A9 握手命令：{m8xxxCommand}");
 
                 // 使用 UART:setb 格式發送命令並讀取回應
                 byte[]? responseData = await WriteByteStringAndReadAsync(m8xxxCommand, DefaultReadDelay);
 
                 if (responseData == null || responseData.Length == 0)
                 {
-                    _logger.Error($"A9 握手失敗：發送 0x{data:X2}，無回應");
+                    if (!HideRegisterDetails)
+                        _logger.Error($"A9 握手失敗：發送 0x{data:X2}，無回應");
                     throw new InvalidOperationException($"A9 握手操作超時或無回應");
                 }
 
                 byte response = responseData[0];
-                _logger.Information($"A9 握手成功：發送=0x{data:X2}, 接收=0x{response:X2}");
+                if (!HideRegisterDetails)
+                    _logger.Information($"A9 握手成功：發送=0x{data:X2}, 接收=0x{response:X2}");
 
                 return response;
             }
@@ -1057,7 +1067,8 @@ namespace GmtTestTool.Services
             }
 
             int count = (int)(endAddress - startAddress + 1);
-            _logger.Debug($"UART 範圍讀取：0x{startAddress:X}-0x{endAddress:X}，共 {count} 個暫存器");
+            if (!HideRegisterDetails)
+                _logger.Debug($"UART 範圍讀取：0x{startAddress:X}-0x{endAddress:X}，共 {count} 個暫存器");
 
             return result;
         }
@@ -1080,7 +1091,8 @@ namespace GmtTestTool.Services
                 // 組合命令：UART:setb:[byte_count]\n[hex_string]\n
                 string command = $"UART:setb:{byteCount}\n{hexString}\n";
 
-                _logger.Debug($"發送 UART:setb 命令：byte_count={byteCount}, data={hexString}");
+                if (!HideRegisterDetails)
+                    _logger.Debug($"發送 UART:setb 命令：byte_count={byteCount}, data={hexString}");
 
                 // 發送命令
                 await _transport.SendCommandAsync(command);

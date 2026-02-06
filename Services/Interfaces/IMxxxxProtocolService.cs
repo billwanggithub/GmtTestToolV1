@@ -12,6 +12,11 @@ namespace GmtTestTool.Services
     public interface IMxxxxProtocolService : IHardwareInterface
     {
         /// <summary>
+        /// 是否隱藏暫存器詳細資訊（位址、數值）於日誌中
+        /// </summary>
+        bool HideRegisterDetails { get; set; }
+
+        /// <summary>
         /// 進入程式化模式
         /// </summary>
         /// <param name="mode">模式</param>

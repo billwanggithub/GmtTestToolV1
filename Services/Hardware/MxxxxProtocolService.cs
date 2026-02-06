@@ -22,6 +22,7 @@ namespace GmtTestTool.Services
         public uint AddressSize { get; set; } = 8;
         public uint ValueSize { get; set; } = 8;
         public bool IsConnected => _transport.IsConnected;
+        public bool HideRegisterDetails { get; set; }
 
         public MxxxxProtocolService(ITransportLayer transport, ILogger logger, IPwmService pwmService, UartChannelLock uartChannelLock)
         {
@@ -131,7 +132,8 @@ namespace GmtTestTool.Services
                 await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
 
                 await Task.Delay(10, cancellationToken);
-                _logger.Debug($"[A1 Write] Addr=0x{address:X2}, Len={data.Length}");
+                if (!HideRegisterDetails)
+                    _logger.Debug($"[A1 Write] Addr=0x{address:X2}, Len={data.Length}");
             }
             finally
             {
@@ -354,19 +356,22 @@ namespace GmtTestTool.Services
                 if (length == 1)
                 {
                     // 使用 A7 命令（單個 eFuse）
-                    _logger.Warning($"⚠️ 準備寫入單個 eFuse (A7)：位址=0x{addressHex}");
+                    if (!HideRegisterDetails)
+                        _logger.Warning($"⚠️ 準備寫入單個 eFuse (A7)：位址=0x{addressHex}");
                     _logger.Warning("⚠️ 此操作不可逆！eFuse 一旦寫入無法恢復");
 
                     string command = $"UART:setb:{1 + addressHexDigits / 2}\nA7{addressHex}\n";
                     await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
 
                     await Task.Delay(100, cancellationToken);
-                    _logger.Information($"eFuse 寫入命令已發送 (A7)：位址=0x{addressHex}");
+                    if (!HideRegisterDetails)
+                        _logger.Information($"eFuse 寫入命令已發送 (A7)：位址=0x{addressHex}");
                 }
                 else
                 {
                     // 使用 A8 命令（多個 eFuse）
-                    _logger.Warning($"⚠️ 準備批次寫入 eFuse (A8)：起始位址=0x{addressHex}, 長度={length}");
+                    if (!HideRegisterDetails)
+                        _logger.Warning($"⚠️ 準備批次寫入 eFuse (A8)：起始位址=0x{addressHex}, 長度={length}");
                     _logger.Warning("⚠️ 此操作不可逆！eFuse 一旦寫入無法恢復");
 
                     string command = $"UART:setb:{1 + addressHexDigits / 2 + 1}\nA8{addressHex}{length:X2}\n";
@@ -374,7 +379,8 @@ namespace GmtTestTool.Services
 
                     int delay = Math.Max(100, length * 20);
                     await Task.Delay(delay, cancellationToken);
-                    _logger.Information($"eFuse 批次寫入命令已發送 (A8)：起始位址=0x{addressHex}, 長度={length}");
+                    if (!HideRegisterDetails)
+                        _logger.Information($"eFuse 批次寫入命令已發送 (A8)：起始位址=0x{addressHex}, 長度={length}");
                 }
             }
             catch (Exception ex)
@@ -401,7 +407,8 @@ namespace GmtTestTool.Services
             await _lock.WaitAsync(cancellationToken);
             try
             {
-                _logger.Information($"執行握手操作 (A9)：發送=0x{data:X2}");
+                if (!HideRegisterDetails)
+                    _logger.Information($"執行握手操作 (A9)：發送=0x{data:X2}");
 
                 // 發送 A9 命令
                 string command = $"UART:setb:2\nA9{data:X2}\n";
@@ -444,11 +451,13 @@ namespace GmtTestTool.Services
                 // 驗證回應
                 if (expectedResponse.HasValue && response != expectedResponse.Value)
                 {
-                    _logger.Warning($"握手回應不符預期：發送=0x{data:X2}, 預期=0x{expectedResponse:X2}, 實際=0x{response:X2}");
+                    if (!HideRegisterDetails)
+                        _logger.Warning($"握手回應不符預期：發送=0x{data:X2}, 預期=0x{expectedResponse:X2}, 實際=0x{response:X2}");
                 }
                 else
                 {
-                    _logger.Information($"握手成功：發送=0x{data:X2}, 接收=0x{response:X2}");
+                    if (!HideRegisterDetails)
+                        _logger.Information($"握手成功：發送=0x{data:X2}, 接收=0x{response:X2}");
                 }
 
                 return response;
@@ -512,7 +521,8 @@ namespace GmtTestTool.Services
                 await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
 
                 await Task.Delay(10, cancellationToken);
-                _logger.Information($"[AutoReload] Set register 0x86 = 0x{value:X2}");
+                if (!HideRegisterDetails)
+                    _logger.Information($"[AutoReload] Set register 0x86 = 0x{value:X2}");
             }
             finally
             {
@@ -568,7 +578,7 @@ namespace GmtTestTool.Services
             string command = $"UART:setb:1\n{data:X2}\n";
             await _transport.SendCommandAsync(command, silent, cancellationToken);
 
-            if (!silent)
+            if (!silent && !HideRegisterDetails)
             {
                 _logger.Debug($"發送原始 UART 位元組: 0x{data:X2}");
             }
@@ -591,7 +601,8 @@ namespace GmtTestTool.Services
             string command = $"UART:setb:3\nA3{address:X2}{length:X2}\n";
             await _transport.SendCommandAsync(command, silent: false, cancellationToken: cancellationToken);
 
-            _logger.Debug($"[A3 Read] Sent command to read {length} registers from 0x{address:X2}");
+            if (!HideRegisterDetails)
+                _logger.Debug($"[A3 Read] Sent command to read {length} registers from 0x{address:X2}");
 
             // 等待 UART 回應
             await Task.Delay(20, cancellationToken);
@@ -613,7 +624,8 @@ namespace GmtTestTool.Services
                 }
                 catch (OperationCanceledException)
                 {
-                    _logger.Warning($"[A3 Read] Timeout waiting for response (Addr=0x{address:X2}, Len={length})");
+                    if (!HideRegisterDetails)
+                        _logger.Warning($"[A3 Read] Timeout waiting for response (Addr=0x{address:X2}, Len={length})");
                     return null;
                 }
             }
@@ -624,7 +636,8 @@ namespace GmtTestTool.Services
                 return null;
             }
 
-            _logger.Debug($"[A3 Read] Successfully read {responseData.Length} bytes from 0x{address:X2}");
+            if (!HideRegisterDetails)
+                _logger.Debug($"[A3 Read] Successfully read {responseData.Length} bytes from 0x{address:X2}");
             return responseData;
         }
 

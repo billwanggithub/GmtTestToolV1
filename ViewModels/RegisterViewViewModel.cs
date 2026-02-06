@@ -427,7 +427,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             _currentProtocol,
             useMock: UseMockService,
             deviceAddress: null); // Explicitly pass null for address or omit if default
-        SetHardwareServicePrivacyCallback();
+        SyncHardwareServicePrivacy();
 
         // 訂閱 USB 連接狀態變更事件
         _usbDeviceManager.ConnectionStateChanged += OnUsbConnectionStateChanged;
@@ -1447,6 +1447,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // 切換協議
             SwitchProtocol(value);
 
+            // 同步隱私設定（必須在 SwitchProtocol 之後，確保無論協議是否切換都會執行）
+            SyncHardwareServicePrivacy();
+
             // 載入晶片 (在 UI 執行緒啟動，內部非同步執行)
             _ = StartLoadingSequenceAsync(token);
         }
@@ -1533,7 +1536,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 _currentProtocol,
                 useMock: UseMockService,
                 deviceAddress: deviceAddress);
-            SetHardwareServicePrivacyCallback();
+            SyncHardwareServicePrivacy();
 
             // 設定硬體服務的格式資訊
             if (_hardwareService != null)
@@ -2226,6 +2229,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             FilterRegisters();
             // 更新加密 UI 狀態
             UpdateEncryptionUiState();
+            // 同步硬體服務隱私設定（UserMode 切換時需即時更新）
+            SyncHardwareServicePrivacy();
             // 通知屬性變更
             OnPropertyChanged(nameof(IsBackDoorOrEngineeringMode));
             OnPropertyChanged(nameof(IsEngineeringMode));
@@ -3037,7 +3042,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // MXXXX 晶片在非 PGM/Online 模式下不允許硬體讀取
         if (IsMxxxxHardwareBlocked())
         {
-            _logger.Debug($"[R] 跳過 {registerItem.Register.Name}: MXXXX 未進入 PGM/Online 模式");
+            _logger.Debug(ShouldHideRegisterDetails()
+                ? "[R] 跳過: MXXXX 未進入 PGM/Online 模式"
+                : $"[R] 跳過 {registerItem.Register.Name}: MXXXX 未進入 PGM/Online 模式");
             StatusMessage = "請先進入 PGM 或 Online 模式";
             return;
         }
@@ -3048,7 +3055,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             PeripheralModel? peripheral = FindPeripheralForRegister(registerItem);
             if (peripheral == null)
             {
-                _logger.Warning($"無法找到暫存器 {registerItem.Register.Name} 的 Peripheral");
+                _logger.Warning(ShouldHideRegisterDetails()
+                    ? "無法找到暫存器的 Peripheral"
+                    : $"無法找到暫存器 {registerItem.Register.Name} 的 Peripheral");
                 return;
             }
 
@@ -3085,16 +3094,22 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
             if (registerItem.IsValueChanged)
             {
-                _logger.Notice($"[R] 暫存器 {registerItem.Register.Name} 值已變更（GUI 值與硬體值不同）");
+                _logger.Notice(ShouldHideRegisterDetails()
+                    ? "[R] 暫存器值已變更（GUI 值與硬體值不同）"
+                    : $"[R] 暫存器 {registerItem.Register.Name} 值已變更（GUI 值與硬體值不同）");
             }
         }
         catch (OperationCanceledException)
         {
-            _logger.Debug($"[R] 讀取暫存器 {registerItem.Register.Name} 已取消");
+            _logger.Debug(ShouldHideRegisterDetails()
+                ? "[R] 讀取暫存器已取消"
+                : $"[R] 讀取暫存器 {registerItem.Register.Name} 已取消");
         }
         catch (Exception ex)
         {
-            _logger.Exception($"讀取暫存器失敗: {registerItem.Register.Name}", ex);
+            _logger.Exception(ShouldHideRegisterDetails()
+                ? "讀取暫存器失敗"
+                : $"讀取暫存器失敗: {registerItem.Register.Name}", ex);
             StatusMessage = $"讀取失敗: {ex.Message}";
         }
     }
@@ -3110,7 +3125,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // MXXXX 晶片在非 PGM/Online 模式下不允許硬體寫入
         if (IsMxxxxHardwareBlocked())
         {
-            _logger.Debug($"[W] 跳過 {registerItem.Register.Name}: MXXXX 未進入 PGM/Online 模式");
+            _logger.Debug(ShouldHideRegisterDetails()
+                ? "[W] 跳過: MXXXX 未進入 PGM/Online 模式"
+                : $"[W] 跳過 {registerItem.Register.Name}: MXXXX 未進入 PGM/Online 模式");
             StatusMessage = "請先進入 PGM 或 Online 模式";
             return;
         }
@@ -3118,8 +3135,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 檢查是否為唯讀暫存器
         if (registerItem.Register.IsReadOnly && !AllowEditReadOnly)
         {
-            _logger.Warning($"[W] 無法寫入唯讀暫存器: {registerItem.Register.Name}");
-            StatusMessage = $"無法寫入唯讀暫存器: {registerItem.Register.Name}";
+            _logger.Warning(ShouldHideRegisterDetails()
+                ? "[W] 無法寫入唯讀暫存器"
+                : $"[W] 無法寫入唯讀暫存器: {registerItem.Register.Name}");
+            StatusMessage = ShouldHideRegisterDetails()
+                ? "無法寫入唯讀暫存器"
+                : $"無法寫入唯讀暫存器: {registerItem.Register.Name}";
             return;
         }
 
@@ -3129,7 +3150,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             PeripheralModel? peripheral = FindPeripheralForRegister(registerItem);
             if (peripheral == null)
             {
-                _logger.Warning($"無法找到暫存器 {registerItem.Register.Name} 的 Peripheral");
+                _logger.Warning(ShouldHideRegisterDetails()
+                    ? "無法找到暫存器的 Peripheral"
+                    : $"無法找到暫存器 {registerItem.Register.Name} 的 Peripheral");
                 return;
             }
 
@@ -3168,11 +3191,15 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
         catch (OperationCanceledException)
         {
-            _logger.Debug($"[W] 寫入暫存器 {registerItem.Register.Name} 已取消");
+            _logger.Debug(ShouldHideRegisterDetails()
+                ? "[W] 寫入暫存器已取消"
+                : $"[W] 寫入暫存器 {registerItem.Register.Name} 已取消");
         }
         catch (Exception ex)
         {
-            _logger.Exception($"寫入暫存器失敗: {registerItem.Register.Name}", ex);
+            _logger.Exception(ShouldHideRegisterDetails()
+                ? "寫入暫存器失敗"
+                : $"寫入暫存器失敗: {registerItem.Register.Name}", ex);
             StatusMessage = $"寫入失敗: {ex.Message}";
         }
     }
@@ -3484,14 +3511,18 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 關鍵修正：若硬體正在進行批次操作 (ReadAll/WriteAll)，則不觸發個別暫存器的自動寫入
         if (IsBusy)
         {
-            _logger.Debug($"[AutoWrite] 跳過 {register.Name}: 硬體忙碌中");
+            _logger.Debug(ShouldHideRegisterDetails()
+                ? "[AutoWrite] 跳過: 硬體忙碌中"
+                : $"[AutoWrite] 跳過 {register.Name}: 硬體忙碌中");
             return;
         }
 
         // 檢查是否為唯讀暫存器
         if (register.IsReadOnly && !AllowEditReadOnly)
         {
-            _logger.Debug($"自動寫入取消: {register.Name} 是唯讀暫存器");
+            _logger.Debug(ShouldHideRegisterDetails()
+                ? "自動寫入取消: 唯讀暫存器"
+                : $"自動寫入取消: {register.Name} 是唯讀暫存器");
             return;
         }
 
@@ -3499,7 +3530,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 注意：必須在所有早期返回檢查之後才獲取鎖，避免鎖被提前釋放
         if (!register.TryAcquireWriteLock(_instanceId))
         {
-            _logger.Debug($"[AutoWrite] 跳過 {register.Name}: 其他視窗正在處理此寫入");
+            _logger.Debug(ShouldHideRegisterDetails()
+                ? "[AutoWrite] 跳過: 其他視窗正在處理此寫入"
+                : $"[AutoWrite] 跳過 {register.Name}: 其他視窗正在處理此寫入");
             return;
         }
 
@@ -3662,12 +3695,19 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// <summary>
     /// 設定硬體服務的隱私檢查回呼（MXXXX User Mode 隱藏位址和數值）
     /// </summary>
-    private void SetHardwareServicePrivacyCallback()
+    private void SyncHardwareServicePrivacy()
     {
+        // Only MXXXX instances may set the shared HideRegisterDetails flag.
+        // Non-MXXXX instances must NOT overwrite with false (multi-instance safety).
+        bool isMxxxxChip = SelectedChip?.Tag?.StartsWith("M", StringComparison.OrdinalIgnoreCase) == true;
+        if (!isMxxxxChip) return;
+
+        bool hide = _operationModeService.CurrentMode == OperationMode.UserMode;
         if (_hardwareService is UartOverHidService uartService)
         {
-            uartService.ShouldHideRegisterDetails = ShouldHideRegisterDetails;
+            uartService.HideRegisterDetails = hide;
         }
+        _mxxxxOperationService.HideRegisterDetails = hide;
     }
 
     [RelayCommand]
@@ -3689,8 +3729,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 發送訊息（MainViewModel 會接收並開啟視窗，RegisterTestViewModel 會接收並加入列表）
         _messenger.Send(new AddRegisterToTestMessage(item));
 
-        _logger.Debug($"已發送 AddToTest 訊息: {item.DisplayName}");
-        StatusMessage = $"已加入 '{item.DisplayName}' 到測試視窗";
+        _logger.Debug(ShouldHideRegisterDetails()
+            ? "已發送 AddToTest 訊息"
+            : $"已發送 AddToTest 訊息: {item.DisplayName}");
+        StatusMessage = ShouldHideRegisterDetails()
+            ? "已加入到測試視窗"
+            : $"已加入 '{item.DisplayName}' 到測試視窗";
     }
 
     /// <summary>
