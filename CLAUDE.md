@@ -105,55 +105,12 @@ dotnet test --verbosity detailed
 
 ### 偵錯
 
-#### 條件中斷點
-
-在 Visual Studio 或 Rider 中設定條件中斷點以追蹤特定情況：
-
-- **追蹤特定暫存器**：在 `RegisterViewViewModel` 中設定條件 `registerItem.Register.Name == "CTRL_REG"`
-- **追蹤特定位址**：在硬體服務中設定條件 `address == 0x0010`
-- **追蹤特定晶片**：在 `MainViewModel` 中設定條件 `SelectedChipName == "M8322CA"`
-
-#### 即時診斷
-
-- **ConsoleWindow**：顯示即時日誌（Debug/Information/Warning/Error），檢視 → Console
-- **USB 連線問題**：
-  - 檢查 `UsbDeviceManager._currentDevice` 是否為 null
-  - 檢查 `UsbConnectionViewModel.IsConnected` 狀態
-  - 查看 `usbconfig.json` 中的 VID/PID 是否正確
-- **I2C 通訊問題**：
-  - 檢查 `I2cConfigService.CurrentConfig.DeviceAddress` 是否正確
-  - 檢查 `I2cConfigService.CurrentConfig.Clock` 時脈設定
-  - 查看硬體回應超時設定（預設 1000ms）
-- **暫存器載入問題**：
-  - 檢查 `chips/` 資料夾中的 JSON 檔案格式
-  - 使用 `EmbeddedResourceHelper.GetAvailableChips()` 查看可用晶片
-  - 檢查 JSON 解析錯誤日誌
-
-#### 效能分析
-
-- **ScottPlot 渲染卡頓**：
-  - 檢查是否使用 `Dispatcher.BeginInvoke(..., DispatcherPriority.Background)`
-  - 確認 `_isDrawing` 防護旗標正常運作
-  - 檢查資料點數量（建議使用 Decimation）
-- **UI 凍結**：
-  - 檢查是否在 UI Thread 執行長時間 I/O 操作
-  - 確認所有硬體通訊使用 `async/await`
-  - 使用 Visual Studio Profiler 分析 UI Thread 阻塞
-- **記憶體洩漏**：
-  - 檢查事件訂閱是否正確取消（`-=` 運算子）
-  - 檢查子視窗 `Closed` 事件處理器
-  - 使用 dotMemory 或 Visual Studio Memory Profiler
-
-#### 日誌級別控制
-
-```csharp
-// 在 appsettings.json 中調整日誌級別
-{
-  "Logging": {
-    "MinimumLevel": "Debug"  // Verbose, Debug, Information, Warning, Error
-  }
-}
-```
+- **ConsoleWindow**：即時日誌（Debug/Info/Warning/Error），檢視 → Console
+- **日誌級別**：`appsettings.json` → `Logging.MinimumLevel`（Verbose/Debug/Information/Warning/Error）
+- **USB 連線**：檢查 `UsbDeviceManager._currentDevice`、`usbconfig.json` VID/PID
+- **I2C 通訊**：檢查 `I2cConfigService.CurrentConfig.DeviceAddress/Clock`
+- **暫存器載入**：檢查 `chips/` JSON 格式、`EmbeddedResourceHelper.GetAvailableChips()`
+- **UI 卡頓**：確認 ScottPlot 用 `DispatcherPriority.Background`、硬體通訊用 `async/await`
 
 ### 可用的 Slash Commands
 
@@ -382,27 +339,7 @@ MXXXX 晶片系列透過 UART over HID 支援以下命令（使用 `UART:setb` �
 - `ProgramEfuseAsync(addr, length, confirmed)` - A7/A8 命令包裝，包含安全確認機制（line 348）
 - `PerformHandshakeAsync(data, expectedResponse)` - A9 命令包裝，包含驗證邏輯（line 412）
 
-**範例用法**：
-
-```csharp
-// 批次寫入（帶長度前綴）
-await uartService.WriteMultipleRegistersWithLengthAsync(0x10, new uint[] { 0xAA, 0xBB, 0xCC });
-
-// 重新載入記憶體
-await mxxxxProtocol.ReloadMemoryDataAsync();
-
-// eFuse 寫入（需明確確認！）
-await mxxxxProtocol.ProgramEfuseAsync(address: 0x10, length: 1, confirmed: true);
-
-// 握手檢查
-byte response = await mxxxxProtocol.PerformHandshakeAsync(data: 0xAA, expectedResponse: 0xAA);
-```
-
-**安全注意事項**：
-- ⚠️ **eFuse 命令（A7/A8）不可逆**：必須設定 `confirmed = true` 才能執行
-- 所有 eFuse 操作都會記錄 WARNING 級別日誌
-- A6 命令可能影響所有記憶體區域，建議延遲 50ms
-- A9 握手預設超時 2 秒
+⚠️ **eFuse 命令（A7/A8）不可逆**：必須設定 `confirmed = true` 才能執行
 
 **參考文件**：`MXXXX_API_REFERENCE.md`, `UART_OVER_HID_COMMAND_FLOW.md`
 
@@ -711,84 +648,13 @@ public MyViewModel()
 
 ⚠️ **MXXXX 晶片在 User Mode 下必須隱藏暫存器位址和數值**
 
-#### 設計原則
+- **範圍**：僅 MXXXX 晶片 + User Mode（其他晶片/模式不受影響）
+- **方法**：使用 `ShouldHideRegisterDetails()` 檢查後決定日誌內容
+- **適用位置**：ReadSingleRegister、WriteSingleRegister、PerformAutoWriteIfNeeded、VerifyRegisterWrite
+- **隱藏時**：僅記錄暫存器名稱（`[R] 讀取暫存器 REG_CTRL`）
+- **未隱藏時**：記錄完整位址和數值（`[R] 讀取 0x0010 = 0x5A`）
 
-- **目的**：保護 MXXXX 晶片在生產環境中的敏感暫存器資訊
-- **範圍**：僅適用於 MXXXX 晶片家族 + User Mode 組合
-- **不影響**：其他晶片家族（GXXXX 等）和其他操作模式（BackDoor/Engineering）
-
-#### 實作模式
-
-```csharp
-/// <summary>
-/// 檢查是否應該隱藏暫存器位址和數值的日誌（僅適用於 MXXXX 晶片在 User Mode）
-/// </summary>
-private bool ShouldHideRegisterDetails()
-{
-    // 檢查是否為 MXXXX 晶片
-    bool isMxxxxChip = MainViewModel?.CurrentFamilyViewModel is Families.MxxxxViewModel;
-
-    // 檢查是否為 User Mode
-    bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
-
-    // 僅在 MXXXX 晶片 + User Mode 時隱藏
-    return isMxxxxChip && isUserMode;
-}
-```
-
-#### 日誌記錄規範
-
-```csharp
-// ✅ 正確：條件式日誌記錄
-if (ShouldHideRegisterDetails())
-{
-    _logger.Information($"[R] 讀取暫存器 {registerItem.Register.Name}");
-}
-else
-{
-    _logger.Information($"[R] 讀取 0x{address:X} = 0x{value:X}");
-}
-
-// ❌ 錯誤：直接記錄敏感資訊
-_logger.Information($"[R] 讀取 0x{address:X} = 0x{value:X}");
-```
-
-#### 適用操作類型
-
-必須使用 `ShouldHideRegisterDetails()` 檢查的日誌位置：
-
-1. **手動讀取**（`ReadSingleRegister`）：`[R] 讀取...`
-2. **手動寫入**（`WriteSingleRegister`）：`[W] 寫入...`
-3. **自動寫入**（`PerformAutoWriteIfNeeded`）：`[AutoWrite] 寫入...`
-4. **自動驗證**（`VerifyRegisterWrite`）：
-   - `[AutoVerify] 讀取...以驗證寫入`
-   - `[AutoVerify] 驗證成功...`
-   - `[AutoVerify] 驗證失敗...`
-
-#### 日誌行為矩陣
-
-| 晶片家族 | 操作模式 | 暫存器位址 | 暫存器數值 | 範例日誌 |
-|---------|---------|-----------|-----------|---------|
-| MXXXX | User Mode | ❌ 隱藏 | ❌ 隱藏 | `[R] 讀取暫存器 REG_CTRL` |
-| MXXXX | BackDoor Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
-| MXXXX | Engineering Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
-| GXXXX | Any Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
-| Other | Any Mode | ✅ 顯示 | ✅ 顯示 | `[R] 讀取 0x0010 = 0x5A` |
-
-#### 保護與可見性
-
-**保護的資訊**：
-- ✅ 暫存器實體位址（防止記憶體地圖洩漏）
-- ✅ 暫存器數值（防止敏感配置洩漏）
-- ✅ 周邊基礎位址（計算所得位址不記錄）
-
-**仍然可見的資訊**：
-- ✅ 暫存器功能名稱（如 "MOTOR_SPEED"）
-- ✅ 操作成功/失敗狀態
-- ✅ 驗證結果（通過/失敗）
-- ✅ UI 狀態訊息
-
-**參考文件**：`docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md`
+**完整文件**：`docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md`
 
 ---
 
@@ -922,192 +788,45 @@ taggedVM.RegisterAction("MotorControl", field => {
 
 ### 晶片特定功能控制
 
-#### GXXXX 晶片的模式選單控制
+#### GXXXX 選單控制
 
-GXXXX 晶片系列具有特殊的選單顯示邏輯，限制某些功能僅在 Engineering Mode 下可用：
+GXXXX 僅在 Engineering Mode 顯示大部分選單（I2C Test、GPIO Test 所有模式可用）。使用 `MainViewModel` 的 `ShowXxx` 屬性控制，XAML 綁定這些屬性而非直接用 `IsBackDoorOrEngineeringMode`。
 
-**選單顯示規則**：
+**參考**：`docs/spec_walkthrough/GXXXX_QUICK_REFERENCE.md`
 
-| 選單項目 | User Mode | BackDoor Mode | Engineering Mode |
-|---------|-----------|---------------|------------------|
-| Load Register Definition | ❌ | ❌ | ✅ |
-| Security Tools | ❌ | ❌ | ✅ |
-| View & Edit | ❌ | ❌ | ✅ |
-| **I2C Test** | ✅ | ✅ | ✅ |
-| UART Tests | ❌ | ❌ | ✅ |
-| **GPIO Test** | ✅ | ✅ | ✅ |
-| PWM Test | ❌ | ❌ | ✅ |
+#### G8202P AutoWrite 機制
 
-**實作模式**：
+⚠️ **僅更新 `Register.Value`，禁止手動調用 `WriteRegisterCommand`**（會造成重複寫入）
 
 ```csharp
-// MainViewModel.cs 中的控制屬性
-public bool IsGxxxxChipSelected => CurrentFamilyViewModel is Families.GxxxxViewModel;
-
-// 針對不同選單項目的細緻控制
-public bool ShowModeSensitiveMenu =>
-    IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
-
-public bool ShowI2cTest => IsGxxxxChipSelected ? true : IsBackDoorOrEngineeringMode;
-public bool ShowGpioTest => IsGxxxxChipSelected ? true : IsBackDoorOrEngineeringMode;
-public bool ShowUartTests => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
-public bool ShowPwmTest => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+// ✅ 正確：僅更新值，讓 AutoWrite 處理硬體寫入
+_vpos1Lsb.Register.Value = newValue;  // 觸發 ValueChangedByUser → AutoWrite
+_vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 ```
 
-**重要**：
-- 其他晶片系列（MXXXX 等）維持原有邏輯（BackDoor/Engineering 模式都顯示）
-- 屬性變更通知必須在晶片切換和模式切換時觸發
-- XAML 綁定使用對應的控制屬性而非直接使用 `IsBackDoorOrEngineeringMode`
-
-#### G8202P 電壓控制實作模式
-
-G8202P 使用 `VoltageControlHelper` 類別來消除重複程式碼：
-
-**Helper 類別模式**（推薦用於雙暫存器控制）：
-```csharp
-// 1. 建立 Helper 類別 (Helpers/VoltageControlHelper.cs)
-public class VoltageControlHelper
-{
-    public RegisterItemViewModel? Lsb { get; set; }
-    public RegisterItemViewModel? Msb { get; set; }
-    public decimal BaseVoltage { get; }
-    public decimal StepSize { get; }
-
-    public List<decimal> GenerateItemList(int totalSteps = 1024) { }
-    public int SyncFromRegisters() { }
-    public void UpdateRegisters(int value, bool isInitializing) { }
-    public async Task ReadAsync() { }
-    public async Task WriteAsync() { }
-}
-
-// 2. ViewModel 中使用 Dictionary 管理
-private readonly Dictionary<string, VoltageControlHelper> _voltageControls = new();
-
-// 初始化
-InitializeVoltageControlHelpers()
-{
-    _voltageControls["vpos1"] = new VoltageControlHelper("VPOS1", 2.0m, 0.01m);
-    _voltageControls["vpos2"] = new VoltageControlHelper("VPOS2", 5.0m, 0.015m);
-    // ...
-}
-
-// 3. 簡化的屬性變更處理器
-partial void OnVpos1ValueChanged(int value) =>
-    _voltageControls["vpos1"].UpdateRegisters(value, _isInitializing);
-```
-
-**AutoWrite 機制原則**：
-```csharp
-// ❌ 錯誤：手動調用 WriteRegisterCommand 會造成重複寫入
-partial void OnVpos1ValueChanged(int value) {
-    _vpos1Lsb.Register.Value = newValue;
-    _vpos1Msb.Register.Value = newValue;
-    // 不要這樣做：
-    _vpos1Lsb.WriteRegisterCommand.ExecuteAsync(null);  // 重複！
-    _vpos1Msb.WriteRegisterCommand.ExecuteAsync(null);  // 重複！
-}
-
-// ✅ 正確：僅更新 Register.Value，讓 AutoWrite 處理硬體寫入
-partial void OnVpos1ValueChanged(int value) {
-    if (_isInitializing) return;
-    _vpos1Lsb.Register.Value = newValue;  // 觸發 ValueChangedByUser 事件
-    _vpos1Msb.Register.Value = newValue;  // AutoWrite 自動寫入硬體
-    _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
-    _vpos1Msb.CheckValueChange();
-}
-```
-
-**原因**：
-- 更改 `Register.Value` 會觸發 `ValueChangedByUser` 事件
-- I2C 協定連接時自動啟用 AutoWrite
-- AutoWrite 偵測到事件後自動寫入硬體
-- 手動調用 WriteRegisterCommand 會造成同一暫存器被寫入兩次
-
-**參考**：`ViewModels/G8202pViewModel.cs` (lines ~375-555), commit `3a2e73c`
+**參考**：`ViewModels/G8202pViewModel.cs`, `Helpers/VoltageControlHelper.cs`
 
 ---
 
 ## 效能與最佳化
 
-### 速度曲線切換優化（重要案例）
+### 速度曲線切換優化
 
-**問題**：使用 DataTrigger 動態創建 UserControl 導致切換時長時間無回應（2-5秒）
-
-**解決方案**：預先創建 + Visibility 切換
-
-```xml
-<!-- ❌ 錯誤：動態創建 -->
-<ContentControl>
-    <DataTrigger Binding="{Binding Mode}" Value="0">
-        <Setter Property="Content">
-            <HeavyControl/>  <!-- 每次切換都重新創建！ -->
-        </Setter>
-    </DataTrigger>
-</ContentControl>
-
-<!-- ✅ 正確：預先創建 + Visibility -->
-<Grid>
-    <HeavyControl Visibility="{Binding Mode,
-        Converter={StaticResource NumericEqualityToVisibilityConverter},
-        ConverterParameter=0}"/>
-    <HeavyControl2 Visibility="{Binding Mode,
-        Converter={StaticResource NumericEqualityToVisibilityConverter},
-        ConverterParameter=1}"/>
-</Grid>
-```
-
-**效能改善**：
-- 切換時間：2-5秒 → <100ms（95%+改善）
-- CPU 使用率：80-100% → <5%（95%改善）
-- 權衡：首次載入 +2秒，記憶體 +4-6MB
-
-**參考文件**：
-- `docs/M8322CA_SpeedCurve_UI_Update_Report.md`（完整報告）
-- `docs/SpeedCurve_Performance_Optimization_Summary.md`（快速摘要）
+**問題**：DataTrigger 動態創建 UserControl → 2-5 秒無回應
+**解決方案**：預先創建所有控制項 + Visibility 切換（切換時間 <100ms）
+**參考**：`docs/SpeedCurve_Performance_Optimization_Summary.md`
 
 ### 非同步渲染三原則
 
-```csharp
-// 1. Refresh() 使用 Background 優先級
-Dispatcher.BeginInvoke(() => Plot.Refresh(),
-    DispatcherPriority.Background);
-
-// 2. OnDataContextChanged 使用 Loaded 優先級
-Dispatcher.BeginInvoke(() => DrawSpeedCurve(),
-    DispatcherPriority.Loaded);
-
-// 3. 防護機制
-if (!_isInitialized || _isDrawing) return;
-```
+1. `Refresh()` 用 `DispatcherPriority.Background`
+2. `OnDataContextChanged` 用 `DispatcherPriority.Loaded`
+3. 防護旗標：`if (!_isInitialized || _isDrawing) return;`
 
 ### I2C 參數同步
 
-**跨視圖同步**：Register View ↔ `I2cConfigService` ↔ I2C Test View
-
-```csharp
-// 訂閱變更事件
-_i2cConfigService.ConfigChanged += OnI2cConfigChanged;
-
-// 更新參數（避免循環通知）
-private void OnPropertyChanged()
-{
-    if (!_isUpdatingFromService)
-    {
-        _i2cConfigService.UpdateClock(value, sender: this);
-    }
-}
-
-// 處理外部變更
-private void OnI2cConfigChanged(object? sender, ConfigChangedEventArgs e)
-{
-    if (sender != this) // 避免自我更新
-    {
-        _isUpdatingFromService = true;
-        Clock = e.NewValue;
-        _isUpdatingFromService = false;
-    }
-}
-```
+跨視圖同步：Register View ↔ `I2cConfigService` ↔ I2C Test View
+- 訂閱 `ConfigChanged` 事件，用 `sender` 參數和 `_isUpdatingFromService` 旗標避免循環通知
+- **參考**：[OPT6_CONFIGURATION_ARCHITECTURE.md](docs/OPT6_CONFIGURATION_ARCHITECTURE.md)
 
 ---
 
@@ -1231,277 +950,17 @@ Dispatcher.BeginInvoke(() => Plot.Refresh(), DispatcherPriority.Background);
 
 ## Latest Updates (最新更新)
 
-### 2026-02-04
+詳細變更紀錄請參見 [CHANGELOG.md](CHANGELOG.md)。以下僅列出近期重要變更摘要：
 
-**I2C Test View 多晶片模式同步** ✅
-- **功能**：I2C Test View 現在會自動同步當前活動晶片 Tab 的 I2C 位址
-- **行為**：切換晶片 Tab 時，I2C Test View 自動更新為當前晶片的位址
-- **用途**：無需手動修改 I2C Test View 的位址即可測試不同晶片
-- **根本原因**：`[ObservableProperty]` 不會在值未變更時觸發 OnChanged 處理器
-  - 設定 `I2cDeviceAddress = 0x90` 當值已經是 `0x90` 時不會觸發 `OnI2cDeviceAddressChanged()`
-  - 事件鏈在到達 I2cConfigService 前就中斷
-- **解決方案**：直接調用 `I2cConfigService.UpdateDeviceAddressAsync()` 而不依賴屬性 setter
-- **實作**：
-  - `SyncI2cAddressToConfigServiceAsync()` 現在直接更新配置服務（RegisterViewViewModel.cs:~1247）
-  - `GxxxxViewModel.UpdateActiveRegisterView()` 在 Tab 變更時觸發同步（GxxxxViewModel.cs:~933）
-- **日誌**：顯示完整事件鏈：
-  ```
-  [MultiChip Sync] Current chip I2C address: 0xE6 → Syncing to I2C Test View
-  [I2cConfigService] ConfigChanged event raised, forwarding to I2cConfigChanged. DeviceAddress=0xE6
-  [I2C Test View] Received config update from I2cConfigService: Device Address: 0xE6
-  [I2C Test View] Config updated - DisplayDeviceAddress is now: 0x73
-  ```
-- **測試結果**：
-  - ✅ G8202P Tab → I2C Test View 顯示 0x48 (7-bit) / 0x90 (8-bit)
-  - ✅ G8202L Tab → I2C Test View 顯示 0x73 (7-bit) / 0xE6 (8-bit)
-  - ✅ 事件傳播透過日誌確認
-- **修改檔案**：
-  - `ViewModels/RegisterViewViewModel.cs`（修復同步方法直接調用配置服務）
-  - `ViewModels/Families/GxxxxViewModel.cs`（在 Tab 變更時觸發同步）
-
-**GXXXX 多晶片 I2C 位址修復與優化**
-- **問題**：多晶片模式下 I2C 位址顯示錯誤的 0xA0 而非晶片特定位址
-- **根本原因**：多個複合問題：
-  1. `SyncSettingsToHardwareService()` 使用共享 ViewModel 屬性 (0xA0) 覆寫服務的 DeviceAddress
-  2. JSON 中的 7-bit 位址未在服務創建前轉換為 8-bit 格式
-  3. 協議切換提前返回，阻止相同協議下的位址更新
-  4. 每個 Tab 獨立載入 GXXXX.json（共 6 次）
-- **修復內容**：
-  1. **I2C 位址顯示**：每個晶片現在正確顯示其特定的 8-bit I2C 位址
-     - G8202P: `0x90`（7-bit 位址 0x48 的 8-bit 格式）
-     - G8202L: `0xE6`（7-bit 位址 0x73 的 8-bit 格式）
-  2. **重複 JSON 載入**：GXXXX.json 現在載入一次並在所有 Tab 間共享
-  3. **協議切換偵測**：現在偵測協議和位址的變更
-  4. **獨立模式位址隔離**：防止共享配置覆寫晶片特定位址
-- **關鍵變更**：
-  - 新增 `ParseI2cAddress()` 輔助方法進行 7-bit 到 8-bit 位址轉換（RegisterViewViewModel.cs:~1579）
-  - 修改 `SwitchProtocol()` 在服務創建前轉換位址（RegisterViewViewModel.cs:~1510）
-  - 修復 `SyncSettingsToHardwareService()` 在獨立模式下跳過 DeviceAddress 同步（RegisterViewViewModel.cs:~635）
-  - 在 GxxxxViewModel 新增 `PreloadChipDefinitionsAsync()` 快取晶片定義（GxxxxViewModel.cs:~632）
-  - 創建 `SelectChipByNameWithPreloadedChipsAsync()` 接受預解析的晶片（RegisterViewViewModel.cs:~1313）
-  - 增強協議變更偵測以包含位址變更（RegisterViewViewModel.cs:~1470）
-- **效能影響**：
-  - JSON 檔案讀取：6 次 → 1 次（減少 83%）
-  - 每個晶片 Tab 維護正確的獨立 I2C 位址
-  - 消除重複的「載入晶片定義檔: GXXXX.json」日誌訊息
-- **測試結果**：
-  - ✅ G8202P 顯示正確位址：0x90
-  - ✅ G8202L 顯示正確位址：0xE6
-  - ✅ 每個 Tab 維護獨立的 I2C 位址
-  - ✅ GXXXX.json 載入一次，在 Tab 間共享
-  - ✅ 清晰的日誌，協議切換訊息正確
-- **修改檔案**：
-  - `ViewModels/RegisterViewViewModel.cs`（7 處關鍵變更）
-  - `ViewModels/Families/GxxxxViewModel.cs`（預載入優化）
-  - `Services/Hardware/HardwareControlService.cs`（修復後移除除錯日誌）
-- **建置狀態**：✅ 0 錯誤，0 警告
-
-**RegisterViewViewModel 大規模重構**（Commit: 1581eea）
-- **目的**：將 3,977 行的 "God Class" 重構為遵循 SOLID 原則的模組化架構
-- **成果**：減少 569 行（-14.3%），提取到 5 個專門服務
-- **Phase 1: 核心輔助服務**（-360 行）
-  - `Helpers/RegisterTreeFilter.cs`（149 行）：暫存器樹狀過濾和搜尋邏輯
-  - `Helpers/I2cAddressResolver.cs`（177 行）：I2C 位址解析和周邊提取
-  - `Services/JsonExportService.cs`（228 行）：JSON 匯出操作
-- **Phase 2: 批次操作服務**（-148 行）
-  - `Services/RegisterBatchOperationService.cs`（431 行）：批次讀取/寫入/驗證操作
-  - 支援進度回調、分頁邏輯和指令延遲
-- **Phase 3: 工具輔助服務**（-61 行）
-  - `Helpers/RegisterViewHelper.cs`（171 行）：CRC 計算、格式化、樹狀導航
-- **優勢**：
-  - ✅ 改善可測試性：服務可獨立進行單元測試
-  - ✅ 更好的可維護性：變更限制在特定服務
-  - ✅ 增強可重用性：服務可供其他 ViewModels 使用
-  - ✅ 更清晰的程式碼：ViewModel 專注於協調，而非實作
-  - ✅ 零破壞性變更：所有功能完整保留
-- **建置狀態**：✅ 0 錯誤，0 新警告
-- **重構模式**：確立可重用模式供其他大型 ViewModels 參考
-
-**詳細不匹配項目列表（批次操作後）**
-- **目的**：Read All/Write All 後顯示所有驗證失敗的暫存器完整清單
-- **功能**：
-  - 在 Console 視窗列出所有不匹配暫存器的詳細資訊
-  - 顯示周邊名稱、暫存器名稱、位址、重置值、當前值
-  - 尊重隱私設定（MXXXX + User Mode 隱藏位址/數值）
-  - 使用警告層級日誌，並加上標題/結尾標記（"=== 不匹配項目列表 ==="）
-- **輸出格式**：
-  - 隱私模式（MXXXX + User）：`[周邊名稱] 暫存器名稱`
-  - 正常模式：`[周邊名稱] 暫存器名稱 @ 0x位址: 預設=0x重置值, 當前=0x當前值`
-- **優勢**：
-  - 易於識別哪些特定暫存器驗證失敗
-  - 提供完整除錯資訊
-  - 可在 Console 視窗日誌中搜尋
-  - 遵循現有隱私保護架構
-- **修改檔案**：`ViewModels/RegisterViewViewModel.cs`（新增 31 行）
-
-**簡化啟動流程（移除平行任務執行）**
-- **變更**：
-  - 移除 Task.Run() 和 Task.WhenAll() 對電源服務的平行化
-  - 改為直接循序執行
-  - 簡化錯誤處理（從 AggregateException 改為標準 try-catch）
-  - 新增詳細除錯日誌記錄電源服務初始化
-- **優勢**：
-  - 程式碼更簡單、更易維護
-  - 線性執行流程更易除錯
-  - 無實際效能影響（僅有一個任務是平行的）
-  - 更清晰的錯誤訊息
-- **修改檔案**：`App.xaml.cs`, `GmtTestTool.csproj`
-
-**啟動死鎖和循環依賴修復**
-- **問題**：應用程式啟動時在多個點卡住
-- **修復的問題**：
-  1. **RegistryCacheService 死鎖**：
-     - 應用程式在 RegistryCacheService.cs:53 卡住，嘗試在初始化期間存取 Logger
-     - **解決方案**：新增延遲載入的 logger，使用可為 null 的 `_logger` 欄位
-     - 在 Initialize() 期間使用 Debug.WriteLine 而非 Logger
-     - 當 Logger 未就緒時使用條件式日誌記錄，回退到 Debug.WriteLine
-  2. **LoggerService ↔ OperationModeService 循環依賴**：
-     - 應用程式在 LoggerService.cs:157 卡住，嘗試取得 IOperationModeService
-     - **解決方案**：從 LoggerService 建構子移除自動模式訂閱
-     - 建立公開的 InitializeModeSubscription() 方法用於延遲初始化
-     - 在所有服務就緒後於 App.xaml.cs 調用 InitializeModeSubscription()
-  3. **硬體初始化重複**：
-     - 硬體初始化序列執行兩次（重複日誌）
-     - **解決方案**：從 MainViewModel 移除重複調用，依賴 UsbConnectionViewModel 的自動初始化
-  4. **屬性初始化期間 UART 配置重複**：
-     - 載入配置時 ApplyUartSettingsAsync() 被多次調用
-     - **解決方案**：使用 _isUpdatingFromService 檢查保護 ApplyUartSettingsAsync() 調用
-- **服務初始化順序（已修復）**：
-  1. BuildServiceProvider()
-  2. RegistryCacheService.Initialize()（使用 Debug.WriteLine）
-  3. 取得 ILogger（LoggerService 建立，尚未訂閱模式）
-  4. 取得 LanguageService
-  5. 取得 ConfigurationManager
-  6. logger.InitializeModeSubscription()（安全：所有服務就緒）
-  7. USB 自動偵測
-  8. OnDeviceConnected
-  9. 硬體初始化（僅一次）
-- **修改檔案**（7 個）：App.xaml.cs, LoggerService.cs, RegistryCacheService.cs, ILogger.cs, IOperationModeService.cs, MainViewModel.cs, RegisterViewViewModel.cs
-
-**Debug.WriteLine 遷移至 Logger.Debug**
-- **目的**：將所有 Visual Studio 除錯輸出移至 Console 視窗，以 [DEBUG] 訊息顯示
-- **變更**：
-  - 移除所有 `System.Diagnostics.Debug.WriteLine` 調用（30+ 處）
-  - 替換為 `Logger.Debug()` 以顯示在 Console 視窗
-  - ConfigurationManager 新增 ILogger 依賴注入
-  - 移除非必要的 UI 診斷訊息（SpeedCurve 控制項）
-- **影響範圍**：
-  - ✅ 啟動流程日誌：Registry 快取、語言服務、配置管理器全部可見
-  - ✅ 操作模式變更日誌現在顯示在 Console 視窗
-  - ✅ 配置遷移過程完整記錄
-  - ✅ 統一的日誌基礎設施，無需查看 VS 輸出視窗
-- **修改檔案**（10 個）：App.xaml.cs, ConfigurationManager.cs, LanguageService.cs, RegistryCacheService.cs, IOperationModeService.cs, M8322ViewModelBase.cs, 4 個 SpeedCurve 控制項
-
-**Auto Verify 日誌可見性修復**
-- **問題**：啟用 AutoWrite + AutoVerify 時看不到驗證日誌
-- **根本原因**：`VerifyRegisterWrite()` 使用 `_logger.Debug()` 僅在 Debug 建置中可見
-  - Auto Write 驗證使用 `Debug` 層級（Release 中被 `#if DEBUG` 停用）
-  - 手動寫入驗證使用 `Information` 層級（總是可見）
-  - 不一致的日誌層級導致用戶困惑
-- **解決方案**：將 Auto Verify 日誌從 `Debug` 改為 `Information` 層級
-  - 修改 `RegisterViewViewModel.cs` 第 3785, 3789, 3797, 3801 行
-  - 讀取操作：`[AutoVerify] 讀取暫存器 {name} 以驗證寫入`
-  - 成功驗證：`[AutoVerify] 驗證成功: {name} = 0x{value}`
-  - 失敗日誌已使用 `Warning` 層級（保持不變）
-- **影響**：
-  - ✅ Auto Verify 日誌現在在 Debug 和 Release 建置中都可見
-  - ✅ 與手動寫入驗證行為一致
-  - ✅ 隱私過濾 `ShouldHideRegisterDetails()` 保持完整
-  - ✅ MXXXX + User Mode 組合仍然隱藏位址/數值
-- **用戶體驗改善**：用戶現在可以在 Console 視窗中看到即時的自動驗證反饋
-
-### 2026-02-03
-
-**OperationMode 持久化修復**（Commit: edce5b1）
-- **問題**：操作模式無法從 Registry 恢復，每次啟動都重設為 UserMode
-- **根本原因**：DI 服務初始化順序錯誤
-  - OperationModeService 在 RegistryCacheService.Initialize() 之前被創建
-  - LoggerService 構造函數間接觸發 OperationModeService 創建
-  - OperationModeService 從空快取讀取（count=0），獲得預設值
-- **解決方案**：在任何服務請求之前先初始化 RegistryCacheService
-- **影響**：
-  - ✅ 操作模式正確持久化到 Registry（HKCU\Software\GmtTestTool260101）
-  - ✅ BackDoorMode/EngineeringMode 在重新啟動後恢復
-  - ✅ 狀態列在啟動時顯示正確模式
-- **文件更新**：CLAUDE.md 新增第 4 節「DI 容器服務初始化順序（關鍵）」
-
-**I2C Test View 配置持久化修復**（Commit: e0d5dfb）
-- **問題**：I2cTestViewModel 儲存到舊的獨立檔案，未遵循 OPT-6 統一配置架構
-- **解決方案**：
-  - I2cTestViewModel：使用 I2cConfigService.SaveAsync()
-  - UserPreferencesService：修正路徑為根目錄 appsettings.json
-  - GmtTestTool.csproj：使用明確檔案清單而非萬用字元
-- **影響**：
-  - ✅ I2C Test View 正確儲存/載入根目錄 appsettings.json
-  - ✅ 執行時不再建立重複的 configuration/appsettings.json
-  - ✅ 完全符合 OPT-6 統一配置架構
-- **UI 改善**：進階設定使用可摺疊的 Expander 控制項
-
-**批次操作詳細 I2C 日誌**（Commit: a0df56a）
-- 為 Read All / Write All 操作新增暫存器層級的除錯日誌
-- 格式：`[I2C Read/Write] 0x{address} = 0x{value}`
-- 僅適用於 I2C 協定（UART 維持摘要模式）
-- 無隱私過濾：始終顯示完整詳細資訊以供除錯
-- 修改位置：RegisterViewViewModel.cs（行 ~2714, ~2732, ~2924, ~2936）
-
-**清理過時建置工件**（Commit: 225e34f）
-- 移除建置日誌（build_log.txt, build_output*.txt）
-- 移除配置備份（*.json.bak）
-- 移除臨時 Python 腳本（convert_m8160.py, inspect_excel.py）
-- 移除舊的調查檔案
-
-### 2026-02-02
-
-**G8202pViewModel 全面重構**
-- 建立 `VoltageControlHelper` 類別消除 ~400 行重複程式碼
-- 程式碼減少：949 行 → ~590 行（38% 減少）
-- 電壓控制邏輯從 6 × 100+ 行簡化為字典模式
-- 將 113 行的 `StartReadFault()` 分割為 6 個專注方法
-- 將初始化邏輯分割為 5 個專門方法
-- 簡化命令方法從 40 行到 8 行
-- 優勢：DRY 原則、單一職責、易於除錯、更好的錯誤隔離、可重用性、可測試性
-- 修改檔案：
-  - `Helpers/VoltageControlHelper.cs`（新增 - 115 行）
-  - `ViewModels/G8202pViewModel.cs`（修改 - 38% 減少）
-- 測試狀態：✅ dotnet build 成功（0 警告，0 錯誤）
-
-**G8202P Voltage Controls Fix**
-- 修復 VPOS/VNEG ComboBox 變更時的重複硬體寫入問題
-- 移除手動 WriteRegisterCommand 調用，改依賴 AutoWrite 機制
-- 減少 50% I2C 匯流排流量（每次變更從 4 次寫入降至 2 次）
-- 新增 CheckValueChange() 調用支援變更追蹤視覺化
-- Commit: `3a2e73c`
-
-**CLAUDE.md 優化**
-- 檔案大小從 1770 行減少至 ~900 行（50% 減少）
-- 提取專門文件：
-  - [OPT6_CONFIGURATION_ARCHITECTURE.md](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) - 配置架構詳解
-  - [TROUBLESHOOTING_GUIDE.md](docs/TROUBLESHOOTING_GUIDE.md) - 完整問題排查指南
-  - [CHIP_DEFINITION_GUIDE.md](docs/CHIP_DEFINITION_GUIDE.md) - 晶片 JSON 定義指南
-  - [CHANGELOG.md](CHANGELOG.md) - 歷史變更紀錄
-- 改善導航和可讀性，保留所有快速參考資料
-
-### 2026-01-30
-
-**MXXXX User Mode Logging Privacy Feature**
-- 實作 MXXXX 晶片在 User Mode 下的暫存器日誌隱私保護
-- 新增 `ShouldHideRegisterDetails()` 方法
-- MXXXX + User Mode: 僅顯示暫存器名稱
-- 其他組合: 顯示完整位址和數值
-- 文件：[MXXXX_USER_MODE_LOGGING_PRIVACY.md](docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md)
-
-### 2026-01-29
-
-**Log Verbosity Fix**
-- 修復多晶片模式重複操作（30 行日誌 → 5-8 行）
-- 獨立模式禁用快取避免多重訂閱
-- I2C 服務日誌優化
-- 日誌檔案減少 77%
-- 文件：[LOG_VERBOSITY_FIX_2026-01-29.md](docs/LOG_VERBOSITY_FIX_2026-01-29.md)
-
-**完整歷史變更**：參見 [CHANGELOG.md](CHANGELOG.md)
+| 日期 | 重要變更 |
+|------|---------|
+| 2026-02-04 | I2C Test View 多晶片同步、GXXXX I2C 位址修復、RegisterViewViewModel 重構（-14.3%）、啟動死鎖修復、Debug→Logger.Debug 遷移 |
+| 2026-02-03 | OperationMode 持久化修復、I2C Test View 配置持久化、批次 I2C 日誌 |
+| 2026-02-02 | G8202pViewModel 重構（-38%）、VoltageControlHelper、AutoWrite 重複寫入修復 |
+| 2026-01-30 | MXXXX User Mode 日誌隱私保護 |
+| 2026-01-29 | 日誌冗餘修復（-77%）、獨立模式快取禁用 |
 
 ---
 
-**最後更新**：2026-02-03
+**最後更新**：2026-02-06
 **維護者**：開發團隊
