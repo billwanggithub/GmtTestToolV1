@@ -366,6 +366,7 @@ namespace GmtTestTool.ViewModels.Families
                 "G8202L" => _serviceProvider.GetRequiredService<G8202lViewModel>(),
                 "G8201" => _serviceProvider.GetRequiredService<G8201ViewModel>(),
                 "G8202P" => _serviceProvider.GetRequiredService<G8202pViewModel>(),
+                "G8203" => _serviceProvider.GetRequiredService<G8203ViewModel>(),
                 // Add future G-series chips here
                 _ => new GmtTestTool.ViewModels.Chips.GenericSpecificChipViewModel(chipName, _registerViewViewModel)
             };
