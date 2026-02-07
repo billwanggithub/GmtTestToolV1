@@ -611,126 +611,23 @@ namespace GmtTestTool.ViewModels
 
         private void InitializePgSelList()
         {
-            // Ported from V0 - Complete PG selection list
-            var list = new string[0x74];
-            list[0x00] = "oPG";
-            list[0x01] = "sVPOS1_UVP";
-            list[0x02] = "sVPOS2_UVP";
-            list[0x03] = "sVPOS3_UVP";
-            list[0x04] = "sVNEG1_UVP";
-            list[0x05] = "sVNEG2_UVP";
-            list[0x06] = "sVNEG3_UVP";
-            list[0x07] = "sVGH1_UVP";
-            list[0x08] = "sVGH2_UVP";
-            list[0x09] = "sVGL1_UVP";
-            list[0x0A] = "sVGL2_UVP";
-            list[0x0B] = "sGD_UVP";
-            list[0x0C] = "sVDD_UVP";
-            list[0x0D] = "sVCOM_SCP";
-            list[0x0E] = "sVPOS1_SCP";
-            list[0x0F] = "sVPOS2_SCP";
-            list[0x10] = "sVPOS3_SCP";
-            list[0x11] = "sVNEG1_SCP";
-            list[0x12] = "sVNEG2_SCP";
-            list[0x13] = "sVNEG3_SCP";
-            list[0x14] = "sVGH1_SCP";
-            list[0x15] = "sVGH2_SCP";
-            list[0x16] = "sVGL1_SCP";
-            list[0x17] = "sVGL2_SCP";
-            list[0x18] = "sGD_SCP";
-            list[0x19] = "sVDD_SCP";
-            list[0x1A] = "sVPOS1_SSOK";
-            list[0x1B] = "sVPOS2_SSOK";
-            list[0x1C] = "sVPOS3_SSOK";
-            list[0x1D] = "sVNEG1_SSOK";
-            list[0x1E] = "sVNEG2_SSOK";
-            list[0x1F] = "sVNEG3_SSOK";
-            list[0x20] = "sVGH1_SSOK";
-            list[0x21] = "sVGH2_SSOK";
-            list[0x22] = "sVGL1_SSOK";
-            list[0x23] = "sVGL2_SSOK";
-            list[0x24] = "sGD_SSOK";
-            list[0x25] = "sVDD_SSOK";
-            list[0x26] = "sVGL1_DISOK";
-            list[0x27] = "sVGL1n74v";
-            list[0x28] = "sVGL2_DISOK";
-            list[0x29] = "sVGL2n74v";
-            list[0x2A] = "sVPOS1_EN";
-            list[0x2B] = "sVPOS1_DIS_B";
-            list[0x2C] = "dVPOS1_DVS";
-            list[0x2D] = "sVPOS1_FREQ";
-            list[0x2E] = "sVPOS1_MODE";
-            list[0x2F] = "sVPOS1_TRACK";
-            list[0x30] = "sVNEG1_EN";
-            list[0x31] = "sVNEG1_DIS_B";
-            list[0x32] = "dVNEG1_DVS";
-            list[0x33] = "sVNEG1_FREQ";
-            list[0x34] = "sVNEG1_MODE";
-            list[0x35] = "sVPOS2_EN";
-            list[0x36] = "sVPOS2_DIS_B";
-            list[0x37] = "dVPOS2_DVS";
-            list[0x38] = "sVPOS2_FREQ";
-            list[0x39] = "sVPOS2_MODE";
-            list[0x3A] = "sVPOS2_TRACK";
-            list[0x3B] = "sVPOS2_TOPO";
-            list[0x3C] = "sVNEG2_EN";
-            list[0x3D] = "sVNEG2_DIS_B";
-            list[0x3E] = "dVNEG2_DVS";
-            list[0x3F] = "sVNEG2_FREQ";
-            list[0x40] = "sVNEG2_MODE";
-            list[0x41] = "sVPOS3_EN";
-            list[0x42] = "sVPOS3_DIS_B";
-            list[0x43] = "dVPOS3_DVS";
-            list[0x44] = "sVPOS3_FREQ";
-            list[0x45] = "sVPOS3_MODE";
-            list[0x46] = "sVPOS3_TRACK";
-            list[0x47] = "sVPOS3_TOPO";
-            list[0x48] = "sVNEG3_EN";
-            list[0x49] = "sVNEG3_DIS_B";
-            list[0x4A] = "dVNEG3_DVS";
-            list[0x4B] = "sVNEG3_FREQ";
-            list[0x4C] = "sVNEG3_MODE";
-            list[0x4D] = "sVNEG3_TOPO";
-            list[0x4E] = "sVGH1_EN";
-            list[0x4F] = "sVGH1_DISEN";
-            list[0x50] = "dVGH1_DVS";
-            list[0x51] = "sVGH1_FREQ";
-            list[0x52] = "sVGH2_EN";
-            list[0x53] = "sVGH2_DIS_B";
-            list[0x54] = "sVGL1_EN";
-            list[0x55] = "sVGL1_DISEN";
-            list[0x56] = "sVGL1_FREQ";
-            list[0x57] = "sVGL2_EN";
-            list[0x58] = "sVGL2_DISEN";
-            list[0x59] = "sVGL2_FREQ";
-            list[0x5A] = "sVCOM_EN";
-            list[0x5B] = "sVCOM_DIS_B";
-            list[0x5C] = "sVDD_EN";
-            list[0x5D] = "sVDD_DIS_B";
-            list[0x5E] = "sGD_Enable";
-            list[0x5F] = "sPHASE_SHIFT";
-            list[0x60] = "sXON_TOPO";
-            list[0x61] = "sXON_OUTB";
-            list[0x62] = "sG_OFF_CNT";
-            list[0x63] = "dFUSE_DOUT";
-            list[0x64] = "dFUSE1_DOUT";
-            list[0x65] = "dFUSE2_DOUT";
-            list[0x66] = "dFUSE3_DOUT";
-            list[0x67] = "dFUSE_PROG";
-            list[0x68] = "dFUSE_READ";
-            list[0x69] = "dCLK_SS";
-            list[0x6A] = "dEOC";
-            list[0x6B] = "dSOC";
-            list[0x6C] = "dCLK_ADC";
-            list[0x6D] = "DIGTM[7]";
-            list[0x6E] = "dSCLI_DATA";
-            list[0x6F] = "dSDAI";
-            list[0x70] = "dSDAO";
-            list[0x71] = "oCLK1K";
-            list[0x72] = "oCLK64U";
-            list[0x73] = "siEN_PINdly";
+            if (_pgSelReg?.Register?.Fields == null || _pgSelReg.Register.Fields.Count == 0)
+            {
+                PgSelItemList = new List<string>();
+                return;
+            }
 
-            PgSelItemList = list.Where(s => !string.IsNullOrEmpty(s)).ToList();
+            var pgSelField = _pgSelReg.Register.Fields[0]; // PGSel[7:0] is the only field
+            if (pgSelField.ItemList != null)
+            {
+                PgSelItemList = pgSelField.ItemList
+                    .Select(item => item?.ToString() ?? string.Empty)
+                    .ToList();
+            }
+            else
+            {
+                PgSelItemList = new List<string>();
+            }
         }
 
         private byte GetI2cAddress(byte defaultAddress7Bit)

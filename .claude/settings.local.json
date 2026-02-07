@@ -39,7 +39,12 @@
       "Bash(cmd /c \"if exist bin\\Debug\\net9.0-windows\\configuration\\mxxxxConfiguration.json (echo File exists) else (echo File not found)\")",
       "Bash(del nul 2)",
       "Bash(NUL)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(where:*)",
+      "Bash(pdftotext:*)",
+      "Bash(del:*)",
+      "Bash(Remove-Item \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\\\\update_g8201_backdoor.py\")",
+      "Bash(pip install:*)"
     ],
     "deny": [],
     "ask": []

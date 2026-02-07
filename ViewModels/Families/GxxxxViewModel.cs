@@ -364,6 +364,7 @@ namespace GmtTestTool.ViewModels.Families
             return chipName.ToUpper() switch
             {
                 "G8202L" => _serviceProvider.GetRequiredService<G8202lViewModel>(),
+                "G8201" => _serviceProvider.GetRequiredService<G8201ViewModel>(),
                 "G8202P" => _serviceProvider.GetRequiredService<G8202pViewModel>(),
                 // Add future G-series chips here
                 _ => new GmtTestTool.ViewModels.Chips.GenericSpecificChipViewModel(chipName, _registerViewViewModel)

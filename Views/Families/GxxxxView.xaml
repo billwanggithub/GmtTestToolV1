@@ -83,6 +83,71 @@
             </TabControl>
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:G8201ViewModel}">
+            <TabControl Background="White" TabStripPlacement="Left">
+                <TabItem
+                    Width="80"
+                    Height="40"
+                    Header="Register">
+                    <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+                </TabItem>
+                <TabItem
+                    Width="80"
+                    Height="40"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                    Header="Test">
+                    <Grid Background="#FCFCFC">
+                        <StackPanel Margin="20">
+                            <GroupBox
+                                Width="250"
+                                Padding="10"
+                                HorizontalAlignment="Left"
+                                BorderBrush="#AAA"
+                                BorderThickness="1"
+                                Header="Backdoor">
+                                <StackPanel>
+                                    <StackPanel Margin="0,0,0,10" Orientation="Horizontal">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            Text="Status: " />
+                                        <Border
+                                            MinWidth="80"
+                                            Padding="8,2"
+                                            Background="{Binding BackDoorStatusColor}"
+                                            CornerRadius="4">
+                                            <TextBlock
+                                                HorizontalAlignment="Center"
+                                                FontWeight="Bold"
+                                                Foreground="White"
+                                                Text="{Binding BackDoorStatus}" />
+                                        </Border>
+                                    </StackPanel>
+
+                                    <Button
+                                        Margin="0,5"
+                                        Padding="10,5"
+                                        Command="{Binding EnterBackDoorCommand}"
+                                        Content="Enter" />
+                                    <Button
+                                        Margin="0,5"
+                                        Padding="10,5"
+                                        Command="{Binding ExitBackDoorCommand}"
+                                        Content="Exit" />
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </Grid>
+                </TabItem>
+                <TabItem
+                    Width="80"
+                    Height="40"
+                    Header="Controls">
+                    <families:G8201UserControl />
+                </TabItem>
+            </TabControl>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:G8202pViewModel}">
             <TabControl Background="White" TabStripPlacement="Left">
                 <TabItem

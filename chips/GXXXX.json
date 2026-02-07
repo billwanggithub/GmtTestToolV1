@@ -7004,7 +7004,125 @@
                       "tag": "PGSel[7:0]",
                       "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "options": [
+                        "oPG",
+                        "sVPOS1_UVP",
+                        "sVPOS2_UVP",
+                        "sVPOS3_UVP",
+                        "sVNEG1_UVP",
+                        "sVNEG2_UVP",
+                        "sVNEG3_UVP",
+                        "sVGH1_UVP",
+                        "sVGH2_UVP",
+                        "sVGL1_UVP",
+                        "sVGL2_UVP",
+                        "sGD_UVP",
+                        "sVDD_UVP",
+                        "sVCOM_SCP",
+                        "sVPOS1_SCP",
+                        "sVPOS2_SCP",
+                        "sVPOS3_SCP",
+                        "sVNEG1_SCP",
+                        "sVNEG2_SCP",
+                        "sVNEG3_SCP",
+                        "sVGH1_SCP",
+                        "sVGH2_SCP",
+                        "sVGL1_SCP",
+                        "sVGL2_SCP",
+                        "sGD_SCP",
+                        "sVDD_SCP",
+                        "sVPOS1_SSOK",
+                        "sVPOS2_SSOK",
+                        "sVPOS3_SSOK",
+                        "sVNEG1_SSOK",
+                        "sVNEG2_SSOK",
+                        "sVNEG3_SSOK",
+                        "sVGH1_SSOK",
+                        "sVGH2_SSOK",
+                        "sVGL1_SSOK",
+                        "sVGL2_SSOK",
+                        "sGD_SSOK",
+                        "sVDD_SSOK",
+                        "sVGL1_DISOK",
+                        "sVGL1n74v",
+                        "sVGL2_DISOK",
+                        "sVGL2n74v",
+                        "sVPOS1_EN",
+                        "sVPOS1_DIS_B",
+                        "dVPOS1_DVS",
+                        "sVPOS1_FREQ",
+                        "sVPOS1_MODE",
+                        "sVPOS1_TRACK",
+                        "sVNEG1_EN",
+                        "sVNEG1_DIS_B",
+                        "dVNEG1_DVS",
+                        "sVNEG1_FREQ",
+                        "sVNEG1_MODE",
+                        "sVPOS2_EN",
+                        "sVPOS2_DIS_B",
+                        "dVPOS2_DVS",
+                        "sVPOS2_FREQ",
+                        "sVPOS2_MODE",
+                        "sVPOS2_TRACK",
+                        "sVPOS2_TOPO",
+                        "sVNEG2_EN",
+                        "sVNEG2_DIS_B",
+                        "dVNEG2_DVS",
+                        "sVNEG2_FREQ",
+                        "sVNEG2_MODE",
+                        "sVPOS3_EN",
+                        "sVPOS3_DIS_B",
+                        "dVPOS3_DVS",
+                        "sVPOS3_FREQ",
+                        "sVPOS3_MODE",
+                        "sVPOS3_TRACK",
+                        "sVPOS3_TOPO",
+                        "sVNEG3_EN",
+                        "sVNEG3_DIS_B",
+                        "dVNEG3_DVS",
+                        "sVNEG3_FREQ",
+                        "sVNEG3_MODE",
+                        "sVNEG3_TOPO",
+                        "sVGH1_EN",
+                        "sVGH1_DISEN",
+                        "dVGH1_DVS",
+                        "sVGH1_FREQ",
+                        "sVGH2_EN",
+                        "sVGH2_DIS_B",
+                        "sVGL1_EN",
+                        "sVGL1_DISEN",
+                        "sVGL1_FREQ",
+                        "sVGL2_EN",
+                        "sVGL2_DISEN",
+                        "sVGL2_FREQ",
+                        "sVCOM_EN",
+                        "sVCOM_DIS_B",
+                        "sVDD_EN",
+                        "sVDD_DIS_B",
+                        "sGD_Enable",
+                        "sPHASE_SHIFT",
+                        "sXON_TOPO",
+                        "sXON_OUTB",
+                        "sG_OFF_CNT",
+                        "dFUSE_DOUT",
+                        "dFUSE1_DOUT",
+                        "dFUSE2_DOUT",
+                        "dFUSE3_DOUT",
+                        "dFUSE_PROG",
+                        "dFUSE_READ",
+                        "dCLK_SS",
+                        "dEOC",
+                        "dSOC",
+                        "dCLK_ADC",
+                        "DIGTM[7]",
+                        "dSCLI_DATA",
+                        "dSDAI",
+                        "dSDAO",
+                        "oCLK1K",
+                        "oCLK64U",
+                        "siEN_PINdly"
+                      ]
                     }
                   ]
                 },
@@ -7415,6 +7533,3272 @@
                       "name": "dQ_TMST0[7:0]",
                       "tag": "dQ_TMST0[7:0]",
                       "description": "This Register only for FPGA test",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "G8201",
+      "chips": [
+        {
+          "name": "G8201",
+          "protocol": "i2c",
+          "chainId": 0,
+          "address": "0x90",
+          "hardwareVersion": "",
+          "registerVersion": "0",
+          "description": "G8201 PMIC for Color EPD",
+          "addressSize": 8,
+          "valueSize": 8,
+          "peripherals": [
+            {
+              "name": "General",
+              "tag": "General",
+              "description": "common registers",
+              "groupName": "General",
+              "baseAddress": 0,
+              "registers": [
+                {
+                  "addressOffset": 0,
+                  "name": "TMST_VALUE",
+                  "tag": "TMST_VALUE",
+                  "displayName": "TMST_VALUE",
+                  "description": "Temperature Sensor Value",
+                  "resetValue": 25,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "TMST_VALUE",
+                      "tag": "TMST_VALUE",
+                      "description": "Temperature sensor reading",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 1,
+                  "name": "VPOS1_SETTING",
+                  "tag": "VPOS1_SETTING",
+                  "displayName": "VPOS1_SETTING",
+                  "description": "VPOS1 Setting Register",
+                  "resetValue": 20,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VPOS1_DIS",
+                      "tag": "/VPOS1_DIS",
+                      "description": "VPOS1 discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "TRACK1",
+                      "tag": "TRACK1",
+                      "description": "VPOS1/VNEG1 tracking",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "VPOS1_ILIM",
+                      "tag": "VPOS1_ILIM",
+                      "description": "VPOS1 current limit",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.0A",
+                        "1.5A",
+                        "2.0A",
+                        "2.5A"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED",
+                      "description": "Reserved",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "FREQ_VPOS1",
+                      "tag": "FREQ_VPOS1",
+                      "description": "VPOS1 switching frequency",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VPOS1[1:0]",
+                      "tag": "VPOS1[1:0]",
+                      "description": "VPOS1 voltage setting [1:0]",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 2,
+                  "name": "VPOS1_SETTING2",
+                  "tag": "VPOS1_SETTING2",
+                  "displayName": "VPOS1_SETTING2",
+                  "description": "VPOS1 Setting Register 2",
+                  "resetValue": 100,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS1[9:2]",
+                      "tag": "VPOS1[9:2]",
+                      "description": "VPOS1 voltage setting [9:2]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 3,
+                  "name": "VNEG1_SETTING",
+                  "tag": "VNEG1_SETTING",
+                  "displayName": "VNEG1_SETTING",
+                  "description": "VNEG1 Setting Register",
+                  "resetValue": 20,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VNEG1_DIS",
+                      "tag": "/VNEG1_DIS",
+                      "description": "VNEG1 discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_6",
+                      "description": "Reserved",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "VNEG1_ILIM",
+                      "tag": "VNEG1_ILIM",
+                      "description": "VNEG1 current limit",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.0A",
+                        "1.5A",
+                        "2.0A",
+                        "2.5A"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_3",
+                      "description": "Reserved",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "FREQ_VNEG1",
+                      "tag": "FREQ_VNEG1",
+                      "description": "VNEG1 switching frequency",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VNEG1[1:0]",
+                      "tag": "VNEG1[1:0]",
+                      "description": "VNEG1 voltage setting [1:0]",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 4,
+                  "name": "VNEG1_SETTING2",
+                  "tag": "VNEG1_SETTING2",
+                  "displayName": "VNEG1_SETTING2",
+                  "description": "VNEG1 Setting Register 2",
+                  "resetValue": 100,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VNEG1[9:2]",
+                      "tag": "VNEG1[9:2]",
+                      "description": "VNEG1 voltage setting [9:2]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 5,
+                  "name": "VPOS2_SETTING",
+                  "tag": "VPOS2_SETTING",
+                  "displayName": "VPOS2_SETTING",
+                  "description": "VPOS2 Setting Register",
+                  "resetValue": 23,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VPOS2_DIS",
+                      "tag": "/VPOS2_DIS",
+                      "description": "VPOS2 discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "TRACK2",
+                      "tag": "TRACK2",
+                      "description": "VPOS2/VNEG2 tracking",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "VPOS2_ILIM",
+                      "tag": "VPOS2_ILIM",
+                      "description": "VPOS2 current limit",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.0A",
+                        "1.5A",
+                        "2.0A",
+                        "2.5A"
+                      ]
+                    },
+                    {
+                      "name": "VP2OnM",
+                      "tag": "VP2OnM",
+                      "description": "VPOS2 on mode",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "Default",
+                        "Alternative"
+                      ]
+                    },
+                    {
+                      "name": "FREQ_VPOS2",
+                      "tag": "FREQ_VPOS2",
+                      "description": "VPOS2 switching frequency",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VPOS2[1:0]",
+                      "tag": "VPOS2[1:0]",
+                      "description": "VPOS2 voltage setting [1:0]",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 6,
+                  "name": "VPOS2_SETTING2",
+                  "tag": "VPOS2_SETTING2",
+                  "displayName": "VPOS2_SETTING2",
+                  "description": "VPOS2 Setting Register 2",
+                  "resetValue": 116,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS2[9:2]",
+                      "tag": "VPOS2[9:2]",
+                      "description": "VPOS2 voltage setting [9:2]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 7,
+                  "name": "VNEG2_SETTING",
+                  "tag": "VNEG2_SETTING",
+                  "displayName": "VNEG2_SETTING",
+                  "description": "VNEG2 Setting Register",
+                  "resetValue": 23,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VNEG2_DIS",
+                      "tag": "/VNEG2_DIS",
+                      "description": "VNEG2 discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_6",
+                      "description": "Reserved",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "VNEG2_ILIM",
+                      "tag": "VNEG2_ILIM",
+                      "description": "VNEG2 current limit",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.0A",
+                        "1.5A",
+                        "2.0A",
+                        "2.5A"
+                      ]
+                    },
+                    {
+                      "name": "VN2OnM",
+                      "tag": "VN2OnM",
+                      "description": "VNEG2 on mode",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "Default",
+                        "Alternative"
+                      ]
+                    },
+                    {
+                      "name": "FREQ_VNEG2",
+                      "tag": "FREQ_VNEG2",
+                      "description": "VNEG2 switching frequency",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VNEG2[1:0]",
+                      "tag": "VNEG2[1:0]",
+                      "description": "VNEG2 voltage setting [1:0]",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 8,
+                  "name": "VNEG2_SETTING2",
+                  "tag": "VNEG2_SETTING2",
+                  "displayName": "VNEG2_SETTING2",
+                  "description": "VNEG2 Setting Register 2",
+                  "resetValue": 116,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VNEG2[9:2]",
+                      "tag": "VNEG2[9:2]",
+                      "description": "VNEG2 voltage setting [9:2]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 9,
+                  "name": "VPOS3_SETTING",
+                  "tag": "VPOS3_SETTING",
+                  "displayName": "VPOS3_SETTING",
+                  "description": "VPOS3 Setting Register",
+                  "resetValue": 20,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VPOS3_DIS",
+                      "tag": "/VPOS3_DIS",
+                      "description": "VPOS3 discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "TRACK3",
+                      "tag": "TRACK3",
+                      "description": "VPOS3/VNEG3 tracking",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "VPOS3_ILIM",
+                      "tag": "VPOS3_ILIM",
+                      "description": "VPOS3 current limit",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.0A",
+                        "1.5A",
+                        "2.0A",
+                        "2.5A"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_3",
+                      "description": "Reserved",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "FREQ_VPOS3",
+                      "tag": "FREQ_VPOS3",
+                      "description": "VPOS3 switching frequency",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VPOS3[1:0]",
+                      "tag": "VPOS3[1:0]",
+                      "description": "VPOS3 voltage setting [1:0]",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 10,
+                  "name": "VPOS3_SETTING2",
+                  "tag": "VPOS3_SETTING2",
+                  "displayName": "VPOS3_SETTING2",
+                  "description": "VPOS3 Setting Register 2",
+                  "resetValue": 150,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS3[9:2]",
+                      "tag": "VPOS3[9:2]",
+                      "description": "VPOS3 voltage setting [9:2]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 11,
+                  "name": "VNEG3_SETTING",
+                  "tag": "VNEG3_SETTING",
+                  "displayName": "VNEG3_SETTING",
+                  "description": "VNEG3 Setting Register",
+                  "resetValue": 12,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VNEG3_DIS",
+                      "tag": "/VNEG3_DIS",
+                      "description": "VNEG3 discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "1/2_PH_TH",
+                      "tag": "1/2_PH_TH",
+                      "description": "1/2 phase threshold",
+                      "bitOffset": 5,
+                      "bitWidth": 2,
+                      "options": [
+                        "200mA",
+                        "300mA",
+                        "400mA",
+                        "500mA"
+                      ]
+                    },
+                    {
+                      "name": "VNEG3_ILIM",
+                      "tag": "VNEG3_ILIM",
+                      "description": "VNEG3 current limit",
+                      "bitOffset": 3,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.0A",
+                        "1.5A",
+                        "2.0A",
+                        "2.5A"
+                      ]
+                    },
+                    {
+                      "name": "FREQ_VNEG3",
+                      "tag": "FREQ_VNEG3",
+                      "description": "VNEG3 switching frequency",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VNEG3[1:0]",
+                      "tag": "VNEG3[1:0]",
+                      "description": "VNEG3 voltage setting [1:0]",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 12,
+                  "name": "VNEG3_SETTING2",
+                  "tag": "VNEG3_SETTING2",
+                  "displayName": "VNEG3_SETTING2",
+                  "description": "VNEG3 Setting Register 2",
+                  "resetValue": 150,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VNEG3[9:2]",
+                      "tag": "VNEG3[9:2]",
+                      "description": "VNEG3 voltage setting [9:2]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 13,
+                  "name": "VCOM_SETTING",
+                  "tag": "VCOM_SETTING",
+                  "displayName": "VCOM_SETTING",
+                  "description": "VCOM Setting Register",
+                  "resetValue": 50,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VCOM",
+                      "tag": "VCOM",
+                      "description": "VCOM voltage setting [7:0]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 14,
+                  "name": "VPDD",
+                  "tag": "VPDD",
+                  "displayName": "VPDD",
+                  "description": "VPDD / VCOM Control Register",
+                  "resetValue": 2,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VCOMCTL",
+                      "tag": "VCOMCTL",
+                      "description": "VCOM control mode",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "VCOM follow default sequence",
+                        "VCOM controlled by VCOM_EN"
+                      ]
+                    },
+                    {
+                      "name": "/VCOM_DIS",
+                      "tag": "/VCOM_DIS",
+                      "description": "VCOM discharge control (active low)",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "SW_CTL_VCOM",
+                      "tag": "SW_CTL_VCOM",
+                      "description": "Software control VCOM",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "VPDD",
+                      "tag": "VPDD_VAL",
+                      "description": "VPDD voltage setting",
+                      "bitOffset": 0,
+                      "bitWidth": 5
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 15,
+                  "name": "VGH_SETTING",
+                  "tag": "VGH_SETTING",
+                  "displayName": "VGH_SETTING",
+                  "description": "VGH Setting Register",
+                  "resetValue": 45,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VGH_DIS",
+                      "tag": "/VGH_DIS",
+                      "description": "VGH discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "VGH_ILIM",
+                      "tag": "VGH_ILIM",
+                      "description": "VGH current limit",
+                      "bitOffset": 5,
+                      "bitWidth": 2,
+                      "options": [
+                        "100mA",
+                        "150mA",
+                        "200mA",
+                        "250mA"
+                      ]
+                    },
+                    {
+                      "name": "OFF_MODE",
+                      "tag": "OFF_MODE",
+                      "description": "Off mode selection",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Alternative"
+                      ]
+                    },
+                    {
+                      "name": "FREQ_VGH",
+                      "tag": "FREQ_VGH",
+                      "description": "VGH switching frequency",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VGH_BTL",
+                      "tag": "VGH_BTL",
+                      "description": "VGH boost level",
+                      "bitOffset": 1,
+                      "bitWidth": 2,
+                      "options": [
+                        "2x",
+                        "3x",
+                        "4x",
+                        "5x"
+                      ]
+                    },
+                    {
+                      "name": "VGH[0]",
+                      "tag": "VGH[0]",
+                      "description": "VGH voltage setting [0]",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 16,
+                  "name": "VGH_SETTING2",
+                  "tag": "VGH_SETTING2",
+                  "displayName": "VGH_SETTING2",
+                  "description": "VGH Setting Register 2",
+                  "resetValue": 208,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VGH[8:1]",
+                      "tag": "VGH[8:1]",
+                      "description": "VGH voltage setting [8:1]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 17,
+                  "name": "VGL_SETTING",
+                  "tag": "VGL_SETTING",
+                  "displayName": "VGL_SETTING",
+                  "description": "VGL Setting Register",
+                  "resetValue": 21,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VGL_DIS",
+                      "tag": "/VGL_DIS",
+                      "description": "VGL discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "VGL_DISMODE",
+                      "tag": "VGL_DISMODE",
+                      "description": "VGL discharge mode",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Mode 0",
+                        "Mode 1"
+                      ]
+                    },
+                    {
+                      "name": "VGL_ILIM",
+                      "tag": "VGL_ILIM",
+                      "description": "VGL current limit",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "100mA",
+                        "150mA",
+                        "200mA",
+                        "250mA"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_3",
+                      "description": "Reserved",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "FREQ_VGL",
+                      "tag": "FREQ_VGL",
+                      "description": "VGL switching frequency",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "500KHz",
+                        "1MHz"
+                      ]
+                    },
+                    {
+                      "name": "VGL_DISOK",
+                      "tag": "VGL_DISOK",
+                      "description": "VGL discharge OK",
+                      "bitOffset": 1,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "VGL[0]",
+                      "tag": "VGL[0]",
+                      "description": "VGL voltage setting [0]",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 18,
+                  "name": "VGL_SETTING2",
+                  "tag": "VGL_SETTING2",
+                  "displayName": "VGL_SETTING2",
+                  "description": "VGL Setting Register 2",
+                  "resetValue": 208,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VGL[8:1]",
+                      "tag": "VGL[8:1]",
+                      "description": "VGL voltage setting [8:1]",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 19,
+                  "name": "VGL_DIS_TH",
+                  "tag": "VGL_DIS_TH",
+                  "displayName": "VGL_DIS_TH",
+                  "description": "VGL Discharge Threshold",
+                  "resetValue": 24,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VGL_DIS_TH",
+                      "tag": "VGL_DIS_TH_VAL",
+                      "description": "VGL discharge threshold value",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 20,
+                  "name": "VDD_SETTING",
+                  "tag": "VDD_SETTING",
+                  "displayName": "VDD_SETTING",
+                  "description": "VDD Setting Register",
+                  "resetValue": 112,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VDD_DIS",
+                      "tag": "/VDD_DIS",
+                      "description": "VDD discharge control (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Discharge enabled",
+                        "Discharge disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VDD_SEQ",
+                      "tag": "/VDD_SEQ",
+                      "description": "VDD sequence control (active low)",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Sequence enabled",
+                        "Sequence disabled"
+                      ]
+                    },
+                    {
+                      "name": "VDD_SET",
+                      "tag": "VDD_SET",
+                      "description": "VDD voltage setting",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "1.8V",
+                        "2.5V",
+                        "3.0V",
+                        "3.3V"
+                      ]
+                    },
+                    {
+                      "name": "VDD_ENR",
+                      "tag": "VDD_ENR",
+                      "description": "VDD enable rising",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "/VDD_32K",
+                      "tag": "/VDD_32K",
+                      "description": "VDD 32KHz mode (active low)",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_1_0",
+                      "description": "Reserved",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 21,
+                  "name": "DELAY1",
+                  "tag": "DELAY1",
+                  "displayName": "DELAY1",
+                  "description": "Delay Setting Register 1",
+                  "resetValue": 170,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "tDLY_VGL",
+                      "tag": "tDLY_VGL",
+                      "description": "VGL power-on delay",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    },
+                    {
+                      "name": "tDLY_VNEG3",
+                      "tag": "tDLY_VNEG3",
+                      "description": "VNEG3 power-on delay",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    },
+                    {
+                      "name": "tDLY_VNEG2",
+                      "tag": "tDLY_VNEG2",
+                      "description": "VNEG2 power-on delay",
+                      "bitOffset": 2,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    },
+                    {
+                      "name": "tDLY_VNEG1",
+                      "tag": "tDLY_VNEG1",
+                      "description": "VNEG1 power-on delay",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 22,
+                  "name": "DELAY2",
+                  "tag": "DELAY2",
+                  "displayName": "DELAY2",
+                  "description": "Delay Setting Register 2",
+                  "resetValue": 170,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "tDLY_VPOS3",
+                      "tag": "tDLY_VPOS3",
+                      "description": "VPOS3 power-on delay",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    },
+                    {
+                      "name": "tDLY_VPOS2",
+                      "tag": "tDLY_VPOS2",
+                      "description": "VPOS2 power-on delay",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    },
+                    {
+                      "name": "tDLY_VPOS1",
+                      "tag": "tDLY_VPOS1",
+                      "description": "VPOS1 power-on delay",
+                      "bitOffset": 2,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    },
+                    {
+                      "name": "tDLY_VGH",
+                      "tag": "tDLY_VGH",
+                      "description": "VGH power-on delay",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 23,
+                  "name": "DELAY3_SS1",
+                  "tag": "DELAY3_SS1",
+                  "displayName": "DELAY3_SS1",
+                  "description": "Delay3 / Soft Start 1 Register",
+                  "resetValue": 137,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "tDLY_GD",
+                      "tag": "tDLY_GD",
+                      "description": "Gate driver power-on delay",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "0ms",
+                        "1ms",
+                        "2ms",
+                        "4ms"
+                      ]
+                    },
+                    {
+                      "name": "TSS1",
+                      "tag": "TSS1",
+                      "description": "Soft start time 1",
+                      "bitOffset": 3,
+                      "bitWidth": 3,
+                      "options": [
+                        "0.5ms",
+                        "1ms",
+                        "2ms",
+                        "4ms",
+                        "6ms",
+                        "8ms",
+                        "10ms",
+                        "12ms"
+                      ]
+                    },
+                    {
+                      "name": "TSS2",
+                      "tag": "TSS2",
+                      "description": "Soft start time 2",
+                      "bitOffset": 0,
+                      "bitWidth": 3,
+                      "options": [
+                        "0.5ms",
+                        "1ms",
+                        "2ms",
+                        "4ms",
+                        "6ms",
+                        "8ms",
+                        "10ms",
+                        "12ms"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 24,
+                  "name": "SS2",
+                  "tag": "SS2",
+                  "displayName": "SS2",
+                  "description": "Soft Start 2 Register",
+                  "resetValue": 38,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "TSS3",
+                      "tag": "TSS3",
+                      "description": "Soft start time 3",
+                      "bitOffset": 5,
+                      "bitWidth": 3,
+                      "options": [
+                        "0.5ms",
+                        "1ms",
+                        "2ms",
+                        "4ms",
+                        "6ms",
+                        "8ms",
+                        "10ms",
+                        "12ms"
+                      ]
+                    },
+                    {
+                      "name": "TSS4",
+                      "tag": "TSS4",
+                      "description": "Soft start time 4",
+                      "bitOffset": 2,
+                      "bitWidth": 3,
+                      "options": [
+                        "0.5ms",
+                        "1ms",
+                        "2ms",
+                        "4ms",
+                        "6ms",
+                        "8ms",
+                        "10ms",
+                        "12ms"
+                      ]
+                    },
+                    {
+                      "name": "FSS_MODE",
+                      "tag": "FSS_MODE",
+                      "description": "Fast soft start mode",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "Mode 0",
+                        "Mode 1",
+                        "Mode 2",
+                        "Mode 3"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 25,
+                  "name": "CONTROL",
+                  "tag": "CONTROL",
+                  "displayName": "CONTROL",
+                  "description": "Control Register",
+                  "resetValue": 174,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS3_PHASE",
+                      "tag": "VPOS3_PHASE",
+                      "description": "VPOS3 phase mode",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "1-phase",
+                        "2-phase",
+                        "1/2 auto",
+                        "Reserved"
+                      ]
+                    },
+                    {
+                      "name": "VNEG3_PHASE",
+                      "tag": "VNEG3_PHASE",
+                      "description": "VNEG3 phase mode",
+                      "bitOffset": 4,
+                      "bitWidth": 2,
+                      "options": [
+                        "1-phase",
+                        "2-phase",
+                        "1/2 auto",
+                        "Reserved"
+                      ]
+                    },
+                    {
+                      "name": "PHASE_SHIFT",
+                      "tag": "PHASE_SHIFT",
+                      "description": "Phase shift enable",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "SEQ_MODE",
+                      "tag": "SEQ_MODE",
+                      "description": "Sequence mode",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "Default",
+                        "Alternative"
+                      ]
+                    },
+                    {
+                      "name": "ON_OFF",
+                      "tag": "ON_OFF",
+                      "description": "Power on/off control",
+                      "bitOffset": 1,
+                      "bitWidth": 1,
+                      "options": [
+                        "Off",
+                        "On"
+                      ]
+                    },
+                    {
+                      "name": "MODE",
+                      "tag": "MODE",
+                      "description": "Operation mode",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Standby"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 26,
+                  "name": "VGL_EXT_SETTING",
+                  "tag": "VGL_EXT_SETTING",
+                  "displayName": "VGL_EXT_SETTING",
+                  "description": "VGL External Setting Register",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VGL_EXT",
+                      "tag": "VGL_EXT",
+                      "description": "VGL external voltage setting",
+                      "bitOffset": 1,
+                      "bitWidth": 7
+                    },
+                    {
+                      "name": "TS_ADC_EN",
+                      "tag": "TS_ADC_EN",
+                      "description": "Temperature sensor ADC enable",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 27,
+                  "name": "VPDD_LEN",
+                  "tag": "VPDD_LEN",
+                  "displayName": "VPDD_LEN",
+                  "description": "VPDD Length Register",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPDD_LEN",
+                      "tag": "VPDD_LEN_VAL",
+                      "description": "VPDD pulse length",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 28,
+                  "name": "XON_DELAY",
+                  "tag": "XON_DELAY",
+                  "displayName": "XON_DELAY",
+                  "description": "XON Delay Register",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "XON_DELAY",
+                      "tag": "XON_DELAY_VAL",
+                      "description": "XON delay value",
+                      "bitOffset": 1,
+                      "bitWidth": 7
+                    },
+                    {
+                      "name": "OFF_TIME",
+                      "tag": "OFF_TIME",
+                      "description": "Off time control",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "Default",
+                        "Extended"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 29,
+                  "name": "XON_LEN",
+                  "tag": "XON_LEN",
+                  "displayName": "XON_LEN",
+                  "description": "XON Length Register",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "XON_LEN",
+                      "tag": "XON_LEN_VAL",
+                      "description": "XON pulse length",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 30,
+                  "name": "BYPASS1",
+                  "tag": "BYPASS1",
+                  "displayName": "BYPASS1",
+                  "description": "Bypass Register 1",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VCOM_PASS",
+                      "tag": "VCOM_PASS",
+                      "description": "VCOM bypass",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VDD_PASS",
+                      "tag": "VDD_PASS",
+                      "description": "VDD bypass",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_5",
+                      "description": "Reserved",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "VGH_EXT",
+                      "tag": "VGH_EXT",
+                      "description": "VGH external voltage setting",
+                      "bitOffset": 0,
+                      "bitWidth": 5
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 31,
+                  "name": "BYPASS2",
+                  "tag": "BYPASS2",
+                  "displayName": "BYPASS2",
+                  "description": "Bypass Register 2",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS1_PASS",
+                      "tag": "VPOS1_PASS",
+                      "description": "VPOS1 bypass",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VPOS2_PASS",
+                      "tag": "VPOS2_PASS",
+                      "description": "VPOS2 bypass",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VPOS3_PASS",
+                      "tag": "VPOS3_PASS",
+                      "description": "VPOS3 bypass",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VNEG1_PASS",
+                      "tag": "VNEG1_PASS",
+                      "description": "VNEG1 bypass",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VNEG2_PASS",
+                      "tag": "VNEG2_PASS",
+                      "description": "VNEG2 bypass",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VNEG3_PASS",
+                      "tag": "VNEG3_PASS",
+                      "description": "VNEG3 bypass",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VGH_PASS",
+                      "tag": "VGH_PASS",
+                      "description": "VGH bypass",
+                      "bitOffset": 1,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    },
+                    {
+                      "name": "VGL_PASS",
+                      "tag": "VGL_PASS",
+                      "description": "VGL bypass",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Bypass"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 32,
+                  "name": "DVS",
+                  "tag": "DVS",
+                  "displayName": "DVS",
+                  "description": "Dynamic Voltage Scaling Register",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "DVS_STEP",
+                      "tag": "DVS_STEP",
+                      "description": "DVS step size",
+                      "bitOffset": 6,
+                      "bitWidth": 2,
+                      "options": [
+                        "1 LSB",
+                        "2 LSB",
+                        "4 LSB",
+                        "8 LSB"
+                      ]
+                    },
+                    {
+                      "name": "DVS_EN",
+                      "tag": "DVS_EN",
+                      "description": "DVS enable",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "/DVS_DOWN_DIS",
+                      "tag": "/DVS_DOWN_DIS",
+                      "description": "DVS down disable (active low)",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "Down enabled",
+                        "Down disabled"
+                      ]
+                    },
+                    {
+                      "name": "VGH_DVSStep",
+                      "tag": "VGH_DVSStep",
+                      "description": "VGH DVS step",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "1 LSB",
+                        "2 LSB"
+                      ]
+                    },
+                    {
+                      "name": "VGL_DVSStep",
+                      "tag": "VGL_DVSStep",
+                      "description": "VGL DVS step",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "1 LSB",
+                        "2 LSB"
+                      ]
+                    },
+                    {
+                      "name": "VCOM_DVSStep",
+                      "tag": "VCOM_DVSStep",
+                      "description": "VCOM DVS step",
+                      "bitOffset": 1,
+                      "bitWidth": 1,
+                      "options": [
+                        "1 LSB",
+                        "2 LSB"
+                      ]
+                    },
+                    {
+                      "name": "VPOSX_OFF",
+                      "tag": "VPOSX_OFF",
+                      "description": "VPOSX off control",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Off"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 33,
+                  "name": "32K",
+                  "tag": "32K",
+                  "displayName": "32K",
+                  "description": "32KHz Mode Register",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "/VGL_32K",
+                      "tag": "/VGL_32K",
+                      "description": "VGL 32KHz mode (active low)",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VGH_32K",
+                      "tag": "/VGH_32K",
+                      "description": "VGH 32KHz mode (active low)",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VNEG3_32K",
+                      "tag": "/VNEG3_32K",
+                      "description": "VNEG3 32KHz mode (active low)",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VPOS3_32K",
+                      "tag": "/VPOS3_32K",
+                      "description": "VPOS3 32KHz mode (active low)",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VNEG2_32K",
+                      "tag": "/VNEG2_32K",
+                      "description": "VNEG2 32KHz mode (active low)",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VNEG1_32K",
+                      "tag": "/VNEG1_32K",
+                      "description": "VNEG1 32KHz mode (active low)",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VPOS2_32K",
+                      "tag": "/VPOS2_32K",
+                      "description": "VPOS2 32KHz mode (active low)",
+                      "bitOffset": 1,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    },
+                    {
+                      "name": "/VPOS1_32K",
+                      "tag": "/VPOS1_32K",
+                      "description": "VPOS1 32KHz mode (active low)",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "32KHz enabled",
+                        "32KHz disabled"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 34,
+                  "name": "FLT1",
+                  "tag": "FLT1",
+                  "displayName": "FLT1",
+                  "description": "Fault Status Register 1",
+                  "resetValue": 0,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "PG",
+                      "tag": "PG",
+                      "description": "Power good status",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Not good",
+                        "Good"
+                      ]
+                    },
+                    {
+                      "name": "TSD",
+                      "tag": "TSD",
+                      "description": "Thermal shutdown",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Shutdown"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VPOS1",
+                      "tag": "FLT_VPOS1",
+                      "description": "VPOS1 fault",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VPOS2",
+                      "tag": "FLT_VPOS2",
+                      "description": "VPOS2 fault",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VPOS3",
+                      "tag": "FLT_VPOS3",
+                      "description": "VPOS3 fault",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VNEG1",
+                      "tag": "FLT_VNEG1",
+                      "description": "VNEG1 fault",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VNEG2",
+                      "tag": "FLT_VNEG2",
+                      "description": "VNEG2 fault",
+                      "bitOffset": 1,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VNEG3",
+                      "tag": "FLT_VNEG3",
+                      "description": "VNEG3 fault",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 35,
+                  "name": "FLT2",
+                  "tag": "FLT2",
+                  "displayName": "FLT2",
+                  "description": "Fault Status Register 2",
+                  "resetValue": 0,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "FLT_VGH",
+                      "tag": "FLT_VGH",
+                      "description": "VGH fault",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VGL",
+                      "tag": "FLT_VGL",
+                      "description": "VGL fault",
+                      "bitOffset": 6,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VCOM",
+                      "tag": "FLT_VCOM",
+                      "description": "VCOM fault",
+                      "bitOffset": 5,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_VDD",
+                      "tag": "FLT_VDD",
+                      "description": "VDD fault",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "FLT_GD",
+                      "tag": "FLT_GD",
+                      "description": "Gate driver fault",
+                      "bitOffset": 3,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Fault"
+                      ]
+                    },
+                    {
+                      "name": "SSTO",
+                      "tag": "SSTO",
+                      "description": "Soft start timeout",
+                      "bitOffset": 2,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Timeout"
+                      ]
+                    },
+                    {
+                      "name": "UVP_SCP_FLT",
+                      "tag": "UVP_SCP_FLT",
+                      "description": "UVP/SCP fault status",
+                      "bitOffset": 0,
+                      "bitWidth": 2,
+                      "options": [
+                        "Normal",
+                        "UVP fault",
+                        "SCP fault",
+                        "UVP+SCP fault"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 36,
+                  "name": "GD",
+                  "tag": "GD",
+                  "displayName": "GD",
+                  "description": "Gate Driver Register",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "GD_EN",
+                      "tag": "GD_EN",
+                      "description": "Gate driver enable",
+                      "bitOffset": 7,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "GD_TOUT",
+                      "tag": "GD_TOUT",
+                      "description": "Gate driver timeout",
+                      "bitOffset": 5,
+                      "bitWidth": 2,
+                      "options": [
+                        "1s",
+                        "2s",
+                        "4s",
+                        "8s"
+                      ]
+                    },
+                    {
+                      "name": "GDOFF_L_FLT",
+                      "tag": "GDOFF_L_FLT",
+                      "description": "Gate driver off low fault",
+                      "bitOffset": 4,
+                      "bitWidth": 1,
+                      "options": [
+                        "Disable",
+                        "Enable"
+                      ]
+                    },
+                    {
+                      "name": "RESERVED",
+                      "tag": "RESERVED_3_1",
+                      "description": "Reserved",
+                      "bitOffset": 1,
+                      "bitWidth": 3
+                    },
+                    {
+                      "name": "GDVDD_FLTCLR",
+                      "tag": "GDVDD_FLTCLR",
+                      "description": "Gate driver VDD fault clear",
+                      "bitOffset": 0,
+                      "bitWidth": 1,
+                      "options": [
+                        "Normal",
+                        "Clear"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 37,
+                  "name": "VID",
+                  "tag": "VID",
+                  "displayName": "VID",
+                  "description": "Vendor ID Register",
+                  "resetValue": 0,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "VID",
+                      "tag": "VID_VAL",
+                      "description": "Vendor ID",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 38,
+                  "name": "PID",
+                  "tag": "PID",
+                  "displayName": "PID",
+                  "description": "Product ID Register",
+                  "resetValue": 1,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "PID",
+                      "tag": "PID_VAL",
+                      "description": "Product ID",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "BackDoor",
+              "tag": "BackDoor",
+              "description": "backdoor registers",
+              "groupName": "BackDoor",
+              "baseAddress": 0,
+              "registers": [
+                {
+                  "addressOffset": 128,
+                  "name": "EFUSE00",
+                  "tag": "EFUSE00",
+                  "displayName": "EFUSE00",
+                  "description": "EFUSE00",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_OSC[4:0]",
+                      "tag": "sTRIM_OSC[4:0]",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 5
+                    },
+                    {
+                      "name": "sTRIM_IB[2:0]",
+                      "tag": "sTRIM_IB[2:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 3
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 129,
+                  "name": "EFUSE01",
+                  "tag": "EFUSE01",
+                  "displayName": "EFUSE01",
+                  "description": "EFUSE01",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VREFL[2:0]",
+                      "tag": "sTRIM_VREFL[2:0]",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 3
+                    },
+                    {
+                      "name": "sTRIM_VREFH[4:0]",
+                      "tag": "sTRIM_VREFH[4:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 5
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 130,
+                  "name": "EFUSE02",
+                  "tag": "EFUSE02",
+                  "displayName": "EFUSE02",
+                  "description": "EFUSE02",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VCOM[5:0]",
+                      "tag": "sTRIM_VCOM[5:0]",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 6
+                    },
+                    {
+                      "name": "sTRIM_VREFL[4:3]",
+                      "tag": "sTRIM_VREFL[4:3]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 2
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 131,
+                  "name": "EFUSE03",
+                  "tag": "EFUSE03",
+                  "displayName": "EFUSE03",
+                  "description": "EFUSE03",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_TS[6:0]",
+                      "tag": "sTRIM_TS[6:0]",
+                      "description": "",
+                      "bitOffset": 1,
+                      "bitWidth": 7
+                    },
+                    {
+                      "name": "sTRIM_VCOM[6]",
+                      "tag": "sTRIM_VCOM[6]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 132,
+                  "name": "EFUSE04",
+                  "tag": "EFUSE04",
+                  "displayName": "EFUSE04",
+                  "description": "EFUSE04",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VPOS1[7:0]",
+                      "tag": "sTRIM_VPOS1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 133,
+                  "name": "EFUSE05",
+                  "tag": "EFUSE05",
+                  "displayName": "EFUSE05",
+                  "description": "EFUSE05",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VPOS1[7:0]",
+                      "tag": "sTRIM2_VPOS1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 134,
+                  "name": "EFUSE06",
+                  "tag": "EFUSE06",
+                  "displayName": "EFUSE06",
+                  "description": "EFUSE06",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VPOS2[7:0]",
+                      "tag": "sTRIM_VPOS2[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 135,
+                  "name": "EFUSE07",
+                  "tag": "EFUSE07",
+                  "displayName": "EFUSE07",
+                  "description": "EFUSE07",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VPOS2[7:0]",
+                      "tag": "sTRIM2_VPOS2[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 136,
+                  "name": "EFUSE08",
+                  "tag": "EFUSE08",
+                  "displayName": "EFUSE08",
+                  "description": "EFUSE08",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VPOS3[7:0]",
+                      "tag": "sTRIM_VPOS3[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 137,
+                  "name": "EFUSE09",
+                  "tag": "EFUSE09",
+                  "displayName": "EFUSE09",
+                  "description": "EFUSE09",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VPOS3[7:0]",
+                      "tag": "sTRIM2_VPOS3[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 138,
+                  "name": "EFUSE0A",
+                  "tag": "EFUSE0A",
+                  "displayName": "EFUSE0A",
+                  "description": "EFUSE0A",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VNEG1[7:0]",
+                      "tag": "sTRIM_VNEG1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 139,
+                  "name": "EFUSE0B",
+                  "tag": "EFUSE0B",
+                  "displayName": "EFUSE0B",
+                  "description": "EFUSE0B",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VNEG1[7:0]",
+                      "tag": "sTRIM2_VNEG1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 140,
+                  "name": "EFUSE0C",
+                  "tag": "EFUSE0C",
+                  "displayName": "EFUSE0C",
+                  "description": "EFUSE0C",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VNEG2[7:0]",
+                      "tag": "sTRIM_VNEG2[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 141,
+                  "name": "EFUSE0D",
+                  "tag": "EFUSE0D",
+                  "displayName": "EFUSE0D",
+                  "description": "EFUSE0D",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VNEG2[7:0]",
+                      "tag": "sTRIM2_VNEG2[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 142,
+                  "name": "EFUSE0E",
+                  "tag": "EFUSE0E",
+                  "displayName": "EFUSE0E",
+                  "description": "EFUSE0E",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VNEG3[7:0]",
+                      "tag": "sTRIM_VNEG3[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 143,
+                  "name": "EFUSE0F",
+                  "tag": "EFUSE0F",
+                  "displayName": "EFUSE0F",
+                  "description": "EFUSE0F",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VNEG3[7:0]",
+                      "tag": "sTRIM2_VNEG3[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 144,
+                  "name": "EFUSE10",
+                  "tag": "EFUSE10",
+                  "displayName": "EFUSE10",
+                  "description": "EFUSE10",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VGH1[7:0]",
+                      "tag": "sTRIM_VGH1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 145,
+                  "name": "EFUSE11",
+                  "tag": "EFUSE11",
+                  "displayName": "EFUSE11",
+                  "description": "EFUSE11",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VGH1[7:0]",
+                      "tag": "sTRIM2_VGH1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 146,
+                  "name": "EFUSE12",
+                  "tag": "EFUSE12",
+                  "displayName": "EFUSE12",
+                  "description": "EFUSE12",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VGL1[7:0]",
+                      "tag": "sTRIM_VGL1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 147,
+                  "name": "EFUSE13",
+                  "tag": "EFUSE13",
+                  "displayName": "EFUSE13",
+                  "description": "EFUSE13",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VGL1[7:0]",
+                      "tag": "sTRIM2_VGL1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 148,
+                  "name": "EFUSE14",
+                  "tag": "EFUSE14",
+                  "displayName": "EFUSE14",
+                  "description": "EFUSE14",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_VDD[7:0]",
+                      "tag": "sTRIM_VDD[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 149,
+                  "name": "EFUSE15",
+                  "tag": "EFUSE15",
+                  "displayName": "EFUSE15",
+                  "description": "EFUSE15",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM2_VDD[7:0]",
+                      "tag": "sTRIM2_VDD[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 150,
+                  "name": "EFUSE16",
+                  "tag": "EFUSE16",
+                  "displayName": "EFUSE16",
+                  "description": "EFUSE16",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_REV1[7:0]",
+                      "tag": "sTRIM_REV1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 151,
+                  "name": "EFUSE17",
+                  "tag": "EFUSE17",
+                  "displayName": "EFUSE17",
+                  "description": "EFUSE17",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sTRIM_REV2[7:0]",
+                      "tag": "sTRIM_REV2[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 160,
+                  "name": "VPOS1_OPT",
+                  "tag": "VPOS1_OPT",
+                  "displayName": "VPOS1_OPT",
+                  "description": "VPOS1_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS1_OPT[7:0]",
+                      "tag": "VPOS1_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 161,
+                  "name": "VPOS2_OPT",
+                  "tag": "VPOS2_OPT",
+                  "displayName": "VPOS2_OPT",
+                  "description": "VPOS2_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS2_OPT[7:0]",
+                      "tag": "VPOS2_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 162,
+                  "name": "VPOS3_OPT",
+                  "tag": "VPOS3_OPT",
+                  "displayName": "VPOS3_OPT",
+                  "description": "VPOS3_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VPOS3_OPT[7:0]",
+                      "tag": "VPOS3_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 163,
+                  "name": "VNEG1_OPT",
+                  "tag": "VNEG1_OPT",
+                  "displayName": "VNEG1_OPT",
+                  "description": "VNEG1_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VNEG1_OPT[7:0]",
+                      "tag": "VNEG1_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 164,
+                  "name": "VNEG2_OPT",
+                  "tag": "VNEG2_OPT",
+                  "displayName": "VNEG2_OPT",
+                  "description": "VNEG2_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VNEG2_OPT[7:0]",
+                      "tag": "VNEG2_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 165,
+                  "name": "VNEG3_OPT",
+                  "tag": "VNEG3_OPT",
+                  "displayName": "VNEG3_OPT",
+                  "description": "VNEG3_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VNEG3_OPT[7:0]",
+                      "tag": "VNEG3_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 166,
+                  "name": "VGL_OPT",
+                  "tag": "VGL_OPT",
+                  "displayName": "VGL_OPT",
+                  "description": "VGL_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VGL_OPT[7:0]",
+                      "tag": "VGL_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 167,
+                  "name": "VGH_OPT",
+                  "tag": "VGH_OPT",
+                  "displayName": "VGH_OPT",
+                  "description": "VGH_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VGH_OPT[7:0]",
+                      "tag": "VGH_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 168,
+                  "name": "VDD_OPT",
+                  "tag": "VDD_OPT",
+                  "displayName": "VDD_OPT",
+                  "description": "VDD_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VDD_OPT[7:0]",
+                      "tag": "VDD_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 169,
+                  "name": "VCOM_OPT",
+                  "tag": "VCOM_OPT",
+                  "displayName": "VCOM_OPT",
+                  "description": "VCOM_OPT",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "VCOM_OPT[7:0]",
+                      "tag": "VCOM_OPT[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 170,
+                  "name": "TM",
+                  "tag": "TM",
+                  "displayName": "TM",
+                  "description": "TM",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "TM[7:0]",
+                      "tag": "TM[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 173,
+                  "name": "CH_EN1",
+                  "tag": "CH_EN1",
+                  "displayName": "CH_EN1",
+                  "description": "CH_EN1",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sVNEG3_EN",
+                      "tag": "sVNEG3_EN",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVNEG2_EN",
+                      "tag": "sVNEG2_EN",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVNEG1_EN",
+                      "tag": "sVNEG1_EN",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVCOM_EN",
+                      "tag": "sVCOM_EN",
+                      "description": "",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVGH_EN",
+                      "tag": "sVGH_EN",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVGH_LDOEN",
+                      "tag": "sVGH_LDOEN",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sGD_EN",
+                      "tag": "sGD_EN",
+                      "description": "",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVGL_EN",
+                      "tag": "sVGL_EN",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 174,
+                  "name": "CH_EN2",
+                  "tag": "CH_EN2",
+                  "displayName": "CH_EN2",
+                  "description": "CH_EN2",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "CKSSOn",
+                      "tag": "CKSSOn",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sXON_TM",
+                      "tag": "sXON_TM",
+                      "description": "",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sXON_EN",
+                      "tag": "sXON_EN",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVPOS3_EN",
+                      "tag": "sVPOS3_EN",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVPOS2_EN",
+                      "tag": "sVPOS2_EN",
+                      "description": "",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVPOS1_EN",
+                      "tag": "sVPOS1_EN",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 175,
+                  "name": "TM_CTL",
+                  "tag": "TM_CTL",
+                  "displayName": "TM_CTL",
+                  "description": "TM_CTL",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "sFSSForceOn",
+                      "tag": "sFSSForceOn",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "ENCALOPForceOn",
+                      "tag": "ENCALOPForceOn",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "OSCForceOn",
+                      "tag": "OSCForceOn",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVNEG3_DACOPT",
+                      "tag": "sVNEG3_DACOPT",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "sVPOS3_DACOPT",
+                      "tag": "sVPOS3_DACOPT",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "TM_dCLK64U_Off",
+                      "tag": "TM_dCLK64U_Off",
+                      "description": "",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "TM_dCLK1U_Off",
+                      "tag": "TM_dCLK1U_Off",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 176,
+                  "name": "EFUSE_CTL",
+                  "tag": "EFUSE_CTL",
+                  "displayName": "EFUSE_CTL",
+                  "description": "EFUSE_CTL",
+                  "resetValue": 0,
+                  "access": "write-only",
+                  "fields": [
+                    {
+                      "name": "RSVD",
+                      "tag": "RSVD",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 6
+                    },
+                    {
+                      "name": "EF_EN",
+                      "tag": "EF_EN",
+                      "description": "",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "EF_Prog",
+                      "tag": "EF_Prog",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 224,
+                  "name": "DigCtl",
+                  "tag": "DigCtl",
+                  "displayName": "DigCtl",
+                  "description": "DigCtl",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "PGSel[7:0]",
+                      "tag": "PGSel[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8,
+                      "options": [
+                        "oPG",
+                        "sVPOS1_UVP",
+                        "sVPOS2_UVP",
+                        "sVPOS3_UVP",
+                        "sVNEG1_UVP",
+                        "sVNEG2_UVP",
+                        "sVNEG3_UVP",
+                        "sVGH_UVP",
+                        "sVGL_UVP",
+                        "sGD_UVP",
+                        "sVDD_UVP",
+                        "sVCOM_SCP",
+                        "sVPOS1_SCP",
+                        "sVPOS2_SCP",
+                        "sVPOS3_SCP",
+                        "sVNEG1_SCP",
+                        "sVNEG2_SCP",
+                        "sVNEG3_SCP",
+                        "sVGH_SCP",
+                        "sVGL_SCP",
+                        "sGD_SCP",
+                        "sVDD_SCP",
+                        "sVPOS1_SSOK",
+                        "sVPOS2_SSOK",
+                        "sVPOS3_SSOK",
+                        "sVNEG1_SSOK",
+                        "sVNEG2_SSOK",
+                        "sVNEG3_SSOK",
+                        "sVGH_SSOK",
+                        "sVGL_SSOK",
+                        "sGD_SSOK",
+                        "sVDD_SSOK",
+                        "sVPDD_OK",
+                        "sVGL_DISOK",
+                        "sVGLn74v",
+                        "sVPOS1_EN",
+                        "sVPOS1_DIS_B",
+                        "dVPOS1_DVS",
+                        "sVPOS1_FREQ",
+                        "sVPOS1_TRACK",
+                        "sVNEG1_EN",
+                        "sVNEG1_DIS_B",
+                        "dVNEG1_DVS",
+                        "sVNEG1_FREQ",
+                        "sVPOS2_EN",
+                        "sVPOS2_DIS_B",
+                        "dVPOS2_DVS",
+                        "sVPOS2_FREQ",
+                        "sVPOS2_TRACK",
+                        "sVNEG2_EN",
+                        "sVNEG2_DIS_B",
+                        "dVNEG2_DVS",
+                        "sVNEG2_FREQ",
+                        "sVPOS3_EN",
+                        "sVPOS3_DIS_B",
+                        "dVPOS3_DVS",
+                        "sVPOS3_FREQ",
+                        "sVPOS3_TRACK",
+                        "sVNEG3_EN",
+                        "sVNEG3_DIS_B",
+                        "dVNEG3_DVS",
+                        "sVNEG3_FREQ",
+                        "sVNEG3_VNOK",
+                        "sVNEG3_BSTOK",
+                        "sVGH_EN",
+                        "sVGH_DIS_PUS1",
+                        "sVGH_DIS_PUS2",
+                        "sVGH_FREQ",
+                        "sVGH_ENLDO",
+                        "sVGL_EN",
+                        "sVGL_DISEN",
+                        "dVGL_DVS",
+                        "sVGL_FREQ",
+                        "sVCOM_EN",
+                        "sVCOM_DIS_B",
+                        "dVCOM_DVS",
+                        "sVDD_EN",
+                        "sVDD_DIS_B",
+                        "sGD_EN",
+                        "sPHASE_SHIFT",
+                        "sXON_ENB",
+                        "dEN_EFUSE",
+                        "dEN_EFUSE1",
+                        "dEN_EFUSE2",
+                        "dFUSE_PROG",
+                        "dFUSE_READ",
+                        "dEOC",
+                        "dSOC",
+                        "dCLK_ADC",
+                        "dCLK125K",
+                        "sVINADCOUT",
+                        "REGE0[7]",
+                        "dSCLI_DATA",
+                        "dSDAI",
+                        "dSDAO",
+                        "dCLK1K",
+                        "dCLK64U",
+                        "dCLK_SS",
+                        "EN",
+                        "sVDD32KB",
+                        "sRST",
+                        "sEN_CLK",
+                        "sENCAL_OP",
+                        "CsIdle",
+                        "sSSOK_TIMER",
+                        "sGDSSOK_TIMER",
+                        "dCLK",
+                        "sVREFHOK",
+                        "adc_busy",
+                        "sVGL32KB",
+                        "sVGH32KB",
+                        "sVN332KB",
+                        "sVP332KB",
+                        "sVN232KB",
+                        "sVN132KB",
+                        "sVP232KB",
+                        "sVP132KB"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 225,
+                  "name": "DigCtl1",
+                  "tag": "DigCtl1",
+                  "displayName": "DigCtl1",
+                  "description": "DigCtl1",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "RSVD_7",
+                      "tag": "RSVD_7",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_6",
+                      "tag": "RSVD_6",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "rVGLn74V",
+                      "tag": "rVGLn74V",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "rVGLDISOK",
+                      "tag": "rVGLDISOK",
+                      "description": "",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "rVPDDOK",
+                      "tag": "rVPDDOK",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "VGH_PUS2_EN",
+                      "tag": "VGH_PUS2_EN",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "FLT_OFF",
+                      "tag": "FLT_OFF",
+                      "description": "",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "DIS_THSD",
+                      "tag": "DIS_THSD",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 226,
+                  "name": "DigCtl2",
+                  "tag": "DigCtl2",
+                  "displayName": "DigCtl2",
+                  "description": "DigCtl2",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "RSVD_7",
+                      "tag": "RSVD_7",
+                      "description": "",
+                      "bitOffset": 7,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_6",
+                      "tag": "RSVD_6",
+                      "description": "",
+                      "bitOffset": 6,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_5",
+                      "tag": "RSVD_5",
+                      "description": "",
+                      "bitOffset": 5,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_4",
+                      "tag": "RSVD_4",
+                      "description": "",
+                      "bitOffset": 4,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_3",
+                      "tag": "RSVD_3",
+                      "description": "",
+                      "bitOffset": 3,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_2",
+                      "tag": "RSVD_2",
+                      "description": "",
+                      "bitOffset": 2,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_1",
+                      "tag": "RSVD_1",
+                      "description": "",
+                      "bitOffset": 1,
+                      "bitWidth": 1
+                    },
+                    {
+                      "name": "RSVD_0",
+                      "tag": "RSVD_0",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 1
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 240,
+                  "name": "BackDoor",
+                  "tag": "BackDoor",
+                  "displayName": "BackDoor",
+                  "description": "BackDoor",
+                  "resetValue": 0,
+                  "access": "write-only",
+                  "fields": [
+                    {
+                      "name": "BackDoor[7:0]",
+                      "tag": "BackDoor[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 241,
+                  "name": "REGF1",
+                  "tag": "REGF1",
+                  "displayName": "REGF1",
+                  "description": "REGF1",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "REGF1[7:0]",
+                      "tag": "REGF1[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 242,
+                  "name": "REGF2",
+                  "tag": "REGF2",
+                  "displayName": "REGF2",
+                  "description": "REGF2",
+                  "resetValue": 63,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "REGF2[7:0]",
+                      "tag": "REGF2[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 243,
+                  "name": "REGF3",
+                  "tag": "REGF3",
+                  "displayName": "REGF3",
+                  "description": "REGF3",
+                  "resetValue": 63,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "REGF3[7:0]",
+                      "tag": "REGF3[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 244,
+                  "name": "REGF4",
+                  "tag": "REGF4",
+                  "displayName": "REGF4",
+                  "description": "REGF4",
+                  "resetValue": 0,
+                  "access": "read-write",
+                  "fields": [
+                    {
+                      "name": "REGF4[7:0]",
+                      "tag": "REGF4[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 245,
+                  "name": "VINADC",
+                  "tag": "VINADC",
+                  "displayName": "VINADC",
+                  "description": "VINADC",
+                  "resetValue": 0,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "VINADC[7:0]",
+                      "tag": "VINADC[7:0]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 8
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 246,
+                  "name": "dQ_TMST0",
+                  "tag": "dQ_TMST0",
+                  "displayName": "dQ_TMST0",
+                  "description": "dQ_TMST0",
+                  "resetValue": 0,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "dQ_TMST[11:8]",
+                      "tag": "dQ_TMST[11:8]",
+                      "description": "",
+                      "bitOffset": 0,
+                      "bitWidth": 4
+                    }
+                  ]
+                },
+                {
+                  "addressOffset": 247,
+                  "name": "dQ_TMST1",
+                  "tag": "dQ_TMST1",
+                  "displayName": "dQ_TMST1",
+                  "description": "dQ_TMST1",
+                  "resetValue": 0,
+                  "access": "read-only",
+                  "fields": [
+                    {
+                      "name": "dQ_TMST[7:0]",
+                      "tag": "dQ_TMST[7:0]",
+                      "description": "",
                       "bitOffset": 0,
                       "bitWidth": 8
                     }

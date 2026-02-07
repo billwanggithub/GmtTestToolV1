@@ -1,0 +1,312 @@
+<UserControl x:Class="GmtTestTool.Views.Families.G8201UserControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
+             xmlns:root="clr-namespace:GmtTestTool"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:G8201ViewModel}"
+             d:DesignHeight="800" d:DesignWidth="1200">
+
+    <UserControl.Resources>
+         <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+    </UserControl.Resources>
+
+    <DockPanel Margin="10">
+        <!-- LEFT COLUMN: Output Voltage -->
+        <ScrollViewer DockPanel.Dock="Left"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Auto"
+                      MinWidth="300" MaxWidth="600"
+                      Margin="0,0,10,0">
+            <StackPanel>
+                <GroupBox Header="Output Voltage" Margin="0,0,0,10">
+                    <StackPanel>
+                        <!-- Top VPOS/VNEG Control Block -->
+                        <Border BorderBrush="Black" BorderThickness="1" Margin="0,0,0,10">
+                            <StackPanel Margin="5">
+                                <!-- VPOS1 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vpos1"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vpos1"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VPOS1(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos1ItemList}" SelectedIndex="{Binding Vpos1Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                                <!-- VPOS2 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vpos2"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vpos2"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VPOS2(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos2ItemList}" SelectedIndex="{Binding Vpos2Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                                <!-- VPOS3 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vpos3"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vpos3"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VPOS3(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vpos3ItemList}" SelectedIndex="{Binding Vpos3Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                                <!-- VNEG1 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vneg1"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vneg1"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VNEG1(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg1ItemList}" SelectedIndex="{Binding Vneg1Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                                <!-- VNEG2 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vneg2"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vneg2"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VNEG2(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg2ItemList}" SelectedIndex="{Binding Vneg2Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                                <!-- VNEG3 -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vneg3"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vneg3"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VNEG3(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg3ItemList}" SelectedIndex="{Binding Vneg3Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Voltage Variables List -->
+                        <ItemsControl ItemsSource="{Binding VoltageVarList}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="DarkSlateGray" BorderThickness="2" Margin="0,2" Padding="2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <!-- 位元範圍 [07:00] -->
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Margin="0" Text="[" FontFamily="Consolas" Foreground="#555"/>
+                                                <TextBlock Margin="0" Text="07" FontFamily="Consolas" Foreground="#555"/>
+                                                <TextBlock Margin="0" Text=":" FontFamily="Consolas" Foreground="#555"/>
+                                                <TextBlock Margin="0" Text="00" FontFamily="Consolas" Foreground="#555"/>
+                                                <TextBlock Margin="0" Text="]" FontFamily="Consolas" Foreground="#555"/>
+                                            </StackPanel>
+
+                                            <!-- 暫存器名稱 (紫色背景) -->
+                                            <TextBlock Text="{Binding Register.Name}"
+                                                       Background="MediumPurple"
+                                                       Foreground="White"
+                                                       Padding="5,2"
+                                                       Margin="5,0"
+                                                       MinWidth="120"
+                                                       FontFamily="Consolas"/>
+
+                                            <!-- 0X 標記 -->
+                                            <TextBlock Text="0X" Margin="5,0,2,0" FontFamily="Consolas"/>
+
+                                            <!-- 十六進位值 (分隔顯示) -->
+                                            <TextBox Text="{Binding Register.ValueHex, UpdateSourceTrigger=LostFocus}"
+                                                     Background="LightGray"
+                                                     Foreground="DarkSlateBlue"
+                                                     Width="25"
+                                                     FontFamily="Consolas"
+                                                     HorizontalContentAlignment="Center"
+                                                     Margin="1"/>
+
+                                            <!-- 十進位值 -->
+                                            <TextBox Text="{Binding Register.Value, StringFormat=D3}"
+                                                     Background="White"
+                                                     Foreground="DarkSlateBlue"
+                                                     Width="40"
+                                                     FontFamily="Consolas"
+                                                     HorizontalContentAlignment="Center"
+                                                     Margin="1"/>
+
+                                            <!-- 下拉選單 (如果有 ItemList) -->
+                                            <ComboBox ItemsSource="{Binding Register.Fields[0].ItemList}"
+                                                      SelectedIndex="{Binding Register.Value}"
+                                                      MinWidth="80"
+                                                      Margin="5,0,0,0"
+                                                      Visibility="{Binding Register.Fields[0].ItemList, Converter={StaticResource NotNullToVisibilityConverter}}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </GroupBox>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- RIGHT COLUMN: Flags & PG Sel -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <!-- Fault Flags -->
+                <Expander Margin="0,0,0,10" IsExpanded="False">
+                     <Expander.Header>
+                         <StackPanel Orientation="Horizontal">
+                             <TextBlock Text="Fault Flags" FontWeight="Bold"/>
+                             <!-- 錯誤訊息（僅在錯誤時顯示） -->
+                             <TextBlock Text="{Binding FaultMonitorErrorMessage}"
+                                        Foreground="Red"
+                                        FontWeight="Bold"
+                                        Margin="10,0,0,0"
+                                        Visibility="{Binding IsFaultMonitorError, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                         </StackPanel>
+                     </Expander.Header>
+                     <StackPanel>
+                         <UniformGrid Rows="1" Margin="0,10">
+                             <Button Command="{Binding StartReadFaultCommand}" CommandParameter="once" Margin="2" Background="#00AACC" Foreground="White" FontWeight="Bold" BorderThickness="0">
+                                 <StackPanel Orientation="Horizontal">
+                                     <TextBlock Text="Read Once"/>
+                                 </StackPanel>
+                             </Button>
+                             <Button Command="{Binding StartReadFaultCommand}" CommandParameter="continuous" Margin="2" Background="#0088AA" Foreground="White" FontWeight="Bold" BorderThickness="0">
+                                 <StackPanel Orientation="Horizontal">
+                                     <TextBlock Text="Monitor"/>
+                                 </StackPanel>
+                             </Button>
+                             <Button Command="{Binding StopReadFaultCommand}" Margin="2" Background="#CC4444" Foreground="White" FontWeight="Bold" BorderThickness="0">
+                                 <StackPanel Orientation="Horizontal">
+                                     <TextBlock Text="Stop"/>
+                                 </StackPanel>
+                             </Button>
+                         </UniformGrid>
+
+                         <!-- 進度條（正常狀態：綠色，錯誤狀態：紅色） -->
+                         <ProgressBar Height="5" Maximum="10" Value="{Binding FaultLoopValue}" Margin="2,0,2,5" BorderThickness="0">
+                             <ProgressBar.Style>
+                                 <Style TargetType="ProgressBar">
+                                     <Setter Property="Foreground" Value="LimeGreen"/>
+                                     <Style.Triggers>
+                                         <DataTrigger Binding="{Binding IsFaultMonitorError}" Value="True">
+                                             <Setter Property="Foreground" Value="Red"/>
+                                         </DataTrigger>
+                                     </Style.Triggers>
+                                 </Style>
+                             </ProgressBar.Style>
+                         </ProgressBar>
+
+                         <WrapPanel Margin="5">
+                             <ItemsControl ItemsSource="{Binding FaultFlagList}">
+                                 <ItemsControl.ItemsPanel>
+                                     <ItemsPanelTemplate>
+                                         <WrapPanel/>
+                                     </ItemsPanelTemplate>
+                                 </ItemsControl.ItemsPanel>
+                                 <ItemsControl.ItemContainerStyle>
+                                     <Style>
+                                         <Setter Property="Control.Width" Value="120"/>
+                                     </Style>
+                                 </ItemsControl.ItemContainerStyle>
+                                 <ItemsControl.ItemTemplate>
+                                     <DataTemplate>
+                                         <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" IsEnabled="False" Margin="5,2" VerticalContentAlignment="Center"/>
+                                     </DataTemplate>
+                                 </ItemsControl.ItemTemplate>
+                             </ItemsControl>
+                         </WrapPanel>
+                     </StackPanel>
+                 </Expander>
+
+                <!-- Bypass Flags -->
+                <Expander Margin="0,0,0,10" IsExpanded="False">
+                     <Expander.Header>
+                         <StackPanel Orientation="Horizontal" Width="200">
+                              <TextBlock Text="Bypass Flags" FontWeight="Bold"/>
+                              <Button Content="Write" Command="{Binding WriteBypassRegisterCommand}" Margin="10,0,0,0" Padding="10,1" Background="#007ACC" Foreground="White" BorderThickness="0" FontSize="10"/>
+                         </StackPanel>
+                     </Expander.Header>
+                     <StackPanel>
+                         <WrapPanel Margin="5">
+                             <ItemsControl ItemsSource="{Binding BypassBitList}">
+                                 <ItemsControl.ItemsPanel>
+                                     <ItemsPanelTemplate>
+                                         <WrapPanel/>
+                                     </ItemsPanelTemplate>
+                                 </ItemsControl.ItemsPanel>
+                                 <ItemsControl.ItemContainerStyle>
+                                     <Style>
+                                         <Setter Property="Control.Width" Value="120"/>
+                                     </Style>
+                                 </ItemsControl.ItemContainerStyle>
+                                 <ItemsControl.ItemTemplate>
+                                     <DataTemplate>
+                                          <CheckBox Content="{Binding Name}" IsChecked="{Binding Value}" Margin="5,2" VerticalContentAlignment="Center"/>
+                                     </DataTemplate>
+                                 </ItemsControl.ItemTemplate>
+                             </ItemsControl>
+                         </WrapPanel>
+                     </StackPanel>
+                 </Expander>
+
+                <!-- PG Sel (Backdoor/Engineering Only) -->
+                <Expander Header="PG Sel" Visibility="{Binding RegisterView.IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" IsExpanded="False">
+                     <StackPanel>
+                          <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                               <TextBlock Text="oPG" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                               <ComboBox ItemsSource="{Binding PgSelItemList}"
+                                    SelectedIndex="{Binding PgSelValue, Mode=TwoWay}"
+                                    Width="150"/>
+                          </StackPanel>
+
+                          <!-- Radio Button List -->
+                          <ListBox ItemsSource="{Binding PgSelItemList}" SelectedIndex="{Binding PgSelValue, Mode=TwoWay}"
+                                   BorderThickness="1" BorderBrush="#EEE" MaxHeight="300"
+                                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
+                              <ListBox.ItemsPanel>
+                                  <ItemsPanelTemplate>
+                                      <WrapPanel/>
+                                  </ItemsPanelTemplate>
+                              </ListBox.ItemsPanel>
+                              <ListBox.ItemContainerStyle>
+                                  <Style TargetType="ListBoxItem">
+                                      <Setter Property="Width" Value="120"/>
+                                  </Style>
+                              </ListBox.ItemContainerStyle>
+                              <ListBox.ItemTemplate>
+                                  <DataTemplate>
+                                      <RadioButton GroupName="PgSelGroup" Content="{Binding}"
+                                                   IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=TwoWay}"
+                                                   Margin="5,2"/>
+                                  </DataTemplate>
+                              </ListBox.ItemTemplate>
+                          </ListBox>
+                     </StackPanel>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

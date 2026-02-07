@@ -195,6 +195,7 @@ public static class ServiceCollectionExtensions
         
         // 註冊 G-Series ViewModels
         services.AddTransient<ViewModels.Families.GxxxxViewModel>();
+        services.AddTransient<ViewModels.G8201ViewModel>();
         services.AddTransient<ViewModels.G8202lViewModel>();
         services.AddTransient<ViewModels.G8202pViewModel>();
         services.AddTransient<ViewModels.PatternGeneratorViewModel>();
