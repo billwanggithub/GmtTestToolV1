@@ -3549,8 +3549,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             sb.AppendLine();
 
             // Markdown table header
-            sb.AppendLine("| Address | Register | Field | Bits | Value | Reset |");
-            sb.AppendLine("| --- | --- | --- | --- | --- | --- |");
+            sb.AppendLine("| Address | Register | Field | Bits | Value |");
+            sb.AppendLine("| --- | --- | --- | --- | --- |");
 
             foreach (var registerItem in peripheralItem.Children)
             {
@@ -3562,12 +3562,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 string addrStr = $"0x{address.ToString(addressFormat)}";
                 string regName = register.Name;
                 string valueStr = $"0x{register.Value.ToString(valueFormat)}";
-                string resetStr = $"0x{register.ResetValue.ToString(valueFormat)}";
 
                 totalRegisters++;
 
                 // Register row
-                sb.AppendLine($"| {addrStr} | **{regName}** | *(register)* | | {valueStr} | {resetStr} |");
+                sb.AppendLine($"| {addrStr} | **{regName}** | *(register)* | | {valueStr} |");
 
                 // Field rows
                 foreach (var fieldItem in registerItem.Children)
@@ -3582,7 +3581,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     string bitsStr = $"[{bitHigh}:{field.BitOffset}]";
                     string fieldValueStr = field.NumericValue.ToString();
 
-                    sb.AppendLine($"| {addrStr} | {regName} | {field.Name} | {bitsStr} | {fieldValueStr} | - |");
+                    sb.AppendLine($"| {addrStr} | {regName} | {field.Name} | {bitsStr} | {fieldValueStr} |");
                 }
             }
 
