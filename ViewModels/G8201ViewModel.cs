@@ -69,6 +69,9 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private int _pgSelValue;
         private RegisterItemViewModel? _pgSelReg;
 
+        // --- AllowEditReadOnly proxy for register templates ---
+        public bool AllowEditReadOnly => RegisterView is RegisterViewViewModel rv && rv.AllowEditReadOnly;
+
         // --- Initialization Guard ---
         private bool _isInitializing = false;
         private bool _isInitialized = false;
@@ -231,20 +234,21 @@ namespace GmtTestTool.ViewModels
         private void InitializeVoltageVarList()
         {
             var vList = new List<RegisterItemViewModel>();
-            void AddReg(uint addr)
+            void AddFields(uint addr)
             {
                 var r = FindRegisterItem(addr);
-                if (r != null) vList.Add(r);
+                if (r != null)
+                    vList.AddRange(r.Children.Where(c => c.Type == RegisterItemViewModel.ItemType.Field));
             }
 
-            AddReg(0x0D); // VCOM
-            AddReg(0x0E); // VPDD
-            AddReg(0x0F); // VGH_SETTING
-            AddReg(0x10); // VGH_SETTING2
-            AddReg(0x11); // VGL_SETTING
-            AddReg(0x12); // VGL_SETTING2
-            AddReg(0x13); // VGL_DIS_TH
-            AddReg(0x14); // VDD_SETTING
+            AddFields(0x0D); // VCOM
+            AddFields(0x0E); // VPDD
+            AddFields(0x0F); // VGH_SETTING
+            AddFields(0x10); // VGH_SETTING2
+            AddFields(0x11); // VGL_SETTING
+            AddFields(0x12); // VGL_SETTING2
+            AddFields(0x13); // VGL_DIS_TH
+            AddFields(0x14); // VDD_SETTING
             VoltageVarList = vList;
         }
 

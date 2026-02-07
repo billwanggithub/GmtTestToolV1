@@ -70,6 +70,9 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private int _pgSelValue;
         private RegisterItemViewModel? _pgSelReg;
 
+        // --- AllowEditReadOnly proxy for register templates ---
+        public bool AllowEditReadOnly => RegisterView is RegisterViewViewModel rv && rv.AllowEditReadOnly;
+
         // --- Initialization Guard ---
         private bool _isInitializing = false;
         private bool _isInitialized = false;
@@ -240,20 +243,21 @@ namespace GmtTestTool.ViewModels
         private void InitializeVoltageVarList()
         {
             var vList = new List<RegisterItemViewModel>();
-            void AddReg(uint addr)
+            void AddFields(uint addr)
             {
                 var r = FindRegisterItem(addr);
-                if (r != null) vList.Add(r);
+                if (r != null)
+                    vList.AddRange(r.Children.Where(c => c.Type == RegisterItemViewModel.ItemType.Field));
             }
 
-            AddReg(0x0F); // VCOM
-            AddReg(0x10); // VPDD_LVGH
-            AddReg(0x11); // VGH1_NT
-            AddReg(0x12); // VGH1_LT
-            AddReg(0x13); // VGGH2
-            AddReg(0x15); // VGL1
-            AddReg(0x16); // VGL2
-            AddReg(0x17); // VGL_DIS_TH
+            AddFields(0x0F); // VCOM
+            AddFields(0x10); // VPDD_LVGH
+            AddFields(0x11); // VGH1_NT
+            AddFields(0x12); // VGH1_LT
+            AddFields(0x13); // VGGH2
+            AddFields(0x15); // VGL1
+            AddFields(0x16); // VGL2
+            AddFields(0x17); // VGL_DIS_TH
             VoltageVarList = vList;
         }
 
@@ -293,44 +297,6 @@ namespace GmtTestTool.ViewModels
                         PgSelValue = (int)(_pgSelReg.Register?.Value ?? 0);
                     }
                 };
-            }
-        }
-
-        private async Task ReadInitialRegisterValuesAsync()
-        {
-            try
-            {
-                // Read all voltage registers using helpers
-                foreach (var helper in _voltageControls.Values)
-                {
-                    await helper.ReadAsync();
-                }
-
-                // Read PG selection register
-                if (_pgSelReg != null && _pgSelReg.ReadRegisterCommand.CanExecute(null))
-                {
-                    await _pgSelReg.ReadRegisterCommand.ExecuteAsync(null);
-                }
-
-                // Force sync all ComboBox values after register reads complete
-                Vpos1Value = _voltageControls["vpos1"].SyncFromRegisters();
-                Vpos2Value = _voltageControls["vpos2"].SyncFromRegisters();
-                Vpos3Value = _voltageControls["vpos3"].SyncFromRegisters();
-                Vneg1Value = _voltageControls["vneg1"].SyncFromRegisters();
-                Vneg2Value = _voltageControls["vneg2"].SyncFromRegisters();
-                Vneg3Value = _voltageControls["vneg3"].SyncFromRegisters();
-
-                // Sync PG selection value
-                if (_pgSelReg?.Register != null)
-                {
-                    PgSelValue = (int)_pgSelReg.Register.Value;
-                }
-
-                _logger.Debug("[G8202P] Initial register values read and synced successfully");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"[G8202P] Failed to read initial register values: {ex.Message}");
             }
         }
 
