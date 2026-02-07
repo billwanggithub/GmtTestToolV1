@@ -264,6 +264,12 @@
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Command="{Binding Data.DumpRegisterTreeStructureCommand, Source={StaticResource BindingProxy}}"
+                                Header="Dump Register Tree Structure">
+                            <MenuItem.Icon>
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D5;" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                     </ContextMenu>
                 </Setter.Value>
             </Setter>
@@ -345,6 +351,8 @@
                 <Separator/>
                 <MenuItem Command="{Binding DumpRegistersToCsvCommand}"
                         Header="Dump Registers to CSV"/>
+                <MenuItem Command="{Binding DumpRegisterTreeStructureCommand}"
+                        Header="Dump Register Tree Structure"/>
             </ContextMenu>
         </DockPanel.ContextMenu>
         <!--  選單列  -->
@@ -423,6 +431,13 @@
                                 Style="{StaticResource ActionButtonStyle}"/>
                         </Grid>
                     </MenuItem.Header>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Command="{Binding DumpRegisterTreeStructureCommand}"
+                        Header="Dump Register Tree Structure">
+                    <MenuItem.Icon>
+                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D5;" />
+                    </MenuItem.Icon>
                 </MenuItem>
             </MenuItem>
 

@@ -3441,6 +3441,199 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     }
 
     /// <summary>
+    /// 將完整暫存器樹結構匯出為格式化文字檔案
+    /// 包含每個欄位的位元資訊、值和存取權限
+    /// </summary>
+    [RelayCommand]
+    public void DumpRegisterTreeStructure()
+    {
+        try
+        {
+            if (SelectedChip == null)
+            {
+                StatusMessage = "請先選擇晶片版本";
+                return;
+            }
+
+            if (RegisterTree.Count == 0)
+            {
+                StatusMessage = "沒有可匯出的暫存器資料";
+                return;
+            }
+
+            var saveFileDialog = new SaveFileDialog
+            {
+                Title = "匯出暫存器樹結構",
+                Filter = "Markdown 檔案 (*.md)|*.md|文字檔案 (*.txt)|*.txt|所有檔案 (*.*)|*.*",
+                FilterIndex = 1,
+                InitialDirectory = AppDomain.CurrentDomain.BaseDirectory,
+                FileName = $"{SelectedChip.Name}_tree_dump_{DateTime.Now:yyyyMMdd_HHmmss}.md"
+            };
+
+            if (saveFileDialog.ShowDialog() != true)
+                return;
+
+            string text = BuildTreeStructureText();
+            File.WriteAllText(saveFileDialog.FileName, text, Encoding.UTF8);
+
+            int visiblePeripherals = RegisterTree.Count(p => p.IsVisible);
+            int totalPeripherals = RegisterTree.Count;
+            int totalRegisters = RegisterTree.Where(p => p.IsVisible).Sum(p => p.Children.Count);
+            int totalFields = RegisterTree.Where(p => p.IsVisible).Sum(p => p.Children.Sum(r => r.Children.Count));
+
+            StatusMessage = $"已匯出樹結構 ({visiblePeripherals} 周邊, {totalRegisters} 暫存器, {totalFields} 欄位) 到 {Path.GetFileName(saveFileDialog.FileName)}";
+            _logger.Information($"[Tree Dump] Exported {totalRegisters} registers, {totalFields} fields from {visiblePeripherals} peripherals to {saveFileDialog.FileName}");
+
+            string message = $"成功匯出暫存器樹結構到：\n{saveFileDialog.FileName}\n\n" +
+                           $"周邊: {visiblePeripherals}/{totalPeripherals}\n" +
+                           $"暫存器: {totalRegisters}\n" +
+                           $"欄位: {totalFields}";
+
+            CustomMessageBox.Show(
+                message,
+                "匯出成功",
+                MsgBoxButton.OK,
+                MsgBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"匯出樹結構失敗: {ex.Message}";
+            _logger.Exception("匯出樹結構失敗", ex);
+            CustomMessageBox.Show(
+                $"匯出失敗：{ex.Message}",
+                "錯誤",
+                MsgBoxButton.OK,
+                MsgBoxImage.Error);
+        }
+    }
+
+    /// <summary>
+    /// 建構暫存器樹結構的格式化文字
+    /// </summary>
+    private string BuildTreeStructureText()
+    {
+        var sb = new StringBuilder();
+        string addressFormat = GetAddressHexFormat();
+        string valueFormat = GetValueHexFormat();
+
+        // Header
+        sb.AppendLine($"# {SelectedChip!.Name} Register Tree Dump");
+        sb.AppendLine();
+        sb.AppendLine($"| Property | Value |");
+        sb.AppendLine($"| --- | --- |");
+        sb.AppendLine($"| Chip | {SelectedChip.Name} |");
+        sb.AppendLine($"| Protocol | {SelectedChip.Protocol} |");
+        sb.AppendLine($"| AddressSize | {SelectedChip.AddressSize} |");
+        sb.AppendLine($"| ValueSize | {SelectedChip.ValueSize} |");
+        sb.AppendLine($"| Dump Time | {DateTime.Now:yyyy-MM-dd HH:mm:ss} |");
+        sb.AppendLine();
+
+        int totalPeripherals = 0;
+        int totalRegisters = 0;
+        int totalFields = 0;
+
+        foreach (var peripheralItem in RegisterTree)
+        {
+            if (!peripheralItem.IsVisible || peripheralItem.Peripheral == null)
+                continue;
+
+            var peripheral = peripheralItem.Peripheral;
+            totalPeripherals++;
+
+            // Peripheral section header
+            string sectionHeader = $"## {peripheral.Name} (Base: 0x{peripheral.BaseAddress.ToString(addressFormat)}";
+            if (!string.IsNullOrEmpty(peripheral.Tag))
+                sectionHeader += $", Tag: {peripheral.Tag}";
+            sectionHeader += $", CRC: 0x{peripheral.Crc:X4})";
+            sb.AppendLine(sectionHeader);
+            sb.AppendLine();
+
+            // Markdown table header
+            sb.AppendLine("| Address | Register | Field | Bits | Width | Value | Reset | Access |");
+            sb.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- |");
+
+            foreach (var registerItem in peripheralItem.Children)
+            {
+                if (registerItem.Register == null)
+                    continue;
+
+                var register = registerItem.Register;
+                uint address = peripheral.BaseAddress + register.AddressOffset;
+                string addrStr = $"0x{address.ToString(addressFormat)}";
+                string regName = register.Name;
+                string valueStr = $"0x{register.Value.ToString(valueFormat)}";
+                string resetStr = $"0x{register.ResetValue.ToString(valueFormat)}";
+                string accessStr = FormatAccess(register.Access);
+
+                totalRegisters++;
+
+                // Register row
+                sb.AppendLine($"| {addrStr} | **{regName}** | *(register)* | | | {valueStr} | {resetStr} | {accessStr} |");
+
+                // Field rows
+                foreach (var fieldItem in registerItem.Children)
+                {
+                    if (fieldItem.Field == null)
+                        continue;
+
+                    var field = fieldItem.Field;
+                    totalFields++;
+
+                    int bitHigh = field.BitOffset + field.BitWidth - 1;
+                    string bitsStr = $"[{bitHigh}:{field.BitOffset}]";
+                    string widthStr = field.BitWidth.ToString();
+                    string fieldValueStr = field.NumericValue.ToString();
+
+                    sb.AppendLine($"| {addrStr} | {regName} | {field.Name} | {bitsStr} | {widthStr} | {fieldValueStr} | - | - |");
+                }
+            }
+
+            sb.AppendLine();
+        }
+
+        // Summary
+        sb.AppendLine($"---");
+        sb.AppendLine();
+        sb.AppendLine($"**Summary:** {totalPeripherals} peripherals, {totalRegisters} registers, {totalFields} fields");
+
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// 將存取權限格式化為簡短字串
+    /// </summary>
+    private static string FormatAccess(string access)
+    {
+        return access switch
+        {
+            "read-write" => "RW",
+            "read-only" => "RO",
+            "write-only" => "WO",
+            _ => access
+        };
+    }
+
+    /// <summary>
+    /// 取得位址的十六進位格式字串
+    /// </summary>
+    private string GetAddressHexFormat()
+    {
+        if (SelectedChip == null) return "X2";
+        int hexDigits = (int)((SelectedChip.AddressSize + 3) / 4);
+        return $"X{hexDigits}";
+    }
+
+    /// <summary>
+    /// 取得數值的十六進位格式字串
+    /// </summary>
+    private string GetValueHexFormat()
+    {
+        if (SelectedChip == null) return "X2";
+        int hexDigits = (int)((SelectedChip.ValueSize + 3) / 4);
+        return $"X{hexDigits}";
+    }
+
+    /// <summary>
     /// 訂閱所有 Register 的值變更事件
     /// </summary>
     /// <summary>
