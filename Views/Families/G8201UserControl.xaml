@@ -109,12 +109,52 @@
                                     <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VNEG3(V)" FontWeight="Bold"/>
                                     <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding Vneg3ItemList}" SelectedIndex="{Binding Vneg3Value, Mode=TwoWay}" VerticalContentAlignment="Center"/>
                                 </StackPanel>
+                                <!-- VGH -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vgh"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vgh"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VGH(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding VghItemList}" SelectedIndex="{Binding VghValue, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
+                                <!-- VGL -->
+                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Margin="0,0,5,0">
+                                        <Button Width="20" Height="20" Margin="0,0,2,0" Padding="0"
+                                                Command="{Binding ReadTwoBytesVoltageCommand}" CommandParameter="vgl"
+                                                Content="R" ToolTip="Read" FontSize="10" FontWeight="Bold" Foreground="White" Background="#007ACC"/>
+                                        <Button Width="20" Height="20" Padding="0"
+                                                Command="{Binding WriteTwoBytesVoltageCommand}" CommandParameter="vgl"
+                                                Content="W" ToolTip="Write" FontSize="10" FontWeight="Bold" Foreground="White" Background="OrangeRed"/>
+                                    </StackPanel>
+                                    <TextBlock Width="80" Background="Purple" Foreground="White" TextAlignment="Center" Padding="2" VerticalAlignment="Center" Text="VGL(V)" FontWeight="Bold"/>
+                                    <ComboBox Width="120" Margin="5,0,0,0" ItemsSource="{Binding VglItemList}" SelectedIndex="{Binding VglValue, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
-                        <!-- Voltage Variables List -->
-                        <ItemsControl ItemsSource="{Binding VoltageVarList}"
-                                      ItemTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
+                        <!-- Voltage Variables Lists (grouped) -->
+                        <GroupBox Header="VCOM" Margin="0,5,0,0">
+                            <ItemsControl ItemsSource="{Binding VcomVarList}"
+                                          ItemTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
+                        </GroupBox>
+                        <GroupBox Header="VPDD" Margin="0,5,0,0">
+                            <ItemsControl ItemsSource="{Binding VpddVarList}"
+                                          ItemTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
+                        </GroupBox>
+                        <GroupBox Header="VGL Discharge" Margin="0,5,0,0">
+                            <ItemsControl ItemsSource="{Binding VglDisThVarList}"
+                                          ItemTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
+                        </GroupBox>
+                        <GroupBox Header="VDD" Margin="0,5,0,0">
+                            <ItemsControl ItemsSource="{Binding VddVarList}"
+                                          ItemTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
+                        </GroupBox>
                     </StackPanel>
                 </GroupBox>
             </StackPanel>

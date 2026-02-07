@@ -16,19 +16,24 @@ namespace GmtTestTool.Helpers
         public decimal BaseVoltage { get; }
         public decimal StepSize { get; }
         public string Name { get; }
+        public int LsbBits { get; }
 
-        public VoltageControlHelper(string name, decimal baseVoltage, decimal stepSize)
+        public VoltageControlHelper(string name, decimal baseVoltage, decimal stepSize, int lsbBits = 2)
         {
             Name = name;
             BaseVoltage = baseVoltage;
             StepSize = stepSize;
+            LsbBits = lsbBits;
         }
 
         /// <summary>
         /// 生成電壓下拉選單列表
         /// </summary>
-        public List<decimal> GenerateItemList(int totalSteps = 1024)
+        public List<decimal> GenerateItemList(int totalSteps = -1)
         {
+            if (totalSteps < 0)
+                totalSteps = 256 << LsbBits; // 2-bit LSB → 1024, 1-bit LSB → 512
+
             return Enumerable.Range(0, totalSteps)
                 .Select(i => Math.Round(i * StepSize + BaseVoltage, 3))
                 .ToList();
@@ -41,9 +46,10 @@ namespace GmtTestTool.Helpers
         {
             if (Lsb?.Register == null || Msb?.Register == null) return 0;
 
-            int lsb = (int)(Lsb.Register.Value & 0x03);
+            uint lsbMask = (1u << LsbBits) - 1; // 2-bit → 0x03, 1-bit → 0x01
+            int lsb = (int)(Lsb.Register.Value & lsbMask);
             int msb = (int)(Msb.Register.Value & 0xFF);
-            return (msb << 2) | lsb;
+            return (msb << LsbBits) | lsb;
         }
 
         /// <summary>
@@ -54,9 +60,10 @@ namespace GmtTestTool.Helpers
             if (Lsb?.Register == null || Msb?.Register == null) return;
             if (isInitializing) return;
 
-            // 保留 LSB 暫存器的其他位元（bits 7:2），僅更新 bits [1:0]
-            Lsb.Register.Value = (Lsb.Register.Value & 0xFCu) | (uint)(value & 0x03u);
-            Msb.Register.Value = (uint)((value >> 2) & 0xFFu);
+            uint lsbMask = (1u << LsbBits) - 1; // 2-bit → 0x03, 1-bit → 0x01
+            uint preserveMask = ~lsbMask & 0xFFu;
+            Lsb.Register.Value = (Lsb.Register.Value & preserveMask) | (uint)(value & lsbMask);
+            Msb.Register.Value = (uint)((value >> LsbBits) & 0xFFu);
 
             // 標記變更以支援視覺化追蹤
             Lsb.CheckValueChange();

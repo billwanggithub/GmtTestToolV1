@@ -50,8 +50,17 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] public int _vneg3Value;
         [ObservableProperty] public List<decimal> _vneg3ItemList = new();
 
-        // --- Voltage List ---
-        [ObservableProperty] private List<RegisterItemViewModel> _voltageVarList = new();
+        [ObservableProperty] public int _vghValue;
+        [ObservableProperty] public List<decimal> _vghItemList = new();
+
+        [ObservableProperty] public int _vglValue;
+        [ObservableProperty] public List<decimal> _vglItemList = new();
+
+        // --- Voltage Lists (grouped) ---
+        [ObservableProperty] private List<RegisterItemViewModel> _vcomVarList = new();
+        [ObservableProperty] private List<RegisterItemViewModel> _vpddVarList = new();
+        [ObservableProperty] private List<RegisterItemViewModel> _vglDisThVarList = new();
+        [ObservableProperty] private List<RegisterItemViewModel> _vddVarList = new();
 
         // --- Flags ---
         [ObservableProperty] private List<FieldModel> _faultFlagList = new();
@@ -98,6 +107,8 @@ namespace GmtTestTool.ViewModels
             _voltageControls["vneg1"] = new VoltageControlHelper("VNEG1", -2.0m, -0.01m);
             _voltageControls["vneg2"] = new VoltageControlHelper("VNEG2", -5.0m, -0.015m);
             _voltageControls["vneg3"] = new VoltageControlHelper("VNEG3", -9.0m, -0.021m);
+            _voltageControls["vgh"] = new VoltageControlHelper("VGH", 10.0m, 0.06m, lsbBits: 1);
+            _voltageControls["vgl"] = new VoltageControlHelper("VGL", -10.0m, -0.06m, lsbBits: 1);
         }
 
         private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -229,27 +240,36 @@ namespace GmtTestTool.ViewModels
             Vneg3ItemList = vneg3.GenerateItemList();
             Vneg3Value = vneg3.SyncFromRegisters();
             vneg3.SubscribeToChanges(() => Vneg3Value = vneg3.SyncFromRegisters());
+
+            // VGH: LSB=0x0F (bit[0]), MSB=0x10
+            var vgh = _voltageControls["vgh"];
+            vgh.Lsb = FindRegisterItem(0x0F);
+            vgh.Msb = FindRegisterItem(0x10);
+            VghItemList = vgh.GenerateItemList();
+            VghValue = vgh.SyncFromRegisters();
+            vgh.SubscribeToChanges(() => VghValue = vgh.SyncFromRegisters());
+
+            // VGL: LSB=0x11 (bit[0]), MSB=0x12
+            var vgl = _voltageControls["vgl"];
+            vgl.Lsb = FindRegisterItem(0x11);
+            vgl.Msb = FindRegisterItem(0x12);
+            VglItemList = vgl.GenerateItemList();
+            VglValue = vgl.SyncFromRegisters();
+            vgl.SubscribeToChanges(() => VglValue = vgl.SyncFromRegisters());
         }
 
         private void InitializeVoltageVarList()
         {
-            var vList = new List<RegisterItemViewModel>();
-            void AddFields(uint addr)
-            {
-                var r = FindRegisterItem(addr);
-                if (r != null)
-                    vList.AddRange(r.Children.Where(c => c.Type == RegisterItemViewModel.ItemType.Field));
-            }
+            List<RegisterItemViewModel> GetFields(uint addr) =>
+                FindRegisterItem(addr)?.Children
+                    .Where(c => c.Type == RegisterItemViewModel.ItemType.Field
+                             && !(c.Field?.Name == "RESERVED"))
+                    .ToList() ?? new();
 
-            AddFields(0x0D); // VCOM
-            AddFields(0x0E); // VPDD
-            AddFields(0x0F); // VGH_SETTING
-            AddFields(0x10); // VGH_SETTING2
-            AddFields(0x11); // VGL_SETTING
-            AddFields(0x12); // VGL_SETTING2
-            AddFields(0x13); // VGL_DIS_TH
-            AddFields(0x14); // VDD_SETTING
-            VoltageVarList = vList;
+            VcomVarList = GetFields(0x0D);
+            VpddVarList = GetFields(0x0E);
+            VglDisThVarList = GetFields(0x13);
+            VddVarList = GetFields(0x14);
         }
 
         private void InitializeFaultFlags()
@@ -327,6 +347,12 @@ namespace GmtTestTool.ViewModels
 
         partial void OnVneg3ValueChanged(int value) =>
             _voltageControls["vneg3"].UpdateRegisters(value, _isInitializing);
+
+        partial void OnVghValueChanged(int value) =>
+            _voltageControls["vgh"].UpdateRegisters(value, _isInitializing);
+
+        partial void OnVglValueChanged(int value) =>
+            _voltageControls["vgl"].UpdateRegisters(value, _isInitializing);
         #endregion
 
         #region Commands
