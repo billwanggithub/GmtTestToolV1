@@ -7579,7 +7579,10 @@
                       "tag": "TMST_VALUE",
                       "description": "Temperature sensor reading",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsPython": {
+                        "scriptName": "gxxxx_temperature_options.py"
+                      }
                     }
                   ]
                 },
@@ -7650,7 +7653,10 @@
                       "tag": "VPOS1[1:0]",
                       "description": "VPOS1 voltage setting [1:0]",
                       "bitOffset": 0,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 4).Select(i => (object?)$\"{i * 0.01:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -7668,7 +7674,10 @@
                       "tag": "VPOS1[9:2]",
                       "description": "VPOS1 voltage setting [9:2]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 0.04 + 2:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -7735,7 +7744,10 @@
                       "tag": "VNEG1[1:0]",
                       "description": "VNEG1 voltage setting [1:0]",
                       "bitOffset": 0,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 4).Select(i => (object?)$\"{i * -0.01:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -7753,7 +7765,10 @@
                       "tag": "VNEG1[9:2]",
                       "description": "VNEG1 voltage setting [9:2]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * -0.04 + -2:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -7828,7 +7843,10 @@
                       "tag": "VPOS2[1:0]",
                       "description": "VPOS2 voltage setting [1:0]",
                       "bitOffset": 0,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 4).Select(i => (object?)$\"{i * 0.015:F3}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -7846,7 +7864,10 @@
                       "tag": "VPOS2[9:2]",
                       "description": "VPOS2 voltage setting [9:2]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 0.06 + 5:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -7917,7 +7938,10 @@
                       "tag": "VNEG2[1:0]",
                       "description": "VNEG2 voltage setting [1:0]",
                       "bitOffset": 0,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 4).Select(i => (object?)$\"{i * -0.015:F3}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -7935,7 +7959,10 @@
                       "tag": "VNEG2[9:2]",
                       "description": "VNEG2 voltage setting [9:2]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * -0.06 + -5:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8006,7 +8033,10 @@
                       "tag": "VPOS3[1:0]",
                       "description": "VPOS3 voltage setting [1:0]",
                       "bitOffset": 0,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 4).Select(i => (object?)$\"{i * 0.025:F3}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8024,7 +8054,10 @@
                       "tag": "VPOS3[9:2]",
                       "description": "VPOS3 voltage setting [9:2]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 0.1 + 9:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8090,7 +8123,10 @@
                       "tag": "VNEG3[1:0]",
                       "description": "VNEG3 voltage setting [1:0]",
                       "bitOffset": 0,
-                      "bitWidth": 2
+                      "bitWidth": 2,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 4).Select(i => (object?)$\"{i * -0.025:F3}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8108,7 +8144,10 @@
                       "tag": "VNEG3[9:2]",
                       "description": "VNEG3 voltage setting [9:2]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * -0.1 + -9:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8126,7 +8165,10 @@
                       "tag": "VCOM",
                       "description": "VCOM voltage setting [7:0]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * -0.02:F3}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8177,7 +8219,10 @@
                       "tag": "VPDD_VAL",
                       "description": "VPDD voltage setting",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)(i == 30 ? \"9.50V\" : i == 31 ? \"10.00V\" : $\"{i * 0.25 + 2:F2}V\")).ToList()"
+                      }
                     }
                   ]
                 },
@@ -8254,7 +8299,10 @@
                       "tag": "VGH[0]",
                       "description": "VGH voltage setting [0]",
                       "bitOffset": 0,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 2).Select(i => (object?)$\"{i * 0.06:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8272,7 +8320,10 @@
                       "tag": "VGH[8:1]",
                       "description": "VGH voltage setting [8:1]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 0.12 + 10:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8354,7 +8405,10 @@
                       "tag": "VGL[0]",
                       "description": "VGL voltage setting [0]",
                       "bitOffset": 0,
-                      "bitWidth": 1
+                      "bitWidth": 1,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 2).Select(i => (object?)$\"{i * -0.06:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8372,7 +8426,10 @@
                       "tag": "VGL[8:1]",
                       "description": "VGL voltage setting [8:1]",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * -0.12 + -10:F2}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8390,7 +8447,10 @@
                       "tag": "VGL_DIS_TH_VAL",
                       "description": "VGL discharge threshold value",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * -0.1 + -5:F1}V\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8806,7 +8866,10 @@
                       "tag": "VGL_EXT",
                       "description": "VGL external voltage setting",
                       "bitOffset": 1,
-                      "bitWidth": 7
+                      "bitWidth": 7,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 128).Select(i => (object?)$\"{i * 50}ms\").ToList()"
+                      }
                     },
                     {
                       "name": "TS_ADC_EN",
@@ -8835,7 +8898,10 @@
                       "tag": "VPDD_LEN_VAL",
                       "description": "VPDD pulse length",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsPython": {
+                        "scriptName": "g8201_vpdd_len_options.py"
+                      }
                     }
                   ]
                 },
@@ -8853,7 +8919,10 @@
                       "tag": "XON_DELAY_VAL",
                       "description": "XON delay value",
                       "bitOffset": 1,
-                      "bitWidth": 7
+                      "bitWidth": 7,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 128).Select(i => (object?)$\"{i * 5}ms\").ToList()"
+                      }
                     },
                     {
                       "name": "OFF_TIME",
@@ -8882,7 +8951,10 @@
                       "tag": "XON_LEN_VAL",
                       "description": "XON pulse length",
                       "bitOffset": 0,
-                      "bitWidth": 8
+                      "bitWidth": 8,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 256).Select(i => (object?)$\"{i * 100}ms\").ToList()"
+                      }
                     }
                   ]
                 },
@@ -8929,7 +9001,10 @@
                       "tag": "VGH_EXT",
                       "description": "VGH external voltage setting",
                       "bitOffset": 0,
-                      "bitWidth": 5
+                      "bitWidth": 5,
+                      "optionsFormula": {
+                        "expression": "Enumerable.Range(0, 32).Select(i => (object?)$\"{i * 50}ms\").ToList()"
+                      }
                     }
                   ]
                 },
