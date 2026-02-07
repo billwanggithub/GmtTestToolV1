@@ -46,7 +46,8 @@
       "Bash(Remove-Item \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\\\\update_g8201_backdoor.py\")",
       "Bash(pip install:*)",
       "mcp__ide__executeCode",
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "Bash(git status:*)"
     ],
     "deny": [],
     "ask": []
