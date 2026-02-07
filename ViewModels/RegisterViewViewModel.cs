@@ -3549,8 +3549,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             sb.AppendLine();
 
             // Markdown table header
-            sb.AppendLine("| Address | Register | Field | Bits | Width | Value | Reset | Access |");
-            sb.AppendLine("| --- | --- | --- | --- | --- | --- | --- | --- |");
+            sb.AppendLine("| Address | Register | Field | Bits | Value | Reset |");
+            sb.AppendLine("| --- | --- | --- | --- | --- | --- |");
 
             foreach (var registerItem in peripheralItem.Children)
             {
@@ -3563,12 +3563,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 string regName = register.Name;
                 string valueStr = $"0x{register.Value.ToString(valueFormat)}";
                 string resetStr = $"0x{register.ResetValue.ToString(valueFormat)}";
-                string accessStr = FormatAccess(register.Access);
 
                 totalRegisters++;
 
                 // Register row
-                sb.AppendLine($"| {addrStr} | **{regName}** | *(register)* | | | {valueStr} | {resetStr} | {accessStr} |");
+                sb.AppendLine($"| {addrStr} | **{regName}** | *(register)* | | {valueStr} | {resetStr} |");
 
                 // Field rows
                 foreach (var fieldItem in registerItem.Children)
@@ -3581,10 +3580,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
                     int bitHigh = field.BitOffset + field.BitWidth - 1;
                     string bitsStr = $"[{bitHigh}:{field.BitOffset}]";
-                    string widthStr = field.BitWidth.ToString();
                     string fieldValueStr = field.NumericValue.ToString();
 
-                    sb.AppendLine($"| {addrStr} | {regName} | {field.Name} | {bitsStr} | {widthStr} | {fieldValueStr} | - | - |");
+                    sb.AppendLine($"| {addrStr} | {regName} | {field.Name} | {bitsStr} | {fieldValueStr} | - |");
                 }
             }
 
@@ -3597,20 +3595,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         sb.AppendLine($"**Summary:** {totalPeripherals} peripherals, {totalRegisters} registers, {totalFields} fields");
 
         return sb.ToString();
-    }
-
-    /// <summary>
-    /// 將存取權限格式化為簡短字串
-    /// </summary>
-    private static string FormatAccess(string access)
-    {
-        return access switch
-        {
-            "read-write" => "RW",
-            "read-only" => "RO",
-            "write-only" => "WO",
-            _ => access
-        };
     }
 
     /// <summary>
