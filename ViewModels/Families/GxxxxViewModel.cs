@@ -614,16 +614,34 @@ namespace GmtTestTool.ViewModels.Families
         /// </summary>
         private async Task LoadMultiChipViewAsync(List<string> chipNames)
         {
+            Views.ProgressWindow? progressWindow = null;
+
             try
             {
                 MultiChipTabs.Clear();
 
+                // 顯示進度視窗（置中於主視窗，不設定 Owner）
+                progressWindow = _serviceProvider.GetRequiredService<Views.ProgressWindow>();
+                progressWindow.ViewModel.UpdateProgress(0);
+                progressWindow.ViewModel.UpdateMessage($"正在載入多晶片視圖 (0/{chipNames.Count})...");
+                progressWindow.WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
+                var mainWindow = Application.Current.MainWindow;
+                if (mainWindow != null)
+                {
+                    progressWindow.Left = mainWindow.Left + (mainWindow.ActualWidth - progressWindow.Width) / 2;
+                    progressWindow.Top = mainWindow.Top + (mainWindow.ActualHeight - progressWindow.Height) / 2;
+                }
+                progressWindow.Show();
+
                 // 預先載入 GXXXX.json 一次（所有晶片共用）
                 await PreloadChipDefinitionsAsync();
 
-                foreach (var chipName in chipNames)
+                for (int i = 0; i < chipNames.Count; i++)
                 {
-                    await LoadChipTabAsync(chipName);
+                    progressWindow.ViewModel.UpdateMessage($"正在載入 {chipNames[i]} ({i + 1}/{chipNames.Count})...");
+                    progressWindow.ViewModel.UpdateProgress((i + 1) * 100 / chipNames.Count);
+
+                    await LoadChipTabAsync(chipNames[i]);
                 }
 
                 FinalizeMultiChipViewLoading();
@@ -632,6 +650,10 @@ namespace GmtTestTool.ViewModels.Families
             {
                 _logger.Error($"[MultiChipView] Critical error loading multi-chip view: {ex.Message}");
                 IsMultiChipMode = false; // Fallback to single-chip mode
+            }
+            finally
+            {
+                progressWindow?.Close();
             }
         }
 
