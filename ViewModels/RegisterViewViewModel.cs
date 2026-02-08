@@ -1428,7 +1428,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
 
         // 2. 備援：檢查當前選中晶片的名稱 (G 系列通常以 G 開頭)
-        if (SelectedChip?.Name != null && SelectedChip.Name.StartsWith("G", StringComparison.OrdinalIgnoreCase))
+        if (SelectedChip?.Tag != null && SelectedChip.Tag.StartsWith("G", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
@@ -1694,7 +1694,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     {
         var model = new ChipSnapshotModel
         {
-            ChipTag = SelectedChip?.Name ?? string.Empty,
+            ChipTag = SelectedChip?.Tag ?? string.Empty,
             ChipName = SelectedChip?.Name ?? string.Empty,
             SavedMode = _operationModeService.CurrentMode,
             Timestamp = DateTime.Now
@@ -2253,7 +2253,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 發送載入完成訊息 (在 IsLoading = false 之後發送)
         if (SelectedChip != null)
         {
-            _messenger.Send(new ChipLoadedMessage(SelectedChip.Name));
+            _messenger.Send(new ChipLoadedMessage(SelectedChip.Tag));
         }
     }
 
@@ -2338,8 +2338,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             }
 
             // 使用新服務產生建議檔名與計算 CRC
-            string chipName = SelectedChip?.Name ?? "Chip";
-            string suggestedName = _chipSnapshotService.GenerateSuggestedFileName(chipName, _operationModeService.CurrentMode, RegisterTree);
+            string chipTag = SelectedChip?.Tag ?? "Chip";
+            string suggestedName = _chipSnapshotService.GenerateSuggestedFileName(chipTag, _operationModeService.CurrentMode, RegisterTree);
             string crcHex = _chipSnapshotService.CalculateStandardCrc(RegisterTree);
 
             var saveFileDialog = new SaveFileDialog
@@ -2394,7 +2394,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     saveFileDialog.FileName,
                     RegisterTree,
                     crcHex,
-                    chipName,
+                    chipTag,
                     AppVersion,
                     fwVersion,
                     encrypt,
@@ -2529,7 +2529,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     bool isUserMode = _operationModeService.CurrentMode == OperationMode.UserMode;
 
                     // Chip Tag 比對
-                    if (snapshot.ChipTag != SelectedChip?.Name)
+                    if (snapshot.ChipTag != SelectedChip?.Tag)
                     {
                         if (isUserMode)
                         {
@@ -2539,7 +2539,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                         else
                         {
                             // Engineering/Backdoor Mode: 提示差異並詢問切換
-                            string msg = $"檔案中的晶片標記 ({snapshot.ChipTag}) 與目前選擇的晶片 ({SelectedChip?.Name}) 不符。\n\n是否要自動切換至 '{snapshot.ChipTag}' 並載入數據？";
+                            string msg = $"檔案中的晶片標記 ({snapshot.ChipTag}) 與目前選擇的晶片 ({SelectedChip?.Tag}) 不符。\n\n是否要自動切換至 '{snapshot.ChipTag}' 並載入數據？";
                             var result = CustomMessageBox.Show(msg, "晶片不匹配", MsgBoxButton.YesNo, MsgBoxImage.Question);
 
                             if (result == MsgBoxResult.Yes)

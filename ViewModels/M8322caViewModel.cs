@@ -425,7 +425,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
             {
                 if (!_isDisposed)
-                    UpdateBinding(currentSelectedChip.Name);
+                    UpdateBinding(currentSelectedChip.Tag);
             }), System.Windows.Threading.DispatcherPriority.DataBind);
         }
     }
@@ -761,7 +761,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             // 1. 清除舊的監聽器
             DetachAllLoggers();
 
-            string selectedChip = chipName ?? RegisterView.SelectedChip?.Name ?? string.Empty;
+            string selectedChip = chipName ?? RegisterView.SelectedChip?.Tag ?? string.Empty;
 
             // 重試機制：最多嘗試 3 次，每次間隔 200ms
             int retryCount = 0;
@@ -1319,7 +1319,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
             uint mode = Field0500.Field.NumericValue;
             // OOO Mode = 2, and check if it's M8322C
-            bool isM8322C = RegisterView?.SelectedChip?.Name?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
+            bool isM8322C = RegisterView?.SelectedChip?.Tag?.Contains("m8322c", StringComparison.OrdinalIgnoreCase) ?? false;
             bool isOOO = (mode == 2) && isM8322C;
             bool isCooCop = (mode == 0 || mode == 3);
 
