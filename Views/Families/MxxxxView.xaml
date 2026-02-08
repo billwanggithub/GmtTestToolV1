@@ -18,29 +18,71 @@
             <v:M8322caUserControl />
         </DataTemplate>
 
-        <!-- Chips that show the Register View by default -->
+        <!-- Chips that show the Register View by default (show chip name in User Mode) -->
         <DataTemplate DataType="{x:Type vm:M8322bbViewModel}">
-            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+            <Grid>
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
+                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8322bcViewModel}">
-            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+            <Grid>
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
+                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8421aaViewModel}">
-            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+            <Grid>
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
+                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8421baViewModel}">
-            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+            <Grid>
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
+                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8314aaViewModel}">
-            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+            <Grid>
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
+                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8160aaViewModel}">
-            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+            <Grid>
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
+                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
         </DataTemplate>
 
-        <!-- Generic View Mapping -->
+        <!-- Generic View Mapping (show chip name in User Mode) -->
         <DataTemplate DataType="{x:Type chips:GenericSpecificChipViewModel}">
-            <root:RegisterViewUserControl DataContext="{Binding RegisterView}" />
+            <Grid>
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
+                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </Grid>
         </DataTemplate>
     </UserControl.Resources>
 

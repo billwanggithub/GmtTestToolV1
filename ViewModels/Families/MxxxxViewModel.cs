@@ -90,6 +90,12 @@ namespace GmtTestTool.ViewModels.Families
         public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
         public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
 
+        /// <summary>
+        /// Chip base name for User Mode display (e.g. "M8322" from "M8322BC")
+        /// </summary>
+        public string UserModeChipDisplayName =>
+            SelectedChip?.Tag is string tag && tag.Length >= 5 ? tag[..5] : SelectedChip?.Name ?? "";
+
         [ObservableProperty]
         private bool _isVerifyingChip;
 
@@ -217,6 +223,8 @@ namespace GmtTestTool.ViewModels.Families
                 var configService = _serviceProvider.GetRequiredService<IMxxxxConfigService>();
                 var strategy = new MxxxxSpecificStrategy(protocol, chipData, _logger, configService);
                 _mxxxOpService.SetStrategy(strategy);
+
+                OnPropertyChanged(nameof(UserModeChipDisplayName));
 
                 _logger.Debug($"[MXXXX] 晶片切換完成: {chipData.Name}");
             }
