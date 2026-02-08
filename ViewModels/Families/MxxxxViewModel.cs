@@ -606,6 +606,24 @@ namespace GmtTestTool.ViewModels.Families
         // NOTE: SaveSnapshotAsync, LoadSnapshotAsync, OpenRegisterView 已移至基類
 
         [RelayCommand]
+        private async Task ReadAllRegistersAsync()
+        {
+            if (_registerViewViewModel.ReadAllCommand.CanExecute(null))
+            {
+                await _registerViewViewModel.ReadAllCommand.ExecuteAsync(null);
+            }
+        }
+
+        [RelayCommand]
+        private async Task WriteAllRegistersAsync()
+        {
+            if (_registerViewViewModel.WriteAllCommand.CanExecute(null))
+            {
+                await _registerViewViewModel.WriteAllCommand.ExecuteAsync(null);
+            }
+        }
+
+        [RelayCommand]
         private void OpenRpmPlot()
         {
             var mainVm = _serviceProvider.GetRequiredService<MainViewModel>();

@@ -278,6 +278,44 @@
                     </StackPanel>
                 </Button>
 
+                <!-- Read All Registers Button (Programming Mode Only) -->
+                <Button Command="{Binding ReadAllRegistersCommand}"
+                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Programming">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B5;" FontFamily="Segoe MDL2 Assets" Foreground="#2ECC71" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Read All Registers" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <!-- Write All Registers Button (Programming Mode Only) -->
+                <Button Command="{Binding WriteAllRegistersCommand}"
+                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Programming">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8A4;" FontFamily="Segoe MDL2 Assets" Foreground="#E67E22" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Write All Registers" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
                 <!-- Verify Chip Button (Exit Mode Only) -->
                 <Button Command="{Binding VerifyChipCommand}"
                         Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
