@@ -85,6 +85,35 @@ namespace GmtTestTool.ViewModels.Families
         [ObservableProperty]
         private string? _detectedChipName;
 
+        [ObservableProperty]
+        private EfuseBurnStatus? _efuseBurnStatus;
+
+        /// <summary>
+        /// Bank 0 status: "Unknown", "Burned", or "Empty"
+        /// </summary>
+        [ObservableProperty]
+        private string _bank0Status = "Unknown";
+
+        /// <summary>
+        /// Bank 1 status: "Unknown", "Burned", or "Empty"
+        /// </summary>
+        [ObservableProperty]
+        private string _bank1Status = "Unknown";
+
+        partial void OnEfuseBurnStatusChanged(EfuseBurnStatus? value)
+        {
+            if (value == null)
+            {
+                Bank0Status = "Unknown";
+                Bank1Status = "Unknown";
+            }
+            else
+            {
+                Bank0Status = value.Bank0Burned ? "Burned" : "Empty";
+                Bank1Status = value.Bank1Burned ? "Burned" : "Empty";
+            }
+        }
+
         public MxxxxViewModel(
             IServiceProvider serviceProvider,
             ChipDefinitionLoader chipDefinitionLoader,
@@ -299,6 +328,7 @@ namespace GmtTestTool.ViewModels.Families
                 {
                     _logger.Error("[VerifyChip] 無法進入 PGM 模式");
                     DetectedChipName = null;
+                    EfuseBurnStatus = null;
                     return;
                 }
 
@@ -309,10 +339,22 @@ namespace GmtTestTool.ViewModels.Families
                 // 4. Read chip ID
                 string? chipName = await protocol.ReadChipIdentificationAsync();
 
-                // 5. Exit PGM mode
+                // 5. Read eFuse burn status (reg 0x8E)
+                var burnStatus = await protocol.ReadEfuseBurnStatusAsync();
+                EfuseBurnStatus = burnStatus;
+                if (burnStatus != null)
+                {
+                    _logger.Information($"[VerifyChip] eFuse 狀態: Bank0={burnStatus.Bank0Burned}, Bank1={burnStatus.Bank1Burned}, VCC={burnStatus.VccVoltage}, VCC正常={burnStatus.IsVccOk}");
+                }
+                else
+                {
+                    _logger.Warning("[VerifyChip] 無法讀取 eFuse 燒錄狀態");
+                }
+
+                // 6. Exit PGM mode
                 await protocol.ExitModeAndInitPwmAsync();
 
-                // 6. Power down: EN_PWR low → EN_HV low
+                // 7. Power down: EN_PWR low → EN_HV low
                 _logger.Information("[VerifyChip] 關閉電源: EN_PWR → EN_HV");
                 await mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 0);
                 await mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 0);
@@ -328,7 +370,7 @@ namespace GmtTestTool.ViewModels.Families
 
                 _logger.Information($"[VerifyChip] 偵測到晶片: {chipName}");
 
-                // 7. Check if chip exists in MXXXX.json
+                // 8. Check if chip exists in MXXXX.json
                 var chip = AvailableChips.FirstOrDefault(c => c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
                 if (chip == null)
                 {
@@ -341,7 +383,7 @@ namespace GmtTestTool.ViewModels.Families
                 // User Mode: show base name only (e.g., "M8322"); Non-User Mode: show full name
                 DetectedChipName = IsUserMode && chipName.Length >= 5 ? chipName[..5] : chipName;
 
-                // 8. Auto-select the detected chip
+                // 9. Auto-select the detected chip
                 await SelectChipAsync(chipName);
             }
             catch (Exception ex)
@@ -370,6 +412,34 @@ namespace GmtTestTool.ViewModels.Families
         }
 
         private bool CanVerifyChip() => !IsVerifyingChip && MxxxxOpMode == MxxxxOperationMode.Exit;
+
+        #endregion
+
+        #region Bank Read / Burn
+
+        [RelayCommand]
+        private async Task ReadBank0()
+        {
+            _logger.Information("[Bank0] Read Bank 0 - not yet implemented");
+        }
+
+        [RelayCommand]
+        private async Task ReadBank1()
+        {
+            _logger.Information("[Bank1] Read Bank 1 - not yet implemented");
+        }
+
+        [RelayCommand]
+        private async Task BurnBank0()
+        {
+            _logger.Information("[Bank0] Burn Bank 0 - not yet implemented");
+        }
+
+        [RelayCommand]
+        private async Task BurnBank1()
+        {
+            _logger.Information("[Bank1] Burn Bank 1 - not yet implemented");
+        }
 
         #endregion
 

@@ -47,7 +47,8 @@
       "Bash(pip install:*)",
       "mcp__ide__executeCode",
       "Bash(python3:*)",
-      "Bash(git status:*)"
+      "Bash(git status:*)",
+      "mcp__ide__getDiagnostics"
     ],
     "deny": [],
     "ask": []

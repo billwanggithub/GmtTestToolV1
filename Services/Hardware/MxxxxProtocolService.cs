@@ -350,6 +350,24 @@ namespace GmtTestTool.Services
                     return;
                 }
 
+                // VCC 電壓檢查：讀取 0x8E 的 bits [7:6]，必須為 0x00 才能燒錄（非零表示電壓異常）
+                var statusBytes = await ReadMultipleBytesAsyncCore(0x8E, 1, cancellationToken);
+                if (statusBytes != null && statusBytes.Length >= 1)
+                {
+                    byte vcc = (byte)((statusBytes[0] >> 6) & 0x03);
+                    if (vcc != 0)
+                    {
+                        _logger.Error($"eFuse 燒錄中止：VCC 電壓異常 (reg0x8E=0x{statusBytes[0]:X2}, bits[7:6]={vcc}, 預期為 0)");
+                        throw new InvalidOperationException("eFuse 燒錄中止：VCC 電壓異常，請檢查電源連接。");
+                    }
+                    _logger.Debug($"[eFuse] VCC 電壓檢查通過 (reg0x8E=0x{statusBytes[0]:X2}, bits[7:6]=0)");
+                }
+                else
+                {
+                    _logger.Error("eFuse 燒錄中止：無法讀取 reg0x8E 進行 VCC 電壓檢查");
+                    throw new InvalidOperationException("eFuse 燒錄中止：無法驗證 VCC 電壓狀態。");
+                }
+
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 string addressHex = address.ToString($"X{addressHexDigits}");
 
@@ -685,6 +703,41 @@ namespace GmtTestTool.Services
             catch (Exception ex)
             {
                 _logger.Error($"[ChipID] 讀取晶片 ID 失敗: {ex.Message}");
+                return null;
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 讀取 eFuse 燒錄狀態（從暫存器 0x8E 讀取 1 byte）
+        /// Bit layout: [7:6]=VCC電壓, [5]=Bank1狀態, [4]=Bank0狀態, [3:0]=reserved
+        /// </summary>
+        public async Task<EfuseBurnStatus?> ReadEfuseBurnStatusAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                var bytes = await ReadMultipleBytesAsyncCore(0x8E, 1, cancellationToken);
+                if (bytes == null || bytes.Length < 1)
+                {
+                    _logger.Warning("[EfuseStatus] 無法讀取 eFuse 燒錄狀態：回應不足 1 byte");
+                    return null;
+                }
+
+                byte raw = bytes[0];
+                bool bank0 = (raw & 0x10) != 0; // bit4
+                bool bank1 = (raw & 0x20) != 0; // bit5
+                byte vcc = (byte)((raw >> 6) & 0x03); // bits [7:6]
+
+                _logger.Debug($"[EfuseStatus] Raw: 0x{raw:X2}, Bank0={bank0}, Bank1={bank1}, VCC={vcc}");
+                return new EfuseBurnStatus(raw, bank0, bank1, vcc);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[EfuseStatus] 讀取 eFuse 燒錄狀態失敗: {ex.Message}");
                 return null;
             }
             finally

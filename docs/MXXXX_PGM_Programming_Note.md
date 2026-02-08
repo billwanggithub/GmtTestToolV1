@@ -14,10 +14,12 @@ The "Verify Chip" function identifies the connected MXXXX chip via hardware. It 
 5. Set WDT timer (write to 0x84)
 6. Read chip ID: A3 command → read 2 bytes from 0x80
 7. Decode bytes → chip name
-8. Exit PGM mode
-9. EN_PWR low   (GPIO:set:1:2:0)
-10. EN_HV low   (GPIO:set:1:0:0)
-11. Auto-select detected chip in UI
+8. Read eFuse burn status: A3 command → read 1 byte from 0x8E
+9. Decode burn status → bank0/bank1 status + VCC voltage
+10. Exit PGM mode
+11. EN_PWR low   (GPIO:set:1:2:0)
+12. EN_HV low   (GPIO:set:1:0:0)
+13. Auto-select detected chip in UI
 ```
 
 ### Power Sequence
@@ -89,12 +91,65 @@ The version byte encodes two characters:
 | 0x07    | 0x04    | 000 = A    | 001 = A    | M8314AA   |
 | 0x05    | 0x04    | 000 = A    | 001 = A    | M8160AA   |
 
+## eFuse Burn Status (Register 0x8E)
+
+After reading the chip ID, the identification process also reads register `0x8E` (1 byte) to check the eFuse burn status and VCC voltage.
+
+**A3 command**: `UART:setb:3\nA38E01\n` (read 1 byte from address `0x8E`)
+
+### Register 0x8E Bit Layout
+
+| Bits | Name | Description |
+|------|------|-------------|
+| [7:6] | VCC_VOLTAGE | VCC voltage level indicator |
+| [5] | BANK1_STATUS | Bank 1 eFuse burn status: `1` = burned, `0` = empty |
+| [4] | BANK0_STATUS | Bank 0 eFuse burn status: `1` = burned, `0` = empty |
+| [3:0] | (reserved) | — |
+
+### Bank Burn Status
+
+| Bit | Value | Meaning |
+|-----|-------|---------|
+| bit4 (BANK0_STATUS) | 0 | Bank 0 is **empty** (not burned) |
+| bit4 (BANK0_STATUS) | 1 | Bank 0 is **burned** |
+| bit5 (BANK1_STATUS) | 0 | Bank 1 is **empty** (not burned) |
+| bit5 (BANK1_STATUS) | 1 | Bank 1 is **burned** |
+
+### VCC Voltage (Bits [7:6])
+
+Bits [7:6] of register `0x8E` indicate the VCC voltage level. **`0x00` = normal, non-zero = voltage too low.** This must be checked before eFuse burn operations.
+
+### eFuse Burn Pre-condition Check
+
+⚠️ **Before executing eFuse burn commands (A7/A8), the VCC voltage bits `reg0x8E[7:6]` MUST be `0x00`.** If non-zero, the voltage is too low and the burn process must be aborted.
+
+```
+Pre-burn check:
+  1. Read register 0x8E
+  2. Check bits [7:6] (VCC voltage)
+  3. If (reg0x8E & 0xC0) != 0x00 → ABORT burn (VCC voltage too low)
+  4. If (reg0x8E & 0xC0) == 0x00 → proceed with A7/A8 burn command
+```
+
+### Decode Examples
+
+| reg0x8E | Bits [7:6] | Bit 5 | Bit 4 | VCC OK? | Bank 1 | Bank 0 |
+|---------|-----------|-------|-------|---------|--------|--------|
+| 0x00    | 00        | 0     | 0     | YES     | empty  | empty  |
+| 0x10    | 00        | 0     | 1     | YES     | empty  | burned |
+| 0x30    | 00        | 1     | 1     | YES     | burned | burned |
+| 0xC0    | 11        | 0     | 0     | NO      | empty  | empty  |
+| 0xD0    | 11        | 0     | 1     | NO      | empty  | burned |
+| 0xF0    | 11        | 1     | 1     | NO      | burned | burned |
+
 ## Implementation Reference
 
 | Item | Location |
 |------|----------|
-| Decode logic | `Services/Hardware/MxxxxProtocolService.cs` → `DecodeChipId()` |
-| Interface | `Services/Interfaces/IMxxxxProtocolService.cs` → `ReadChipIdentificationAsync()` |
+| Chip ID decode logic | `Services/Hardware/MxxxxProtocolService.cs` → `DecodeChipId()` |
+| Chip ID interface | `Services/Interfaces/IMxxxxProtocolService.cs` → `ReadChipIdentificationAsync()` |
+| eFuse burn status | `Services/Hardware/MxxxxProtocolService.cs` → `ReadEfuseBurnStatusAsync()` |
+| eFuse burn pre-check | `Services/Hardware/MxxxxProtocolService.cs` → `ProgramEfuseAsync()` |
 | UI command | `ViewModels/Families/MxxxxViewModel.cs` → `VerifyChipAsync()` |
 | GPIO control | `Services/Interfaces/IMcuService.cs` → `SetGpioPinAsync()` |
 | XAML button | `Views/Families/MxxxxView.xaml` → Verify Chip button |

@@ -127,5 +127,26 @@ namespace GmtTestTool.Services
         /// 讀取晶片 ID（從暫存器 0x80 讀取 2 bytes）並解碼為晶片名稱（如 "M8322CA"）
         /// </summary>
         Task<string?> ReadChipIdentificationAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 讀取 eFuse 燒錄狀態（從暫存器 0x8E 讀取 1 byte）
+        /// 包含 Bank0/Bank1 燒錄狀態和 VCC 電壓資訊
+        /// </summary>
+        Task<EfuseBurnStatus?> ReadEfuseBurnStatusAsync(CancellationToken cancellationToken = default);
+    }
+
+    /// <summary>
+    /// eFuse 燒錄狀態（暫存器 0x8E）
+    /// </summary>
+    /// <param name="RawValue">暫存器 0x8E 原始值</param>
+    /// <param name="Bank0Burned">Bank 0 是否已燒錄 (bit4)</param>
+    /// <param name="Bank1Burned">Bank 1 是否已燒錄 (bit5)</param>
+    /// <param name="VccVoltage">VCC 電壓值 (bits [7:6])</param>
+    public record EfuseBurnStatus(byte RawValue, bool Bank0Burned, bool Bank1Burned, byte VccVoltage)
+    {
+        /// <summary>
+        /// VCC 電壓是否正常可進行 eFuse 燒錄（bits [7:6] 必須為 0x00，非零表示電壓異常）
+        /// </summary>
+        public bool IsVccOk => VccVoltage == 0;
     }
 }
