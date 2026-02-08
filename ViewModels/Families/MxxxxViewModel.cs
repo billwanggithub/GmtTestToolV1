@@ -77,6 +77,13 @@ namespace GmtTestTool.ViewModels.Families
 
         // NOTE: NavigationItems, IsBackDoorOrEngineeringMode 已在基類中定義
         public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
+        public bool IsUserMode => _operationModeService.CurrentMode == OperationMode.UserMode;
+
+        [ObservableProperty]
+        private bool _isVerifyingChip;
+
+        [ObservableProperty]
+        private string? _detectedChipName;
 
         public MxxxxViewModel(
             IServiceProvider serviceProvider,
@@ -90,6 +97,13 @@ namespace GmtTestTool.ViewModels.Families
             : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, operationModeService, chipStateService, logger)
         {
             _mxxxOpService = mxxxxOpService;
+
+            // 訂閱操作模式變更以通知 IsUserMode
+            _operationModeService.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(IOperationModeService.CurrentMode))
+                    OnPropertyChanged(nameof(IsUserMode));
+            };
 
             // 訂閱 MXXXX 模式變更事件
             _mxxxOpService.ModeChanged += (s, mode) =>
@@ -140,8 +154,8 @@ namespace GmtTestTool.ViewModels.Families
                     baseVm.RegisterView = _registerViewViewModel;
                 }
 
-                // Select chip in RegisterView
-                await _registerViewViewModel.SelectChipByNameAsync(chipData.Name, FamilyName);
+                // Select chip in RegisterView (使用 Tag 作為唯一識別)
+                await _registerViewViewModel.SelectChipByNameAsync(chipData.Tag, FamilyName);
 
                 // Sync PGM options
                 SyncPgmOptions(chipData);
@@ -238,6 +252,124 @@ namespace GmtTestTool.ViewModels.Families
             EnterMxxxxOnlineCommand.NotifyCanExecuteChanged();
             ExitMxxxxModeCommand.NotifyCanExecuteChanged();
         }
+
+        #endregion
+
+        #region Verify Chip (Hardware Identification)
+
+        // EN_PWR = Port B, Pin 2; EN_HV = Port B, Pin 0
+        private const int EnPwrPort = 1, EnPwrPin = 2;
+        private const int EnHvPort = 1, EnHvPin = 0;
+
+        [RelayCommand(CanExecute = nameof(CanVerifyChip))]
+        private async Task VerifyChipAsync()
+        {
+            IsVerifyingChip = true;
+            VerifyChipCommand.NotifyCanExecuteChanged();
+            var mcuService = _serviceProvider.GetRequiredService<IMcuService>();
+            bool powerEnabled = false;
+            try
+            {
+                var protocol = _serviceProvider.GetRequiredService<IMxxxxProtocolService>();
+                var configService = _serviceProvider.GetRequiredService<IMxxxxConfigService>();
+                var config = configService.CurrentConfig;
+
+                // 1. Power sequence: EN_PWR high → EN_HV high → delay 100ms
+                _logger.Information("[VerifyChip] 啟用電源: EN_PWR → EN_HV");
+                await mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 1);
+                await mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 1);
+                powerEnabled = true;
+                await Task.Delay(100);
+
+                // 2. Enter PGM mode (legacy pattern)
+                _logger.Information("[VerifyChip] 進入 PGM 模式以識別晶片...");
+                bool pgmSuccess = await protocol.EnterProgrammingModeAsync(
+                    mode: 0,
+                    baud: (uint)config.BaudRate,
+                    high: config.HighTimeMs,
+                    low: config.LowTimeMs,
+                    retry: config.RetryCount,
+                    to: config.RxTimeout,
+                    freq: (uint)config.PwmFreqHz,
+                    duty: config.PwmDutyPercent,
+                    dur: config.PwmDurationMs,
+                    exit: config.ExitOnError);
+
+                if (!pgmSuccess)
+                {
+                    _logger.Error("[VerifyChip] 無法進入 PGM 模式");
+                    DetectedChipName = null;
+                    return;
+                }
+
+                // 3. Set WDT timer
+                await protocol.SetWatchdogTimerAsync((byte)config.WatchdogTimerValue);
+                await Task.Delay(10);
+
+                // 4. Read chip ID
+                string? chipName = await protocol.ReadChipIdentificationAsync();
+
+                // 5. Exit PGM mode
+                await protocol.ExitModeAndInitPwmAsync();
+
+                // 6. Power down: EN_PWR low → EN_HV low
+                _logger.Information("[VerifyChip] 關閉電源: EN_PWR → EN_HV");
+                await mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 0);
+                await mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 0);
+                powerEnabled = false;
+
+                if (string.IsNullOrEmpty(chipName))
+                {
+                    _logger.Error("[VerifyChip] 無法讀取晶片 ID 或晶片未知");
+                    DetectedChipName = null;
+                    MessageBox.Show("無法識別晶片，請確認硬體連線。", "Verify Chip", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                _logger.Information($"[VerifyChip] 偵測到晶片: {chipName}");
+
+                // 7. Check if chip exists in MXXXX.json
+                var chip = AvailableChips.FirstOrDefault(c => c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+                if (chip == null)
+                {
+                    _logger.Warning($"[VerifyChip] 晶片 '{chipName}' 不在支援清單中");
+                    DetectedChipName = null;
+                    MessageBox.Show("This Chip is not supported!!", "Verify Chip", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // User Mode: show base name only (e.g., "M8322"); Non-User Mode: show full name
+                DetectedChipName = IsUserMode && chipName.Length >= 5 ? chipName[..5] : chipName;
+
+                // 8. Auto-select the detected chip
+                await SelectChipAsync(chipName);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[VerifyChip] 錯誤: {ex.Message}");
+                MessageBox.Show($"晶片識別失敗: {ex.Message}", "Verify Chip", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                // Ensure power is turned off even on failure
+                if (powerEnabled)
+                {
+                    try
+                    {
+                        await mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 0);
+                        await mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 0);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Warning($"[VerifyChip] 關閉電源失敗: {ex.Message}");
+                    }
+                }
+                IsVerifyingChip = false;
+                VerifyChipCommand.NotifyCanExecuteChanged();
+            }
+        }
+
+        private bool CanVerifyChip() => !IsVerifyingChip && MxxxxOpMode == MxxxxOperationMode.Exit;
 
         #endregion
 

@@ -76,6 +76,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0D07;
     [ObservableProperty] private RegisterItemViewModel? _field0F02;
     [ObservableProperty] private RegisterItemViewModel? _field0F03;
+    [ObservableProperty] private RegisterItemViewModel? _field0F04;
     [ObservableProperty] private RegisterItemViewModel? _field0F05;
     [ObservableProperty] private RegisterItemViewModel? _field8204;
 
@@ -867,6 +868,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         Field0D07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 7);
         Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
         Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
+        Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
         Field0F05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 5);
         Field8204 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x82, 4);
 

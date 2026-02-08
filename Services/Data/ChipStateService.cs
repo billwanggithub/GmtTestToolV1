@@ -34,9 +34,15 @@ namespace GmtTestTool.Services.Data
             _operationModeService = operationModeService;
 
             // 初始化邏輯：優先順序 appsettings.json > 註冊表 > null
-            // 1. 優先使用 appsettings.json 的 chipName
             var settings = SystemSettings.Load();
-            if (!string.IsNullOrEmpty(settings.ChipName))
+
+            // MXXXX in User Mode: skip chipName from appsettings, wait for hardware identification
+            if (settings.ChipFamily == "MXXXX" && _operationModeService.CurrentMode == OperationMode.UserMode)
+            {
+                _currentChipName = null;
+            }
+            // 1. 優先使用 appsettings.json 的 chipName
+            else if (!string.IsNullOrEmpty(settings.ChipName))
             {
                 _currentChipName = settings.ChipName;
             }

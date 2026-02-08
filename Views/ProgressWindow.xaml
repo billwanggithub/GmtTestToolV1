@@ -7,7 +7,7 @@
         Title="進度"
         Width="400"
         Height="180"
-        WindowStartupLocation="CenterOwner"
+        WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         WindowStyle="ToolWindow"
         ShowInTaskbar="False">

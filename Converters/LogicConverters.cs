@@ -93,6 +93,48 @@ public class BoolToConnectTextConverter : IValueConverter
 }
 
 /// <summary>
+/// SelectedIndex (int) 與 NumericValue (uint) 之間的安全轉換器
+/// 防止 SelectedIndex=-1 轉換為 uint 時的 OverflowException
+/// </summary>
+public class SelectedIndexToUIntConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is uint uintValue)
+            return (int)uintValue;
+        return -1;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is int intValue && intValue >= 0)
+            return (uint)intValue;
+        return Binding.DoNothing;
+    }
+}
+
+/// <summary>
+/// Nullable int 與 SelectedIndex (int) 之間的安全轉換器
+/// 防止 null 值導致 WPF Data Error 5
+/// </summary>
+public class NullableIntToSelectedIndexConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is int intValue)
+            return intValue;
+        return -1;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is int intValue && intValue >= 0)
+            return intValue;
+        return Binding.DoNothing;
+    }
+}
+
+/// <summary>
 /// 布林值轉忙碌文字轉換器 (True -> Busy, False -> Ready)
 /// </summary>
 public class BoolToBusyTextConverter : IValueConverter

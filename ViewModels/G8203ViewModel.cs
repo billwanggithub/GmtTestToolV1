@@ -78,9 +78,6 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private int _pgSelValue;
         private RegisterItemViewModel? _pgSelReg;
 
-        // --- AllowEditReadOnly proxy for register templates ---
-        public bool AllowEditReadOnly => RegisterView is RegisterViewViewModel rv && rv.AllowEditReadOnly;
-
         // --- Initialization Guard ---
         private bool _isInitializing = false;
         private bool _isInitialized = false;

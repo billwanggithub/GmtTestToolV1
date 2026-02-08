@@ -658,6 +658,54 @@ namespace GmtTestTool.Services
             }
         }
 
+        #region Chip Identification
+
+        // Chip ID lookup tables (from V0 StaticProperty.cs)
+        private static readonly string?[] ChipMap = { null, "M8420", "M8322", "M8421", "M8323", "M8160", "M8123", "M8314" };
+        private static readonly string[] VersionMap = { "A", "B", "C", "D", "E", "F", "G", "H" };
+
+        /// <summary>
+        /// 讀取晶片 ID（從暫存器 0x80 讀取 2 bytes）並解碼為晶片名稱
+        /// </summary>
+        public async Task<string?> ReadChipIdentificationAsync(CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                var bytes = await ReadMultipleBytesAsyncCore(0x80, 2, cancellationToken);
+                if (bytes == null || bytes.Length < 2)
+                {
+                    _logger.Warning("[ChipID] 無法讀取晶片 ID：回應不足 2 bytes");
+                    return null;
+                }
+
+                _logger.Debug($"[ChipID] Raw bytes: 0x{bytes[0]:X2} 0x{bytes[1]:X2}");
+                return DecodeChipId(bytes[0], bytes[1]);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[ChipID] 讀取晶片 ID 失敗: {ex.Message}");
+                return null;
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        private static string? DecodeChipId(byte idByte, byte versionByte)
+        {
+            if (idByte == 0 || idByte >= ChipMap.Length) return null;
+            string? chipBase = ChipMap[idByte];
+            if (chipBase == null) return null;
+
+            string ver0 = VersionMap[(versionByte >> 5) & 0x07];
+            string ver1 = VersionMap[(versionByte >> 2) & 0x07];
+            return $"{chipBase}{ver0}{ver1}";
+        }
+
+        #endregion
+
         public void Dispose()
         {
             if (_disposed) return;

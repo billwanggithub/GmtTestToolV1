@@ -193,7 +193,7 @@
                                         <TextBlock Text="Kp Gain"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding Kp, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding Kp, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (25% / disable)"/>
                                             <ComboBoxItem Content="1 (50% / disable)"/>
@@ -205,7 +205,7 @@
                                         <TextBlock Text="PWM Freq"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding PwmFrequency, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding PwmFrequency, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (64k / 32k)"/>
                                             <ComboBoxItem Content="1 (64k / 64k)"/>
@@ -217,7 +217,7 @@
                                         <TextBlock Text="Accel Stability"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding AccelerationStability, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding AccelerationStability, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (Normal / Disable)"/>
                                             <ComboBoxItem Content="1 (Normal / Enable)"/>
@@ -229,7 +229,7 @@
                                         <TextBlock Text="Floating Phase"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding FloatingPhase, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding FloatingPhase, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
                                             <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
@@ -241,7 +241,7 @@
                                         <TextBlock Text="IPD Current"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding IpdDetectionCurrent, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding IpdDetectionCurrent, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
                                             <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
@@ -254,7 +254,7 @@
                                         <TextBlock Text="Startup Mode"
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding StartupMode, Mode=TwoWay}"
+                                        <ComboBox SelectedIndex="{Binding StartupMode, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
                                                 VerticalAlignment="Center">
                                             <ComboBoxItem Content="0 (Normal)"/>
                                             <ComboBoxItem Content="1 (One Cycle)"/>
@@ -290,7 +290,7 @@
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
                                         <ComboBox ItemsSource="{Binding Field0F05.Field.ItemList}"
-                                                SelectedIndex="{Binding Field0F05.Field.NumericValue, Mode=TwoWay}"
+                                                SelectedIndex="{Binding Field0F05.Field.NumericValue, Mode=TwoWay, Converter={StaticResource SelectedIndexToUIntConverter}}"
                                                 VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <DockPanel Height="35">
@@ -298,7 +298,7 @@
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
                                         <ComboBox ItemsSource="{Binding Field0303.Field.ItemList}"
-                                                SelectedIndex="{Binding Field0303.Field.NumericValue, Mode=TwoWay}"
+                                                SelectedIndex="{Binding Field0303.Field.NumericValue, Mode=TwoWay, Converter={StaticResource SelectedIndexToUIntConverter}}"
                                                 VerticalAlignment="Center"/>
                                     </DockPanel>
                                     <DockPanel Height="35">
@@ -306,7 +306,7 @@
                                                 Width="110"
                                                 VerticalAlignment="Center"/>
                                         <ComboBox ItemsSource="{Binding Field0C04.Field.ItemList}"
-                                                SelectedIndex="{Binding Field0C04.Field.NumericValue, Mode=TwoWay}"
+                                                SelectedIndex="{Binding Field0C04.Field.NumericValue, Mode=TwoWay, Converter={StaticResource SelectedIndexToUIntConverter}}"
                                                 VerticalAlignment="Center"/>
                                     </DockPanel>
                                 </StackPanel>

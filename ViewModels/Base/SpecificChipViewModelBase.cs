@@ -16,6 +16,12 @@ namespace GmtTestTool.ViewModels.Base
         [ObservableProperty]
         private IRegisterViewViewModel? _registerView;
 
+        /// <summary>
+        /// Proxy for RegisterView.AllowEditReadOnly so that RegisterTemplates
+        /// can resolve it via DataContext.AllowEditReadOnly on ancestor UserControl.
+        /// </summary>
+        public bool AllowEditReadOnly => RegisterView?.AllowEditReadOnly ?? true;
+
         [ObservableProperty]
         private int _selectedInnerTabIndex;
 

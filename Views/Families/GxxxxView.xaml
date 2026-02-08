@@ -18,7 +18,10 @@
 
         <!--  Map Specific Chip ViewModels to generic Register View  -->
         <DataTemplate DataType="{x:Type vm:G8202lViewModel}">
-            <TabControl Background="White" TabStripPlacement="Left" SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}">
+            <TabControl
+                Background="White"
+                SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}"
+                TabStripPlacement="Left">
                 <TabItem
                     Width="80"
                     Height="40"
@@ -28,8 +31,8 @@
                 <TabItem
                     Width="80"
                     Height="40"
-                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                    Header="Test">
+                    Header="Test"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                     <Grid Background="#FCFCFC">
                         <StackPanel Margin="20">
                             <GroupBox
@@ -78,15 +81,18 @@
                 <TabItem
                     Width="80"
                     Height="40"
-                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                    Header="Pattern">
+                    Header="Pattern"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                     <views:PatternGeneratorView DataContext="{Binding PatternGenerator}" />
                 </TabItem>
             </TabControl>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:G8201ViewModel}">
-            <TabControl Background="White" TabStripPlacement="Left" SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}">
+            <TabControl
+                Background="White"
+                SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}"
+                TabStripPlacement="Left">
                 <TabItem
                     Width="80"
                     Height="40"
@@ -96,8 +102,8 @@
                 <TabItem
                     Width="80"
                     Height="40"
-                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                    Header="Test">
+                    Header="Test"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                     <Grid Background="#FCFCFC">
                         <StackPanel Margin="20">
                             <GroupBox
@@ -153,7 +159,10 @@
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:G8203ViewModel}">
-            <TabControl Background="White" TabStripPlacement="Left" SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}">
+            <TabControl
+                Background="White"
+                SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}"
+                TabStripPlacement="Left">
                 <TabItem
                     Width="80"
                     Height="40"
@@ -163,8 +172,8 @@
                 <TabItem
                     Width="80"
                     Height="40"
-                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                    Header="Test">
+                    Header="Test"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                     <Grid Background="#FCFCFC">
                         <StackPanel Margin="20">
                             <GroupBox
@@ -220,7 +229,10 @@
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type vm:G8202pViewModel}">
-            <TabControl Background="White" TabStripPlacement="Left" SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}">
+            <TabControl
+                Background="White"
+                SelectedIndex="{Binding SelectedInnerTabIndex, Mode=TwoWay}"
+                TabStripPlacement="Left">
                 <TabItem
                     Width="80"
                     Height="40"
@@ -230,8 +242,8 @@
                 <TabItem
                     Width="80"
                     Height="40"
-                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}"
-                    Header="Test">
+                    Header="Test"
+                    Visibility="{Binding IsBackdoorControlsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                     <Grid Background="#FCFCFC">
                         <StackPanel Margin="20">
                             <GroupBox

@@ -174,7 +174,7 @@
                                      Width="100" Padding="0,5" VerticalAlignment="Center"/>
                             <ComboBox VerticalAlignment="Center"
                                       ItemsSource="{Binding Field0700.Field.ItemList}"
-                                      SelectedIndex="{Binding Field0700.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                      SelectedIndex="{Binding Field0700.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SelectedIndexToUIntConverter}}"/>
                         </DockPanel>
                     </Viewbox>
                 </ListBoxItem>

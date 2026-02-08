@@ -215,9 +215,10 @@ namespace GmtTestTool.ViewModels.Families
         {
             try
             {
-                // 檢查是否啟用多晶片視圖
+                // 檢查是否啟用多晶片視圖（MXXXX 晶片不支援多晶片視圖）
                 var settings = Models.SystemSettings.Load();
-                if (settings.MultiChipView?.Enabled == true && settings.MultiChipView.ChipNames.Any())
+                var isMxxxx = settings.ChipFamily?.Equals("MXXXX", StringComparison.OrdinalIgnoreCase) == true;
+                if (!isMxxxx && settings.MultiChipView?.Enabled == true && settings.MultiChipView.ChipNames.Any())
                 {
                     _logger.Information("[GXXXX] Multi-chip mode enabled, skipping auto-selection");
                     IsMultiChipMode = true;
@@ -277,8 +278,8 @@ namespace GmtTestTool.ViewModels.Families
                     baseVm.RegisterView = _registerViewViewModel;
                 }
 
-                // Select chip in RegisterView
-                await _registerViewViewModel.SelectChipByNameAsync(chipData.Name, FamilyName);
+                // Select chip in RegisterView (使用 Tag 作為唯一識別)
+                await _registerViewViewModel.SelectChipByNameAsync(chipData.Tag, FamilyName);
 
                 _logger.Debug($"[GXXXX] 晶片切換完成: {chipData.Name}");
             }
@@ -676,7 +677,7 @@ namespace GmtTestTool.ViewModels.Families
         private async Task LoadChipTabAsync(string chipName)
         {
             var chipData = AvailableChips.FirstOrDefault(c =>
-                c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+                c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
 
             if (chipData == null)
             {

@@ -272,7 +272,7 @@
                     VerticalAlignment="Center"
                     ItemsSource="{Binding Field.ItemList}"
                     PreviewMouseLeftButtonDown="Control_PreviewMouseLeftButtonDown"
-                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SelectedIndexToUIntConverter}}">
                     <ComboBox.IsEnabled>
                         <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
                             <Binding Path="IsReadOnly" />
@@ -387,7 +387,7 @@
                     VerticalAlignment="Center"
                     ItemsSource="{Binding Field.ItemList}"
                     PreviewMouseLeftButtonDown="Control_PreviewMouseLeftButtonDown"
-                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                    SelectedIndex="{Binding Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SelectedIndexToUIntConverter}}">
                     <ComboBox.IsEnabled>
                         <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}" ConverterParameter="Invert">
                             <Binding Path="IsReadOnly" />

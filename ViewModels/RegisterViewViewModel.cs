@@ -58,6 +58,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private bool _disableGlobalSync = false; // 禁用全域晶片同步（用於多視窗模式）
     private bool _isRevertingChipSelection = false; // 防止 OnSelectedChipChanged 重入（還原選擇時）
     private bool _isIndependentMode = false; // 獨立模式（不與全域 I2C 配置同步）
+    private bool _suppressProgressWindow = false; // 抑制 ProgressWindow（用於程式化切換晶片時避免 UI 卡頓）
+    private bool _suppressGlobalBroadcast = false; // 抑制 ChipStateService 廣播（用於 SelectChipByNameAsync，由 ChipFamilyViewModelBase 統一廣播）
     private readonly Guid _instanceId = Guid.NewGuid(); // 此 ViewModel 的唯一識別碼（用於防止多視窗重複寫入）
 
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
@@ -133,13 +135,13 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
 
         // 防護 3: 如果當前已經是該晶片，直接返回（避免重複載入）
-        if (SelectedChip?.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase) == true)
+        if (SelectedChip?.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase) == true)
         {
             return;
         }
 
         // 防護 4: 在 AvailableChips 中尋找匹配的晶片
-        var match = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+        var match = AvailableChips.FirstOrDefault(c => c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
         if (match != null)
         {
             _logger.Debug($"[RegisterView] 收到全域同步訊息，切換至晶片: {chipName}");
@@ -555,10 +557,10 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             {
                 foreach (var chip in AvailableChips)
                 {
-                    if (chip.Name.Equals(targetChipName, StringComparison.OrdinalIgnoreCase))
+                    if (chip.Tag.Equals(targetChipName, StringComparison.OrdinalIgnoreCase))
                     {
                         SelectedChip = chip;
-                        _logger.Debug($"自動選中晶片：{chip.Name}");
+                        _logger.Debug($"自動選中晶片：{chip.Tag}");
                         break;
                     }
                 }
@@ -1244,63 +1246,87 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     public async Task SelectChipByNameAsync(string chipName, string familyName)
     {
-        // 1. 決定目標 JSON 檔案名稱
-        // 優先讀取 system.json 設定的 chipFamily (例如 MXXXX)，因為這對應到實際的檔名 (MXXXX.json)
-        // 如果傳入的 familyName (例如 M8322) 與檔名不一致，我們應該信任 system.json
-        var settings = SystemSettings.Load();
-        string jsonFileName = !string.IsNullOrEmpty(settings.ChipFamily) ? settings.ChipFamily : familyName;
-        string targetJsonFile = $"{jsonFileName}.json";
+        // 快速路徑：如果目標晶片已在 AvailableChips 中，直接選擇，不需要重新載入檔案
+        // 這避免了 GUI 切換晶片時不必要的檔案載入和 ProgressWindow 開啟
+        bool chipAlreadyAvailable = AvailableChips.Any(c => c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
 
-        string expectedFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", targetJsonFile);
-
-        // 優化：如果當前已載入的檔案路徑與目標一致，且 AvailableChips 不為空，則不需要重新載入
-        // 這裡比較完整路徑，忽略大小寫
-        bool needReload = AvailableChips.Count == 0 ||
-                          !_currentFilePath.Equals(expectedFilePath, StringComparison.OrdinalIgnoreCase);
-
-        if (needReload)
+        if (!chipAlreadyAvailable)
         {
-            // 使用 Debug 層級避免多晶片模式下的重複日誌（每個獨立 Tab 都會載入一次）
-            _logger.Debug($"[Sync] 載入晶片定義檔: {targetJsonFile} (目標晶片: {chipName})");
-            try
+            // 1. 決定目標 JSON 檔案名稱
+            var settings = SystemSettings.Load();
+            string jsonFileName = !string.IsNullOrEmpty(settings.ChipFamily) ? settings.ChipFamily : familyName;
+            string targetJsonFile = $"{jsonFileName}.json";
+
+            string expectedFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", targetJsonFile);
+
+            bool needReload = AvailableChips.Count == 0 ||
+                              !_currentFilePath.Equals(expectedFilePath, StringComparison.OrdinalIgnoreCase);
+
+            if (needReload)
             {
-                await LoadFile(expectedFilePath);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"載入 {targetJsonFile} 失敗: {ex.Message}");
-                // 若載入失敗，嘗試 fallback 到傳入的 familyName (如果是 M8322.json 這種情況)
-                if (jsonFileName != familyName)
+                _logger.Debug($"[Sync] 載入晶片定義檔: {targetJsonFile} (目標晶片: {chipName})");
+                try
                 {
-                    string fallbackFile = $"{familyName}.json";
-                    _logger.Debug($"[Sync] 嘗試 Fallback 載入: {fallbackFile}...");
-                    string fallbackPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", fallbackFile);
-                    try { await LoadFile(fallbackPath); } catch { /* Ignore fallback error */ }
+                    await LoadFile(expectedFilePath);
                 }
+                catch (Exception ex)
+                {
+                    _logger.Error($"載入 {targetJsonFile} 失敗: {ex.Message}");
+                    if (jsonFileName != familyName)
+                    {
+                        string fallbackFile = $"{familyName}.json";
+                        _logger.Debug($"[Sync] 嘗試 Fallback 載入: {fallbackFile}...");
+                        string fallbackPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips", fallbackFile);
+                        try { await LoadFile(fallbackPath); } catch { /* Ignore fallback error */ }
+                    }
+                }
+            }
+            else
+            {
+                _logger.Debug($"[Sync] 晶片定義檔 {targetJsonFile} 已載入，跳過重複載入");
             }
         }
         else
         {
-            _logger.Debug($"[Sync] 晶片定義檔 {targetJsonFile} 已載入，跳過重複載入");
+            _logger.Debug($"[Sync] 晶片 {chipName} 已在 AvailableChips 中，跳過檔案載入");
         }
 
-        // 2. 搜尋並選中目標晶片
-        var targetChip = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+        // 2. 搜尋並選中目標晶片（使用 Tag 作為唯一識別）
+        var targetChip = AvailableChips.FirstOrDefault(c => c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
         if (targetChip != null)
         {
             // 重要：只在晶片真的不同時才設定，避免觸發不必要的事件循環
             if (SelectedChip != targetChip)
             {
-                _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Name ?? "null"} → {chipName}");
+                _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Tag ?? "null"} → {chipName}");
 
-                // 更新 SelectedChip (這會觸發 OnSelectedChipChanged，啟動一個背景任務並建立 _loadTcs)
-                SelectedChip = targetChip;
-
-                // 等待由 OnSelectedChipChanged 啟動的載入任務完成
-                if (_loadTcs != null)
+                // 抑制 ProgressWindow：避免 async await 鏈在 UI 執行緒上等待 _loadTcs 時，
+                // progressWindow.Show() 無法 pump 訊息導致 UI 卡頓
+                // 抑制全域廣播：由呼叫端（ChipFamilyViewModelBase.OnSelectedChipChanged）統一廣播，
+                // 避免同步事件觸發其他 RVVM 實例同時載入造成死鎖
+                _suppressProgressWindow = true;
+                _suppressGlobalBroadcast = true;
+                try
                 {
-                    _logger.Information($"[Sync] 已同步選中晶片: {chipName}，正在等待定義載入完成...");
-                    await _loadTcs.Task;
+                    // 更新 SelectedChip (這會觸發 OnSelectedChipChanged，啟動一個背景任務並建立 _loadTcs)
+                    SelectedChip = targetChip;
+
+                    // Snapshot: 在 OnSelectedChipChanged 建立 _loadTcs 後立即快照，避免 race condition
+                    var loadTask = _loadTcs;
+                    if (loadTask != null)
+                    {
+                        _logger.Information($"[Sync] 已同步選中晶片: {chipName}，正在等待定義載入完成...");
+                        var completed = await Task.WhenAny(loadTask.Task, Task.Delay(30000));
+                        if (completed != loadTask.Task)
+                        {
+                            _logger.Warning($"[Sync] 晶片載入逾時 (30s)，繼續執行");
+                        }
+                    }
+                }
+                finally
+                {
+                    _suppressProgressWindow = false;
+                    _suppressGlobalBroadcast = false;
                 }
             }
             else
@@ -1310,7 +1336,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
         else
         {
-            _logger.Warning($"[Sync] 在 {targetJsonFile} 中找不到晶片: {chipName}");
+            _logger.Warning($"[Sync] 在 AvailableChips 中找不到晶片 (Tag): {chipName}");
         }
     }
 
@@ -1341,23 +1367,42 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             IsViewVisible = AvailableChips.Count > 0;
         }
 
-        // 2. 搜尋並選中目標晶片
-        var targetChip = AvailableChips.FirstOrDefault(c => c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
+        // 2. 搜尋並選中目標晶片（使用 Tag 作為唯一識別）
+        var targetChip = AvailableChips.FirstOrDefault(c => c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
         if (targetChip != null)
         {
             // 重要：只在晶片真的不同時才設定，避免觸發不必要的事件循環
             if (SelectedChip != targetChip)
             {
-                _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Name ?? "null"} → {chipName}");
+                _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Tag ?? "null"} → {chipName}");
 
-                // 更新 SelectedChip (這會觸發 OnSelectedChipChanged，啟動一個背景任務並建立 _loadTcs)
-                SelectedChip = targetChip;
-
-                // 等待由 OnSelectedChipChanged 啟動的載入任務完成
-                if (_loadTcs != null)
+                // 抑制 ProgressWindow：避免 async await 鏈在 UI 執行緒上等待 _loadTcs 時，
+                // progressWindow.Show() 無法 pump 訊息導致 UI 卡頓
+                // 抑制全域廣播：由呼叫端（ChipFamilyViewModelBase.OnSelectedChipChanged）統一廣播，
+                // 避免同步事件觸發其他 RVVM 實例同時載入造成死鎖
+                _suppressProgressWindow = true;
+                _suppressGlobalBroadcast = true;
+                try
                 {
-                    _logger.Information($"[Sync] 已同步選中晶片: {chipName}，正在等待定義載入完成...");
-                    await _loadTcs.Task;
+                    // 更新 SelectedChip (這會觸發 OnSelectedChipChanged，啟動一個背景任務並建立 _loadTcs)
+                    SelectedChip = targetChip;
+
+                    // Snapshot: 在 OnSelectedChipChanged 建立 _loadTcs 後立即快照，避免 race condition
+                    var loadTask = _loadTcs;
+                    if (loadTask != null)
+                    {
+                        _logger.Information($"[Sync] 已同步選中晶片: {chipName}，正在等待定義載入完成...");
+                        var completed = await Task.WhenAny(loadTask.Task, Task.Delay(30000));
+                        if (completed != loadTask.Task)
+                        {
+                            _logger.Warning($"[Sync] 晶片載入逾時 (30s)，繼續執行");
+                        }
+                    }
+                }
+                finally
+                {
+                    _suppressProgressWindow = false;
+                    _suppressGlobalBroadcast = false;
                 }
             }
             else
@@ -1367,7 +1412,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
         else
         {
-            _logger.Warning($"[Sync] 在預先載入的晶片列表中找不到晶片: {chipName}");
+            _logger.Warning($"[Sync] 在預先載入的晶片列表中找不到晶片 (Tag): {chipName}");
         }
     }
 
@@ -1417,12 +1462,14 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 0. 同步到全域晶片狀態服務 (確保其他 ComboBox 聯動)
         // 若禁用全域同步，則不廣播晶片變更
         // 重要：只在晶片名稱真的改變時才廣播，避免循環觸發
-        if (value != null && !_disableGlobalSync)
+        // _suppressGlobalBroadcast：SelectChipByNameAsync 呼叫時由 ChipFamilyViewModelBase 統一廣播，
+        // 此處跳過以避免同步事件觸發其他 RegisterViewViewModel 實例同時載入同一晶片造成死鎖
+        if (value != null && !_disableGlobalSync && !_suppressGlobalBroadcast)
         {
-            // 檢查是否真的需要廣播（避免重複廣播相同晶片）
-            if (_chipStateService.CurrentChipName != value.Name)
+            // 檢查是否真的需要廣播（避免重複廣播相同晶片，使用 Tag 識別）
+            if (_chipStateService.CurrentChipName != value.Tag)
             {
-                _chipStateService.SelectChip(value.Name, this);
+                _chipStateService.SelectChip(value.Tag, this);
             }
         }
 
@@ -1435,10 +1482,11 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         // 重置等待源
         _loadTcs?.TrySetResult(false);
         _loadTcs = new System.Threading.Tasks.TaskCompletionSource<bool>();
+        var localTcs = _loadTcs;  // Snapshot: 避免 race condition（切換晶片時 _loadTcs 可能被替換）
 
         // 立即設定為載入狀態並清空樹狀結構，防止其他元件讀取到過時或不完整的資料
         IsLoading = true;
-        RegisterTree.Clear();
+        ClearRegisterTree();
 
         if (value != null)
         {
@@ -1451,30 +1499,30 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             SyncHardwareServicePrivacy();
 
             // 載入晶片 (在 UI 執行緒啟動，內部非同步執行)
-            _ = StartLoadingSequenceAsync(token);
+            _ = StartLoadingSequenceAsync(token, localTcs);
         }
         else
         {
             IsLoading = false;
-            _loadTcs?.TrySetResult(true);
+            localTcs.TrySetResult(true);
         }
     }
 
-    private async Task StartLoadingSequenceAsync(System.Threading.CancellationToken token)
+    private async Task StartLoadingSequenceAsync(System.Threading.CancellationToken token, System.Threading.Tasks.TaskCompletionSource<bool> tcs)
     {
         try
         {
             await LoadSelectedChip(token);
-            _loadTcs?.TrySetResult(true);
+            tcs.TrySetResult(true);
         }
         catch (OperationCanceledException)
         {
-            _loadTcs?.TrySetResult(false);
+            tcs.TrySetResult(false);
         }
         catch (Exception ex)
         {
             _logger.Error($"載入晶片序列發生錯誤: {ex.Message}");
-            _loadTcs?.TrySetException(ex);
+            tcs.TrySetException(ex);
         }
     }
 
@@ -1887,6 +1935,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
     /// <summary>
     /// 清除暫存器樹狀結構，並釋放資源
+    /// 使用集合替換而非 Clear()，避免 WPF 逐一移除項目時觸發大量 SelectedIndex=-1 的 OverflowException
     /// </summary>
     public void ClearRegisterTree()
     {
@@ -1895,11 +1944,18 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
         if (RegisterTree != null)
         {
-            foreach (var item in RegisterTree)
+            // 保留舊集合的參考，用於 Dispose
+            var oldTree = RegisterTree;
+
+            // 替換為新的空集合（WPF 一次性解除整個 ItemsSource 綁定，不逐一移除）
+            RegisterTree = new ObservableCollection<RegisterItemViewModel>();
+            OnPropertyChanged(nameof(RegisterTree));
+
+            // 在舊集合斷開綁定後，安全地 Dispose 所有項目
+            foreach (var item in oldTree)
             {
                 item.Dispose();
             }
-            RegisterTree.Clear();
         }
     }
 
@@ -1930,9 +1986,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             // 不檢查 File.Exists，因為檔案可能是嵌入式資源
             // EmbeddedResourceHelper 會自動處理文件系統優先、嵌入式資源備援的邏輯
 
-            // 建立進度視窗
+            // 建立進度視窗（不設定 Owner，避免視窗層級問題導致 UI 卡頓）
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
-            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
 
             // 設定為滾動進度模式（無超時）
             progressWindow.ViewModel.SetRollingMode("正在載入晶片清單...");
@@ -2005,7 +2060,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [RelayCommand]
     private async Task LoadSelectedChip(System.Threading.CancellationToken token = default)
     {
-        ProgressWindow? progressWindow = null;
         IsLoading = true;
 
         try
@@ -2024,19 +2078,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 return;
             }
 
-            // 建立進度視窗
-            progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
-            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
-            progressWindow.ViewModel.SetRollingMode($"正在載入 {SelectedChip.Name}...");
-            progressWindow.Show();
-
             StatusMessage = $"正在載入 {SelectedChip.Name} 暫存器定義...";
             _logger.Debug($"正在解析晶片 {SelectedChip.Name} 的暫存器定義");
 
-            // 建立進度回報器
+            // 建立進度回報器（不再使用 ProgressWindow，改為僅更新 StatusMessage）
             var progress = new Progress<string>(message =>
             {
-                progressWindow.ViewModel.UpdateMessage(message);
                 StatusMessage = message;
                 _logger.Debug($"[載入進度] {message}");
             });
@@ -2057,7 +2104,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     SelectedChip.Name,
                     _currentFilePath,
                     _jsonParser,
-                    progress);
+                    progress,
+                    token);
                 _logger.Debug($"[共享模式] 取得 {peripherals.Count} 個 Peripherals for chip: {SelectedChip.Name}");
             }
 
@@ -2193,18 +2241,9 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         {
             StatusMessage = $"載入失敗: {ex.Message}";
             _logger.Exception("載入暫存器定義失敗", ex);
-
-            // 顯示錯誤訊息 1 秒
-            if (progressWindow != null)
-            {
-                progressWindow.ViewModel.UpdateMessage($"載入失敗: {ex.Message}");
-                await Task.Delay(1000);
-            }
         }
         finally
         {
-            // 關閉進度視窗
-            progressWindow?.Close();
             IsLoading = false;
         }
 
@@ -2761,9 +2800,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 ? $"正在讀取 {currentPeripheral.DisplayName}..."
                 : "正在讀取所有暫存器...";
 
-            // 建立進度視窗
+            // 建立進度視窗（不設定 Owner，避免視窗層級問題）
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
-            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
             progressWindow.ViewModel.SetRollingMode(progressTitle);
             progressWindow.Show();
 
@@ -2881,7 +2919,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             if (!writeToHardware) progressTitle += " (僅本地)";
 
             progressWindow = _serviceProvider.GetRequiredService<ProgressWindow>();
-            progressWindow.Owner = System.Windows.Application.Current.MainWindow;
             progressWindow.ViewModel.SetRollingMode(progressTitle);
             progressWindow.Show();
 

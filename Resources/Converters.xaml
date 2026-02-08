@@ -18,6 +18,8 @@
     <conv:BoolToBusyTextConverter x:Key="LogicConverters" />
     <conv:EqualityToBooleanConverter x:Key="EqualityToBoolConverter" />
     <conv:ReadOnlyMultiConverter x:Key="ReadOnlyMultiConverter" />
+    <conv:SelectedIndexToUIntConverter x:Key="SelectedIndexToUIntConverter" />
+    <conv:NullableIntToSelectedIndexConverter x:Key="NullableIntToSelectedIndexConverter" />
 
     <!--  Null 檢查與可見性轉換器  -->
     <conv:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />

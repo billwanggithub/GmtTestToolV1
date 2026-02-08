@@ -172,20 +172,27 @@ public partial class MainViewModel : ObservableObject
         {
             _logger.Information($"[GlobalNav] 嘗試全域切換至晶片: {chipTag}");
 
-            // 1. 搜尋所有 JSON 檔案，找出該晶片所屬的 Family (檔名)
-            string chipsFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "chips");
-            if (!Directory.Exists(chipsFolder)) return false;
-
+            // 1. 先檢查當前 Family 是否已包含該晶片（快速路徑，避免重新讀取檔案）
             string? targetFamily = null;
-            var files = Directory.GetFiles(chipsFolder, "*.json");
-
-            foreach (var file in files)
+            if (CurrentFamilyViewModel?.AvailableChips?.Any(c =>
+                string.Equals(c.Tag, chipTag, StringComparison.OrdinalIgnoreCase)) == true)
             {
-                string json = File.ReadAllText(file);
-                if (json.Contains($"\"name\": \"{chipTag}\"", StringComparison.OrdinalIgnoreCase))
+                targetFamily = CurrentFamilyViewModel.FamilyName;
+                _logger.Debug($"[GlobalNav] 在當前系列 {targetFamily} 中找到晶片: {chipTag}");
+            }
+            else
+            {
+                // 慢速路徑：使用 ChipDefinitionLoader 搜尋所有系列（支援嵌入式資源）
+                var loader = _serviceProvider.GetRequiredService<ChipDefinitionLoader>();
+                foreach (var familyName in new[] { "MXXXX", "GXXXX" })
                 {
-                    targetFamily = Path.GetFileNameWithoutExtension(file);
-                    break;
+                    var devices = loader.LoadDefinitions(familyName);
+                    if (devices.SelectMany(d => d.Chips).Any(c =>
+                        string.Equals(c.Tag, chipTag, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        targetFamily = familyName;
+                        break;
+                    }
                 }
             }
 

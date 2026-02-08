@@ -9,25 +9,34 @@ namespace GmtTestTool.Services.Data
     /// <summary>
     /// Service for caching Chip Models (Peripherals/Registers) to ensure
     /// multiple views of the same chip share the same underlying data instance.
+    ///
+    /// Uses shared Task pattern: multiple concurrent callers for the same chip
+    /// will await the same loading Task instead of blocking on a SemaphoreSlim.
+    /// This prevents deadlocks when multiple RegisterViewViewModel instances
+    /// simultaneously request the same chip data.
     /// </summary>
     public class ChipModelCacheService
     {
-        // Key: ChipName (uppercase), Value: List of PeripheralModel
+        // Key: ChipName (uppercase), Value: List of PeripheralModel (completed results)
         private readonly ConcurrentDictionary<string, List<PeripheralModel>> _cache = new();
-        private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
+
+        // Key: ChipName (uppercase), Value: in-flight loading Task (shared by all concurrent callers)
+        private readonly ConcurrentDictionary<string, Task<List<PeripheralModel>>> _loadingTasks = new();
 
         /// <summary>
         /// Retrieves cached chip data or loads it from file if not present.
-        /// Thread-safe for concurrent access to the same chip.
+        /// Thread-safe: concurrent callers for the same chip share the same loading Task
+        /// (no SemaphoreSlim held during loading, avoiding deadlocks).
         /// </summary>
         public async Task<List<PeripheralModel>> GetOrLoadChipDataAsync(
-            string chipName, 
-            string filePath, 
+            string chipName,
+            string filePath,
             JsonParser parser,
-            IProgress<string>? progress = null)
+            IProgress<string>? progress = null,
+            System.Threading.CancellationToken token = default)
         {
             if (string.IsNullOrEmpty(chipName)) throw new ArgumentNullException(nameof(chipName));
-            
+
             string key = chipName.ToUpperInvariant();
 
             // Fast path: return existing cache
@@ -36,31 +45,60 @@ namespace GmtTestTool.Services.Data
                 return data;
             }
 
-            // Get or create a lock for this specific chip
-            var chipLock = _locks.GetOrAdd(key, k => new SemaphoreSlim(1, 1));
-            
-            await chipLock.WaitAsync();
+            // Get or create a shared loading task for this chip.
+            // All concurrent callers for the same chip will await the same Task.
+            // Only the first caller's parser/progress/filePath will be used for loading.
+            // NOTE: We do NOT pass the caller's CancellationToken to the shared loading task,
+            // because if one caller cancels, the shared task should still complete for others.
+            // IMPORTANT: Use Task.Run to ensure loading starts on a thread pool thread,
+            // not on the UI thread. This prevents deadlocks where Task.Run inside
+            // ParseJsonFileAsync gets "Scheduled" but never picked up because the
+            // UI thread's synchronous event chain hasn't fully yielded yet.
+            var loadingTask = _loadingTasks.GetOrAdd(key, _ =>
+                Task.Run(async () => await LoadAndCacheAsync(key, chipName, filePath, parser, progress)));
+
             try
             {
-                // Double-check cache after acquiring lock
-                if (_cache.TryGetValue(key, out data))
-                {
-                    return data;
-                }
+                return await loadingTask.WaitAsync(token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // If THIS caller's token was cancelled, re-throw.
+                // The shared loading task may still complete successfully for other callers.
+                throw;
+            }
+            catch
+            {
+                // If the shared task failed, remove it so the next caller can retry
+                _loadingTasks.TryRemove(key, out _);
+                throw;
+            }
+        }
 
-                // Not in cache, proceed to load
-                // Convert progress if necessary or pass directly if parser supports it
-                // Note: JsonParser.ParseJsonFileAsync signature might need verification based on usage
-                var loadedPeripherals = await parser.ParseJsonFileAsync(filePath, chipName, progress);
+        /// <summary>
+        /// Core loading logic — called once per chip, result shared by all concurrent callers.
+        /// </summary>
+        private async Task<List<PeripheralModel>> LoadAndCacheAsync(
+            string key,
+            string chipName,
+            string filePath,
+            JsonParser parser,
+            IProgress<string>? progress)
+        {
+            try
+            {
+                var loadedPeripherals = await parser.ParseJsonFileAsync(filePath, chipName, progress)
+                    .ConfigureAwait(false);
 
-                // Store in cache
+                // Store in result cache
                 _cache[key] = loadedPeripherals;
-                
+
                 return loadedPeripherals;
             }
             finally
             {
-                chipLock.Release();
+                // Remove the in-flight task (result is now in _cache or an exception was thrown)
+                _loadingTasks.TryRemove(key, out _);
             }
         }
 
@@ -72,7 +110,7 @@ namespace GmtTestTool.Services.Data
         {
             string key = chipName.ToUpperInvariant();
             _cache.TryRemove(key, out _);
-            // Note: We don't remove the lock to avoid race conditions, letting it persist is fine (lightweight)
+            _loadingTasks.TryRemove(key, out _);
         }
 
         /// <summary>
@@ -81,7 +119,7 @@ namespace GmtTestTool.Services.Data
         public void ClearAll()
         {
             _cache.Clear();
-            _locks.Clear();
+            _loadingTasks.Clear();
         }
     }
 }

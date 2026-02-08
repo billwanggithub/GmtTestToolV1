@@ -26,6 +26,8 @@ namespace GmtTestTool.Interfaces
         
         bool IsBatchOperating { get; }
 
+        bool AllowEditReadOnly { get; set; }
+
         /// <summary>
         /// 根據名稱選取晶片 (支援 partial match)
         /// </summary>

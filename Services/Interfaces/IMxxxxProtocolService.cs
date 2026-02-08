@@ -122,5 +122,10 @@ namespace GmtTestTool.Services
         /// 格式: UART:setb:{3+N}\nA1{addr}{len}{data...}\n
         /// </summary>
         Task WriteRegistersViaA1Async(byte address, byte[] data, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 讀取晶片 ID（從暫存器 0x80 讀取 2 bytes）並解碼為晶片名稱（如 "M8322CA"）
+        /// </summary>
+        Task<string?> ReadChipIdentificationAsync(CancellationToken cancellationToken = default);
     }
 }

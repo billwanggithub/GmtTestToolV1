@@ -136,6 +136,14 @@ namespace GmtTestTool.ViewModels.Families
         /// </summary>
         protected virtual async Task AutoSelectChipAsync()
         {
+            // MXXXX in User Mode: skip auto-select, wait for hardware identification (Verify Chip)
+            if (FamilyName == "MXXXX" && _operationModeService.CurrentMode == OperationMode.UserMode)
+            {
+                _logger.Debug($"[{FamilyName}] User Mode: 略過自動選擇晶片，等待硬體識別");
+                SelectedChip = null;
+                return;
+            }
+
             string? targetChipName = null;
 
             // Priority 1: appsettings.json configuration
@@ -222,19 +230,22 @@ namespace GmtTestTool.ViewModels.Families
             {
                 _logger.Information($"[{FamilyName}] 切換至晶片: {value.Name}");
 
-                // Notify global service (avoid duplicate broadcasts)
-                if (_chipStateService.CurrentChipName != value.Name)
-                {
-                    _chipStateService.SelectChip(value.Name, this);
-                }
-
-                // Call virtual hook for derived classes
+                // Call virtual hook for derived classes FIRST
+                // (this ensures RegisterView loads via SelectChipByNameAsync before broadcasting)
                 await OnSelectedChipChangedCoreAsync(value);
+
+                // Notify global service AFTER chip-specific setup is complete
+                // (avoids race condition where RegisterViewVM.OnGlobalChipChanged
+                //  sets SelectedChip before OnSelectedChipChangedCoreAsync runs)
+                if (_chipStateService.CurrentChipName != value.Tag)
+                {
+                    _chipStateService.SelectChip(value.Tag, this);
+                }
 
                 // Save to Registry (only in Engineering/BackDoor Mode)
                 if (_operationModeService.CurrentMode != OperationMode.UserMode)
                 {
-                    SaveLastSelectedChipToRegistry(value.Name);
+                    SaveLastSelectedChipToRegistry(value.Tag);
                 }
 
                 _logger.Debug($"[{FamilyName}] 晶片切換完成: {value.Name}");
@@ -260,10 +271,10 @@ namespace GmtTestTool.ViewModels.Families
                 return;
             }
 
-            var chip = AvailableChips.FirstOrDefault(c => c.Name == chipName);
+            var chip = AvailableChips.FirstOrDefault(c => c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
             if (chip == null)
             {
-                _logger.Warning($"[{FamilyName}] 晶片 '{chipName}' 不在可用清單中");
+                _logger.Warning($"[{FamilyName}] 晶片 '{chipName}' (Tag) 不在可用清單中");
                 return;
             }
 
@@ -330,8 +341,8 @@ namespace GmtTestTool.ViewModels.Families
                 return;
             }
 
-            // 防護 3: 如果當前已經是該晶片，直接返回
-            if (SelectedChip?.Name == chipName) return;
+            // 防護 3: 如果當前已經是該晶片，直接返回（使用 Tag 識別）
+            if (SelectedChip?.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase) == true) return;
 
             _logger.Debug($"[{FamilyName}] 全域晶片變更: {chipName}");
             _ = SelectChipAsync(chipName);
