@@ -5,6 +5,7 @@
       "chips": [
         {
           "name": "G8200",
+          "tag": "G8200",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0x90",
@@ -1430,6 +1431,7 @@
       "chips": [
         {
           "name": "G8202L",
+          "tag": "G8202L",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0x73",
@@ -3931,6 +3933,7 @@
         },
         {
           "name": "G8202P",
+          "tag": "G8202P",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0x48",
@@ -7549,6 +7552,7 @@
       "chips": [
         {
           "name": "G8201",
+          "tag": "G8201",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0x90",
@@ -10890,6 +10894,7 @@
       "chips": [
         {
           "name": "G8203",
+          "tag": "G8203",
           "protocol": "i2c",
           "chainId": 0,
           "address": "0x48",
