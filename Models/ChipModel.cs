@@ -42,7 +42,13 @@ public partial class ChipModel : ObservableObject
     /// 暫存器版本
     /// </summary>
     [ObservableProperty]
-    private string _registerVersion = string.Empty;
+    private int _registerVersion = -1;
+
+    /// <summary>
+    /// UART 極性鎖定
+    /// </summary>
+    [ObservableProperty]
+    private bool _isUartPolarityLatched = false;
 
     /// <summary>
     /// 晶片描述

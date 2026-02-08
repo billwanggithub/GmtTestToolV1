@@ -28,7 +28,8 @@ public class ChipData
     public string Address { get; set; } = string.Empty;
     public bool Is8BitAddress { get; set; } = true;
     public string HardwareVersion { get; set; } = string.Empty;
-    public string RegisterVersion { get; set; } = "0";
+    public int RegisterVersion { get; set; } = -1;
+    public bool IsUartPolarityLatched { get; set; } = false;
     public string Description { get; set; } = string.Empty;
     public int ChainId { get; set; } = 0;
 

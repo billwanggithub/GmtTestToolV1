@@ -119,6 +119,7 @@ public class JsonExportService
             Address = chipInfo.Address,
             HardwareVersion = chipInfo.HardwareVersion,
             RegisterVersion = chipInfo.RegisterVersion,
+            IsUartPolarityLatched = chipInfo.IsUartPolarityLatched,
             Description = chipInfo.Description,
             Peripherals = ConvertPeripheralsToData(peripherals)
         };

@@ -38,6 +38,15 @@ public partial class ChipEditDialog : Window
         ValueSizeTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.ValueSize)));
         DescriptionTextBox.SetBinding(TextBox.TextProperty, CreateBinding(nameof(viewModel.Description)));
 
+        // IsUartPolarityLatched 綁定
+        var uartPolarityBinding = new Binding(nameof(ViewModel.IsUartPolarityLatched))
+        {
+            Source = ViewModel,
+            Mode = BindingMode.TwoWay,
+            UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
+        };
+        IsUartPolarityLatchedCheckBox.SetBinding(CheckBox.IsCheckedProperty, uartPolarityBinding);
+
         // PGM Options 綁定
         var pgmPatternBinding = new Binding(nameof(ViewModel.PgmPattern))
         {

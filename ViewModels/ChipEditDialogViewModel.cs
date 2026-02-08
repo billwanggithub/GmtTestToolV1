@@ -42,7 +42,7 @@ public partial class ChipEditDialogViewModel : ObservableObject
     /// 暫存器版本
     /// </summary>
     [ObservableProperty]
-    private string _registerVersion = string.Empty;
+    private int _registerVersion = -1;
 
     /// <summary>
     /// 描述
@@ -61,6 +61,12 @@ public partial class ChipEditDialogViewModel : ObservableObject
     /// </summary>
     [ObservableProperty]
     private uint _valueSize = 8;
+
+    /// <summary>
+    /// UART 極性鎖定
+    /// </summary>
+    [ObservableProperty]
+    private bool _isUartPolarityLatched = false;
 
     /// <summary>
     /// Programming Pattern
@@ -115,6 +121,7 @@ public partial class ChipEditDialogViewModel : ObservableObject
         Address = chip.Address;
         HardwareVersion = chip.HardwareVersion;
         RegisterVersion = chip.RegisterVersion;
+        IsUartPolarityLatched = chip.IsUartPolarityLatched;
         Description = chip.Description;
         AddressSize = chip.AddressSize;
         ValueSize = chip.ValueSize;
@@ -140,6 +147,7 @@ public partial class ChipEditDialogViewModel : ObservableObject
         chip.Address = Address;
         chip.HardwareVersion = HardwareVersion;
         chip.RegisterVersion = RegisterVersion;
+        chip.IsUartPolarityLatched = IsUartPolarityLatched;
         chip.Description = Description;
         chip.AddressSize = AddressSize;
         chip.ValueSize = ValueSize;

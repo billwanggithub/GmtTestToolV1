@@ -13,7 +13,10 @@ public class ChipInfo
     public string HardwareVersion { get; set; } = string.Empty;
 
     /// <summary>暫存器版本</summary>
-    public string RegisterVersion { get; set; } = string.Empty;
+    public int RegisterVersion { get; set; } = -1;
+
+    /// <summary>UART 極性鎖定</summary>
+    public bool IsUartPolarityLatched { get; set; } = false;
 
     /// <summary>描述</summary>
     public string Description { get; set; } = string.Empty;
