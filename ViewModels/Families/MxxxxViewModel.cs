@@ -84,6 +84,15 @@ namespace GmtTestTool.ViewModels.Families
         private bool _isVerifyingChip;
 
         [ObservableProperty]
+        private string _burnStartAddress = "00";
+
+        [ObservableProperty]
+        private int _burnByteCount = 1;
+
+        [ObservableProperty]
+        private bool _isBurning;
+
+        [ObservableProperty]
         private string? _detectedChipName;
 
         [ObservableProperty]
@@ -282,6 +291,8 @@ namespace GmtTestTool.ViewModels.Families
             EnterMxxxxProgrammingCommand.NotifyCanExecuteChanged();
             EnterMxxxxOnlineCommand.NotifyCanExecuteChanged();
             ExitMxxxxModeCommand.NotifyCanExecuteChanged();
+            BurnOneByteCommand.NotifyCanExecuteChanged();
+            BurnBytesCommand.NotifyCanExecuteChanged();
         }
 
         #endregion
@@ -436,6 +447,129 @@ namespace GmtTestTool.ViewModels.Families
         private async Task BurnBank1()
         {
             _logger.Information("[Bank1] Burn Bank 1 - not yet implemented");
+        }
+
+        #endregion
+
+        #region eFuse Burn Group
+
+        [RelayCommand(CanExecute = nameof(CanBurn))]
+        private async Task BurnOneByte()
+        {
+            var selected = _registerViewViewModel.SelectedTreeItem;
+            if (selected?.Type != RegisterItemViewModel.ItemType.Register || selected.Register == null)
+            {
+                MessageBox.Show("Please select a register in the register view.", "Burn", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            uint address = (selected.Peripheral?.BaseAddress ?? 0) + (selected.Register?.AddressOffset ?? 0);
+            await ExecuteBurnAsync((byte)address, 1);
+        }
+
+        [RelayCommand(CanExecute = nameof(CanBurn))]
+        private async Task BurnBytes()
+        {
+            if (!byte.TryParse(BurnStartAddress, System.Globalization.NumberStyles.HexNumber, null, out byte startAddr))
+            {
+                MessageBox.Show("Invalid start address (hex).", "Burn", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (BurnByteCount < 1 || BurnByteCount > 255)
+            {
+                MessageBox.Show("Byte count must be 1-255.", "Burn", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            await ExecuteBurnAsync(startAddr, (byte)BurnByteCount);
+        }
+
+        private bool CanBurn() => MxxxxOpMode == MxxxxOperationMode.Programming && !IsBurning && !IsMxxxxOpSwitching;
+
+        private async Task ExecuteBurnAsync(byte address, byte length)
+        {
+            var protocol = _serviceProvider.GetRequiredService<IMxxxxProtocolService>();
+            IsBurning = true;
+            BurnOneByteCommand.NotifyCanExecuteChanged();
+            BurnBytesCommand.NotifyCanExecuteChanged();
+            try
+            {
+                // 1. User confirmation (before any hardware interaction)
+                var confirm = MessageBox.Show(
+                    $"WARNING: eFuse burn is IRREVERSIBLE!\n\nAddress: 0x{address:X2}\nLength: {length} byte(s)\n\nProceed?",
+                    "Confirm eFuse Burn",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (confirm != MessageBoxResult.Yes)
+                    return;
+
+                // 2. Pause WDT+register polling & disable auto write/verify
+                await _mxxxOpService.PausePollingAsync();
+                bool savedAutoVerify = _registerViewViewModel.AutoVerify;
+                _registerViewViewModel.IsSuppressingAutoWrite = true;
+                _registerViewViewModel.AutoVerify = false;
+                try
+                {
+                    // 3. Pre-check VCC voltage (read 0x8E)
+                    var status = await protocol.ReadEfuseBurnStatusAsync();
+                    if (status == null || !status.IsVccOk)
+                    {
+                        string msg = status == null
+                            ? "Cannot read burn status register (0x8E)."
+                            : $"VCC voltage abnormal (reg0x8E=0x{status.RawValue:X2}). Cannot burn.";
+                        _logger.Error($"[Burn] {msg}");
+                        MessageBox.Show(msg, "Burn Aborted", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
+                    _logger.Information($"[Burn] Pre-check VCC OK (reg0x8E=0x{status.RawValue:X2}, Bank0={status.Bank0Burned}, Bank1={status.Bank1Burned})");
+
+                    // 4. Set write enable (0x85 = 0x01)
+                    await protocol.SetWriteEnableAsync(0x01);
+
+                    // 5. Execute A7/A8 command
+                    await protocol.ProgramEfuseAsync(address, length, confirmed: true);
+
+                    // 6. Wait for burn to settle
+                    await Task.Delay(100);
+
+                    // 7. Disable write enable (0x85 = 0x00)
+                    await protocol.SetWriteEnableAsync(0x00);
+
+                    // 8. Post-check VCC voltage (read 0x8E after burn — notify only)
+                    status = await protocol.ReadEfuseBurnStatusAsync();
+                    if (status == null || !status.IsVccOk)
+                    {
+                        string msg = status == null
+                            ? "Cannot read burn status after burn."
+                            : $"VCC voltage abnormal after burn (reg0x8E=0x{status.RawValue:X2}).";
+                        _logger.Warning($"[Burn] {msg}");
+                        MessageBox.Show($"eFuse burn executed, but post-check warning:\n{msg}", "Burn Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                    else
+                    {
+                        _logger.Information($"[Burn] Post-check VCC OK (reg0x8E=0x{status.RawValue:X2}, Bank0={status.Bank0Burned}, Bank1={status.Bank1Burned})");
+                        _logger.Information($"[Burn] eFuse burn complete: addr=0x{address:X2}, length={length}");
+                        MessageBox.Show("eFuse burn completed successfully.", "Burn Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                finally
+                {
+                    // 9. Resume WDT+register polling & restore auto write/verify
+                    _registerViewViewModel.IsSuppressingAutoWrite = false;
+                    _registerViewViewModel.AutoVerify = savedAutoVerify;
+                    _mxxxOpService.ResumePolling();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[Burn] eFuse burn failed: {ex.Message}");
+                MessageBox.Show($"Burn failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsBurning = false;
+                BurnOneByteCommand.NotifyCanExecuteChanged();
+                BurnBytesCommand.NotifyCanExecuteChanged();
+            }
         }
 
         #endregion

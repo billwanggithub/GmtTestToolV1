@@ -235,9 +235,19 @@
                     </StackPanel>
                 </Button>
 
-                <!-- Verify Chip Button (All Modes) -->
+                <!-- Verify Chip Button (Exit Mode Only) -->
                 <Button Command="{Binding VerifyChipCommand}"
                         Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Exit">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE8C9;" FontFamily="Segoe MDL2 Assets" Foreground="#00BFFF" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
                         <StackPanel>
@@ -257,6 +267,55 @@
                         </StackPanel>
                     </StackPanel>
                 </Button>
+
+                <!-- eFuse Burn Group (Programming Mode Only) -->
+                <Expander IsExpanded="False" Margin="0,15,0,0"
+                          Foreground="#EEE" BorderBrush="#444" BorderThickness="1">
+                    <Expander.Style>
+                        <Style TargetType="Expander">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Programming">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Expander.Style>
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xED25;" FontFamily="Segoe MDL2 Assets"
+                                       Foreground="#E74C3C" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="eFuse Burn" Foreground="#EEE" FontSize="12" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel Margin="5,8,5,5">
+                        <!-- Burn One Byte -->
+                        <TextBlock Text="Selected Register" Foreground="#888" FontSize="9" Margin="0,0,0,4"/>
+                        <Button Command="{Binding BurnOneByteCommand}" Content="Burn 1 Byte"
+                                Background="#E74C3C" Foreground="White" FontWeight="Bold"
+                                Padding="8,4" Margin="0,0,0,12" HorizontalAlignment="Stretch"/>
+
+                        <!-- Separator -->
+                        <Border BorderBrush="#444" BorderThickness="0,1,0,0" Margin="0,0,0,8"/>
+
+                        <!-- Burn Bytes - Start Address -->
+                        <TextBlock Text="Start Address (Hex)" Foreground="#888" FontSize="9" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding BurnStartAddress, UpdateSourceTrigger=LostFocus}"
+                                 Background="#333" Foreground="White" BorderBrush="#555"
+                                 Padding="6,3" Margin="0,0,0,8" MaxLength="2"/>
+
+                        <!-- Burn Bytes - Count -->
+                        <TextBlock Text="Byte Count" Foreground="#888" FontSize="9" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding BurnByteCount, UpdateSourceTrigger=LostFocus}"
+                                 Background="#333" Foreground="White" BorderBrush="#555"
+                                 Padding="6,3" Margin="0,0,0,8"/>
+
+                        <!-- Burn Bytes Button -->
+                        <Button Command="{Binding BurnBytesCommand}" Content="Burn Bytes"
+                                Background="#E74C3C" Foreground="White" FontWeight="Bold"
+                                Padding="8,4" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
         </Border>
 

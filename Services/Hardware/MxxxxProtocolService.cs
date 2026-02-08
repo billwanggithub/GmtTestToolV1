@@ -350,23 +350,7 @@ namespace GmtTestTool.Services
                     return;
                 }
 
-                // VCC 電壓檢查：讀取 0x8E 的 bits [7:6]，必須為 0x00 才能燒錄（非零表示電壓異常）
-                var statusBytes = await ReadMultipleBytesAsyncCore(0x8E, 1, cancellationToken);
-                if (statusBytes != null && statusBytes.Length >= 1)
-                {
-                    byte vcc = (byte)((statusBytes[0] >> 6) & 0x03);
-                    if (vcc != 0)
-                    {
-                        _logger.Error($"eFuse 燒錄中止：VCC 電壓異常 (reg0x8E=0x{statusBytes[0]:X2}, bits[7:6]={vcc}, 預期為 0)");
-                        throw new InvalidOperationException("eFuse 燒錄中止：VCC 電壓異常，請檢查電源連接。");
-                    }
-                    _logger.Debug($"[eFuse] VCC 電壓檢查通過 (reg0x8E=0x{statusBytes[0]:X2}, bits[7:6]=0)");
-                }
-                else
-                {
-                    _logger.Error("eFuse 燒錄中止：無法讀取 reg0x8E 進行 VCC 電壓檢查");
-                    throw new InvalidOperationException("eFuse 燒錄中止：無法驗證 VCC 電壓狀態。");
-                }
+                // NOTE: VCC 電壓檢查已由呼叫端 (ExecuteBurnAsync) 負責，此處不再重複檢查
 
                 int addressHexDigits = (int)Math.Ceiling(AddressSize / 4.0);
                 string addressHex = address.ToString($"X{addressHexDigits}");
@@ -541,6 +525,31 @@ namespace GmtTestTool.Services
                 await Task.Delay(10, cancellationToken);
                 if (!HideRegisterDetails)
                     _logger.Information($"[AutoReload] Set register 0x86 = 0x{value:X2}");
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        /// <summary>
+        /// 設置 eFuse Write Enable 位元 (寫入 0x85 暫存器)
+        /// </summary>
+        /// <param name="value">0x01 = 啟用寫入, 0x00 = 禁用寫入</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        public async Task SetWriteEnableAsync(byte value, CancellationToken cancellationToken = default)
+        {
+            await _lock.WaitAsync(cancellationToken);
+            try
+            {
+                // 使用 A0 命令寫入暫存器: A0[Addr][Data]
+                // UART:setb:3 表示發送 3 字節: A0 85 {value}
+                string command = $"UART:setb:3\nA085{value:X2}\n";
+                await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+
+                await Task.Delay(10, cancellationToken);
+                if (!HideRegisterDetails)
+                    _logger.Information($"[WriteEnable] Set register 0x85 = 0x{value:X2}");
             }
             finally
             {

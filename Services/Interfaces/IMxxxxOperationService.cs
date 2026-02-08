@@ -65,5 +65,16 @@ namespace GmtTestTool.Services
         /// 回調返回 (baseAddress, values) 或 null
         /// </summary>
         Func<(int BaseAddress, byte[] Values)?>? GetGuiRegisterValuesCallback { get; set; }
+
+        /// <summary>
+        /// 暫停 WDT+Register 輪詢循環（供 eFuse 燒錄等需要獨佔 UART 的操作使用）
+        /// 呼叫後輪詢會在當前週期結束後阻塞，直到 ResumePolling() 被呼叫
+        /// </summary>
+        Task PausePollingAsync();
+
+        /// <summary>
+        /// 恢復 WDT+Register 輪詢循環
+        /// </summary>
+        void ResumePolling();
     }
 }

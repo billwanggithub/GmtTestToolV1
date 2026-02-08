@@ -38,6 +38,7 @@ namespace GmtTestTool.Services
         private bool _registerPollingEnabled = true;
         private bool _hideRegisterDetails;
         private TaskCompletionSource<bool>? _wdtInitComplete;
+        private readonly SemaphoreSlim _pollingPause = new(1, 1);
 
         public MxxxxOperationMode CurrentMode => _currentMode;
         public bool IsSwitching => _isSwitching;
@@ -64,6 +65,18 @@ namespace GmtTestTool.Services
                 _registerPollingEnabled = value;
                 _logger.Information($"[RegPoll] Register Polling: {(value ? "ENABLED" : "DISABLED")}");
             }
+        }
+
+        public async Task PausePollingAsync()
+        {
+            await _pollingPause.WaitAsync();
+            _logger.Information("[PGM Loop] Polling PAUSED for burn operation");
+        }
+
+        public void ResumePolling()
+        {
+            _pollingPause.Release();
+            _logger.Information("[PGM Loop] Polling RESUMED after burn operation");
         }
 
         public event EventHandler<MxxxxOperationMode>? ModeChanged;
@@ -475,86 +488,95 @@ namespace GmtTestTool.Services
                 {
                     try
                     {
-                        cycleCount++;
-
-                        // ✅ 每個週期動態讀取配置
-                        int pollInterval = _configService.CurrentConfig.RegisterPollingIntervalMs;
-                        bool isVerbose = _configService.CurrentConfig.IsPgmModeVerbose;
-                        bool registerPollingEnabled = RegisterPollingEnabled;
-
-                        // 檢測配置變更並記錄
-                        if (cycleCount == 1 ||
-                            pollInterval != lastPollInterval ||
-                            isVerbose != lastIsVerbose ||
-                            registerPollingEnabled != lastRegisterPollingEnabled)
+                        // Gate: block here if burn operation has paused polling
+                        await _pollingPause.WaitAsync(token);
+                        try
                         {
-                            _logger.Information($"[PGM Loop] Config updated - Interval: {pollInterval}ms, Verbose: {isVerbose}, RegPoll: {registerPollingEnabled}");
-                            lastPollInterval = pollInterval;
-                            lastIsVerbose = isVerbose;
-                            lastRegisterPollingEnabled = registerPollingEnabled;
-                        }
+                            cycleCount++;
 
-                        // 原子化: A4 (WDT reset) + A3 (register read) 在同一個鎖定範圍內
-                        // 防止 AutoWrite/AutoVerify (A0/A2) 在 A4 和 A3 之間交錯
-                        if (registerPollingEnabled && generalInfo != null)
-                        {
-                            // Atomic: A4 + clear buffer + A3 under single lock
-                            try
+                            // ✅ 每個週期動態讀取配置
+                            int pollInterval = _configService.CurrentConfig.RegisterPollingIntervalMs;
+                            bool isVerbose = _configService.CurrentConfig.IsPgmModeVerbose;
+                            bool registerPollingEnabled = RegisterPollingEnabled;
+
+                            // 檢測配置變更並記錄
+                            if (cycleCount == 1 ||
+                                pollInterval != lastPollInterval ||
+                                isVerbose != lastIsVerbose ||
+                                registerPollingEnabled != lastRegisterPollingEnabled)
                             {
-                                int baseAddress = generalInfo.Value.baseAddress;
-                                int registerCount = generalInfo.Value.registerCount;
+                                _logger.Information($"[PGM Loop] Config updated - Interval: {pollInterval}ms, Verbose: {isVerbose}, RegPoll: {registerPollingEnabled}");
+                                lastPollInterval = pollInterval;
+                                lastIsVerbose = isVerbose;
+                                lastRegisterPollingEnabled = registerPollingEnabled;
+                            }
 
-                                var data = await _protocol.ResetWdtAndReadRegistersAsync(
-                                    (byte)baseAddress, registerCount, token);
-
-                                if (isVerbose)
-                                    _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
-
-                                if (data != null)
+                            // 原子化: A4 (WDT reset) + A3 (register read) 在同一個鎖定範圍內
+                            // 防止 AutoWrite/AutoVerify (A0/A2) 在 A4 和 A3 之間交錯
+                            if (registerPollingEnabled && generalInfo != null)
+                            {
+                                // Atomic: A4 + clear buffer + A3 under single lock
+                                try
                                 {
-                                    await FlashLedgAsync();
+                                    int baseAddress = generalInfo.Value.baseAddress;
+                                    int registerCount = generalInfo.Value.registerCount;
 
-                                    ushort crc = CalculateCrc16(data);
-                                    RegisterCrcUpdated?.Invoke(this, crc);
-                                    RegisterDataUpdated?.Invoke(this, (data, baseAddress));
+                                    var data = await _protocol.ResetWdtAndReadRegistersAsync(
+                                        (byte)baseAddress, registerCount, token);
 
-                                    if (isVerbose && !HideRegisterDetails)
-                                        _logger.Information($"[RegPoll] CRC=0x{crc:X4}");
+                                    if (isVerbose)
+                                        _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
+
+                                    if (data != null)
+                                    {
+                                        await FlashLedgAsync();
+
+                                        ushort crc = CalculateCrc16(data);
+                                        RegisterCrcUpdated?.Invoke(this, crc);
+                                        RegisterDataUpdated?.Invoke(this, (data, baseAddress));
+
+                                        if (isVerbose && !HideRegisterDetails)
+                                            _logger.Information($"[RegPoll] CRC=0x{crc:X4}");
+                                    }
+                                    else
+                                    {
+                                        _logger.Error($"[PGM Loop] Cycle #{cycleCount}: Register read timeout (A3 returned null)");
+                                        await ForceExitAsync("Register read timeout (A3 command failed). PGM mode has been exited.");
+                                        return;
+                                    }
                                 }
-                                else
+                                catch (OperationCanceledException) { throw; }
+                                catch (Exception ex)
                                 {
-                                    _logger.Error($"[PGM Loop] Cycle #{cycleCount}: Register read timeout (A3 returned null)");
-                                    await ForceExitAsync("Register read timeout (A3 command failed). PGM mode has been exited.");
-                                    return;
+                                    _logger.Warning($"[PGM Loop] Cycle #{cycleCount}: WDT+Read failed: {ex.Message}");
+                                    if (await IncrementFailureAsync()) break;
                                 }
                             }
-                            catch (OperationCanceledException) { throw; }
-                            catch (Exception ex)
+                            else
                             {
-                                _logger.Warning($"[PGM Loop] Cycle #{cycleCount}: WDT+Read failed: {ex.Message}");
-                                if (await IncrementFailureAsync()) break;
+                                // Atomic: A4 + consume response under single lock
+                                try
+                                {
+                                    await _protocol.ResetWdtAsync(token);
+
+                                    if (isVerbose)
+                                        _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
+                                }
+                                catch (OperationCanceledException) { throw; }
+                                catch (Exception ex)
+                                {
+                                    _logger.Error($"[PGM Loop] Cycle #{cycleCount}: A4 failed: {ex.GetType().Name} - {ex.Message}");
+                                    throw;
+                                }
                             }
+
+                            // ✅ 使用動態讀取的 pollInterval
+                            await Task.Delay(pollInterval, token);
                         }
-                        else
+                        finally
                         {
-                            // Atomic: A4 + consume response under single lock
-                            try
-                            {
-                                await _protocol.ResetWdtAsync(token);
-
-                                if (isVerbose)
-                                    _logger.Information($"[PGM Loop] Cycle #{cycleCount}: WDT reset");
-                            }
-                            catch (OperationCanceledException) { throw; }
-                            catch (Exception ex)
-                            {
-                                _logger.Error($"[PGM Loop] Cycle #{cycleCount}: A4 failed: {ex.GetType().Name} - {ex.Message}");
-                                throw;
-                            }
+                            _pollingPause.Release();
                         }
-
-                        // ✅ 使用動態讀取的 pollInterval
-                        await Task.Delay(pollInterval, token);
                     }
                     catch (OperationCanceledException)
                     {

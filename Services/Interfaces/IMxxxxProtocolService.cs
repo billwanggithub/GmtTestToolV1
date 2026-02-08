@@ -133,6 +133,23 @@ namespace GmtTestTool.Services
         /// 包含 Bank0/Bank1 燒錄狀態和 VCC 電壓資訊
         /// </summary>
         Task<EfuseBurnStatus?> ReadEfuseBurnStatusAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 寫入 eFuse（A7/A8 命令高階包裝）
+        /// ⚠️ 警告：eFuse 寫入不可逆！
+        /// </summary>
+        /// <param name="address">eFuse 起始位址</param>
+        /// <param name="length">要寫入的位元組數（1 = 使用 A7，> 1 = 使用 A8）</param>
+        /// <param name="confirmed">是否已確認此危險操作（必須為 true 才能執行）</param>
+        /// <param name="cancellationToken">取消標記</param>
+        Task ProgramEfuseAsync(uint address, byte length = 1, bool confirmed = false, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 設置 eFuse Write Enable 位元 (寫入 0x85 暫存器)
+        /// </summary>
+        /// <param name="value">0x01 = 啟用寫入, 0x00 = 禁用寫入</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        Task SetWriteEnableAsync(byte value, CancellationToken cancellationToken = default);
     }
 
     /// <summary>
