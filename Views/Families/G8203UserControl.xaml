@@ -165,7 +165,7 @@
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
                 <!-- Fault Flags -->
-                <Expander Margin="0,0,0,10" IsExpanded="False">
+                <Expander Margin="0,0,0,10" IsExpanded="{Binding IsFaultFlagsExpanded, Mode=TwoWay}">
                      <Expander.Header>
                          <StackPanel Orientation="Horizontal">
                              <TextBlock Text="Fault Flags" FontWeight="Bold"/>
@@ -233,7 +233,7 @@
                  </Expander>
 
                 <!-- Bypass Flags -->
-                <Expander Margin="0,0,0,10" IsExpanded="False">
+                <Expander Margin="0,0,0,10" IsExpanded="{Binding IsBypassFlagsExpanded, Mode=TwoWay}">
                      <Expander.Header>
                          <StackPanel Orientation="Horizontal" Width="200">
                               <TextBlock Text="Bypass Flags" FontWeight="Bold"/>
@@ -264,7 +264,7 @@
                  </Expander>
 
                 <!-- PG Sel (Backdoor/Engineering Only) -->
-                <Expander Header="PG Sel" Visibility="{Binding RegisterView.IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" IsExpanded="False">
+                <Expander Header="PG Sel" Visibility="{Binding RegisterView.IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" IsExpanded="{Binding IsPgSelExpanded, Mode=TwoWay}">
                      <StackPanel>
                           <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                <TextBlock Text="oPG" VerticalAlignment="Center" Margin="0,0,10,0"/>

@@ -16,6 +16,18 @@ namespace GmtTestTool.ViewModels.Base
         [ObservableProperty]
         private IRegisterViewViewModel? _registerView;
 
+        [ObservableProperty]
+        private int _selectedInnerTabIndex;
+
+        [ObservableProperty]
+        private bool _isFaultFlagsExpanded;
+
+        [ObservableProperty]
+        private bool _isBypassFlagsExpanded;
+
+        [ObservableProperty]
+        private bool _isPgSelExpanded;
+
         public virtual IDictionary<string, object?> GetExtendedAttributes()
         {
             return new Dictionary<string, object?>();
