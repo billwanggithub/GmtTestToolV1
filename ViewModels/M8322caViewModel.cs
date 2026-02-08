@@ -35,6 +35,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
     [ObservableProperty] private RegisterItemViewModel? _field0006;
     [ObservableProperty] private RegisterItemViewModel? _field0104;
+    [ObservableProperty] private RegisterItemViewModel? _field0106; // Enable OUT_OV when VIN_OV
     [ObservableProperty] private RegisterItemViewModel? _field0107;
     [ObservableProperty] private RegisterItemViewModel? _field0200;
     [ObservableProperty] private RegisterItemViewModel? _field0201;
@@ -45,6 +46,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0207;
     [ObservableProperty] private RegisterItemViewModel? _field0300;
     [ObservableProperty] private RegisterItemViewModel? _field0303;
+    [ObservableProperty] private RegisterItemViewModel? _field0306; // Align Current(mA)
     [ObservableProperty] private RegisterItemViewModel? _field0400;
     [ObservableProperty] private RegisterItemViewModel? _field0403;
     [ObservableProperty] private RegisterItemViewModel? _field0404;
@@ -56,6 +58,8 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0507;
     [ObservableProperty] private RegisterItemViewModel? _field0600;
     [ObservableProperty] private RegisterItemViewModel? _field0604;
+    [ObservableProperty] private RegisterItemViewModel? _field0605; // Ki Gain
+    [ObservableProperty] private RegisterItemViewModel? _field0606; // Align SS slope
     [ObservableProperty] private RegisterItemViewModel? _field0607;
     [ObservableProperty] private RegisterItemViewModel? _field0700;
     [ObservableProperty] private RegisterItemViewModel? _field0706;
@@ -63,17 +67,27 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0800;
     [ObservableProperty] private RegisterItemViewModel? _field0806;
     [ObservableProperty] private RegisterItemViewModel? _field0900;
+    [ObservableProperty] private RegisterItemViewModel? _field0906; // PWM Isolation (CmdIsolation)
+    [ObservableProperty] private RegisterItemViewModel? _field0907; // SO Isolation
     [ObservableProperty] private RegisterItemViewModel? _field0A00;
+    [ObservableProperty] private RegisterItemViewModel? _field0A06; // PWM pullup current (CmdPullUp)
     [ObservableProperty] private RegisterItemViewModel? _field0B00;
     [ObservableProperty] private RegisterItemViewModel? _field0B01;
     [ObservableProperty] private RegisterItemViewModel? _field0B02;
     [ObservableProperty] private RegisterItemViewModel? _field0C00;
+    [ObservableProperty] private RegisterItemViewModel? _field0C01; // IPD Pulse Frequency
+    [ObservableProperty] private RegisterItemViewModel? _field0C03; // IPD Startup Degree
     [ObservableProperty] private RegisterItemViewModel? _field0C04;
     [ObservableProperty] private RegisterItemViewModel? _field0C06;
     [ObservableProperty] private RegisterItemViewModel? _field0C07;
+    [ObservableProperty] private RegisterItemViewModel? _field0D01; // Closed loop steady zone
     [ObservableProperty] private RegisterItemViewModel? _field0D03;
+    [ObservableProperty] private RegisterItemViewModel? _field0D04; // option_IPD_fast_decay
+    [ObservableProperty] private RegisterItemViewModel? _field0D05; // IPD Sensitivity
     [ObservableProperty] private RegisterItemViewModel? _field0D06;
     [ObservableProperty] private RegisterItemViewModel? _field0D07;
+    [ObservableProperty] private RegisterItemViewModel? _field0F00; // FG slow off
+    [ObservableProperty] private RegisterItemViewModel? _field0F01; // Sleeping Mode
     [ObservableProperty] private RegisterItemViewModel? _field0F02;
     [ObservableProperty] private RegisterItemViewModel? _field0F03;
     [ObservableProperty] private RegisterItemViewModel? _field0F04;
@@ -827,7 +841,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
     {
         Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
         Field0104 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 4);
-
+        Field0106 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 6);
         Field0107 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 7);
         Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
         Field0201 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 1);
@@ -838,6 +852,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         Field0207 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 7);
         Field0300 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 0);
         Field0303 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 3);
+        Field0306 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 6);
         Field0400 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 0);
         Field0403 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 3);
         Field0404 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 4);
@@ -849,23 +864,36 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
         Field0507 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 7);
         Field0600 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 0);
         Field0604 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 4);
+        Field0605 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 5);
+        Field0606 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 6);
         Field0607 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 7);
         Field0700 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 0);
         Field0706 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 6);
         Field0800 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 0);
         Field0806 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 6);
         Field0900 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 0);
+        Field0906 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 6);
+        Field0907 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 7);
         Field0A00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 0);
+        Field0A06 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 6);
         Field0A07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 7);
         Field0B00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 0);
         Field0B01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 1);
         Field0B02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 2);
         Field0C00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 0);
+        Field0C01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 1);
+        Field0C03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 3);
         Field0C04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 4);
+        Field0C06 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 6);
         Field0C07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0C, 7);
+        Field0D01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 1);
         Field0D03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 3);
+        Field0D04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 4);
+        Field0D05 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 5);
         Field0D06 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 6);
         Field0D07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0D, 7);
+        Field0F00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 0);
+        Field0F01 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 1);
         Field0F02 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 2);
         Field0F03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 3);
         Field0F04 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0F, 4);
@@ -1780,21 +1808,21 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
     private void ClearAllFields()
     {
-        Field0006 = null; Field0104 = null; Field0107 = null;
+        Field0006 = null; Field0104 = null; Field0106 = null; Field0107 = null;
         Field0200 = null; Field0201 = null; Field0202 = null; Field0203 = null;
         Field0205 = null; Field0206 = null; Field0207 = null;
-        Field0300 = null; Field0303 = null;
+        Field0300 = null; Field0303 = null; Field0306 = null;
         Field0400 = null; Field0403 = null; Field0404 = null; Field0405 = null; Field0406 = null; Field0407 = null;
         Field0500 = null; Field0502 = null; Field0507 = null;
-        Field0600 = null; Field0604 = null; Field0607 = null;
+        Field0600 = null; Field0604 = null; Field0605 = null; Field0606 = null; Field0607 = null;
         Field0700 = null; Field0706 = null;
         Field0800 = null; Field0806 = null;
-        Field0900 = null;
-        Field0A00 = null; Field0A07 = null;
+        Field0900 = null; Field0906 = null; Field0907 = null;
+        Field0A00 = null; Field0A06 = null; Field0A07 = null;
         Field0B00 = null; Field0B01 = null; Field0B02 = null;
-        Field0C00 = null; Field0C07 = null;
-        Field0D03 = null; Field0D06 = null; Field0D07 = null;
-        Field0F02 = null; Field0F03 = null; Field0F05 = null;
+        Field0C00 = null; Field0C01 = null; Field0C03 = null; Field0C04 = null; Field0C06 = null; Field0C07 = null;
+        Field0D01 = null; Field0D03 = null; Field0D04 = null; Field0D05 = null; Field0D06 = null; Field0D07 = null;
+        Field0F00 = null; Field0F01 = null; Field0F02 = null; Field0F03 = null; Field0F04 = null; Field0F05 = null;
         Field8204 = null;
     }
 
