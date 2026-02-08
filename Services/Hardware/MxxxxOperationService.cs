@@ -19,6 +19,11 @@ namespace GmtTestTool.Services
         private readonly ILogger _logger;
         private readonly IMxxxxConfigService _configService;
         private readonly IOperationModeService _operationModeService;
+        private readonly IMcuService _mcuService;
+
+        // EN_PWR = Port B, Pin 2; EN_HV = Port B, Pin 0
+        private const int EnPwrPort = 1, EnPwrPin = 2;
+        private const int EnHvPort = 1, EnHvPin = 0;
 
         private IMxxxxSpecificStrategy? _strategy;
         private MxxxxOperationMode _currentMode = MxxxxOperationMode.Exit;
@@ -85,13 +90,15 @@ namespace GmtTestTool.Services
             IPlotService plotService,
             ILogger logger,
             IMxxxxConfigService configService,
-            IOperationModeService operationModeService)
+            IOperationModeService operationModeService,
+            IMcuService mcuService)
         {
             _protocol = protocol;
             _plotService = plotService;
             _logger = logger;
             _configService = configService;
             _operationModeService = operationModeService;
+            _mcuService = mcuService;
 
             ReadInterval = 50;
             _registerPollingEnabled = configService.CurrentConfig.RegisterPollingEnabled;
@@ -189,11 +196,18 @@ namespace GmtTestTool.Services
                     }
 
                     await _protocol.ExitModeAndInitPwmAsync();
+
+                    // Power down: EN_PWR low → EN_HV low
+                    await PowerDownAsync();
                 }
                 else if (_currentMode == MxxxxOperationMode.Exit)
                 {
                     // 從 Exit 進入 PGM/Online 需要發送 Pattern
                     if (_strategy == null) throw new InvalidOperationException("Strategy not set.");
+
+                    // Power up: EN_PWR high → EN_HV high
+                    await PowerUpAsync();
+
                     await _strategy.ExecuteProgrammingPatternAsync();
                 }
 
@@ -276,6 +290,13 @@ namespace GmtTestTool.Services
                 // 等待 10ms 確保寫入完成
                 await Task.Delay(10, token);
 
+                // 讀取晶片 ID 並驗證是否與目前選擇的晶片匹配
+                if (!await VerifyChipIdAsync(token))
+                {
+                    _wdtInitComplete?.TrySetResult(false);
+                    return;
+                }
+
                 // 寫入 GUI 當前非 backdoor 暫存器值到晶片
                 await WriteGuiValuesToChipAsync(token);
 
@@ -339,6 +360,44 @@ namespace GmtTestTool.Services
                 _logger.Warning($"[WDT Init] Failed to write GUI values to chip: {ex.Message}");
                 // 不中斷 PGM 進入流程
             }
+        }
+
+        /// <summary>
+        /// 讀取晶片 ID 並驗證是否與目前選擇的晶片匹配
+        /// </summary>
+        /// <returns>true = 驗證通過或無法驗證（繼續流程），false = 晶片不匹配（中斷流程）</returns>
+        private async Task<bool> VerifyChipIdAsync(CancellationToken token)
+        {
+            // 取得預期的晶片名稱
+            string? expectedChipName = (_strategy as MxxxxSpecificStrategy)?.ChipData?.Name;
+            if (string.IsNullOrEmpty(expectedChipName))
+            {
+                _logger.Warning("[WDT Init] Cannot verify chip ID: no expected chip name available, skipping verification");
+                return true;
+            }
+
+            _logger.Information($"[WDT Init] Verifying chip ID (expected: {expectedChipName})...");
+
+            string? detectedChipName = await _protocol.ReadChipIdentificationAsync(token);
+
+            if (detectedChipName == null)
+            {
+                _logger.Warning("[WDT Init] Cannot read chip ID, skipping verification");
+                return true;
+            }
+
+            _logger.Information($"[WDT Init] Detected chip: {detectedChipName}");
+
+            if (!string.Equals(detectedChipName, expectedChipName, StringComparison.OrdinalIgnoreCase))
+            {
+                string message = $"Chip version not matched!\n\nExpected: {expectedChipName}\nDetected: {detectedChipName}\n\nPGM mode has been aborted.";
+                _logger.Error($"[WDT Init] Chip ID mismatch: expected={expectedChipName}, detected={detectedChipName}");
+                await ForceExitAsync(message);
+                return false;
+            }
+
+            _logger.Information($"[WDT Init] Chip ID verified: {detectedChipName}");
+            return true;
         }
 
         /// <summary>
@@ -650,6 +709,20 @@ namespace GmtTestTool.Services
             return false;
         }
 
+        private async Task PowerUpAsync()
+        {
+            _logger.Information("[Power] EN_PWR high → EN_HV high");
+            await _mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 1);
+            await _mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 1);
+        }
+
+        private async Task PowerDownAsync()
+        {
+            _logger.Information("[Power] EN_PWR low → EN_HV low");
+            await _mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 0);
+            await _mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 0);
+        }
+
         private async Task ForceExitAsync(string message)
         {
             _logger.Error($"FORCE EXIT: {message}");
@@ -660,6 +733,13 @@ namespace GmtTestTool.Services
             try
             {
                 await _protocol.ExitModeAndInitPwmAsync();
+            }
+            catch { }
+
+            // Power down: EN_PWR low → EN_HV low
+            try
+            {
+                await PowerDownAsync();
             }
             catch { }
 
