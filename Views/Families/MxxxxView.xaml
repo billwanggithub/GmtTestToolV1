@@ -71,8 +71,9 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Bank Status (Right Side) -->
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                <!-- Bank Status (Right Side) - Only visible in Exit mode -->
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"
+                            Visibility="{Binding ShowBankStatus, Converter={StaticResource BoolToVisibilityConverter}}">
                     <!-- Bank 0 -->
                     <Border BorderBrush="#CCC" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

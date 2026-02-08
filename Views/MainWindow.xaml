@@ -86,12 +86,13 @@
                     Source="/Assets/gmt_horizonaltal_logo.png"
                     Stretch="Uniform" />
 
-                <!--  Right Side: CRC Displays  -->
+                <!--  Right Side: CRC Displays (hidden when MXXXX Online mode)  -->
                 <StackPanel
                     Margin="8,6"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Right"
-                    Orientation="Horizontal">
+                    Orientation="Horizontal"
+                    Visibility="{Binding ShowCrcDisplay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <Border
                         Margin="0,0,6,0"
                         Padding="10,5"

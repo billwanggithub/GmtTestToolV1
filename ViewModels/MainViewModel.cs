@@ -69,6 +69,7 @@ public partial class MainViewModel : ObservableObject
 
                 OnPropertyChanged(nameof(IsChipSelectionVisible));
                 OnPropertyChanged(nameof(RegisterView)); // Notify that RegisterView has changed
+                OnPropertyChanged(nameof(ShowCrcDisplay));
             }
         }
     }
@@ -84,7 +85,17 @@ public partial class MainViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(IsChipSelectionVisible));
         }
+        else if (e.PropertyName == nameof(Families.MxxxxViewModel.ShowCrcDisplay))
+        {
+            OnPropertyChanged(nameof(ShowCrcDisplay));
+        }
     }
+
+    /// <summary>
+    /// Whether CRC display should be visible. Hidden when MXXXX is in Online mode.
+    /// </summary>
+    public bool ShowCrcDisplay =>
+        CurrentFamilyViewModel is not Families.MxxxxViewModel mxxxx || mxxxx.ShowCrcDisplay;
 
     // --- Modes ---
     [ObservableProperty]

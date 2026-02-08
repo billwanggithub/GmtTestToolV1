@@ -5,12 +5,12 @@
 - [Overview](#overview)
 - [Power Sequence](#power-sequence)
 - [Chip Identification (Verify Chip)](#chip-identification-verify-chip)
-  - [Identification Flow](#identification-flow)
   - [A3 Read Command](#a3-read-command)
   - [Chip ID Decode (Register 0x80)](#chip-id-decode-register-0x80)
   - [eFuse Burn Status (Register 0x8E)](#efuse-burn-status-register-0x8e)
 - [Operation Modes](#operation-modes)
   - [State Machine](#state-machine)
+  - [UI Visibility by Mode](#ui-visibility-by-mode)
   - [Mode Switching Internals](#mode-switching-internals)
   - [Programming Mode](#programming-mode)
   - [Online Mode](#online-mode)
@@ -27,7 +27,6 @@
   - [Write Enable Register (0x85)](#write-enable-register-0x85)
   - [Burn Process Sequence](#burn-process-sequence)
   - [Polling Pause/Resume](#polling-pauseresume)
-  - [Visibility](#visibility)
 - [Implementation Reference](#implementation-reference)
 
 ---
@@ -59,22 +58,17 @@ Power pins must be enabled **before** PGM entry and disabled **after** PGM exit.
 
 ## Chip Identification (Verify Chip)
 
-The "Verify Chip" function identifies the connected chip via hardware. Available in **all modes** (User, Engineering, BackDoor), but the button is only visible in **Exit** mode (hidden in Programming and Online modes).
-
-### Identification Flow
+The "Verify Chip" function identifies the connected chip via hardware. Available in **all modes** (User, Engineering, BackDoor), but the button is only visible in **Exit** mode (see [UI Visibility by Mode](#ui-visibility-by-mode)).
 
 ```
-1. EN_PWR high  (GPIO:set:1:2:1)
-2. EN_HV high   (GPIO:set:1:0:1)
-3. Delay 100ms  (power stabilization)
-4. Enter PGM mode (legacy pattern)
-5. Set WDT timer (write to 0x84)
-6. Read chip ID: A3 → 2 bytes from 0x80 → decode to chip name
-7. Read eFuse burn status: A3 → 1 byte from 0x8E → decode bank/VCC status
-8. Exit PGM mode
-9. EN_PWR low  (GPIO:set:1:2:0)
-10. EN_HV low   (GPIO:set:1:0:0)
-11. Auto-select detected chip in UI
+1. Power on (see Power Sequence)
+2. Enter PGM mode (legacy pattern)
+3. Set WDT timer (write to 0x84)
+4. Read chip ID: A3 → 2 bytes from 0x80 → decode to chip name
+5. Read eFuse burn status: A3 → 1 byte from 0x8E → decode bank/VCC status
+6. Exit PGM mode
+7. Power off
+8. Auto-select detected chip in UI
 ```
 
 ### A3 Read Command
@@ -143,17 +137,7 @@ Encodes two version letters from 3-bit fields:
 | [4] | BANK0_STATUS | `1` = burned, `0` = empty |
 | [3:0] | (reserved) | -- |
 
-#### eFuse Burn Pre-condition
-
-Before executing eFuse burn commands (A7/A8), VCC voltage **must** be checked by the caller (see [Burn Process Sequence](#burn-process-sequence)):
-
-```
-1. Read register 0x8E
-2. If (reg0x8E & 0xC0) != 0x00 → ABORT (VCC too low)
-3. If (reg0x8E & 0xC0) == 0x00 → proceed with write enable + A7/A8
-```
-
-**Note**: `ProgramEfuseAsync()` does NOT perform its own VCC check — this is the caller's responsibility.
+**Note**: `ProgramEfuseAsync()` does NOT perform its own VCC check — this is the caller's responsibility. See [Burn Process Sequence](#burn-process-sequence) for the full pre-check flow.
 
 #### Decode Examples
 
@@ -201,13 +185,24 @@ XAML (MxxxxView.xaml):
 
 | Transition | Steps |
 |-----------|-------|
-| Exit → Programming | EN_PWR/EN_HV high → PGM pattern → WDT + register polling |
-| Exit → Online | EN_PWR/EN_HV high → PGM pattern → RPM polling + logging |
-| Programming → Exit | stops polling → A5 exit + PWM re-init → EN_PWR/EN_HV low |
-| Online → Exit | stops RPM polling → A5 exit + PWM re-init → EN_PWR/EN_HV low |
+| Exit → Programming | Power on → PGM pattern → WDT + register polling |
+| Exit → Online | Power on → PGM pattern → RPM polling + logging |
+| Programming → Exit | Stop polling → A5 exit + PWM re-init → power off |
+| Online → Exit | Stop RPM polling → A5 exit + PWM re-init → power off |
 | Programming ↔ Online | StopAllTasks → Exit → re-enter as target mode |
 
 **Note**: Switching between Programming and Online goes through Exit first. The PGM pattern is only re-sent when transitioning from Exit state.
+
+### UI Visibility by Mode
+
+| Element | Exit | Programming | Online |
+|---------|------|-------------|--------|
+| Bank 0/1 status group | Visible | Hidden | Hidden |
+| Register CRC display (MainWindow) | Visible | Visible | Hidden |
+| eFuse Burn group | Hidden | Visible | Hidden |
+| Verify Chip button | Visible | Hidden | Hidden |
+
+Controlled by computed properties on `MxxxxViewModel`: `ShowBankStatus` (true when Exit), `ShowCrcDisplay` (true when not Online). CRC visibility is forwarded through `MainViewModel.ShowCrcDisplay`.
 
 ### Mode Switching Internals
 
@@ -228,40 +223,26 @@ All buttons call `HandleModeSwitchAsync(targetMode)` → `MxxxxOperationService.
 
 **Purpose**: Register read/write with WDT-protected operation.
 
-| Step | Action |
-|------|--------|
-| 1 | Stop all background tasks (if any) |
-| 2 | EN_PWR high, EN_HV high |
-| 3 | Send `M8XXX:pgm:...` → wait for ACK |
-| 4 | Initialize WDT timer (write to `0x84`) |
-| 5 | Read chip ID (A3 from `0x80`) — abort on mismatch |
-| 6 | Write GUI register values to chip (A1 batch write) |
-| 7 | Set auto-reload off (write `0x01` to `0x86`) |
-| 8 | Start background WDT + register polling loop (A4 + A3 every ~1000ms) |
-
-**Can execute when**: not switching modes AND not already in Programming mode.
-
-See [PGM Entry Protocol](#pgm-entry-protocol) for full technical details.
+After PGM entry (see [PGM Entry Protocol](#pgm-entry-protocol)):
+1. Initialize WDT timer (write to `0x84`)
+2. Read chip ID (A3 from `0x80`) — abort on mismatch
+3. Write GUI register values to chip (A1 batch write)
+4. Set auto-reload off (write `0x01` to `0x86`)
+5. Start background WDT + register polling loop (A4 + A3 every ~1000ms)
 
 ### Online Mode
 
 **Purpose**: Real-time RPM data collection and plotting.
 
-| Step | Action |
-|------|--------|
-| 1 | Stop all background tasks (if any) |
-| 2 | EN_PWR high, EN_HV high |
-| 3 | Send `M8XXX:pgm:...` → wait for ACK |
-| 4 | Initialize CSV log (`logs/Mxxxx_RPM_yyyyMMdd_HHmmss.csv`) |
-| 5 | Start elapsed-time stopwatch |
-| 6 | Show plot window, add "RPM" signal |
-| 7 | Start RPM polling loop (every `ReadInterval` ms, default 50ms): |
-| | a. Read 2 bytes from `0x88–0x89` (Big-Endian) via A3 |
-| | b. Calculate RPM: `raw * RpmRatio` |
-| | c. Push data point to plot |
-| | d. Write row to CSV (`Timestamp(ms),RawData,RPM`) |
-
-**Can execute when**: not switching modes AND not already in Online mode.
+After PGM entry (see [PGM Entry Protocol](#pgm-entry-protocol)):
+1. Initialize CSV log (`logs/Mxxxx_RPM_yyyyMMdd_HHmmss.csv`)
+2. Start elapsed-time stopwatch
+3. Show plot window, add "RPM" signal
+4. Start RPM polling loop (every `ReadInterval` ms, default 50ms):
+   - a. Read 2 bytes from `0x88–0x89` (Big-Endian) via A3
+   - b. Calculate RPM: `raw * RpmRatio`
+   - c. Push data point to plot
+   - d. Write row to CSV (`Timestamp(ms),RawData,RPM`)
 
 **Error handling**: 3 consecutive read failures → auto-exit with warning dialog.
 
@@ -269,17 +250,11 @@ See [PGM Entry Protocol](#pgm-entry-protocol) for full technical details.
 
 **Purpose**: Return to idle state. Displayed as a red button.
 
-| Step | Action |
-|------|--------|
-| 1 | Stop all background tasks (cancel CancellationTokenSource) |
-| 2 | Close log file (if Online mode was active) |
-| 3 | *(Non-User Mode only)* Prompt: "Reset auto-reload bit (0x86 = 0x00)?" |
-| 4 | If confirmed: `A0` write `0x00` to `0x86` |
-| 5 | Send exit command: `UART:setb:1\nA5\nPWM:init:0:0:0:{freq}\n` |
-| 6 | EN_PWR low, EN_HV low |
-| 7 | Update mode state to Exit, fire `ModeChanged` event |
-
-**Can execute when**: not switching modes AND not already in Exit mode.
+1. Stop all background tasks (cancel CancellationTokenSource)
+2. Close log file (if Online mode was active)
+3. *(Non-User Mode only)* Prompt: "Reset auto-reload bit (0x86 = 0x00)?"
+4. If confirmed: `A0` write `0x00` to `0x86`
+5. Exit PGM and power off (see [Exit PGM](#exit-pgm))
 
 **Force exit**: Triggered on 3 consecutive polling failures or A3 read timeout. Auto-reload prompt is skipped.
 
@@ -436,7 +411,7 @@ Code: `ChipFamilyViewModelBase.OnSelectedChipChanged()` only calls `SaveLastSele
 
 ## eFuse Burn Group
 
-The eFuse Burn Group is a UI panel in the MXXXX navigation sidebar, visible only in **Programming** mode. It provides two burn operations:
+The eFuse Burn Group is a UI panel in the MXXXX navigation sidebar, visible only in **Programming** mode (see [UI Visibility by Mode](#ui-visibility-by-mode)). It provides two burn operations:
 
 - **Burn 1 Byte** — burns the currently selected register using the A7 command
 - **Burn Bytes** — burns multiple bytes from a start address using the A8 command
@@ -474,10 +449,6 @@ The WDT polling loop uses a `SemaphoreSlim` gate (`_pollingPause`). When `PauseP
 
 This avoids cancelling/restarting the entire polling loop (which would require re-initializing WDT, chip ID verify, GUI write, etc.).
 
-### Visibility
-
-The burn group Expander is only visible when `MxxxxOpMode == Programming` (controlled via XAML DataTrigger).
-
 ---
 
 ## Implementation Reference
@@ -492,7 +463,6 @@ The burn group Expander is only visible when `MxxxxOpMode == Programming` (contr
 | eFuse burn command | `Services/Hardware/MxxxxProtocolService.cs` → `ProgramEfuseAsync()` |
 | Verify Chip UI | `ViewModels/Families/MxxxxViewModel.cs` → `VerifyChipAsync()` |
 | GPIO control | `Services/Interfaces/IMcuService.cs` → `SetGpioPinAsync()` |
-| Verify Chip XAML | `Views/Families/MxxxxView.xaml` → Verify Chip button (Exit mode only) |
 
 ### Operation Modes
 
@@ -507,6 +477,8 @@ The burn group Expander is only visible when `MxxxxOpMode == Programming` (contr
 | RPM data read | `Services/Hardware/MxxxxSpecificStrategy.cs` → `ReadRpmRawDataAsync()` |
 | Force exit | `Services/Hardware/MxxxxOperationService.cs` → `ForceExitAsync()` |
 | Mode enum | `Models/MxxxxOperationMode.cs` |
+| UI visibility | `ViewModels/Families/MxxxxViewModel.cs` → `ShowBankStatus`, `ShowCrcDisplay` |
+| CRC visibility forwarding | `ViewModels/MainViewModel.cs` → `ShowCrcDisplay` |
 
 ### PGM Entry Protocol
 

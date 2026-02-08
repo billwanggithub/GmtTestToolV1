@@ -42,6 +42,16 @@ namespace GmtTestTool.ViewModels.Families
             _ => "#808080"                               // Gray
         };
 
+        /// <summary>
+        /// Bank status group is only visible in Exit mode (hidden in Programming/Online)
+        /// </summary>
+        public bool ShowBankStatus => MxxxxOpMode == MxxxxOperationMode.Exit;
+
+        /// <summary>
+        /// CRC display is hidden in Online mode
+        /// </summary>
+        public bool ShowCrcDisplay => MxxxxOpMode != MxxxxOperationMode.Online;
+
         // NOTE: CurrentChip, AvailableChips, SelectedChip 已在基類中定義
 
         [ObservableProperty]
@@ -150,6 +160,8 @@ namespace GmtTestTool.ViewModels.Families
             {
                 MxxxxOpMode = mode;
                 OnPropertyChanged(nameof(MxxxxOpStatusColor));
+                OnPropertyChanged(nameof(ShowBankStatus));
+                OnPropertyChanged(nameof(ShowCrcDisplay));
                 UpdateModeCommands();
             };
 
