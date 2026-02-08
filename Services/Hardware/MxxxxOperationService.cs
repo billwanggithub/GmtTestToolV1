@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using GmtTestTool.Models;
 using GmtTestTool.Services.Infrastructure;
 using GmtTestTool.Services.Interfaces;
+using GmtTestTool.ViewModels;
 using System.Windows;
 
 namespace GmtTestTool.Services
@@ -20,10 +21,7 @@ namespace GmtTestTool.Services
         private readonly IMxxxxConfigService _configService;
         private readonly IOperationModeService _operationModeService;
         private readonly IMcuService _mcuService;
-
-        // EN_PWR = Port B, Pin 2; EN_HV = Port B, Pin 0
-        private const int EnPwrPort = 1, EnPwrPin = 2;
-        private const int EnHvPort = 1, EnHvPin = 0;
+        private readonly GpioTestViewModel _gpioTestViewModel;
 
         private IMxxxxSpecificStrategy? _strategy;
         private MxxxxOperationMode _currentMode = MxxxxOperationMode.Exit;
@@ -91,7 +89,8 @@ namespace GmtTestTool.Services
             ILogger logger,
             IMxxxxConfigService configService,
             IOperationModeService operationModeService,
-            IMcuService mcuService)
+            IMcuService mcuService,
+            GpioTestViewModel gpioTestViewModel)
         {
             _protocol = protocol;
             _plotService = plotService;
@@ -99,6 +98,7 @@ namespace GmtTestTool.Services
             _configService = configService;
             _operationModeService = operationModeService;
             _mcuService = mcuService;
+            _gpioTestViewModel = gpioTestViewModel;
 
             ReadInterval = 50;
             _registerPollingEnabled = configService.CurrentConfig.RegisterPollingEnabled;
@@ -712,15 +712,19 @@ namespace GmtTestTool.Services
         private async Task PowerUpAsync()
         {
             _logger.Information("[Power] EN_PWR high → EN_HV high");
-            await _mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 1);
-            await _mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 1);
+            if (!await _gpioTestViewModel.SetPinValueByTagAsync("EN_PWR", true))
+                _logger.Warning("[Power] EN_PWR pin not found in GPIO config");
+            if (!await _gpioTestViewModel.SetPinValueByTagAsync("EN_HV", true))
+                _logger.Warning("[Power] EN_HV pin not found in GPIO config");
         }
 
         private async Task PowerDownAsync()
         {
             _logger.Information("[Power] EN_PWR low → EN_HV low");
-            await _mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 0);
-            await _mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 0);
+            if (!await _gpioTestViewModel.SetPinValueByTagAsync("EN_PWR", false))
+                _logger.Warning("[Power] EN_PWR pin not found in GPIO config");
+            if (!await _gpioTestViewModel.SetPinValueByTagAsync("EN_HV", false))
+                _logger.Warning("[Power] EN_HV pin not found in GPIO config");
         }
 
         private async Task ForceExitAsync(string message)

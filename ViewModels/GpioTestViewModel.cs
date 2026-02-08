@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 
@@ -33,6 +34,46 @@ namespace GmtTestTool.ViewModels
 
         [ObservableProperty]
         private bool _isModeVisible = false;
+
+        /// <summary>
+        /// 根據 Tag 尋找 GPIO pin（使用快照避免集合修改）
+        /// </summary>
+        public GpioPinViewModel? FindPinByTag(string tag)
+        {
+            var snapshot = Gpios.ToArray();
+            return snapshot.FirstOrDefault(p => string.Equals(p.Tag, tag, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
+        /// 根據 Tag 設定 GPIO pin 值並寫入硬體。
+        /// 透過 UI Dispatcher 設定 Value 以保持 UI 同步。
+        /// </summary>
+        /// <returns>true = 成功, false = 找不到 pin</returns>
+        public async Task<bool> SetPinValueByTagAsync(string tag, bool value)
+        {
+            var pin = FindPinByTag(tag);
+            if (pin == null) return false;
+
+            // 設定旗標避免 OnValueChanged 觸發重複寫入
+            pin._isSettingProgrammatically = true;
+            try
+            {
+                // 透過 UI Dispatcher 設定 Value 以更新綁定
+                await Application.Current.Dispatcher.InvokeAsync(() =>
+                {
+                    pin.Value = value;
+                });
+
+                // 明確呼叫 WriteAsync 確保硬體命令按序執行
+                await pin.WriteAsync();
+            }
+            finally
+            {
+                pin._isSettingProgrammatically = false;
+            }
+
+            return true;
+        }
 
         private void LoadDefaultGpios()
         {

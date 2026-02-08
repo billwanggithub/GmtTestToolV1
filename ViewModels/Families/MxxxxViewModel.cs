@@ -24,6 +24,7 @@ namespace GmtTestTool.ViewModels.Families
     {
         // MXXXX-specific DI fields
         private readonly IMxxxxOperationService _mxxxOpService;
+        private readonly GpioTestViewModel _gpioTestViewModel;
 
         // Override base property
         public override string FamilyName => "MXXXX";
@@ -121,11 +122,12 @@ namespace GmtTestTool.ViewModels.Families
             IOperationModeService operationModeService,
             IMxxxxOperationService mxxxxOpService,
             IChipStateService chipStateService,
-
+            GpioTestViewModel gpioTestViewModel,
             ILogger logger)
             : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, operationModeService, chipStateService, logger)
         {
             _mxxxOpService = mxxxxOpService;
+            _gpioTestViewModel = gpioTestViewModel;
 
             // 訂閱操作模式變更以通知 IsUserMode
             _operationModeService.PropertyChanged += (s, e) =>
@@ -286,16 +288,11 @@ namespace GmtTestTool.ViewModels.Families
 
         #region Verify Chip (Hardware Identification)
 
-        // EN_PWR = Port B, Pin 2; EN_HV = Port B, Pin 0
-        private const int EnPwrPort = 1, EnPwrPin = 2;
-        private const int EnHvPort = 1, EnHvPin = 0;
-
         [RelayCommand(CanExecute = nameof(CanVerifyChip))]
         private async Task VerifyChipAsync()
         {
             IsVerifyingChip = true;
             VerifyChipCommand.NotifyCanExecuteChanged();
-            var mcuService = _serviceProvider.GetRequiredService<IMcuService>();
             bool powerEnabled = false;
             try
             {
@@ -305,8 +302,8 @@ namespace GmtTestTool.ViewModels.Families
 
                 // 1. Power sequence: EN_PWR high → EN_HV high → delay 100ms
                 _logger.Information("[VerifyChip] 啟用電源: EN_PWR → EN_HV");
-                await mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 1);
-                await mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 1);
+                await _gpioTestViewModel.SetPinValueByTagAsync("EN_PWR", true);
+                await _gpioTestViewModel.SetPinValueByTagAsync("EN_HV", true);
                 powerEnabled = true;
                 await Task.Delay(100);
 
@@ -356,8 +353,8 @@ namespace GmtTestTool.ViewModels.Families
 
                 // 7. Power down: EN_PWR low → EN_HV low
                 _logger.Information("[VerifyChip] 關閉電源: EN_PWR → EN_HV");
-                await mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 0);
-                await mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 0);
+                await _gpioTestViewModel.SetPinValueByTagAsync("EN_PWR", false);
+                await _gpioTestViewModel.SetPinValueByTagAsync("EN_HV", false);
                 powerEnabled = false;
 
                 if (string.IsNullOrEmpty(chipName))
@@ -398,8 +395,8 @@ namespace GmtTestTool.ViewModels.Families
                 {
                     try
                     {
-                        await mcuService.SetGpioPinAsync(EnPwrPort, EnPwrPin, 0);
-                        await mcuService.SetGpioPinAsync(EnHvPort, EnHvPin, 0);
+                        await _gpioTestViewModel.SetPinValueByTagAsync("EN_PWR", false);
+                        await _gpioTestViewModel.SetPinValueByTagAsync("EN_HV", false);
                     }
                     catch (Exception ex)
                     {

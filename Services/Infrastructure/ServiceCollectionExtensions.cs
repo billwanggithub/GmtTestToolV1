@@ -142,7 +142,7 @@ public static class ServiceCollectionExtensions
                 services.AddTransient<UartCdcViewModel>(); // UART CDC 測試 ViewModel
                 services.AddTransient<PwmTestViewModel>(); // PWM 測試 ViewModel
         
-                    services.AddTransient<GpioTestViewModel>(); // GPIO 測試 ViewModel
+                    services.AddSingleton<GpioTestViewModel>(); // GPIO 測試 ViewModel (Singleton - shared pin state)
                     services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
                             services.AddTransient<TaggedFieldsDemoViewModel>(); // Demo 視窗 ViewModel
                             services.AddTransient<FirmwareUpdateViewModel>(); // 韌體更新 ViewModel

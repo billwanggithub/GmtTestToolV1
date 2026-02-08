@@ -12,6 +12,7 @@ namespace GmtTestTool.ViewModels
         private readonly IMcuService? _mcuService;
         private readonly ILogger? _logger;
         private bool _isUpdatingFromRead = false;
+        internal bool _isSettingProgrammatically = false;
 
         // Port map for display
         public static readonly string[] PortMap = new[] { "PA", "PB", "PC", "PD", "PE", "PF", "PG", "PH" };
@@ -70,8 +71,8 @@ namespace GmtTestTool.ViewModels
 
         partial void OnValueChanged(bool? value)
         {
-            if (_isUpdatingFromRead || IsInput) return;
-            
+            if (_isUpdatingFromRead || _isSettingProgrammatically || IsInput) return;
+
             // Fire and forget write to keep UI responsive
             WriteAsync().ConfigureAwait(false);
         }
