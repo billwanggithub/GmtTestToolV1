@@ -762,7 +762,6 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             DetachAllLoggers();
 
             string selectedChip = chipName ?? RegisterView.SelectedChip?.Name ?? string.Empty;
-            _lastBoundChip = selectedChip; // 記錄最後綁定的晶片名稱
 
             // 重試機制：最多嘗試 3 次，每次間隔 200ms
             int retryCount = 0;
@@ -813,6 +812,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
             if (token.IsCancellationRequested || _isDisposed) return;
 
             HasFields = found > 0;
+            _lastBoundChip = found > 0 ? selectedChip : null;
             _logger.Debug($"[M8322CA] 最終綁定結果: 找到 {found} 個欄位");
 
             if (found > 0)

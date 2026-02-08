@@ -215,6 +215,13 @@ namespace GmtTestTool.ViewModels.Families
                 // Select chip in RegisterView (使用 Tag 作為唯一識別)
                 await _registerViewViewModel.SelectChipByNameAsync(chipData.Tag, FamilyName);
 
+                // Explicitly trigger binding after register tree is loaded
+                // (ChipLoadedMessage via Dispatcher.BeginInvoke may not fire in time on first load)
+                if (CurrentChip is M8322caViewModel m8322caVm)
+                {
+                    m8322caVm.UpdateBinding(chipData.Name);
+                }
+
                 // Sync PGM options
                 SyncPgmOptions(chipData);
 

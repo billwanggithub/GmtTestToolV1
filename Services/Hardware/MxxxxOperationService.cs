@@ -425,7 +425,9 @@ namespace GmtTestTool.Services
 
             if (!string.Equals(detectedChipName, expectedChipName, StringComparison.OrdinalIgnoreCase))
             {
-                string message = $"Chip version not matched!\n\nExpected: {expectedChipName}\nDetected: {detectedChipName}\n\nPGM mode has been aborted.";
+                string message = _operationModeService.CurrentMode == OperationMode.UserMode
+                    ? "Chip version not matched!\n\nPGM mode has been aborted."
+                    : $"Chip version not matched!\n\nExpected: {expectedChipName}\nDetected: {detectedChipName}\n\nPGM mode has been aborted.";
                 _logger.Error($"[WDT Init] Chip ID mismatch: expected={expectedChipName}, detected={detectedChipName}");
                 await ForceExitAsync(message);
                 return false;
