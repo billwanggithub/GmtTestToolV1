@@ -348,4 +348,17 @@
     <sys:String x:Key="Language_TraditionalChinese">繁體中文</sys:String>
     <sys:String x:Key="Language_SimplifiedChinese">简体中文</sys:String>
 
+    <!-- ========================================
+         M8322CA Tab Items
+         ======================================== -->
+    <sys:String x:Key="M8322_Tab_OutputDriver">Drive Parameters</sys:String>
+    <sys:String x:Key="M8322_Tab_Startup">Startup Parameters</sys:String>
+    <sys:String x:Key="M8322_Tab_Ipd">Initial Position Detection</sys:String>
+    <sys:String x:Key="M8322_Tab_SpeedCurve">Speed Curve</sys:String>
+    <sys:String x:Key="M8322_Tab_CloseLoop">Closed Loop</sys:String>
+    <sys:String x:Key="M8322_Tab_CmdPin">Input Control Pin</sys:String>
+    <sys:String x:Key="M8322_Tab_SoDefinition">Output Signal Pin</sys:String>
+    <sys:String x:Key="M8322_Tab_Protection">Protection Settings</sys:String>
+    <sys:String x:Key="M8322_Tab_Registers">Registers</sys:String>
+
 </ResourceDictionary>

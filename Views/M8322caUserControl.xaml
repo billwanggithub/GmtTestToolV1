@@ -148,226 +148,36 @@
                     <Setter Property="MinWidth" Value="150"/>
                 </Style>
             </TabControl.Resources>
-            <!-- Tab 1: General Configuration -->
-            <TabItem Header="基礎配置 (General)"
+            <!-- Tab 1: Output Driver Configuration -->
+            <TabItem Header="{DynamicResource M8322_Tab_OutputDriver}"
                     FontSize="14">
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                        HorizontalScrollBarVisibility="Disabled">
-                    <WrapPanel Orientation="Horizontal"
-                            Margin="10">
-                        <WrapPanel.Resources>
-                            <Style TargetType="ContentControl"
-                                    BasedOn="{StaticResource AutoHideStyle}">
-                                <Setter Property="ContentTemplate"
-                                        Value="{StaticResource CardWrapperTemplate}"/>
-                                <Setter Property="Margin"
-                                        Value="0,0,0,5"/>
-                                <Setter Property="Height"
-                                        Value="40"/>
-                            </Style>
-                            <Style TargetType="GroupBox">
-                                <Setter Property="Margin"
-                                        Value="5"/>
-                                <Setter Property="Padding"
-                                        Value="5"/>
-                                <Setter Property="BorderBrush"
-                                        Value="#DDD"/>
-                                <Setter Property="Background"
-                                        Value="White"/>
-                                <Setter Property="Width"
-                                        Value="340"/>
-                            </Style>
-                        </WrapPanel.Resources>
-
-                        <GroupBox Header="核心動態配置"
-                                Width="690"
-                                BorderBrush="{StaticResource PrimaryBrush}"
-                                BorderThickness="1.5">
-                            <UniformGrid Columns="2">
-                                <StackPanel Margin="0,0,5,0">
-                                    <TextBlock Text="合成屬性"
-                                            FontWeight="Bold"
-                                            Margin="0,0,0,5"
-                                            Foreground="{StaticResource PrimaryBrush}"/>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="Kp Gain"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding Kp, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
-                                                VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (25% / disable)"/>
-                                            <ComboBoxItem Content="1 (50% / disable)"/>
-                                            <ComboBoxItem Content="2 (25% / enable)"/>
-                                            <ComboBoxItem Content="3 (50% / enable)"/>
-                                        </ComboBox>
-                                    </DockPanel>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="PWM Freq"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding PwmFrequency, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
-                                                VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (64k / 32k)"/>
-                                            <ComboBoxItem Content="1 (64k / 64k)"/>
-                                            <ComboBoxItem Content="2 (32k / 32k)"/>
-                                            <ComboBoxItem Content="3 (32k / 64k)"/>
-                                        </ComboBox>
-                                    </DockPanel>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="Accel Stability"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding AccelerationStability, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
-                                                VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Normal / Disable)"/>
-                                            <ComboBoxItem Content="1 (Normal / Enable)"/>
-                                            <ComboBoxItem Content="2 (25% Duty / Disable)"/>
-                                            <ComboBoxItem Content="3 (25% Duty / Enable)"/>
-                                        </ComboBox>
-                                    </DockPanel>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="Floating Phase"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding FloatingPhase, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
-                                                VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
-                                            <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
-                                            <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
-                                            <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
-                                        </ComboBox>
-                                    </DockPanel>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="IPD Current"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding IpdDetectionCurrent, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
-                                                VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Opt1:0 / Opt0:0)"/>
-                                            <ComboBoxItem Content="1 (Opt1:0 / Opt0:1)"/>
-                                            <ComboBoxItem Content="2 (Opt1:1 / Opt0:0)"/>
-                                            <ComboBoxItem Content="3 (Opt1:1 / Opt0:1)"/>
-                                        </ComboBox>
-                                    </DockPanel>
-
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="Startup Mode"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox SelectedIndex="{Binding StartupMode, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}"
-                                                VerticalAlignment="Center">
-                                            <ComboBoxItem Content="0 (Normal)"/>
-                                            <ComboBoxItem Content="1 (One Cycle)"/>
-                                            <ComboBoxItem Content="2 (Full Duty)"/>
-                                        </ComboBox>
-                                    </DockPanel>
-                                </StackPanel>
-                                <StackPanel Margin="5,0,0,0">
-                                    <TextBlock Text="動態連動欄位"
-                                            FontWeight="Bold"
-                                            Margin="0,0,0,5"
-                                            Foreground="{StaticResource AccentBrush}"/>
-                                    <ContentControl Content="{Binding Field0206}"
-                                            Height="35"/>
-                                    <ContentControl Content="{Binding Field0300}"
-                                            Height="35"/>
-                                    <Separator Margin="0,5"/>
-                                    <ContentControl Content="{Binding Field0400}"
-                                            Height="35"/>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="FG Ratio"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0B02.Field.ComboBoxList}"
-                                                  SelectedValue="{Binding Field0B02.Field.NumericValue, Mode=TwoWay}"
-                                                SelectedValuePath="Index"
-                                                DisplayMemberPath="Value"
-                                                VerticalAlignment="Center"/>
-                                    </DockPanel>
-                                    <Separator Margin="0,5"/>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="啟動週期次數"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0F05.Field.ItemList}"
-                                                SelectedIndex="{Binding Field0F05.Field.NumericValue, Mode=TwoWay, Converter={StaticResource SelectedIndexToUIntConverter}}"
-                                                VerticalAlignment="Center"/>
-                                    </DockPanel>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="啟動截止轉速"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0303.Field.ItemList}"
-                                                SelectedIndex="{Binding Field0303.Field.NumericValue, Mode=TwoWay, Converter={StaticResource SelectedIndexToUIntConverter}}"
-                                                VerticalAlignment="Center"/>
-                                    </DockPanel>
-                                    <DockPanel Height="35">
-                                        <TextBlock Text="慣性偵測轉速"
-                                                Width="110"
-                                                VerticalAlignment="Center"/>
-                                        <ComboBox ItemsSource="{Binding Field0C04.Field.ItemList}"
-                                                SelectedIndex="{Binding Field0C04.Field.NumericValue, Mode=TwoWay, Converter={StaticResource SelectedIndexToUIntConverter}}"
-                                                VerticalAlignment="Center"/>
-                                    </DockPanel>
-                                </StackPanel>
-                            </UniformGrid>
-                        </GroupBox>
-
-                        <GroupBox Header="系統配置">
-                            <StackPanel>
-                                <ContentControl Content="{Binding Field0400}"/>
-                                <ContentControl Content="{Binding Field0404}"/>
-                                <ContentControl Content="{Binding Field0104}"/>
-                                <ContentControl Content="{Binding Field0706}"/>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="功能選項">
-                            <StackPanel>
-                                <ContentControl Content="{Binding Field0507}"/>
-                                <ContentControl Content="{Binding Field0A07}"/>
-                                <ContentControl Content="{Binding Field0B00}"/>
-                                <ContentControl Content="{Binding Field0407}"/>
-                                <ContentControl Content="{Binding Field0006}"/>
-                                <ContentControl Content="{Binding Field0607}"/>
-                                <ContentControl Content="{Binding Field0C07}"/>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="進階控制">
-                            <StackPanel>
-                                <ContentControl Content="{Binding Field0200}"/>
-                                <ContentControl Content="{Binding Field0201}"/>
-                                <ContentControl Content="{Binding Field0202}"/>
-                                <ContentControl Content="{Binding Field0203}"/>
-                                <ContentControl Content="{Binding Field0205}"/>
-                                <ContentControl Content="{Binding Field0207}"/>
-                            </StackPanel>
-                        </GroupBox>
-                        <GroupBox Header="其他設定">
-                            <StackPanel>
-                                <ContentControl Content="{Binding Field0B01}"/>
-                                <ContentControl Content="{Binding Field0C00}"/>
-                                <ContentControl Content="{Binding Field0D03}"/>
-                                <ContentControl Content="{Binding Field0F02}"/>
-                                <ContentControl Content="{Binding Field0F04}"/>
-                                <ContentControl Content="{Binding Field8204}"/>
-                            </StackPanel>
-                        </GroupBox>
-                    </WrapPanel>
-                </ScrollViewer>
+                <localM8322ca:OutputDriverControl/>
             </TabItem>
 
-            <!-- Tab 2: Speed Curve Tuning -->
-            <TabItem Header="速度曲線調校 (Curve)"
+            <!-- Tab 2: Startup Setting -->
+            <TabItem Header="{DynamicResource M8322_Tab_Startup}"
+                    FontSize="14">
+                <localM8322ca:StartupSettingControl/>
+            </TabItem>
+
+            <!-- Tab 3: IPD Setting -->
+            <TabItem Header="{DynamicResource M8322_Tab_Ipd}"
+                    FontSize="14">
+                <localM8322ca:IpdSettingControl/>
+            </TabItem>
+
+            <!-- Tab 4: Speed Curve Tuning -->
+            <TabItem Header="{DynamicResource M8322_Tab_SpeedCurve}"
                     FontSize="14">
                 <DockPanel Background="#F0F0F0" LastChildFill="True">
                     <!-- Global Settings Header -->
                     <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
                         <StackPanel Orientation="Horizontal">
-                            <ContentControl Content="{Binding Field0500}" 
+                            <ContentControl Content="{Binding Field0500}"
                                             ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
                                             VerticalAlignment="Center" Margin="0,0,20,0"/>
-                            
-                            <ContentControl Content="{Binding Field0400}" 
+
+                            <ContentControl Content="{Binding Field0400}"
                                             ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
                                             VerticalAlignment="Center"/>
 
@@ -376,7 +186,7 @@
                                 <TextBox Text="Open Loop" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
                                 <ComboBox ItemsSource="{Binding RpmSettingOpenLoop}"
                                           SelectedValue="{Binding RpmSettingOpenLoopSelectedIndex, Mode=TwoWay}"
-                                          SelectedValuePath="Index" 
+                                          SelectedValuePath="Index"
                                           DisplayMemberPath="Value"
                                           Width="80"
                                           VerticalContentAlignment="Center"/>
@@ -389,7 +199,7 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    
+
                     <!-- Pre-created Profile Controls (Visibility switching for better performance) -->
                     <Grid>
                         <!-- 0: COO -->
@@ -416,14 +226,35 @@
                 </DockPanel>
             </TabItem>
 
-            <!-- Tab 3: Output Driver Configuration -->
-            <TabItem Header="輸出驅動 (Output)"
-                    FontSize="14">
-                <localM8322ca:OutputDriverControl/>
+            <!-- Tab 5: Closed Loop (hidden on OOO mode, Field0500=2) -->
+            <TabItem Header="{DynamicResource M8322_Tab_CloseLoop}"
+                    FontSize="14"
+                    Visibility="{Binding Field0500.Field.NumericValue,
+                                Converter={StaticResource NumericInequalityToVisibilityConverter},
+                                ConverterParameter=2}">
+                <localM8322ca:CloseLoopControl/>
             </TabItem>
 
-            <!-- Tab 4: Register View -->
-            <TabItem Header="暫存器 (Registers)"
+            <!-- Tab 6: Input Control (CmdPin) -->
+            <TabItem Header="{DynamicResource M8322_Tab_CmdPin}"
+                    FontSize="14">
+                <localM8322ca:CmdPinControl/>
+            </TabItem>
+
+            <!-- Tab 7: Output Signal (SO Definition) -->
+            <TabItem Header="{DynamicResource M8322_Tab_SoDefinition}"
+                    FontSize="14">
+                <localM8322ca:SoDefinitionControl/>
+            </TabItem>
+
+            <!-- Tab 8: Protection -->
+            <TabItem Header="{DynamicResource M8322_Tab_Protection}"
+                    FontSize="14">
+                <localM8322ca:ProtectionControl/>
+            </TabItem>
+
+            <!-- Tab 9: Register View -->
+            <TabItem Header="{DynamicResource M8322_Tab_Registers}"
                     FontSize="14"
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                 <ContentControl Content="{Binding RegisterView}" />

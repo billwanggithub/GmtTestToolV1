@@ -348,4 +348,17 @@
     <sys:String x:Key="Language_TraditionalChinese">繁體中文</sys:String>
     <sys:String x:Key="Language_SimplifiedChinese">简体中文</sys:String>
 
+    <!-- ========================================
+         M8322CA 分页标签
+         ======================================== -->
+    <sys:String x:Key="M8322_Tab_OutputDriver">驱动参数设置</sys:String>
+    <sys:String x:Key="M8322_Tab_Startup">启动参数设置</sys:String>
+    <sys:String x:Key="M8322_Tab_Ipd">初始位置检测</sys:String>
+    <sys:String x:Key="M8322_Tab_SpeedCurve">速度曲线</sys:String>
+    <sys:String x:Key="M8322_Tab_CloseLoop">闭环设置</sys:String>
+    <sys:String x:Key="M8322_Tab_CmdPin">输入控制引脚</sys:String>
+    <sys:String x:Key="M8322_Tab_SoDefinition">输出信号引脚</sys:String>
+    <sys:String x:Key="M8322_Tab_Protection">保护功能设置</sys:String>
+    <sys:String x:Key="M8322_Tab_Registers">寄存器</sys:String>
+
 </ResourceDictionary>
