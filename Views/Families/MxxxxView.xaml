@@ -311,16 +311,20 @@
                     </StackPanel>
                 </Button>
 
-                <!-- eFuse Burn Group (Programming Mode Only) -->
+                <!-- eFuse Burn Group (Programming Mode Only, Hidden in User Mode) -->
                 <Expander IsExpanded="False" Margin="0,15,0,0"
                           Foreground="#EEE" BorderBrush="#444" BorderThickness="1">
                     <Expander.Style>
                         <Style TargetType="Expander">
                             <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Programming">
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding MxxxxOpMode}" Value="Programming"/>
+                                        <Condition Binding="{Binding IsUserMode}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
                                     <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
+                                </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Expander.Style>
