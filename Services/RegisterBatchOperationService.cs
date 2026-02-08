@@ -48,7 +48,8 @@ public class RegisterBatchOperationService
         ProtocolType currentProtocol,
         ChipInfo? selectedChip,
         CancellationToken token,
-        Action<int, int, double>? onProgress = null)
+        Action<int, int, double>? onProgress = null,
+        Func<Task>? onHardwareAccess = null)
     {
         int readCount = 0;
         int mismatchCount = 0;
@@ -116,6 +117,7 @@ public class RegisterBatchOperationService
                     {
                         uint startAddr = baseAddress + group[0].Register!.AddressOffset;
                         uint[] values = await hardwareService.ReadMultipleRegistersAsync(startAddr, group.Count, token);
+                        if (onHardwareAccess != null) await onHardwareAccess();
 
                         for (int j = 0; j < group.Count; j++)
                         {
@@ -139,6 +141,7 @@ public class RegisterBatchOperationService
                         uint address = baseAddress + reg.AddressOffset;
                         uint oldValue = reg.Value;
                         uint value = await hardwareService.ReadRegisterAsync(address, token);
+                        if (onHardwareAccess != null) await onHardwareAccess();
                         reg.SetValueFromHardware(value);
                         if (oldValue != value) mismatchCount++;
                         readCount++;
@@ -201,7 +204,8 @@ public class RegisterBatchOperationService
         bool isResetMode,
         uint resetValue,
         CancellationToken token,
-        Action<int, int, double>? onProgress = null)
+        Action<int, int, double>? onProgress = null,
+        Func<Task>? onHardwareAccess = null)
     {
         IEnumerable<RegisterItemViewModel> peripheralsToProcess;
 
@@ -272,6 +276,7 @@ public class RegisterBatchOperationService
                 if (batch.Count == 1)
                 {
                     await hardwareService.WriteRegisterAsync(startAddr, values[0], token);
+                    if (onHardwareAccess != null) await onHardwareAccess();
 
                     // I2C protocol: log individual register write
                     if (currentProtocol == ProtocolType.I2C)
@@ -282,6 +287,7 @@ public class RegisterBatchOperationService
                 else
                 {
                     await hardwareService.WriteMultipleRegistersAsync(startAddr, values, token);
+                    if (onHardwareAccess != null) await onHardwareAccess();
 
                     // I2C protocol: log each register in batch write
                     if (currentProtocol == ProtocolType.I2C)

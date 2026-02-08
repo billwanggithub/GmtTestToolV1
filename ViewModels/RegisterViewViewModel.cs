@@ -2820,7 +2820,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     OpProgress = progress;
                     progressWindow.ViewModel.UpdateMessage($"正在讀取... {current}/{total}");
                     StatusMessage = $"正在讀取... {current}/{total} ({(int)progress}%)";
-                });
+                },
+                onHardwareAccess: () => FlashLedAsync(LedgPort, LedgPin));
 
             UpdateChipCrc();
 
@@ -2974,7 +2975,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 {
                     OpProgress = progress;
                     progressWindow.ViewModel.UpdateMessage($"寫入中... {current}/{total}");
-                });
+                },
+                onHardwareAccess: () => FlashLedAsync(LedrPort, LedrPin));
 
             if (processedCount == 0)
             {
@@ -3068,6 +3070,30 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     /// </summary>
     private bool CanExecuteHardwareCommands() => IsConnected && SelectedChip != null;
 
+    // ── LED Flash 常數（與 GpioTestViewModel 預設定義一致）──
+    private const int LedgPort = 2;   // LEDG: Port C, Pin 14
+    private const int LedgPin = 14;
+    private const int LedrPort = 1;   // LEDR: Port B, Pin 10
+    private const int LedrPin = 10;
+    private const int LedFlashDurationMs = 50;
+
+    /// <summary>
+    /// 觸發 LED 脈衝：set 1 → delay → set 0（失敗靜默處理，不中斷暫存器操作）
+    /// </summary>
+    private async Task FlashLedAsync(int port, int pin)
+    {
+        try
+        {
+            await _hardwareControlService.SetGpioPinAsync(port, pin, 1);
+            await Task.Delay(LedFlashDurationMs);
+            await _hardwareControlService.SetGpioPinAsync(port, pin, 0);
+        }
+        catch
+        {
+            // LED 閃爍為視覺回饋，失敗不應中斷暫存器操作
+        }
+    }
+
     /// <summary>
     /// 讀取單一暫存器並比較值（用於 [R] 按鈕）
     /// </summary>
@@ -3109,6 +3135,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
             // 讀取硬體值
             uint hardwareValue = await _hardwareService.ReadRegisterAsync(address, token);
+            await FlashLedAsync(LedgPort, LedgPin);
 
             // MXXXX 晶片在 User Mode 下隱藏位址和數值
             if (ShouldHideRegisterDetails())
@@ -3214,6 +3241,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 _logger.Information($"[W] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
             }
             await _hardwareService.WriteRegisterAsync(address, value, token);
+            await FlashLedAsync(LedrPort, LedrPin);
 
             // 儲存當前值作為參考值（寫入成功後，不應標記為變更）
             registerItem.SaveCurrentValueAsReference();
@@ -3771,6 +3799,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 _logger.Debug($"[AutoWrite] 寫入 0x{address.ToString(addressFormat)} = 0x{value.ToString(valueFormat)}");
             }
             await _hardwareService.WriteRegisterAsync(address, value);
+            await FlashLedAsync(LedrPort, LedrPin);
 
             // 如果啟用自動驗證，寫入後讀取驗證
             if (AutoVerify)

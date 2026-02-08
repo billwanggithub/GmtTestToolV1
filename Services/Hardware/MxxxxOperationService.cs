@@ -104,6 +104,28 @@ namespace GmtTestTool.Services
             _registerPollingEnabled = configService.CurrentConfig.RegisterPollingEnabled;
         }
 
+        // ── LED Flash 常數（與 GpioTestViewModel 預設定義一致）──
+        private const int LedgPort = 2;   // LEDG: Port C, Pin 14
+        private const int LedgPin = 14;
+        private const int LedFlashDurationMs = 50;
+
+        /// <summary>
+        /// 觸發 LEDG 脈衝（失敗靜默處理，不中斷輪詢操作）
+        /// </summary>
+        private async Task FlashLedgAsync()
+        {
+            try
+            {
+                await _mcuService.SetGpioPinAsync(LedgPort, LedgPin, 1);
+                await Task.Delay(LedFlashDurationMs);
+                await _mcuService.SetGpioPinAsync(LedgPort, LedgPin, 0);
+            }
+            catch
+            {
+                // LED 閃爍為視覺回饋，失敗不應中斷輪詢操作
+            }
+        }
+
         public void SetStrategy(IMxxxxSpecificStrategy strategy)
         {
             _strategy = strategy;
@@ -490,6 +512,8 @@ namespace GmtTestTool.Services
 
                                 if (data != null)
                                 {
+                                    await FlashLedgAsync();
+
                                     ushort crc = CalculateCrc16(data);
                                     RegisterCrcUpdated?.Invoke(this, crc);
                                     RegisterDataUpdated?.Invoke(this, (data, baseAddress));
@@ -603,6 +627,8 @@ namespace GmtTestTool.Services
 
                         if (data.Length == registerCount)
                         {
+                            await FlashLedgAsync();
+
                             // 計算 CRC-16 (Modbus)
                             ushort crc = CalculateCrc16(data);
                             RegisterCrcUpdated?.Invoke(this, crc);
