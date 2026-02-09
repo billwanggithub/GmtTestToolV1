@@ -68,6 +68,8 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     #endregion
 
+    [ObservableProperty] private bool _isEditMode;
+
     [ObservableProperty] private bool _hasFields = false;
 
     public M8314aaViewModel(ILogger logger,
@@ -90,6 +92,11 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
             {
                 if (!_isDisposed) UpdateBinding(m.Value);
             }));
+        });
+
+        _messenger.Register<EditModeChangedMessage>(this, (r, m) =>
+        {
+            IsEditMode = m.Value;
         });
 
         // Check if chip is already loaded
