@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9535.648</AssemblyVersion>
-    <FileVersion>1.0.9535.647</FileVersion>
+    <AssemblyVersion>1.0.9536.675</AssemblyVersion>
+    <FileVersion>1.0.9536.674</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -51,6 +51,7 @@
     <EmbeddedResource Include="chips\GXXXX.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
+    <EmbeddedResource Include="chips\MXXXX - Copy.json" />
     <EmbeddedResource Include="chips\MXXXX.json">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
      </EmbeddedResource>

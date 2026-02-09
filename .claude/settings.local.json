@@ -48,7 +48,14 @@
       "mcp__ide__executeCode",
       "Bash(python3:*)",
       "Bash(git status:*)",
-      "mcp__ide__getDiagnostics"
+      "mcp__ide__getDiagnostics",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(cmd /c \"dir /b D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1$V0\")",
+      "Bash(cd:*)",
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" show:*)",
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" show 02f6feb)",
+      "Bash(claude --version)"
     ],
     "deny": [],
     "ask": []
