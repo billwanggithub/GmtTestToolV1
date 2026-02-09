@@ -424,6 +424,7 @@
 
             <!--  Name (Fill)  -->
             <TextBox
+                MinWidth="200"
                 VerticalAlignment="Center"
                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 Background="{Binding Field.BitWidth, Converter={StaticResource BitWidthToColorConverter}}"

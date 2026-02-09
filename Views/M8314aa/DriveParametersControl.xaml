@@ -1,14 +1,15 @@
-<UserControl x:Class="GmtTestTool.Views.M8314aa.DriveParametersControl"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
-             xmlns:converters="clr-namespace:GmtTestTool.Converters"
-             mc:Ignorable="d"
-             d:DesignHeight="600"
-             d:DesignWidth="1000"
-             d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}">
+<UserControl
+    x:Class="GmtTestTool.Views.M8314aa.DriveParametersControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="clr-namespace:GmtTestTool.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+    d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}"
+    d:DesignHeight="800"
+    d:DesignWidth="1000"
+    mc:Ignorable="d">
 
     <UserControl.Resources>
         <ResourceDictionary>
@@ -22,113 +23,191 @@
                 </Viewbox>
             </DataTemplate>
 
-            <Style x:Key="PurpleLabelStyle"
-                    TargetType="TextBlock">
-                <Setter Property="Background"
-                        Value="#A080D0"/>
-                <Setter Property="Foreground"
-                        Value="White"/>
-                <Setter Property="TextAlignment"
-                        Value="Center"/>
-                <Setter Property="Padding"
-                        Value="10,2"/>
-                <Setter Property="Height"
-                        Value="24"/>
-                <Setter Property="VerticalAlignment"
-                        Value="Center"/>
+            <Style x:Key="PurpleLabelStyle" TargetType="TextBlock">
+                <Setter Property="Background" Value="#A080D0" />
+                <Setter Property="Foreground" Value="White" />
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="Padding" Value="10,2" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
 
-            <Style x:Key="SectionLabelStyle"
-                    TargetType="TextBlock">
-                <Setter Property="FontSize"
-                        Value="13"/>
-                <Setter Property="FontWeight"
-                        Value="SemiBold"/>
-                <Setter Property="Foreground"
-                        Value="#333"/>
-                <Setter Property="Margin"
-                        Value="0,0,0,4"/>
+            <Style x:Key="SectionLabelStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="#333" />
+                <Setter Property="Margin" Value="0,0,0,4" />
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
     <Viewbox Stretch="Uniform">
-        <DockPanel Background="White"
-                Width="1000"
-                Height="600">
+        <DockPanel
+            Width="1000"
+            Height="800"
+            Background="White">
 
             <Canvas DockPanel.Dock="Top">
 
-                <!-- ROW 1 -->
+                <!--  ROW 1  -->
 
-                <!-- SECTION 1: FLOATING OPTION (Top Left) -->
-                <TextBlock Text="Floating Option" Style="{StaticResource SectionLabelStyle}"
-                           Canvas.Left="20" Canvas.Top="8"/>
-                <ContentControl Canvas.Left="20" Canvas.Top="30" Width="220" Height="40"
-                                Content="{Binding Field0103}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                <!--  SECTION 1: FLOATING OPTION (Top Left)  -->
+                <TextBlock
+                    Canvas.Left="20"
+                    Canvas.Top="8"
+                    Style="{StaticResource SectionLabelStyle}"
+                    Text="Floating Option" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="30"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0103}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-                <!-- SECTION 2: OPENING PHASE / LA_sel (Top Center) -->
-                <TextBlock Text="Opening Phase (LA_sel)" Style="{StaticResource SectionLabelStyle}"
-                           Canvas.Left="270" Canvas.Top="8"/>
-                <ContentControl Canvas.Left="270" Canvas.Top="30" Width="220" Height="40"
-                                Content="{Binding Field0101}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                <!--  SECTION 2: OPENING PHASE / LA_sel (Top Center)  -->
+                <TextBlock
+                    Canvas.Left="270"
+                    Canvas.Top="8"
+                    Style="{StaticResource SectionLabelStyle}"
+                    Text="Opening Phase (LA_sel)" />
+                <ContentControl
+                    Canvas.Left="270"
+                    Canvas.Top="30"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0101}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-                <!-- Floating Phase Image (spans both sections) -->
-                <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png"
-                       Canvas.Left="20" Canvas.Top="80" Width="470" Height="170" Stretch="Uniform"/>
+                <!--  Floating Phase Image (spans both sections)  -->
+                <Image
+                    Canvas.Left="20"
+                    Canvas.Top="80"
+                    Width="470"
+                    Height="170"
+                    Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png"
+                    Stretch="Uniform" />
 
-                <!-- SECTION 3: DRIVE MODE (Top Right) -->
-                <TextBlock Text="Drive Mode" Style="{StaticResource SectionLabelStyle}"
-                           Canvas.Left="540" Canvas.Top="8"/>
+                <!--  SECTION 3: DRIVE MODE (Top Right)  -->
+                <TextBlock
+                    Canvas.Left="540"
+                    Canvas.Top="8"
+                    Style="{StaticResource SectionLabelStyle}"
+                    Text="Drive Mode" />
 
-                <Viewbox Canvas.Left="540" Canvas.Top="30" Width="220" Height="40" Stretch="Fill">
+                <Viewbox
+                    Canvas.Left="540"
+                    Canvas.Top="30"
+                    Width="220"
+                    Height="40"
+                    Stretch="Fill">
                     <DockPanel Width="220" Height="40">
-                        <TextBlock Text="Pattern Sel" Style="{StaticResource PurpleLabelStyle}" Width="100" DockPanel.Dock="Left"/>
-                        <ComboBox SelectedIndex="{Binding DriveModeLowDuty, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}" VerticalContentAlignment="Center">
-                            <ComboBoxItem Content="SVPWM"/>
-                            <ComboBoxItem Content="SPWM"/>
-                            <ComboBoxItem Content="DPWM"/>
-                            <ComboBoxItem Content="T-PWM"/>
+                        <TextBlock
+                            Width="100"
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource PurpleLabelStyle}"
+                            Text="Pattern Sel" />
+                        <ComboBox VerticalContentAlignment="Center" SelectedIndex="{Binding DriveModeLowDuty, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}">
+                            <ComboBoxItem Content="SVPWM" />
+                            <ComboBoxItem Content="SPWM" />
+                            <ComboBoxItem Content="DPWM" />
+                            <ComboBoxItem Content="T-PWM" />
                         </ComboBox>
                     </DockPanel>
                 </Viewbox>
 
-                <!-- Drive Mode Image -->
-                <Image Source="pack://application:,,,/Assets/M8322Modulation.png"
-                       Canvas.Left="540" Canvas.Top="80" Width="420" Height="170" Stretch="Uniform"/>
+                <!--  Drive Mode Image  -->
+                <Image
+                    Canvas.Left="540"
+                    Canvas.Top="80"
+                    Width="420"
+                    Height="170"
+                    Source="pack://application:,,,/Assets/M8322Modulation.png"
+                    Stretch="Uniform" />
 
-                <!-- ROW 2 -->
+                <!--  ROW 2  -->
 
-                <!-- SECTION 4: DIRECTION (Bottom Left) -->
-                <TextBlock Text="Direction" Style="{StaticResource SectionLabelStyle}"
-                           Canvas.Left="20" Canvas.Top="268"/>
-                <ContentControl Canvas.Left="20" Canvas.Top="290" Width="220" Height="40"
-                                Content="{Binding Field0706}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                <!--  SECTION 4: DIRECTION (Bottom Left)  -->
+                <TextBlock
+                    Canvas.Left="20"
+                    Canvas.Top="268"
+                    Style="{StaticResource SectionLabelStyle}"
+                    Text="Direction" />
+                <ContentControl
+                    Canvas.Left="20"
+                    Canvas.Top="290"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0706}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-                <!-- Direction Image -->
-                <Image Source="pack://application:,,,/Assets/M8322Direction.png"
-                       Canvas.Left="20" Canvas.Top="340" Width="420" Height="140" Stretch="Uniform"/>
+                <!--  Direction Image  -->
+                <Image
+                    Canvas.Left="20"
+                    Canvas.Top="340"
+                    Width="420"
+                    Height="140"
+                    Source="pack://application:,,,/Assets/M8322Direction.png"
+                    Stretch="Uniform" />
 
-                <!-- SECTION 5: DRIVE FREQUENCY (Bottom Right) -->
-                <TextBlock Text="Drive Frequency (SO)" Style="{StaticResource SectionLabelStyle}"
-                           Canvas.Left="540" Canvas.Top="268"/>
-                <ContentControl Canvas.Left="540" Canvas.Top="290" Width="220" Height="40"
-                                Content="{Binding Field0300}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                <!--  SECTION 5: DRIVE FREQUENCY (Bottom Right)  -->
+                <TextBlock
+                    Canvas.Left="540"
+                    Canvas.Top="268"
+                    Style="{StaticResource SectionLabelStyle}"
+                    Text="Drive Frequency (SO)" />
+                <ContentControl
+                    Canvas.Left="540"
+                    Canvas.Top="290"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0300}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-                <!-- Frequency Image -->
-                <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png"
-                       Canvas.Left="540" Canvas.Top="340" Width="420" Height="140" Stretch="Uniform"/>
-                <!-- ADDITIONAL PARAMETERS -->
-                <StackPanel DockPanel.Dock="Top" Canvas.Left="0" Canvas.Top="500" Orientation="Horizontal" >
-                    <ContentControl Content="{Binding Field0100}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
-                    <ContentControl Content="{Binding Field0707}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
-                    <ContentControl Content="{Binding Field0907}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
-                    <ContentControl Content="{Binding Field0407}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
-                </StackPanel>
-                <StackPanel DockPanel.Dock="Top" Canvas.Left="0" Canvas.Top="540" Orientation="Horizontal" >
-                    <ContentControl Content="{Binding Field0101}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
-                </StackPanel>                
-
+                <!--  Frequency Image  -->
+                <Image
+                    Canvas.Left="540"
+                    Canvas.Top="340"
+                    Width="420"
+                    Height="140"
+                    Source="pack://application:,,,/Assets/M8322OutputFrequency.png"
+                    Stretch="Uniform" />
+                <!--  ADDITIONAL PARAMETERS  -->
+                <ContentControl
+                    Canvas.Left="0"
+                    Canvas.Top="500"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0100}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <ContentControl
+                    Canvas.Left="0"
+                    Canvas.Top="530"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0707}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <ContentControl
+                    Canvas.Left="0"
+                    Canvas.Top="560"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0907}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <ContentControl
+                    Canvas.Left="0"
+                    Canvas.Top="590"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0407}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                <ContentControl
+                    Canvas.Left="0"
+                    Canvas.Top="620"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0101}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
             </Canvas>
 
         </DockPanel>
