@@ -1,51 +1,47 @@
-<UserControl x:Class="GmtTestTool.Views.M8322ca.OutputDriverControl"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
-             xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
-             mc:Ignorable="d"
-             d:DesignHeight="750"
-        d:DesignWidth="1000"
-             d:DataContext="{d:DesignInstance viewModels:M8322caViewModel}">
+<UserControl
+    x:Class="GmtTestTool.Views.M8322ca.OutputDriverControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+    d:DataContext="{d:DesignInstance viewModels:M8322caViewModel}"
+    d:DesignHeight="750"
+    d:DesignWidth="1000"
+    mc:Ignorable="d">
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <Style x:Key="DraggableItemStyle"
-                    TargetType="ListBoxItem">
-                <Setter Property="Padding"
-                        Value="0"/>
-                <Setter Property="Background"
-                        Value="Transparent"/>
-                <Setter Property="BorderThickness"
-                        Value="0"/>
-                <Setter Property="HorizontalContentAlignment"
-                        Value="Stretch"/>
-                <Setter Property="VerticalContentAlignment"
-                        Value="Stretch"/>
+            <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ListBoxItem">
                             <Grid>
-                                <Border x:Name="OuterBorder"
-                                        Background="{TemplateBinding Background}"
-                                        BorderBrush="Transparent"
-                                        BorderThickness="1">
-                                    <ContentPresenter/>
+                                <Border
+                                    x:Name="OuterBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1">
+                                    <ContentPresenter />
                                 </Border>
-                                <Thumb x:Name="ResizeThumb"
-                                       Width="10"
-                                        Height="10"
-                                       HorizontalAlignment="Right"
-                                        VerticalAlignment="Bottom"
-                                       Cursor="SizeNWSE"
-                                       Visibility="Collapsed"
-                                       DragDelta="ResizeThumb_DragDelta">
+                                <Thumb
+                                    x:Name="ResizeThumb"
+                                    Width="10"
+                                    Height="10"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom"
+                                    Cursor="SizeNWSE"
+                                    DragDelta="ResizeThumb_DragDelta"
+                                    Visibility="Collapsed">
                                     <Thumb.Template>
                                         <ControlTemplate>
-                                            <Border Background="#88CCFF"
-                                                    CornerRadius="2"/>
+                                            <Border Background="#88CCFF" CornerRadius="2" />
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
@@ -53,26 +49,15 @@
                             <ControlTemplate.Triggers>
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}"
-                                                Value="True"/>
-                                        <Condition Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                Value="True"/>
+                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                        <Condition Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
                                     </MultiDataTrigger.Conditions>
-                                    <Setter TargetName="OuterBorder"
-                                            Property="BorderBrush"
-                                            Value="#88CCFF"/>
-                                    <Setter TargetName="OuterBorder"
-                                            Property="Background"
-                                            Value="#1088CCFF"/>
-                                    <Setter TargetName="OuterBorder"
-                                            Property="Cursor"
-                                            Value="SizeAll"/>
+                                    <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#88CCFF" />
+                                    <Setter TargetName="OuterBorder" Property="Background" Value="#1088CCFF" />
+                                    <Setter TargetName="OuterBorder" Property="Cursor" Value="SizeAll" />
                                 </MultiDataTrigger>
-                                <DataTrigger Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        Value="True">
-                                    <Setter TargetName="ResizeThumb"
-                                            Property="Visibility"
-                                            Value="Visible"/>
+                                <DataTrigger Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                    <Setter TargetName="ResizeThumb" Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -80,158 +65,236 @@
                 </Setter>
             </Style>
 
-            <Style x:Key="PurpleLabelStyle"
-                    TargetType="TextBlock">
-                <Setter Property="Background"
-                        Value="#A080D0"/>
-                <Setter Property="Foreground"
-                        Value="White"/>
-                <Setter Property="TextAlignment"
-                        Value="Center"/>
-                <Setter Property="Padding"
-                        Value="10,2"/>
-                <Setter Property="Height"
-                        Value="24"/>
-                <Setter Property="VerticalAlignment"
-                        Value="Center"/>
+            <Style x:Key="PurpleLabelStyle" TargetType="TextBlock">
+                <Setter Property="Background" Value="#A080D0" />
+                <Setter Property="Foreground" Value="White" />
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="Padding" Value="10,2" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Viewbox x:Name="MainViewbox"
-            Stretch="Fill">
-        <Grid x:Name="MainGrid"
-                Background="White"
-                Width="1000"
-                Height="750">
-            <ListBox x:Name="CanvasListBox"
-                     Background="Transparent"
-                     BorderThickness="0"
-                     Padding="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                     ItemContainerStyle="{StaticResource DraggableItemStyle}"
-                     helpers:CanvasEditBehavior.EnableDeleteKey="True"
-                     PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
-                     PreviewMouseMove="ListBox_PreviewMouseMove"
-                     PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp">
+    <Viewbox x:Name="MainViewbox" Stretch="Fill">
+        <Grid
+            x:Name="MainGrid"
+            Width="1000"
+            Height="750"
+            Background="White">
+            <ListBox
+                x:Name="CanvasListBox"
+                Padding="0"
+                helpers:CanvasEditBehavior.EnableDeleteKey="True"
+                Background="Transparent"
+                BorderThickness="0"
+                ItemContainerStyle="{StaticResource DraggableItemStyle}"
+                PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+                PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
+                PreviewMouseMove="ListBox_PreviewMouseMove"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                ScrollViewer.VerticalScrollBarVisibility="Disabled">
 
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <Canvas Background="Transparent"
-                                Width="1000"
-                                Height="750"/>
+                        <Canvas
+                            Width="1000"
+                            Height="750"
+                            Background="Transparent" />
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
 
-                <!-- ROW 1 -->
+                <!--  ROW 1  -->
 
-                <!-- SECTION 1: FLOATING PHASE (Top Left) -->
-                <ListBoxItem x:Name="L_Floating_Degree" Canvas.Left="20" Canvas.Top="20" Width="220" Height="40"
-                             Content="{Binding Field0205}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                
-                <ListBoxItem x:Name="L_Floating_Phase_Group" Canvas.Left="252.4" Canvas.Top="22.0" Width="220.0" Height="40.0">
+                <!--  SECTION 1: FLOATING PHASE (Top Left)  -->
+                <ListBoxItem
+                    x:Name="L_Floating_Degree"
+                    Canvas.Left="20"
+                    Canvas.Top="20"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0205}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+                <ListBoxItem
+                    x:Name="L_Floating_Phase_Group"
+                    Canvas.Left="252.4"
+                    Canvas.Top="22.0"
+                    Width="220.0"
+                    Height="40.0">
                     <Viewbox Stretch="Fill">
-                    <DockPanel Width="220" Height="40">
-                        <TextBlock Text="開窗相位" Style="{StaticResource PurpleLabelStyle}" Width="100" DockPanel.Dock="Left"/>
-                        <ComboBox SelectedIndex="{Binding FloatingPhase, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}" VerticalContentAlignment="Center">
-                            <ComboBoxItem Content="7.5°"/>
-                            <ComboBoxItem Content="10°"/>
-                            <ComboBoxItem Content="15°"/>
-                            <ComboBoxItem Content="22.5°"/>
-                        </ComboBox>
-                    </DockPanel>
+                        <DockPanel Width="220" Height="40">
+                            <TextBlock
+                                Width="100"
+                                DockPanel.Dock="Left"
+                                Style="{StaticResource PurpleLabelStyle}"
+                                Text="開窗相位" />
+                            <ComboBox VerticalContentAlignment="Center" SelectedIndex="{Binding FloatingPhase, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}">
+                                <ComboBoxItem Content="7.5°" />
+                                <ComboBoxItem Content="10°" />
+                                <ComboBoxItem Content="15°" />
+                                <ComboBoxItem Content="22.5°" />
+                            </ComboBox>
+                        </DockPanel>
                     </Viewbox>
                 </ListBoxItem>
 
-                <ListBoxItem x:Name="L_Floating_Img" Canvas.Left="20" Canvas.Top="60" Width="420" Height="180">
+                <ListBoxItem
+                    x:Name="L_Floating_Img"
+                    Canvas.Left="20"
+                    Canvas.Top="60"
+                    Width="420"
+                    Height="180">
                     <Viewbox Stretch="Fill">
-                        <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png" Width="420" Height="180" Stretch="Uniform"/>
+                        <Image
+                            Width="420"
+                            Height="180"
+                            Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png"
+                            Stretch="Uniform" />
                     </Viewbox>
                 </ListBoxItem>
 
-                <!-- SECTION 2: MODULATION (Top Right) -->
-                <ListBoxItem x:Name="R_Modulation_Bit" Canvas.Left="520" Canvas.Top="20" Width="220" Height="40"
-                             Content="{Binding Field0D06}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                
-                <ListBoxItem x:Name="R_Modulation_Img" Canvas.Left="520" Canvas.Top="60" Width="420" Height="180">
+                <!--  SECTION 2: MODULATION (Top Right)  -->
+                <ListBoxItem
+                    x:Name="R_Modulation_Bit"
+                    Canvas.Left="520"
+                    Canvas.Top="20"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0D06}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+                <ListBoxItem
+                    x:Name="R_Modulation_Img"
+                    Canvas.Left="520"
+                    Canvas.Top="60"
+                    Width="420"
+                    Height="180">
                     <Viewbox Stretch="Fill">
-                        <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Width="420" Height="180" Stretch="Uniform"/>
+                        <Image
+                            Width="420"
+                            Height="180"
+                            Source="pack://application:,,,/Assets/M8322Modulation.png"
+                            Stretch="Uniform" />
                     </Viewbox>
                 </ListBoxItem>
 
-                <!-- ROW 2 -->
+                <!--  ROW 2  -->
 
-                <!-- SECTION 3: DIRECTION (Mid Left) -->
-                <ListBoxItem x:Name="L_Direction_Bit" Canvas.Left="20" Canvas.Top="260" Width="220" Height="40"
-                             Content="{Binding Field0405}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-                
-                <ListBoxItem x:Name="L_Direction_Img" Canvas.Left="20" Canvas.Top="300" Width="420" Height="180">
+                <!--  SECTION 3: DIRECTION (Mid Left)  -->
+                <ListBoxItem
+                    x:Name="L_Direction_Bit"
+                    Canvas.Left="20"
+                    Canvas.Top="260"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0405}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+                <ListBoxItem
+                    x:Name="L_Direction_Img"
+                    Canvas.Left="20"
+                    Canvas.Top="300"
+                    Width="420"
+                    Height="180">
                     <Viewbox Stretch="Fill">
-                        <Image Source="pack://application:,,,/Assets/M8322Direction.png" Width="420" Height="180" Stretch="Uniform"/>
+                        <Image
+                            Width="420"
+                            Height="180"
+                            Source="pack://application:,,,/Assets/M8322Direction.png"
+                            Stretch="Uniform" />
                     </Viewbox>
                 </ListBoxItem>
 
-                <!-- SECTION 4: FREQUENCY (Mid Right) -->
-                <ListBoxItem x:Name="R_Freq_Group" Canvas.Left="520" Canvas.Top="260" Width="250" Height="60">
+                <!--  SECTION 4: FREQUENCY (Mid Right)  -->
+                <ListBoxItem
+                    x:Name="R_Freq_Group"
+                    Canvas.Left="520"
+                    Canvas.Top="260"
+                    Width="250"
+                    Height="60">
                     <Viewbox Stretch="Fill">
-                    <StackPanel Width="250" Height="60">
-                        <TextBlock Text="驅動頻率" Style="{StaticResource PurpleLabelStyle}" Width="150" HorizontalAlignment="Left"/>
-                        <ComboBox SelectedIndex="{Binding PwmFrequency, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}" Width="150" HorizontalAlignment="Left" VerticalContentAlignment="Center">
-                            <ComboBoxItem Content="64k / 32k"/>
-                            <ComboBoxItem Content="64k / 64k"/>
-                            <ComboBoxItem Content="32k / 32k"/>
-                            <ComboBoxItem Content="32k / 64k"/>
-                        </ComboBox>
-                    </StackPanel>
-                    </Viewbox>
-                </ListBoxItem>
-                
-                <ListBoxItem x:Name="R_Freq_Img" Canvas.Left="520" Canvas.Top="330" Width="420" Height="150">
-                    <Viewbox Stretch="Fill">
-                        <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png" Width="420" Height="150" Stretch="Uniform"/>
-                    </Viewbox>
-                </ListBoxItem>
-
-                <!-- ROW 3 -->
-
-                <!-- SECTION 5: COMPLEMENTARY (Bottom Left) -->
-                <ListBoxItem x:Name="L_Comp_Bit"
-                        Canvas.Left="20"
-                        Canvas.Top="500"
-                        Width="220"
-                        Height="40"
-                             Content="{Binding Field0403}"
-                        ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
-
-                <ListBoxItem x:Name="L_Comp_Img"
-                        Canvas.Left="20"
-                        Canvas.Top="540"
-                        Width="420"
-                        Height="160">
-                    <Viewbox Stretch="Fill">
-                        <Image Source="pack://application:,,,/Assets/M8322Complementtary.png" Width="420" Height="160"
-                            Stretch="Uniform"/>
+                        <StackPanel Width="250" Height="60">
+                            <TextBlock
+                                Width="150"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource PurpleLabelStyle}"
+                                Text="驅動頻率" />
+                            <ComboBox
+                                Width="150"
+                                HorizontalAlignment="Left"
+                                VerticalContentAlignment="Center"
+                                SelectedIndex="{Binding PwmFrequency, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}">
+                                <ComboBoxItem Content="64k / 32k" />
+                                <ComboBoxItem Content="64k / 64k" />
+                                <ComboBoxItem Content="32k / 32k" />
+                                <ComboBoxItem Content="32k / 64k" />
+                            </ComboBox>
+                        </StackPanel>
                     </Viewbox>
                 </ListBoxItem>
 
-                <ListBoxItem x:Name="L_OptionOff_Bit"
-                        Canvas.Left="20"
-                        Canvas.Top="710"
-                        Width="220"
-                        Height="40"
-                             Visibility="{Binding Field0403.Field.NumericValue, Converter={StaticResource InverseBoolToVisibilityConverter}}"
-                             Content="{Binding Field0207}"
-                        ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                <ListBoxItem
+                    x:Name="R_Freq_Img"
+                    Canvas.Left="520"
+                    Canvas.Top="330"
+                    Width="420"
+                    Height="150">
+                    <Viewbox Stretch="Fill">
+                        <Image
+                            Width="420"
+                            Height="150"
+                            Source="pack://application:,,,/Assets/M8322OutputFrequency.png"
+                            Stretch="Uniform" />
+                    </Viewbox>
+                </ListBoxItem>
 
-                <!-- SECTION 6: LEADING ANGLE & MODES (Bottom Right) -->
-                <ListBoxItem x:Name="R_SixFloating_Bit"
-                        Canvas.Left="520"
-                        Canvas.Top="540"
-                        Width="220"
-                        Height="40"
-                             Content="{Binding Field0201}"
-                        ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+                <!--  ROW 3  -->
+
+                <!--  SECTION 5: COMPLEMENTARY (Bottom Left)  -->
+                <ListBoxItem
+                    x:Name="L_Comp_Bit"
+                    Canvas.Left="20"
+                    Canvas.Top="500"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0403}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+                <ListBoxItem
+                    x:Name="L_Comp_Img"
+                    Canvas.Left="20"
+                    Canvas.Top="540"
+                    Width="420"
+                    Height="160">
+                    <Viewbox Stretch="Fill">
+                        <Image
+                            Width="420"
+                            Height="160"
+                            Source="pack://application:,,,/Assets/M8322Complementtary.png"
+                            Stretch="Uniform" />
+                    </Viewbox>
+                </ListBoxItem>
+
+                <ListBoxItem
+                    x:Name="L_OptionOff_Bit"
+                    Canvas.Left="20"
+                    Canvas.Top="710"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0207}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                    Visibility="{Binding Field0403.Field.NumericValue, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+
+                <!--  SECTION 6: LEADING ANGLE & MODES (Bottom Right)  -->
+                <ListBoxItem
+                    x:Name="R_SixFloating_Bit"
+                    Canvas.Left="520"
+                    Canvas.Top="540"
+                    Width="220"
+                    Height="40"
+                    Content="{Binding Field0201}"
+                    ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             </ListBox>
         </Grid>

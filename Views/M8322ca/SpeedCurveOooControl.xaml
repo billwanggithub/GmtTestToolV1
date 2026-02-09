@@ -15,14 +15,14 @@
     <UserControl.Resources>
         <ResourceDictionary>
             <Style x:Key="CurveLabelStyle" TargetType="TextBox">
-                <Setter Property="Background" Value="#A080D0"/>
-                <Setter Property="Foreground" Value="White"/>
-                <Setter Property="IsReadOnly" Value="True"/>
-                <Setter Property="BorderThickness" Value="0"/>
-                <Setter Property="TextAlignment" Value="Center"/>
-                <Setter Property="VerticalAlignment" Value="Center"/>
-                <Setter Property="VerticalContentAlignment" Value="Center"/>
-                <Setter Property="Padding" Value="5,2"/>
+                <Setter Property="Background" Value="#A080D0" />
+                <Setter Property="Foreground" Value="White" />
+                <Setter Property="IsReadOnly" Value="True" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Padding" Value="5,2" />
             </Style>
             <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
                 <Setter Property="Padding" Value="0" />
@@ -86,10 +86,10 @@
             Width="1000"
             Height="700"
             Padding="0"
+            helpers:CanvasEditBehavior.EnableDeleteKey="True"
             Background="#F8F8F8"
             BorderThickness="0"
             ItemContainerStyle="{StaticResource DraggableItemStyle}"
-            helpers:CanvasEditBehavior.EnableDeleteKey="True"
             PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
             PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
             PreviewMouseMove="ListBox_PreviewMouseMove"
@@ -214,45 +214,48 @@
                 Width="520"
                 Height="80">
                 <Viewbox Stretch="Fill">
-                    <StackPanel Orientation="Horizontal" Width="520" Height="80">
+                    <StackPanel
+                        Width="520"
+                        Height="80"
+                        Orientation="Horizontal">
                         <StackPanel Width="100" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="起轉點(%)" />
                             <TextBox
+                                VerticalAlignment="Center"
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
-                                Style="{StaticResource RegisterTextBoxStyle}"
-                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
+                                Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding RunStartPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                         <StackPanel Width="100" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="停轉點(%)" />
                             <TextBox
+                                VerticalAlignment="Center"
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
-                                Style="{StaticResource RegisterTextBoxStyle}"
-                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
+                                Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding RunStopPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                         <StackPanel Width="150" Margin="2">
-                            <TextBox Style="{StaticResource CurveLabelStyle}" Text="Close loop -> Open(%)" />
+                            <TextBox Style="{StaticResource CurveLabelStyle}" Text="Close loop -&gt; Open(%)" />
                             <TextBox
+                                VerticalAlignment="Center"
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
-                                Style="{StaticResource RegisterTextBoxStyle}"
-                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
+                                Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                         <StackPanel Width="150" Margin="2">
-                            <TextBox Style="{StaticResource CurveLabelStyle}" Text="Open loop -> Close(%)" />
+                            <TextBox Style="{StaticResource CurveLabelStyle}" Text="Open loop -&gt; Close(%)" />
                             <TextBox
+                                VerticalAlignment="Center"
                                 Background="#FFF9C4"
                                 IsReadOnly="True"
-                                Style="{StaticResource RegisterTextBoxStyle}"
-                                VerticalAlignment="Center"
                                 KeyDown="TextBox_KeyDown"
+                                Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding Open2ClosePoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
                     </StackPanel>
