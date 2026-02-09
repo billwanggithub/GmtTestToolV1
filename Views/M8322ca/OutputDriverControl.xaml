@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
              xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
              mc:Ignorable="d"
              d:DesignHeight="750"
@@ -110,6 +111,7 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
                      ItemContainerStyle="{StaticResource DraggableItemStyle}"
+                     helpers:CanvasEditBehavior.EnableDeleteKey="True"
                      PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
                      PreviewMouseMove="ListBox_PreviewMouseMove"
                      PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp">

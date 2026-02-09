@@ -47,9 +47,14 @@ namespace GmtTestTool.Services.Infrastructure
                 foreach (var item in itemsControl.Items)
                 {
                     var containerItem = itemsControl.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
-                    if (containerItem != null)
+                    // Use the container if available, otherwise fall back to the item itself
+                    var target = containerItem ?? item as FrameworkElement;
+                    if (target != null)
                     {
-                        AppendElementXaml(sb, containerItem, "            ");
+                        // Check if either the item or container is collapsed (deleted)
+                        bool isDeleted = target.Visibility == Visibility.Collapsed
+                            || (item is FrameworkElement fe && fe.Visibility == Visibility.Collapsed);
+                        AppendElementXaml(sb, target, "            ", isDeleted);
                     }
                 }
                 sb.AppendLine("        </" + container.GetType().Name + ">");
@@ -81,7 +86,7 @@ namespace GmtTestTool.Services.Infrastructure
             return FindParent<T>(parentObject);
         }
 
-        private void AppendElementXaml(StringBuilder sb, FrameworkElement element, string indent)
+        private void AppendElementXaml(StringBuilder sb, FrameworkElement element, string indent, bool isDeleted = false)
         {
             double left = Canvas.GetLeft(element);
             double top = Canvas.GetTop(element);
@@ -128,12 +133,16 @@ namespace GmtTestTool.Services.Infrastructure
             // Use the explicit x:Name from XAML if available, otherwise generate one
             string safeName = !string.IsNullOrEmpty(explicitName) ? explicitName : SanitizeName(typeName) + "_Container";
 
+            string deleteNote = (isDeleted || element.Visibility == Visibility.Collapsed)
+                ? " <!-- DELETED: remove this item from XAML -->" : "";
+
             sb.Append(indent + "<" + typeName + " x:Name=\"" + safeName + "\"");
             sb.Append(" Canvas.Left=\"" + left.ToString("F1") + "\"");
             sb.Append(" Canvas.Top=\"" + top.ToString("F1") + "\"");
             sb.Append(" Width=\"" + width.ToString("F1") + "\"");
             sb.Append(" Height=\"" + height.ToString("F1") + "\" />");
             sb.Append(comment);
+            sb.Append(deleteNote);
             sb.AppendLine();
         }
 

@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="clr-namespace:GmtTestTool.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
@@ -21,13 +22,6 @@
                 <Setter Property="Padding" Value="10,2" />
                 <Setter Property="Height" Value="24" />
                 <Setter Property="VerticalAlignment" Value="Center" />
-            </Style>
-
-            <Style x:Key="SectionLabelStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="13" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="#333" />
-                <Setter Property="Margin" Value="0,0,0,4" />
             </Style>
 
             <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
@@ -93,6 +87,7 @@
             Background="White"
             BorderThickness="0"
             ItemContainerStyle="{StaticResource DraggableItemStyle}"
+            helpers:CanvasEditBehavior.EnableDeleteKey="True"
             PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
             PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
             PreviewMouseMove="ListBox_PreviewMouseMove"
@@ -102,78 +97,41 @@
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas
-                        Width="960"
-                        Height="600"
+                        Width="555"
+                        Height="500"
                         Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
 
             <!--  =============================================  -->
-            <!--  ROW 1  -->
+            <!--  ROW 1: Floating Option / Drive Mode  -->
             <!--  =============================================  -->
 
-            <!--  SECTION 1: FLOATING OPTION (Top Left)  -->
-            <ListBoxItem
-                x:Name="FloatingOption_Label"
-                Canvas.Left="20"
-                Canvas.Top="8"
-                Width="160"
-                Height="22">
-                <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Floating Option" />
-            </ListBoxItem>
-
+            <!--  Floating Option field  -->
             <ListBoxItem
                 x:Name="FloatingOption_Field"
-                Canvas.Left="20"
-                Canvas.Top="30"
+                Canvas.Left="17"
+                Canvas.Top="13"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0103}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-            <!--  SECTION 2: OPENING PHASE / LA_sel (Top Center)  -->
-            <ListBoxItem
-                x:Name="OpeningPhase_Label"
-                Canvas.Left="270"
-                Canvas.Top="8"
-                Width="220"
-                Height="22">
-                <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Opening Phase (LA_sel)" />
-            </ListBoxItem>
-
-            <ListBoxItem
-                x:Name="OpeningPhase_Field"
-                Canvas.Left="270"
-                Canvas.Top="30"
-                Width="220"
-                Height="40"
-                Content="{Binding Field0101}"
-                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
-
-            <!--  Floating Phase Image (spans both sections)  -->
+            <!--  Floating Phase Image  -->
             <ListBoxItem
                 x:Name="FloatingPhaseImage_Container"
                 Canvas.Left="20"
                 Canvas.Top="80"
-                Width="470"
-                Height="170">
+                Width="250.5"
+                Height="117.2">
                 <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png" Stretch="Uniform" />
             </ListBoxItem>
 
-            <!--  SECTION 3: DRIVE MODE (Top Right)  -->
-            <ListBoxItem
-                x:Name="DriveMode_Label"
-                Canvas.Left="540"
-                Canvas.Top="8"
-                Width="120"
-                Height="22">
-                <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Drive Mode" />
-            </ListBoxItem>
-
+            <!--  Drive Mode (Pattern Sel)  -->
             <ListBoxItem
                 x:Name="DriveMode_Field"
-                Canvas.Left="540"
-                Canvas.Top="30"
+                Canvas.Left="312.6"
+                Canvas.Top="15.1"
                 Width="220"
                 Height="40">
                 <Viewbox Stretch="Fill">
@@ -196,31 +154,22 @@
             <!--  Drive Mode Image  -->
             <ListBoxItem
                 x:Name="DriveModeImage_Container"
-                Canvas.Left="540"
-                Canvas.Top="80"
-                Width="420"
-                Height="170">
+                Canvas.Left="304.5"
+                Canvas.Top="63"
+                Width="235.4"
+                Height="130.1">
                 <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Stretch="Uniform" />
             </ListBoxItem>
 
             <!--  =============================================  -->
-            <!--  ROW 2  -->
+            <!--  ROW 2: Direction / Drive Frequency  -->
             <!--  =============================================  -->
 
-            <!--  SECTION 4: DIRECTION (Bottom Left)  -->
-            <ListBoxItem
-                x:Name="Direction_Label"
-                Canvas.Left="20"
-                Canvas.Top="268"
-                Width="120"
-                Height="22">
-                <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Direction" />
-            </ListBoxItem>
-
+            <!--  Direction field  -->
             <ListBoxItem
                 x:Name="Direction_Field"
-                Canvas.Left="20"
-                Canvas.Top="290"
+                Canvas.Left="17"
+                Canvas.Top="209.2"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0706}"
@@ -229,27 +178,18 @@
             <!--  Direction Image  -->
             <ListBoxItem
                 x:Name="DirectionImage_Container"
-                Canvas.Left="20"
-                Canvas.Top="340"
-                Width="420"
-                Height="140">
+                Canvas.Left="9"
+                Canvas.Top="277.1"
+                Width="232.4"
+                Height="79.1">
                 <Image Source="pack://application:,,,/Assets/M8322Direction.png" Stretch="Uniform" />
             </ListBoxItem>
 
-            <!--  SECTION 5: DRIVE FREQUENCY (Bottom Right)  -->
-            <ListBoxItem
-                x:Name="DriveFrequency_Label"
-                Canvas.Left="540"
-                Canvas.Top="268"
-                Width="200"
-                Height="22">
-                <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Drive Frequency (SO)" />
-            </ListBoxItem>
-
+            <!--  Drive Frequency field  -->
             <ListBoxItem
                 x:Name="DriveFrequency_Field"
-                Canvas.Left="540"
-                Canvas.Top="290"
+                Canvas.Left="298.5"
+                Canvas.Top="209.2"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0300}"
@@ -258,10 +198,10 @@
             <!--  Frequency Image  -->
             <ListBoxItem
                 x:Name="FrequencyImage_Container"
-                Canvas.Left="540"
-                Canvas.Top="340"
-                Width="420"
-                Height="140">
+                Canvas.Left="297.5"
+                Canvas.Top="258.2"
+                Width="243.4"
+                Height="95.1">
                 <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png" Stretch="Uniform" />
             </ListBoxItem>
 
@@ -271,8 +211,8 @@
 
             <ListBoxItem
                 x:Name="Field0100_Container"
-                Canvas.Left="0"
-                Canvas.Top="500"
+                Canvas.Left="6"
+                Canvas.Top="381.2"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0100}"
@@ -280,8 +220,8 @@
 
             <ListBoxItem
                 x:Name="Field0707_Container"
-                Canvas.Left="231.7"
-                Canvas.Top="499.1"
+                Canvas.Left="299.6"
+                Canvas.Top="383.3"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0707}"
@@ -289,8 +229,8 @@
 
             <ListBoxItem
                 x:Name="Field0907_Container"
-                Canvas.Left="460.4"
-                Canvas.Top="499.6"
+                Canvas.Left="4.3"
+                Canvas.Top="413.8"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0907}"
@@ -298,8 +238,8 @@
 
             <ListBoxItem
                 x:Name="Field0407_Container"
-                Canvas.Left="687.5"
-                Canvas.Top="502.6"
+                Canvas.Left="299.3"
+                Canvas.Top="412.8"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0407}"
@@ -307,8 +247,8 @@
 
             <ListBoxItem
                 x:Name="Field0101_Bottom_Container"
-                Canvas.Left="1.5"
-                Canvas.Top="542.9"
+                Canvas.Left="6.5"
+                Canvas.Top="448.1"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0101}"

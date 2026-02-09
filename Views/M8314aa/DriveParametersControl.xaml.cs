@@ -13,7 +13,6 @@ public partial class DriveParametersControl : UserControl
     private double _initialY;
     private bool _isDragging;
     private M8314aaViewModel? _viewModel;
-
     public DriveParametersControl()
     {
         InitializeComponent();
@@ -155,8 +154,10 @@ public partial class DriveParametersControl : UserControl
                 if (height <= 0) height = lbi.Height;
 
                 string comment = GetItemDescription(lbi);
-                sb.AppendFormat("            <ListBoxItem x:Name=\"{0}\" Canvas.Left=\"{1:F1}\" Canvas.Top=\"{2:F1}\" Width=\"{3:F1}\" Height=\"{4:F1}\" /> {5}\n",
-                    lbi.Name, left, top, width, height, string.IsNullOrEmpty(comment) ? "" : "<!-- " + comment + " -->");
+                string deleteNote = lbi.Visibility == Visibility.Collapsed ? " <!-- DELETED: remove this item from XAML -->" : "";
+                string descComment = string.IsNullOrEmpty(comment) ? "" : "<!-- " + comment + " -->";
+                sb.AppendFormat("            <ListBoxItem x:Name=\"{0}\" Canvas.Left=\"{1:F1}\" Canvas.Top=\"{2:F1}\" Width=\"{3:F1}\" Height=\"{4:F1}\" /> {5}{6}\n",
+                    lbi.Name, left, top, width, height, descComment, deleteNote);
             }
         }
 

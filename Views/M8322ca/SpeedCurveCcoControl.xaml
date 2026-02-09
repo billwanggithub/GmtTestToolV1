@@ -108,6 +108,7 @@
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
                  ItemContainerStyle="{StaticResource DraggableItemStyle}"
+                 helpers:CanvasEditBehavior.EnableDeleteKey="True"
                  PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
                  PreviewMouseMove="ListBox_PreviewMouseMove"
                  PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp">
