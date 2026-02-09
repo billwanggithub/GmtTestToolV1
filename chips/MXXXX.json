@@ -557,7 +557,7 @@
                     {
                       "name": "FG Ratio",
                       "tag": "FG Ratio",
-                      "description": "若選擇過大會造成低轉顯示錯誤",
+                      "description": "若选择过大会造成低转显示错误",
                       "bitOffset": 2,
                       "bitWidth": 6
                     }
@@ -603,21 +603,21 @@
                       "bitOffset": 3,
                       "bitWidth": 1,
                       "options": [
-                        "不易誤判位置",
-                        "易誤判位置"
+                        "不易误判位置",
+                        "易误判位置"
                       ]
                     },
                     {
                       "name": "惯性运转下启动侦测转速",
                       "tag": "IPD enable speed ",
-                      "description": "1/4 / 1/8 / 1/16 / 1/32 啟動截止轉速",
+                      "description": "1/4 / 1/8 / 1/16 / 1/32 启动截止转速",
                       "bitOffset": 4,
                       "bitWidth": 2,
                       "options": [
-                        "1/4 啟動截止轉速",
-                        "1/8 啟動截止轉速",
-                        "1/16 啟動截止轉速",
-                        "1/32 啟動截止轉速"
+                        "1/4 启动截止转速",
+                        "1/8 启动截止转速",
+                        "1/16 启动截止转速",
+                        "1/32 启动截止转速"
                       ]
                     },
                     {
@@ -1666,7 +1666,7 @@
                     {
                       "name": "FG Ratio",
                       "tag": "FG Ratio",
-                      "description": "若選擇過大會造成低轉顯示錯誤",
+                      "description": "若选择过大会造成低转显示错误",
                       "bitOffset": 2,
                       "bitWidth": 6
                     }
@@ -1712,21 +1712,21 @@
                       "bitOffset": 3,
                       "bitWidth": 1,
                       "options": [
-                        "不易誤判位置",
-                        "易誤判位置"
+                        "不易误判位置",
+                        "易误判位置"
                       ]
                     },
                     {
                       "name": "惯性运转下启动侦测转速",
                       "tag": "IPD enable speed ",
-                      "description": "1/4 / 1/8 / 1/16 / 1/32 啟動截止轉速",
+                      "description": "1/4 / 1/8 / 1/16 / 1/32 启动截止转速",
                       "bitOffset": 4,
                       "bitWidth": 2,
                       "options": [
-                        "1/4 啟動截止轉速",
-                        "1/8 啟動截止轉速",
-                        "1/16 啟動截止轉速",
-                        "1/32 啟動截止轉速"
+                        "1/4 启动截止转速",
+                        "1/8 启动截止转速",
+                        "1/16 启动截止转速",
+                        "1/32 启动截止转速"
                       ]
                     },
                     {
@@ -2849,7 +2849,7 @@
                     {
                       "name": "FG Ratio",
                       "tag": "FG Ratio",
-                      "description": "若選擇過大會造成低轉顯示錯誤",
+                      "description": "若选择过大会造成低转显示错误",
                       "bitOffset": 2,
                       "bitWidth": 6
                     }
@@ -2888,7 +2888,7 @@
                     {
                       "name": "惯性运转下启动侦测转速",
                       "tag": "IPD enable speed ",
-                      "description": "1/4 / 1/8 / 1/16 / 1/32 啟動截止轉速",
+                      "description": "1/4 / 1/8 / 1/16 / 1/32 启动截止转速",
                       "bitOffset": 4,
                       "bitWidth": 2
                     },
@@ -5331,7 +5331,7 @@
                     {
                       "name": "PGM Timeout",
                       "tag": "PGM Timeout",
-                      "description": "time out時間韌體可以調整,第一次預設值為1s,resolution是0.125s",
+                      "description": "time out时间韧体可以调整,第一次默认值为1s,resolution是0.125s",
                       "bitOffset": 0,
                       "bitWidth": 8,
                       "optionsPython": {
@@ -5722,7 +5722,7 @@
                   "resetValue": 4,
                   "fields": [
                     {
-                      "name": "自動相角",
+                      "name": "自动相角",
                       "tag": "auto_mode_sel",
                       "description": "0: auto LA ; 1: non-auto",
                       "bitOffset": 0,
@@ -5746,7 +5746,7 @@
                       ]
                     },
                     {
-                      "name": "Floating option",
+                      "name": "开窗相位",
                       "tag": "Floating option",
                       "description": "00: 10 degree ; 01: 15 degree ; 10: 22.5 degree ; 11: 30 degree",
                       "bitOffset": 3,
@@ -5941,7 +5941,7 @@
                       ]
                     },
                     {
-                      "name": "死區補償",
+                      "name": "死区补偿",
                       "tag": "Dead time compensation",
                       "description": "",
                       "bitOffset": 7,
@@ -6061,7 +6061,7 @@
                       }
                     },
                     {
-                      "name": "FR UVW/VUW",
+                      "name": "转向设置",
                       "tag": "FR Rotation",
                       "description": "",
                       "bitOffset": 6,
@@ -6072,7 +6072,7 @@
                       ]
                     },
                     {
-                      "name": "開關速度",
+                      "name": "开关速度",
                       "tag": "boost mode",
                       "description": "",
                       "bitOffset": 7,
@@ -6146,7 +6146,7 @@
                       ]
                     },
                     {
-                      "name": "順風啟動偵測",
+                      "name": "顺风启动侦测",
                       "tag": "Windmill",
                       "description": "",
                       "bitOffset": 7,
@@ -7533,7 +7533,7 @@
                     {
                       "name": "PGM_Timeout",
                       "tag": "PGM_Timeout",
-                      "description": "time out時間韌體可以調整，第一次預設值為1s，resolution是0.125s",
+                      "description": "time out时间韧体可以调整，第一次默认值为1s，resolution是0.125s",
                       "bitOffset": 7,
                       "bitWidth": 1
                     }

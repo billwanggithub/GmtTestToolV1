@@ -97,8 +97,8 @@
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas
-                        Width="555"
-                        Height="500"
+                        Width="540"
+                        Height="510"
                         Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
@@ -110,8 +110,8 @@
             <!--  Floating Option field  -->
             <ListBoxItem
                 x:Name="FloatingOption_Field"
-                Canvas.Left="17"
-                Canvas.Top="13"
+                Canvas.Left="15"
+                Canvas.Top="15"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0103}"
@@ -130,8 +130,8 @@
             <!--  Drive Mode (Pattern Sel)  -->
             <ListBoxItem
                 x:Name="DriveMode_Field"
-                Canvas.Left="312.6"
-                Canvas.Top="15.1"
+                Canvas.Left="300"
+                Canvas.Top="15"
                 Width="220"
                 Height="40">
                 <Viewbox Stretch="Fill">
@@ -140,7 +140,8 @@
                             Width="100"
                             DockPanel.Dock="Left"
                             Style="{StaticResource PurpleLabelStyle}"
-                            Text="Pattern Sel" />
+                            Text="驅動模式" />
+                        <!-- DriveModeLowDuty (Bit1=REG05[7], Bit0=REG02[7])-->
                         <ComboBox VerticalContentAlignment="Center" SelectedIndex="{Binding DriveModeLowDuty, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}">
                             <ComboBoxItem Content="SVPWM" />
                             <ComboBoxItem Content="SPWM" />
@@ -168,8 +169,8 @@
             <!--  Direction field  -->
             <ListBoxItem
                 x:Name="Direction_Field"
-                Canvas.Left="17"
-                Canvas.Top="209.2"
+                Canvas.Left="15"
+                Canvas.Top="210"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0706}"
@@ -188,8 +189,8 @@
             <!--  Drive Frequency field  -->
             <ListBoxItem
                 x:Name="DriveFrequency_Field"
-                Canvas.Left="298.5"
-                Canvas.Top="209.2"
+                Canvas.Left="300"
+                Canvas.Top="210"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0300}"
@@ -211,8 +212,8 @@
 
             <ListBoxItem
                 x:Name="Field0100_Container"
-                Canvas.Left="6"
-                Canvas.Top="381.2"
+                Canvas.Left="15"
+                Canvas.Top="380"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0100}"
@@ -220,8 +221,8 @@
 
             <ListBoxItem
                 x:Name="Field0707_Container"
-                Canvas.Left="299.6"
-                Canvas.Top="383.3"
+                Canvas.Left="300"
+                Canvas.Top="380"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0707}"
@@ -229,8 +230,8 @@
 
             <ListBoxItem
                 x:Name="Field0907_Container"
-                Canvas.Left="4.3"
-                Canvas.Top="413.8"
+                Canvas.Left="15"
+                Canvas.Top="415"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0907}"
@@ -238,8 +239,8 @@
 
             <ListBoxItem
                 x:Name="Field0407_Container"
-                Canvas.Left="299.3"
-                Canvas.Top="412.8"
+                Canvas.Left="300"
+                Canvas.Top="415"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0407}"
@@ -247,8 +248,8 @@
 
             <ListBoxItem
                 x:Name="Field0101_Bottom_Container"
-                Canvas.Left="6.5"
-                Canvas.Top="448.1"
+                Canvas.Left="15"
+                Canvas.Top="450"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0101}"
