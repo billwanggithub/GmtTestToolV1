@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:vm="clr-namespace:GmtTestTool.ViewModels">
 
     <ResourceDictionary.MergedDictionaries>
@@ -435,5 +436,19 @@
     <!--  Minimal Card Wrapper (Compact)  -->
     <DataTemplate x:Key="CardWrapperTemplate">
         <ContentControl Content="{Binding}" ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+    </DataTemplate>
+
+    <!--  Default width for CanvasFieldTemplate (override per-view with DynamicResource)  -->
+    <sys:Double x:Key="CanvasFieldWidth">220</sys:Double>
+
+    <!--  Canvas Field Template (Viewbox wrapper for SimpleFieldNodeTemplate)  -->
+    <DataTemplate x:Key="CanvasFieldTemplate">
+        <Viewbox Stretch="Fill">
+            <ContentControl
+                Width="{DynamicResource CanvasFieldWidth}"
+                Height="40"
+                Content="{Binding}"
+                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
+        </Viewbox>
     </DataTemplate>
 </ResourceDictionary>

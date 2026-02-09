@@ -23,16 +23,6 @@
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
                 <Setter Property="Padding" Value="5,2"/>
             </Style>
-            <DataTemplate x:Key="CanvasFieldTemplate">
-                <Viewbox Stretch="Fill">
-                    <ContentControl
-                        Width="220"
-                        Height="40"
-                        Content="{Binding}"
-                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
-                </Viewbox>
-            </DataTemplate>
-
             <Style x:Key="DraggableItemStyle"
                    TargetType="ListBoxItem">
                 <Setter Property="Padding"

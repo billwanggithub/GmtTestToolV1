@@ -5,23 +5,14 @@
     xmlns:converters="clr-namespace:GmtTestTool.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}"
-    d:DesignHeight="623"
-    d:DesignWidth="808"
     mc:Ignorable="d">
 
     <UserControl.Resources>
         <ResourceDictionary>
-            <DataTemplate x:Key="CanvasFieldTemplate">
-                <Viewbox Stretch="Fill">
-                    <ContentControl
-                        Width="350"
-                        Height="40"
-                        Content="{Binding}"
-                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
-                </Viewbox>
-            </DataTemplate>
+            <sys:Double x:Key="CanvasFieldWidth">350</sys:Double>
 
             <Style x:Key="PurpleLabelStyle" TargetType="TextBlock">
                 <Setter Property="Background" Value="#A080D0" />
@@ -95,23 +86,24 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Viewbox x:Name="MainViewbox" Stretch="Fill">
-        <ListBox x:Name="CanvasListBox"
-                 Background="White" Width="808" Height="623.3"
-                 BorderThickness="0"
-                 Padding="0"
-                 ItemContainerStyle="{StaticResource DraggableItemStyle}"
-                 PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
-                 PreviewMouseMove="ListBox_PreviewMouseMove"
-                 PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+    <Viewbox x:Name="MainViewbox" Stretch="Uniform" VerticalAlignment="Top" HorizontalAlignment="Left">
+        <ListBox
+            x:Name="CanvasListBox"
+            Padding="0"
+            Background="White"
+            BorderThickness="0"
+            ItemContainerStyle="{StaticResource DraggableItemStyle}"
+            PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+            PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
+            PreviewMouseMove="ListBox_PreviewMouseMove"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            ScrollViewer.VerticalScrollBarVisibility="Disabled">
 
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas
-                        Width="808"
-                        Height="623.3"
+                        Width="960"
+                        Height="600"
                         Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
@@ -121,32 +113,69 @@
             <!--  =============================================  -->
 
             <!--  SECTION 1: FLOATING OPTION (Top Left)  -->
-            <ListBoxItem x:Name="FloatingOption_Label" Canvas.Left="20" Canvas.Top="8" Width="160" Height="22">
+            <ListBoxItem
+                x:Name="FloatingOption_Label"
+                Canvas.Left="20"
+                Canvas.Top="8"
+                Width="160"
+                Height="22">
                 <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Floating Option" />
             </ListBoxItem>
 
-            <ListBoxItem x:Name="FloatingOption_Field" Canvas.Left="20" Canvas.Top="30" Width="220" Height="40"
-                         Content="{Binding Field0103}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="FloatingOption_Field"
+                Canvas.Left="20"
+                Canvas.Top="30"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0103}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  SECTION 2: OPENING PHASE / LA_sel (Top Center)  -->
-            <ListBoxItem x:Name="OpeningPhase_Label" Canvas.Left="270" Canvas.Top="8" Width="220" Height="22">
+            <ListBoxItem
+                x:Name="OpeningPhase_Label"
+                Canvas.Left="270"
+                Canvas.Top="8"
+                Width="220"
+                Height="22">
                 <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Opening Phase (LA_sel)" />
             </ListBoxItem>
 
-            <ListBoxItem x:Name="OpeningPhase_Field" Canvas.Left="270" Canvas.Top="30" Width="220" Height="40"
-                         Content="{Binding Field0101}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="OpeningPhase_Field"
+                Canvas.Left="270"
+                Canvas.Top="30"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0101}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  Floating Phase Image (spans both sections)  -->
-            <ListBoxItem x:Name="FloatingPhaseImage_Container" Canvas.Left="20" Canvas.Top="80" Width="470" Height="170">
+            <ListBoxItem
+                x:Name="FloatingPhaseImage_Container"
+                Canvas.Left="20"
+                Canvas.Top="80"
+                Width="470"
+                Height="170">
                 <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png" Stretch="Uniform" />
             </ListBoxItem>
 
             <!--  SECTION 3: DRIVE MODE (Top Right)  -->
-            <ListBoxItem x:Name="DriveMode_Label" Canvas.Left="540" Canvas.Top="8" Width="120" Height="22">
+            <ListBoxItem
+                x:Name="DriveMode_Label"
+                Canvas.Left="540"
+                Canvas.Top="8"
+                Width="120"
+                Height="22">
                 <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Drive Mode" />
             </ListBoxItem>
 
-            <ListBoxItem x:Name="DriveMode_Field" Canvas.Left="540" Canvas.Top="30" Width="220" Height="40">
+            <ListBoxItem
+                x:Name="DriveMode_Field"
+                Canvas.Left="540"
+                Canvas.Top="30"
+                Width="220"
+                Height="40">
                 <Viewbox Stretch="Fill">
                     <DockPanel Width="220" Height="40">
                         <TextBlock
@@ -165,7 +194,12 @@
             </ListBoxItem>
 
             <!--  Drive Mode Image  -->
-            <ListBoxItem x:Name="DriveModeImage_Container" Canvas.Left="540" Canvas.Top="80" Width="420" Height="170">
+            <ListBoxItem
+                x:Name="DriveModeImage_Container"
+                Canvas.Left="540"
+                Canvas.Top="80"
+                Width="420"
+                Height="170">
                 <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Stretch="Uniform" />
             </ListBoxItem>
 
@@ -174,28 +208,60 @@
             <!--  =============================================  -->
 
             <!--  SECTION 4: DIRECTION (Bottom Left)  -->
-            <ListBoxItem x:Name="Direction_Label" Canvas.Left="20" Canvas.Top="268" Width="120" Height="22">
+            <ListBoxItem
+                x:Name="Direction_Label"
+                Canvas.Left="20"
+                Canvas.Top="268"
+                Width="120"
+                Height="22">
                 <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Direction" />
             </ListBoxItem>
 
-            <ListBoxItem x:Name="Direction_Field" Canvas.Left="20" Canvas.Top="290" Width="220" Height="40"
-                         Content="{Binding Field0706}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="Direction_Field"
+                Canvas.Left="20"
+                Canvas.Top="290"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0706}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  Direction Image  -->
-            <ListBoxItem x:Name="DirectionImage_Container" Canvas.Left="20" Canvas.Top="340" Width="420" Height="140">
+            <ListBoxItem
+                x:Name="DirectionImage_Container"
+                Canvas.Left="20"
+                Canvas.Top="340"
+                Width="420"
+                Height="140">
                 <Image Source="pack://application:,,,/Assets/M8322Direction.png" Stretch="Uniform" />
             </ListBoxItem>
 
             <!--  SECTION 5: DRIVE FREQUENCY (Bottom Right)  -->
-            <ListBoxItem x:Name="DriveFrequency_Label" Canvas.Left="540" Canvas.Top="268" Width="200" Height="22">
+            <ListBoxItem
+                x:Name="DriveFrequency_Label"
+                Canvas.Left="540"
+                Canvas.Top="268"
+                Width="200"
+                Height="22">
                 <TextBlock Style="{StaticResource SectionLabelStyle}" Text="Drive Frequency (SO)" />
             </ListBoxItem>
 
-            <ListBoxItem x:Name="DriveFrequency_Field" Canvas.Left="540" Canvas.Top="290" Width="220" Height="40"
-                         Content="{Binding Field0300}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="DriveFrequency_Field"
+                Canvas.Left="540"
+                Canvas.Top="290"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0300}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  Frequency Image  -->
-            <ListBoxItem x:Name="FrequencyImage_Container" Canvas.Left="540" Canvas.Top="340" Width="420" Height="140">
+            <ListBoxItem
+                x:Name="FrequencyImage_Container"
+                Canvas.Left="540"
+                Canvas.Top="340"
+                Width="420"
+                Height="140">
                 <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png" Stretch="Uniform" />
             </ListBoxItem>
 
@@ -203,20 +269,50 @@
             <!--  ADDITIONAL PARAMETERS  -->
             <!--  =============================================  -->
 
-            <ListBoxItem x:Name="Field0100_Container" Canvas.Left="0" Canvas.Top="500" Width="220" Height="40"
-                         Content="{Binding Field0100}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="Field0100_Container"
+                Canvas.Left="0"
+                Canvas.Top="500"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0100}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-            <ListBoxItem x:Name="Field0707_Container" Canvas.Left="231.7" Canvas.Top="499.1" Width="220" Height="40"
-                         Content="{Binding Field0707}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="Field0707_Container"
+                Canvas.Left="231.7"
+                Canvas.Top="499.1"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0707}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-            <ListBoxItem x:Name="Field0907_Container" Canvas.Left="460.4" Canvas.Top="499.6" Width="220" Height="40"
-                         Content="{Binding Field0907}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="Field0907_Container"
+                Canvas.Left="460.4"
+                Canvas.Top="499.6"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0907}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-            <ListBoxItem x:Name="Field0407_Container" Canvas.Left="687.5" Canvas.Top="502.6" Width="220" Height="40"
-                         Content="{Binding Field0407}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="Field0407_Container"
+                Canvas.Left="687.5"
+                Canvas.Top="502.6"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0407}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-            <ListBoxItem x:Name="Field0101_Bottom_Container" Canvas.Left="1.5" Canvas.Top="542.9" Width="220" Height="40"
-                         Content="{Binding Field0101}" ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+            <ListBoxItem
+                x:Name="Field0101_Bottom_Container"
+                Canvas.Left="1.5"
+                Canvas.Top="542.9"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0101}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
         </ListBox>
     </Viewbox>

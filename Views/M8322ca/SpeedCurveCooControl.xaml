@@ -25,17 +25,6 @@
                 <Setter Property="VerticalContentAlignment" Value="Center"/>
                 <Setter Property="Padding" Value="5,2"/>
             </Style>
-            <!--  Field Template Wrapper  -->
-            <DataTemplate x:Key="CanvasFieldTemplate">
-                <Viewbox Stretch="Fill">
-                    <ContentControl
-                        Width="220"
-                        Height="40"
-                        Content="{Binding}"
-                        ContentTemplate="{StaticResource SimpleFieldNodeTemplate}" />
-                </Viewbox>
-            </DataTemplate>
-
             <!--  Green Read-only Box Template  -->
             <DataTemplate x:Key="GreenBoxTemplate">
                 <DockPanel Height="24" LastChildFill="True">
