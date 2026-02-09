@@ -361,4 +361,10 @@
     <sys:String x:Key="M8322_Tab_Protection">保護功能設置</sys:String>
     <sys:String x:Key="M8322_Tab_Registers">暫存器</sys:String>
 
+    <!-- ========================================
+         M8314AA 分頁標籤
+         ======================================== -->
+    <sys:String x:Key="M8314_Tab_DriveParameters">驅動參數設置</sys:String>
+    <sys:String x:Key="M8314_Tab_Registers">暫存器</sys:String>
+
 </ResourceDictionary>

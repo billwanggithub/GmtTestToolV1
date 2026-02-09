@@ -56,13 +56,7 @@
             </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8314aaViewModel}">
-            <Grid>
-                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
-                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
-            </Grid>
+            <v:M8314aaUserControl />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8160aaViewModel}">
             <Grid>
