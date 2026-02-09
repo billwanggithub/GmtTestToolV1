@@ -30,6 +30,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     #region Field Bindings
 
+    [ObservableProperty] private RegisterItemViewModel? _field0000; // 驅動頻率 (addr 0x00, bit [1:0], 2-bit)
     [ObservableProperty] private RegisterItemViewModel? _field0100; // 自動相角 (addr 0x01, bit 0)
     [ObservableProperty] private RegisterItemViewModel? _field0103; // Floating option [1] (addr 0x01, bit 3)
     [ObservableProperty] private RegisterItemViewModel? _field0101; // LA_sel / Opening phase (addr 0x01, bit 1)
@@ -64,6 +65,25 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
             if (Field0207?.Field != null) Field0207.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
         finally { _isUpdatingDriveMode = false; }
+    }
+
+    /// <summary>
+    /// 超高頻輸出 toggle — swaps the ItemList of Field0000 (REG00[1:0]).
+    /// Off: [0]=32k 三角, [1]=None, [2]=64k 鋸齒, [3]=32k 鋸齒
+    /// On:  [0]=128k 三角, [1]=64k 三角, [2]=256k 鋸齒, [3]=128k 鋸齒
+    /// </summary>
+    [ObservableProperty] private bool _isUltraHighFrequencyOutput;
+
+    private static readonly List<object?> NormalFreqOptions = ["32k 三角", "None", "64k 鋸齒", "32k 鋸齒"];
+    private static readonly List<object?> UltraHighFreqOptions = ["128k 三角", "64k 三角", "256k 鋸齒", "128k 鋸齒"];
+
+    partial void OnIsUltraHighFrequencyOutputChanged(bool value)
+    {
+        var field = Field0000?.Field;
+        if (field == null) return;
+
+        field.ItemList = value ? UltraHighFreqOptions : NormalFreqOptions;
+        field.Refresh();
     }
 
     #endregion
@@ -201,6 +221,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     private void DoBinding(ObservableCollection<RegisterItemViewModel> tree)
     {
+        Field0000 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 0);
         Field0100 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 0);
         Field0103 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 3);
         Field0101 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 1);
@@ -228,10 +249,14 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
             DriveModeLowDuty = (bit1 ? 2 : 0) | (bit0 ? 1 : 0);
         }
         finally { _isUpdatingDriveMode = false; }
+
+        // DriveFrequency (REG00[1:0]) — apply initial ItemList based on checkbox state
+        OnIsUltraHighFrequencyOutputChanged(IsUltraHighFrequencyOutput);
     }
 
     private void ClearAllFields()
     {
+        Field0000 = null;
         Field0100 = null; Field0103 = null; Field0101 = null;
         Field0207 = null; Field0407 = null; Field0507 = null;
         Field0706 = null; Field0707 = null; Field0300 = null;

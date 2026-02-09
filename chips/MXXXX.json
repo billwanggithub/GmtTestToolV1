@@ -5623,25 +5623,15 @@
                   "resetValue": 0,
                   "fields": [
                     {
-                      "name": "floating zone freq low duty",
-                      "tag": "floating zone freq low duty",
-                      "description": "0: default(32MHz) ; 1: d2",
+                      "name": "驅動頻率",
+                      "tag": "output frequency",
+                      "description": "",
                       "bitOffset": 0,
-                      "bitWidth": 1,
+                      "bitWidth": 2,
                       "options": [
-                        "default(32MHz)",
-                        "d2"
-                      ]
-                    },
-                    {
-                      "name": "sawtooth floating low duty",
-                      "tag": "sawtooth floating low duty",
-                      "description": "0: triangle ; 1: sawtooth",
-                      "bitOffset": 1,
-                      "bitWidth": 1,
-                      "options": [
-                        "triangle",
-                        "sawtooth"
+                        "32k 三角",
+                        "32k 鋸齒",
+                        "64k 鋸齒"
                       ]
                     },
                     {

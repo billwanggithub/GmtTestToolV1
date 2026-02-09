@@ -80,14 +80,18 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Viewbox x:Name="MainViewbox" Stretch="Uniform" VerticalAlignment="Top" HorizontalAlignment="Left">
+    <Viewbox
+        x:Name="MainViewbox"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Top"
+        Stretch="Uniform">
         <ListBox
             x:Name="CanvasListBox"
             Padding="0"
+            helpers:CanvasEditBehavior.EnableDeleteKey="True"
             Background="White"
             BorderThickness="0"
             ItemContainerStyle="{StaticResource DraggableItemStyle}"
-            helpers:CanvasEditBehavior.EnableDeleteKey="True"
             PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
             PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
             PreviewMouseMove="ListBox_PreviewMouseMove"
@@ -141,7 +145,7 @@
                             DockPanel.Dock="Left"
                             Style="{StaticResource PurpleLabelStyle}"
                             Text="驅動模式" />
-                        <!-- DriveModeLowDuty (Bit1=REG05[7], Bit0=REG02[7])-->
+                        <!--  DriveModeLowDuty (Bit1=REG05[7], Bit0=REG02[7])  -->
                         <ComboBox VerticalContentAlignment="Center" SelectedIndex="{Binding DriveModeLowDuty, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}">
                             <ComboBoxItem Content="SVPWM" />
                             <ComboBoxItem Content="SPWM" />
@@ -193,7 +197,7 @@
                 Canvas.Top="210"
                 Width="220"
                 Height="40"
-                Content="{Binding Field0300}"
+                Content="{Binding Field0000}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  Frequency Image  -->
@@ -254,6 +258,25 @@
                 Height="40"
                 Content="{Binding Field0101}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  超高頻輸出 Checkbox  -->
+            <ListBoxItem
+                x:Name="UltraHighFreqOutput_Container"
+                Canvas.Left="300"
+                Canvas.Top="450"
+                Width="220">
+                <DockPanel Width="220">
+                    <TextBlock
+                        Width="100"
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource PurpleLabelStyle}"
+                        Text="超高頻輸出" />
+                    <CheckBox
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        IsChecked="{Binding IsUltraHighFrequencyOutput, Mode=TwoWay}" />
+                </DockPanel>
+            </ListBoxItem>
 
         </ListBox>
     </Viewbox>
