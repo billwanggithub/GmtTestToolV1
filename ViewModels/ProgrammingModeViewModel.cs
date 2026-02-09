@@ -20,7 +20,7 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty] private string _statusMessage = "Ready";
 
         // PGM Parameters
-        [ObservableProperty] private string _pgmPattern = "legacy";
+        [ObservableProperty] private PgmPattern _pgmPattern = PgmPattern.Legacy;
         [ObservableProperty] private bool _pgmCascadable = false;
         [ObservableProperty] private uint _pgmBaud = 9600;
         [ObservableProperty] private int _pgmHigh = 1;
@@ -45,7 +45,7 @@ namespace GmtTestTool.ViewModels
 
         private CancellationTokenSource? _wdtCts;
 
-        public string[] AvailablePatterns => new[] { "legacy", "modern", "cascade" };
+        public PgmPattern[] AvailablePatterns => new[] { PgmPattern.Legacy, PgmPattern.Modern, PgmPattern.Cascade };
 
         public ProgrammingModeViewModel(
             IMxxxxProtocolService mxxxxService,
@@ -74,20 +74,15 @@ namespace GmtTestTool.ViewModels
         private Task EnterPgmAsync() => RunAsync(async () =>
         {
             StatusMessage = "Entering PGM Mode...";
-            
-            int modeInt = PgmPattern.ToLower() switch
-            {
-                "legacy" => 0,
-                "modern" => 1,
-                "cascade" => 2,
-                _ => 1
-            };
+
+            // 直接使用 enum 值作為 mode（Legacy=0, Modern=1, Cascade=2）
+            int modeInt = (int)PgmPattern;
 
             bool success = await _mxxxxService.EnterProgrammingModeAsync(
-                modeInt, PgmBaud, PgmHigh, PgmLow, PgmRetry, 
+                modeInt, PgmBaud, PgmHigh, PgmLow, PgmRetry,
                 PgmTimeout, PgmFreq, PgmDuty, PgmDur, PgmExitOnError);
-            
-            StatusMessage = success ? $"PGM Mode Success (ACK) - {PgmPattern.ToUpper()}" : $"PGM Mode Failed (NACK) - {PgmPattern.ToUpper()}";
+
+            StatusMessage = success ? $"PGM Mode Success (ACK) - {PgmPattern}" : $"PGM Mode Failed (NACK) - {PgmPattern}";
 
             await StartWdtAsync();
         });

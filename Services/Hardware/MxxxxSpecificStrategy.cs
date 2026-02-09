@@ -36,14 +36,8 @@ namespace GmtTestTool.Services
             _logger.Information($"Executing Programming Pattern for {_chipData.Name} (Pattern: {options.Pattern})");
             _logger.Debug($"[PGM] Using config: Baud={config.BaudRate}, High={config.HighTimeMs}ms, Low={config.LowTimeMs}ms");
 
-            // 解析 Pattern 映射
-            int modeInt = options.Pattern.ToLower() switch
-            {
-                "legacy" => 0,
-                "modern" => 1,
-                "cascade" => 2,
-                _ => 1
-            };
+            // 直接使用 enum 值作為 mode（Legacy=0, Modern=1, Cascade=2）
+            int modeInt = (int)options.Pattern;
 
             // 使用配置服務中的參數執行進入模式
             bool success = await _protocol.EnterProgrammingModeAsync(

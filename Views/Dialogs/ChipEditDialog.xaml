@@ -84,11 +84,7 @@
 
                 <!-- PGM Pattern -->
                 <TextBlock Grid.Row="10" Grid.Column="0" Text="PGM Pattern：" VerticalAlignment="Center" Margin="0,5"/>
-                <ComboBox Grid.Row="10" Grid.Column="1" x:Name="PgmPatternComboBox" Margin="0,5">
-                    <ComboBoxItem Content="legacy"/>
-                    <ComboBoxItem Content="modern"/>
-                    <ComboBoxItem x:Name="CascadeItem" Content="cascade"/>
-                </ComboBox>
+                <ComboBox Grid.Row="10" Grid.Column="1" x:Name="PgmPatternComboBox" Margin="0,5"/>
 
                 <!-- PGM Cascadable -->
                 <TextBlock Grid.Row="11" Grid.Column="0" Text="PGM Cascadable：" VerticalAlignment="Center" Margin="0,5"/>

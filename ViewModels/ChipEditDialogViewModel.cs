@@ -72,7 +72,7 @@ public partial class ChipEditDialogViewModel : ObservableObject
     /// Programming Pattern
     /// </summary>
     [ObservableProperty]
-    private string _pgmPattern = "legacy";
+    private PgmPattern _pgmPattern = PgmPattern.Legacy;
 
     /// <summary>
     /// Programming Cascadable
@@ -83,9 +83,9 @@ public partial class ChipEditDialogViewModel : ObservableObject
     partial void OnPgmCascadableChanged(bool value)
     {
         // 如果取消勾選 Cascadable，且當前 Pattern 是 cascade，則自動切換回 modern
-        if (!value && PgmPattern == "cascade")
+        if (!value && PgmPattern == PgmPattern.Cascade)
         {
-            PgmPattern = "modern";
+            PgmPattern = PgmPattern.Modern;
         }
     }
 
@@ -126,12 +126,12 @@ public partial class ChipEditDialogViewModel : ObservableObject
         AddressSize = chip.AddressSize;
         ValueSize = chip.ValueSize;
         PgmCascadable = chip.PgmOptions?.Cascadable ?? false;
-        PgmPattern = chip.PgmOptions?.Pattern ?? "legacy";
-        
+        PgmPattern = chip.PgmOptions?.Pattern ?? PgmPattern.Legacy;
+
         // 安全檢查：如果不支援串聯但設定為 cascade，則回退到 modern
-        if (!PgmCascadable && PgmPattern == "cascade")
+        if (!PgmCascadable && PgmPattern == PgmPattern.Cascade)
         {
-            PgmPattern = "modern";
+            PgmPattern = PgmPattern.Modern;
         }
     }
 

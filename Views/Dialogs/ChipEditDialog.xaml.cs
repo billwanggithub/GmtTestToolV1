@@ -48,14 +48,16 @@ public partial class ChipEditDialog : Window
         IsUartPolarityLatchedCheckBox.SetBinding(CheckBox.IsCheckedProperty, uartPolarityBinding);
 
         // PGM Options 綁定
+        // 設定 ItemsSource 為所有可用的 PgmPattern 枚舉值
+        PgmPatternComboBox.ItemsSource = System.Enum.GetValues(typeof(Models.PgmPattern));
+
         var pgmPatternBinding = new Binding(nameof(ViewModel.PgmPattern))
         {
             Source = ViewModel,
             Mode = BindingMode.TwoWay,
             UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
         };
-        PgmPatternComboBox.SelectedValuePath = "Content";
-        PgmPatternComboBox.SetBinding(ComboBox.SelectedValueProperty, pgmPatternBinding);
+        PgmPatternComboBox.SetBinding(ComboBox.SelectedItemProperty, pgmPatternBinding);
 
         var pgmCascadableBinding = new Binding(nameof(ViewModel.PgmCascadable))
         {
@@ -64,14 +66,6 @@ public partial class ChipEditDialog : Window
             UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
         };
         PgmCascadableCheckBox.SetBinding(CheckBox.IsCheckedProperty, pgmCascadableBinding);
-
-        // 綁定 Cascade 選項的顯示/隱藏
-        CascadeItem.SetBinding(ComboBoxItem.VisibilityProperty, new Binding(nameof(ViewModel.PgmCascadable))
-        {
-            Source = ViewModel,
-            Mode = BindingMode.OneWay,
-            Converter = new BooleanToVisibilityConverter()
-        });
     }
 
     /// <summary>

@@ -1,3 +1,6 @@
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+
 namespace GmtTestTool.Models;
 
 /// <summary>
@@ -69,11 +72,37 @@ public class ChipData
 }
 
 /// <summary>
+/// Programming 模式枚舉
+/// </summary>
+[JsonConverter(typeof(StringEnumConverter))]
+public enum PgmPattern
+{
+    /// <summary>
+    /// 舊版模式 (mode=0)
+    /// </summary>
+    [JsonProperty("legacy")]
+    Legacy = 0,
+
+    /// <summary>
+    /// 現代模式 (mode=1)
+    /// </summary>
+    [JsonProperty("modern")]
+    Modern = 1,
+
+    /// <summary>
+    /// 串接模式 (mode=2)
+    /// </summary>
+    [JsonProperty("cascade")]
+    Cascade = 2
+}
+
+/// <summary>
 /// Programming 選項
 /// </summary>
 public class PgmOptions
 {
-    public string Pattern { get; set; } = "legacy";
+    public PgmPattern Pattern { get; set; } = PgmPattern.Legacy;
+
     public bool Cascadable { get; set; } = false;
 }
 

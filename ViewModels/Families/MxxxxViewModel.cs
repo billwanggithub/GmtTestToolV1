@@ -55,16 +55,16 @@ namespace GmtTestTool.ViewModels.Families
         // NOTE: CurrentChip, AvailableChips, SelectedChip 已在基類中定義
 
         [ObservableProperty]
-        private string _pgmPattern = "legacy";
+        private PgmPattern _pgmPattern = PgmPattern.Legacy;
 
         [ObservableProperty]
         private bool _pgmCascadable = false;
 
-        public string[] AvailablePatterns => new[] { "legacy", "modern", "cascade" };
+        public PgmPattern[] AvailablePatterns => new[] { PgmPattern.Legacy, PgmPattern.Modern, PgmPattern.Cascade };
 
         private bool _isSyncingPgmOptions = false;
 
-        partial void OnPgmPatternChanged(string value)
+        partial void OnPgmPatternChanged(PgmPattern value)
         {
             if (_isSyncingPgmOptions || SelectedChip == null) return;
             if (SelectedChip.PgmOptions == null) SelectedChip.PgmOptions = new PgmOptions();
@@ -80,9 +80,9 @@ namespace GmtTestTool.ViewModels.Families
             _logger.Debug($"PGM Cascadable manually changed to: {value} for {SelectedChip.Name}");
 
             // 如果取消勾選 Cascadable，且當前 Pattern 是 cascade，則自動切換回 modern
-            if (!value && PgmPattern == "cascade")
+            if (!value && PgmPattern == PgmPattern.Cascade)
             {
-                PgmPattern = "modern";
+                PgmPattern = PgmPattern.Modern;
             }
         }
 
@@ -264,7 +264,7 @@ namespace GmtTestTool.ViewModels.Families
 
         private void SyncPgmOptions(ChipData chip)
         {
-            var pgmOptions = chip.PgmOptions ?? new PgmOptions { Pattern = "legacy", Cascadable = false };
+            var pgmOptions = chip.PgmOptions ?? new PgmOptions { Pattern = PgmPattern.Legacy, Cascadable = false };
             _isSyncingPgmOptions = true;
             try
             {
