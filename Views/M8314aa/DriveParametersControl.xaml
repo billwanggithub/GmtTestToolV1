@@ -6,7 +6,7 @@
              xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
              xmlns:converters="clr-namespace:GmtTestTool.Converters"
              mc:Ignorable="d"
-             d:DesignHeight="500"
+             d:DesignHeight="600"
              d:DesignWidth="1000"
              d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}">
 
@@ -53,10 +53,11 @@
     </UserControl.Resources>
 
     <Viewbox Stretch="Uniform">
-        <Grid Background="White"
+        <DockPanel Background="White"
                 Width="1000"
-                Height="500">
-            <Canvas Width="1000" Height="500">
+                Height="600">
+
+            <Canvas DockPanel.Dock="Top">
 
                 <!-- ROW 1 -->
 
@@ -117,8 +118,19 @@
                 <!-- Frequency Image -->
                 <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png"
                        Canvas.Left="540" Canvas.Top="340" Width="420" Height="140" Stretch="Uniform"/>
+                <!-- ADDITIONAL PARAMETERS -->
+                <StackPanel DockPanel.Dock="Top" Canvas.Left="0" Canvas.Top="500" Orientation="Horizontal" >
+                    <ContentControl Content="{Binding Field0100}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
+                    <ContentControl Content="{Binding Field0707}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
+                    <ContentControl Content="{Binding Field0907}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
+                    <ContentControl Content="{Binding Field0407}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Top" Canvas.Left="0" Canvas.Top="540" Orientation="Horizontal" >
+                    <ContentControl Content="{Binding Field0101}" ContentTemplate="{StaticResource CanvasFieldTemplate}" Width="220" Height="40"/>
+                </StackPanel>                
 
             </Canvas>
-        </Grid>
+
+        </DockPanel>
     </Viewbox>
 </UserControl>
