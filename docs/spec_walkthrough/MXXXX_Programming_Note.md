@@ -302,7 +302,7 @@ M8XXX:pgm:<mode>:<baud>:<high>:<low>:<retry>:<to>:<freq>:<duty>:<dur>:<exit>
 
 **Response**: `ACK` = success, anything else = failure.
 
-**Pattern source**: `PgmOptions.Pattern` from chip JSON — `"legacy"→0`, `"modern"→1`, `"cascade"→2`.
+**Pattern source**: `PgmOptions.Pattern` from chip JSON is now a type-safe enum (`PgmPattern.Legacy`, `PgmPattern.Modern`, `PgmPattern.Cascade`) that maps directly to mode integers (0, 1, 2). JSON serialization uses lowercase strings: `"legacy"→0`, `"modern"→1`, `"cascade"→2`.
 
 ### WDT Timer (Register 0x84)
 
@@ -493,7 +493,8 @@ This avoids cancelling/restarting the entire polling loop (which would require r
 | Atomic WDT+Read | `Services/Hardware/MxxxxProtocolService.cs` → `ResetWdtAndReadRegistersAsync()` |
 | Exit + PWM init | `Services/Hardware/MxxxxProtocolService.cs` → `ExitModeAndInitPwmAsync()` |
 | Configuration model | `Models/MxxxxConfiguration.cs` |
-| PGM options (JSON) | `Models/JsonModels.cs` → `PgmOptions` |
+| PGM options (JSON) | `Models/JsonModels.cs` → `PgmOptions`, `PgmPattern` enum |
+| Pattern enum values | `PgmPattern.Legacy = 0`, `PgmPattern.Modern = 1`, `PgmPattern.Cascade = 2` |
 
 ### eFuse Burn Group
 
