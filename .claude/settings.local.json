@@ -55,7 +55,8 @@
       "Bash(cd:*)",
       "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" show:*)",
       "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" show 02f6feb)",
-      "Bash(claude --version)"
+      "Bash(claude --version)",
+      "Bash(cmd //c \"del \\\\?\\\\D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\\\\nul\")"
     ],
     "deny": [],
     "ask": []
