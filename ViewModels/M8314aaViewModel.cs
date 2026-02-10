@@ -126,11 +126,15 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     partial void OnIsUltraHighFrequencyOutputChanged(bool value)
     {
-        var field = Field0000?.Field;
-        if (field == null) return;
+        var options = value ? UltraHighFreqOptions : NormalFreqOptions;
 
-        field.ItemList = value ? UltraHighFreqOptions : NormalFreqOptions;
-        field.Refresh();
+        foreach (var fieldVm in new[] { Field0000, Field0002, Field0004, Field0006 })
+        {
+            var field = fieldVm?.Field;
+            if (field == null) continue;
+            field.ItemList = options;
+            field.Refresh();
+        }
 
         UpdateSoValueOptions(value);
     }

@@ -139,9 +139,9 @@
                 Width="220"
                 Height="30">
                 <Viewbox Stretch="Fill">
-                    <DockPanel Width="220" Height="30">
+                    <DockPanel Width="220" Height="40">
                         <TextBlock
-                            Width="110"
+                            Width="130"
                             DockPanel.Dock="Left"
                             Style="{StaticResource PurpleLabelStyle}"
                             Text="Low duty驅動模式" />
@@ -197,17 +197,19 @@
                 Canvas.Top="155"
                 Width="220"
                 Height="30">
-                <DockPanel Width="220">
-                    <TextBlock
-                        Width="100"
-                        DockPanel.Dock="Left"
-                        Style="{StaticResource PurpleLabelStyle}"
-                        Text="超高頻輸出" />
-                    <CheckBox
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        IsChecked="{Binding IsUltraHighFrequencyOutput, Mode=TwoWay}" />
-                </DockPanel>
+                <Viewbox Stretch="Fill">
+                    <DockPanel Width="220" Height="40">
+                        <TextBlock
+                            Width="100"
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource PurpleLabelStyle}"
+                            Text="超高頻輸出" />
+                        <CheckBox
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding IsUltraHighFrequencyOutput, Mode=TwoWay}" />
+                    </DockPanel>
+                </Viewbox>
             </ListBoxItem>
 
             <!--  Drive Frequency field REG00[1:0]  -->
