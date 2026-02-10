@@ -36,6 +36,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0006; // Pattern high duty頻率選擇 (addr 0x00, bit [7:6], 2-bit)
     [ObservableProperty] private RegisterItemViewModel? _field0A00; // 輸出頻率切換點 (addr 0x0A, bit [2:0], 3-bit)
     [ObservableProperty] private RegisterItemViewModel? _field0A03; // 輸出頻率切換點補償 (addr 0x0A, bit [6:3], 4-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0A07; // High duty驅動模式[0] (addr 0x0A, bit 7)
+    [ObservableProperty] private RegisterItemViewModel? _field0B00; // 驅動波形切換點 (addr 0x0B, bit [2:0], 3-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0B03; // 驅動波形切換點補償 (addr 0x0B, bit [6:3], 4-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0B07; // High duty驅動模式[1] (addr 0x0B, bit 7)
     [ObservableProperty] private RegisterItemViewModel? _field0100; // 自動相角 (addr 0x01, bit 0)
     [ObservableProperty] private RegisterItemViewModel? _field0103; // Floating option [1] (addr 0x01, bit 3)
     [ObservableProperty] private RegisterItemViewModel? _field0101; // LA_sel / Opening phase (addr 0x01, bit 1)
@@ -85,6 +89,27 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
             if (Field0207?.Field != null) Field0207.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
         }
         finally { _isUpdatingDriveMode = false; }
+    }
+
+    /// <summary>
+    /// DriveModeHighDuty (Synthetic 2-bit value from REG0B[7] and REG0A[7])
+    /// bit[1] = Field0B07, bit[0] = Field0A07
+    /// 00=SVPWM, 01=SPWM, 10=DPWM, 11=T-PWM
+    /// </summary>
+    [ObservableProperty] private int? _driveModeHighDuty;
+
+    private bool _isUpdatingDriveModeHigh = false;
+
+    partial void OnDriveModeHighDutyChanged(int? value)
+    {
+        if (_isUpdatingDriveModeHigh || value == null) return;
+        _isUpdatingDriveModeHigh = true;
+        try
+        {
+            if (Field0B07?.Field != null) Field0B07.Field.NumericValue = (value.Value & 0x02) == 0x02 ? 1u : 0u;
+            if (Field0A07?.Field != null) Field0A07.Field.NumericValue = (value.Value & 0x01) == 0x01 ? 1u : 0u;
+        }
+        finally { _isUpdatingDriveModeHigh = false; }
     }
 
     /// <summary>
@@ -295,6 +320,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
         Field0A00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 0);
         Field0A03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 3);
+        Field0A07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 7);
+        Field0B00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 0);
+        Field0B03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 3);
+        Field0B07 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0B, 7);
         Field0100 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 0);
         Field0103 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 3);
         Field0101 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 1);
@@ -338,6 +367,16 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         }
         finally { _isUpdatingDriveMode = false; }
 
+        // DriveModeHighDuty (Bit1=REG0B[7], Bit0=REG0A[7])
+        _isUpdatingDriveModeHigh = true;
+        try
+        {
+            bool hBit1 = Field0B07?.Field?.NumericValue == 1;
+            bool hBit0 = Field0A07?.Field?.NumericValue == 1;
+            DriveModeHighDuty = (hBit1 ? 2 : 0) | (hBit0 ? 1 : 0);
+        }
+        finally { _isUpdatingDriveModeHigh = false; }
+
         // DriveFrequency (REG00[1:0]) — apply initial ItemList based on checkbox state
         OnIsUltraHighFrequencyOutputChanged(IsUltraHighFrequencyOutput);
 
@@ -359,7 +398,8 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     private void ClearAllFields()
     {
         Field0000 = null; Field0002 = null; Field0004 = null; Field0006 = null;
-        Field0A00 = null; Field0A03 = null;
+        Field0A00 = null; Field0A03 = null; Field0A07 = null;
+        Field0B00 = null; Field0B03 = null; Field0B07 = null;
         Field0100 = null; Field0103 = null; Field0101 = null;
         Field0207 = null; Field0407 = null; Field0507 = null;
         Field0706 = null; Field0707 = null; Field0300 = null;
