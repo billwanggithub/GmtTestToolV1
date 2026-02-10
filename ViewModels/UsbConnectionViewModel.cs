@@ -357,6 +357,20 @@ public partial class UsbConnectionViewModel : ObservableObject
                 _logger.Debug("等待背景 HID 讀取啟動...");
                 await Task.Delay(500);
 
+                // 步驟 0: 停止可能殘留的硬體擷取（MCU 斷電重連後 capture 可能仍在執行）
+                if (deviceName == "Normal" && _transport.IsConnected)
+                {
+                    try
+                    {
+                        await _transport.SendCommandAsync("CAP:stop:0\n", silent: true);
+                        _logger.Debug("已發送 CAP:stop 停止殘留硬體擷取");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug($"CAP:stop 發送失敗（可忽略）: {ex.Message}");
+                    }
+                }
+
                 // 步驟 1: 查詢韌體版本
                 // 注意：僅在 Normal 模式下查詢版本，避免在 Boot 模式（如韌體更新中）發送額外命令干擾流程
                 if (deviceName == "Normal")

@@ -322,6 +322,9 @@ namespace GmtTestTool.ViewModels.Families
                 await StopExitModeRpmCaptureAsync();
         }
 
+        private int GetCapturePoles(int selectedPoles)
+            => selectedPoles >= 180 ? selectedPoles / 180 : selectedPoles;
+
         async partial void OnExitModeSelectedPolesChanged(int value)
         {
             if (!IsExitModeRpmEnabled) return;
@@ -329,7 +332,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 var transport = _serviceProvider.GetRequiredService<ITransportLayer>();
                 if (transport.IsConnected)
-                    await transport.SendCommandAsync($"CAP:pole:0:{value}\n");
+                    await transport.SendCommandAsync($"CAP:pole:0:{GetCapturePoles(value)}\n");
             }
             catch (Exception ex)
             {
@@ -366,7 +369,7 @@ namespace GmtTestTool.ViewModels.Families
 
                 // Init capture: channel 0, prescaler 95, max period 999999
                 await transport.SendCommandAsync($"CAP:init:0:95:999999:{ExitModeCaptureEdge}\n");
-                await transport.SendCommandAsync($"CAP:pole:0:{ExitModeSelectedPoles}\n");
+                await transport.SendCommandAsync($"CAP:pole:0:{GetCapturePoles(ExitModeSelectedPoles)}\n");
                 await transport.SendCommandAsync("CAP:run:0:0\n");
 
                 _logger.Information("[MXXXX] Exit mode RPM capture started");
@@ -410,7 +413,8 @@ namespace GmtTestTool.ViewModels.Families
                 return;
             }
 
-            double rpmRatio = 1.0;
+            int poles = ExitModeSelectedPoles;
+            double rpmRatio = poles >= 180 ? poles / 720.0 : 1.0;
             double rpm = 60.0 * 1_000_000 * rpmRatio / data.Period;
             CurrentRpm = Math.Round(rpm, 1);
         }
@@ -436,6 +440,10 @@ namespace GmtTestTool.ViewModels.Families
 
         private async Task HandleModeSwitchAsync(MxxxxOperationMode targetMode)
         {
+            // Stop hardware capture before sending programming pattern or changing mode
+            if (IsExitModeRpmEnabled)
+                IsExitModeRpmEnabled = false;
+
             IsMxxxxOpSwitching = true;
             UpdateModeCommands();
             try
@@ -465,6 +473,10 @@ namespace GmtTestTool.ViewModels.Families
         [RelayCommand(CanExecute = nameof(CanVerifyChip))]
         private async Task VerifyChipAsync()
         {
+            // Stop hardware capture before sending programming pattern
+            if (IsExitModeRpmEnabled)
+                IsExitModeRpmEnabled = false;
+
             IsVerifyingChip = true;
             VerifyChipCommand.NotifyCanExecuteChanged();
             bool powerEnabled = false;
@@ -860,12 +872,9 @@ namespace GmtTestTool.ViewModels.Families
 
         public override void Dispose()
         {
-            // Unsubscribe from measurement data
-            if (_subscribedParser != null)
-            {
-                _subscribedParser.MeasurementDataReceived -= OnMeasurementDataReceived;
-                _subscribedParser = null;
-            }
+            // Uncheck RPM → triggers OnIsExitModeRpmEnabledChanged → stop capture + unsubscribe
+            if (IsExitModeRpmEnabled)
+                IsExitModeRpmEnabled = false;
 
             // Call base class disposal
             base.Dispose();

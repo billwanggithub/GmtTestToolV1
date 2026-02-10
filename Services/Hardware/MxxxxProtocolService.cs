@@ -65,13 +65,20 @@ namespace GmtTestTool.Services
         }
 
         public async Task<bool> EnterProgrammingModeAsync(
-            int mode, uint baud, int high, int low, int retry, 
+            int mode, uint baud, int high, int low, int retry,
             int to, uint freq, int duty, int dur, int exit,
             CancellationToken cancellationToken = default)
         {
             await _lock.WaitAsync(cancellationToken);
             try
             {
+                // Stop any active hardware capture before sending programming pattern
+                try
+                {
+                    await _transport.SendCommandAsync("CAP:stop:0\n", silent: true, cancellationToken);
+                }
+                catch { /* best-effort */ }
+
                 string modeStr = mode switch
                 {
                     0 => "legacy",

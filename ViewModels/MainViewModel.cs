@@ -933,6 +933,7 @@ public partial class MainViewModel : ObservableObject
     private void Cleanup()
     {
         _logger.Notice("Application closing, cleaning up...");
+        CurrentFamilyViewModel?.Dispose();
         CloseAllChildWindows();
         var powerService = _serviceProvider.GetService<ISystemPowerService>();
         powerService?.RestoreSleep();
