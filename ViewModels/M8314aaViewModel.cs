@@ -42,6 +42,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0300; // SO value / Drive frequency (addr 0x03, bit 0)
     [ObservableProperty] private RegisterItemViewModel? _field0907; // 順風啟動偵測 (addr 0x09, bit 7)
 
+    // Output Pin fields
+    [ObservableProperty] private RegisterItemViewModel? _field0202; // FG follow sine pattern (addr 0x02, bit 2)
+
     // Startup Parameters fields
     [ObservableProperty] private RegisterItemViewModel? _field0200; // 占空比改变斜率 (addr 0x02, bit [1:0], 2-bit)
     [ObservableProperty] private RegisterItemViewModel? _field0203; // AS speed per step (addr 0x02, bit [5:3], 3-bit)
@@ -85,6 +88,13 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     private static readonly List<object?> NormalFreqOptions = ["32k 三角", "None", "64k 鋸齒", "32k 鋸齒"];
     private static readonly List<object?> UltraHighFreqOptions = ["128k 三角", "64k 三角", "256k 鋸齒", "128k 鋸齒"];
 
+    private static readonly List<ComboBoxDataModel> NormalSoOptions = [
+        new(0, "4"), new(1, "6"), new(2, "8"), new(3, "10"), new(4, "12")
+    ];
+    private static readonly List<ComboBoxDataModel> UltraHighSoOptions = [
+        new(5, "2"), new(6, "4"), new(7, "8")
+    ];
+
     private static readonly int[] RpmMultipliers = [4, 8, 12, 16, 20, 24, 28, 32];
     private static readonly int[] CycleValues = [8, 12, 16, 20, 24, 28, 32, 36];
 
@@ -111,6 +121,23 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         if (field == null) return;
 
         field.ItemList = value ? UltraHighFreqOptions : NormalFreqOptions;
+        field.Refresh();
+
+        UpdateSoValueOptions(value);
+    }
+
+    private void UpdateSoValueOptions(bool isUltraHigh)
+    {
+        var field = Field0300?.Field;
+        if (field == null) return;
+
+        field.ComboBoxList = isUltraHigh ? UltraHighSoOptions : NormalSoOptions;
+
+        if (isUltraHigh && field.NumericValue < 5)
+            field.NumericValue = 5;
+        else if (!isUltraHigh && field.NumericValue > 4)
+            field.NumericValue = 0;
+
         field.Refresh();
     }
 
@@ -261,6 +288,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0300 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 0);
         Field0907 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 7);
 
+        // Output Pin
+        Field0202 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 2);
+
         // Startup Parameters
         Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
         Field0203 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 3);
@@ -289,6 +319,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         // DriveFrequency (REG00[1:0]) — apply initial ItemList based on checkbox state
         OnIsUltraHighFrequencyOutputChanged(IsUltraHighFrequencyOutput);
 
+        // SO value (REG03[2:0]) — dynamic ComboBoxList based on ultra-high freq toggle
+        UpdateSoValueOptions(IsUltraHighFrequencyOutput);
+
         // Startup speed (REG02[5:3]) — dynamic ItemList based on cycle count (REG06[7:5])
         if (Field0605?.Field != null)
         {
@@ -307,7 +340,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0100 = null; Field0103 = null; Field0101 = null;
         Field0207 = null; Field0407 = null; Field0507 = null;
         Field0706 = null; Field0707 = null; Field0300 = null;
-        Field0907 = null;
+        Field0907 = null; Field0202 = null;
         Field0200 = null; Field0203 = null; Field0206 = null;
         Field0505 = null; Field0506 = null; Field0605 = null;
     }

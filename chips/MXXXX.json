@@ -5859,9 +5859,9 @@
                   "resetValue": 40,
                   "fields": [
                     {
-                      "name": "SO 4/6/8/10/12/2(64MHz)/4(64MHz)/8(64MHz)",
-                      "tag": "SO value",
-                      "description": "000: 4 ; 001: 6 ; 010: 8 ; 011: 10 ; 100: 12 ; 101: 2 (64MHz) ; 110: 4 (64MHz) ; 111: 8 (64MHz)",
+                      "name": "SO Type",
+                      "tag": "SO Type",
+                      "description": "",
                       "bitOffset": 0,
                       "bitWidth": 3,
                       "options": [

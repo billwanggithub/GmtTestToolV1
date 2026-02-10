@@ -50,7 +50,13 @@
                 <localM8314aa:StartupParametersControl/>
             </TabItem>
 
-            <!-- Tab 3: Register View (Engineering Mode only) -->
+            <!-- Tab 3: Output Pin -->
+            <TabItem Header="{DynamicResource M8314_Tab_OutputPin}"
+                    FontSize="14">
+                <localM8314aa:OutputPinControl/>
+            </TabItem>
+
+            <!-- Tab 4: Register View (Engineering Mode only) -->
             <TabItem Header="{DynamicResource M8314_Tab_Registers}"
                     FontSize="14"
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
