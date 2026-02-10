@@ -300,7 +300,7 @@
     <sys:String x:Key="Firmware_CurrentVersion">目前版本</sys:String>
     <sys:String x:Key="Firmware_NewVersion">新版本</sys:String>
     <sys:String x:Key="Firmware_SelectFile">選擇韌體檔案</sys:String>
-    <sys:String x:Key="Firmware_Update">更新</sys:String>
+    <sys:String x:Key="Firmware_Update">韌體</sys:String>
     <sys:String x:Key="Firmware_Updating">更新中...</sys:String>
     <sys:String x:Key="Firmware_MandatoryUpdate">韌體強制更新 (Mandatory Update Required)</sys:String>
     <sys:String x:Key="Firmware_MandatoryUpdateMessage">當前韌體版本與系統要求不符，必須完成更新才能正常使用。</sys:String>
@@ -369,5 +369,40 @@
     <sys:String x:Key="M8314_Tab_OutputPin">輸出引腳</sys:String>
     <sys:String x:Key="M8314_Tab_InputPin">輸入引腳</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">暫存器</sys:String>
+
+    <!-- ========================================
+         MXXXX 導覽
+         ======================================== -->
+    <sys:String x:Key="MXXXX_Nav_Header">MXXXX 導覽</sys:String>
+    <sys:String x:Key="MXXXX_Nav_MainView">主視圖</sys:String>
+    <sys:String x:Key="MXXXX_Nav_Tools">工具</sys:String>
+    <sys:String x:Key="MXXXX_Nav_WebViewSync">網頁視圖 / 同步</sys:String>
+    <sys:String x:Key="MXXXX_Nav_RpmPlot">RPM 繪圖</sys:String>
+    <sys:String x:Key="MXXXX_Nav_PwmTest">PWM 測試</sys:String>
+    <sys:String x:Key="MXXXX_Nav_GpioTest">GPIO 測試</sys:String>
+    <sys:String x:Key="MXXXX_Nav_PgmSettings">PGM 設定</sys:String>
+    <sys:String x:Key="MXXXX_Nav_ReadAllRegisters">讀取所有暫存器</sys:String>
+    <sys:String x:Key="MXXXX_Nav_WriteAllRegisters">寫入所有暫存器</sys:String>
+    <sys:String x:Key="MXXXX_Nav_VerifyChip">驗證晶片</sys:String>
+    <sys:String x:Key="MXXXX_Nav_Detected_Prefix">偵測到: </sys:String>
+    <sys:String x:Key="MXXXX_Nav_EfuseBurn">eFuse 燒錄</sys:String>
+    <sys:String x:Key="MXXXX_Nav_SelectedRegister">選取的暫存器</sys:String>
+    <sys:String x:Key="MXXXX_Nav_StartAddressHex">起始位址 (Hex)</sys:String>
+    <sys:String x:Key="MXXXX_Nav_ByteCount">位元組數量</sys:String>
+    <sys:String x:Key="MXXXX_Nav_BurnOneByte">燒錄 1 Byte</sys:String>
+    <sys:String x:Key="MXXXX_Nav_BurnBytes">燒錄 Bytes</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Online">調機</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Programming">編程</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Exit">退出</sys:String>
+    <sys:String x:Key="MXXXX_Bank0">Bank 0</sys:String>
+    <sys:String x:Key="MXXXX_Bank1">Bank 1</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Unknown">未知</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Burned">已燒錄</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Empty">空白</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Read">讀取</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Burn">燒錄</sys:String>
+    <sys:String x:Key="MXXXX_Placeholder_NoChip">尚未選擇晶片</sys:String>
+    <sys:String x:Key="MXXXX_Placeholder_Prompt">請從工具列選擇型號，或點擊「驗證晶片」識別硬體。</sys:String>
+    <sys:String x:Key="MXXXX_Placeholder_SelectChip">選擇晶片型號</sys:String>
 
 </ResourceDictionary>

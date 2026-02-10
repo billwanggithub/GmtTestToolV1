@@ -1,57 +1,75 @@
-<UserControl x:Class="GmtTestTool.Views.Families.MxxxxView"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:GmtTestTool.Views.Families"
-             xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
-             xmlns:chips="clr-namespace:GmtTestTool.ViewModels.Chips"
-             xmlns:v="clr-namespace:GmtTestTool.Views"
-             xmlns:root="clr-namespace:GmtTestTool"
-             mc:Ignorable="d" 
-             d:DesignHeight="800" d:DesignWidth="1200">
-    
+<UserControl
+    x:Class="GmtTestTool.Views.Families.MxxxxView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:chips="clr-namespace:GmtTestTool.ViewModels.Chips"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:GmtTestTool.Views.Families"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:root="clr-namespace:GmtTestTool"
+    xmlns:v="clr-namespace:GmtTestTool.Views"
+    xmlns:vm="clr-namespace:GmtTestTool.ViewModels"
+    d:DesignHeight="800"
+    d:DesignWidth="1200"
+    mc:Ignorable="d">
+
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
-        <!-- Map Specific Chip ViewModels to their Views -->
+        <!--  Map Specific Chip ViewModels to their Views  -->
         <DataTemplate DataType="{x:Type vm:M8322caViewModel}">
             <v:M8322caUserControl />
         </DataTemplate>
 
-        <!-- Chips that show the Register View by default (show chip name in User Mode) -->
+        <!--  Chips that show the Register View by default (show chip name in User Mode)  -->
         <DataTemplate DataType="{x:Type vm:M8322bbViewModel}">
             <Grid>
-                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
-                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}" Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="48"
+                    FontWeight="Bold"
+                    Foreground="#CCC"
+                    Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
                     Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
             </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8322bcViewModel}">
             <Grid>
-                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
-                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}" Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="48"
+                    FontWeight="Bold"
+                    Foreground="#CCC"
+                    Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
                     Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
             </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8421aaViewModel}">
             <Grid>
-                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
-                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}" Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="48"
+                    FontWeight="Bold"
+                    Foreground="#CCC"
+                    Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
                     Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
             </Grid>
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8421baViewModel}">
             <Grid>
-                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
-                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}" Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="48"
+                    FontWeight="Bold"
+                    Foreground="#CCC"
+                    Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
                     Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
             </Grid>
         </DataTemplate>
@@ -60,350 +78,635 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:M8160aaViewModel}">
             <Grid>
-                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
-                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}" Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="48"
+                    FontWeight="Bold"
+                    Foreground="#CCC"
+                    Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
                     Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
             </Grid>
         </DataTemplate>
 
-        <!-- Generic View Mapping (show chip name in User Mode) -->
+        <!--  Generic View Mapping (show chip name in User Mode)  -->
         <DataTemplate DataType="{x:Type chips:GenericSpecificChipViewModel}">
             <Grid>
-                <root:RegisterViewUserControl DataContext="{Binding RegisterView}"
-                    Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
-                <TextBlock Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
-                    FontSize="48" FontWeight="Bold" Foreground="#CCC" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <root:RegisterViewUserControl DataContext="{Binding RegisterView}" Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="48"
+                    FontWeight="Bold"
+                    Foreground="#CCC"
+                    Text="{Binding DataContext.UserModeChipDisplayName, RelativeSource={RelativeSource AncestorType=local:MxxxxView}}"
                     Visibility="{Binding DataContext.IsUserMode, RelativeSource={RelativeSource AncestorType=local:MxxxxView}, Converter={StaticResource BoolToVisibilityConverter}}" />
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
 
     <DockPanel Background="#F0F0F0">
-        <!-- Top Toolbar: Mode Switcher + Bank Status -->
-        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10,5">
+        <!--  Top Toolbar: Mode Switcher + Bank Status  -->
+        <Border
+            Padding="10,5"
+            Background="White"
+            BorderBrush="#DDD"
+            BorderThickness="0,0,0,1"
+            DockPanel.Dock="Top">
             <DockPanel LastChildFill="False">
-                <!-- Mode Switcher -->
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <Border Background="{Binding MxxxxOpStatusColor}" Padding="10,2" CornerRadius="4" Margin="0,0,10,0" MinWidth="100">
-                        <TextBlock Text="{Binding MxxxxOpMode}" Foreground="Black" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"/>
+                <!--  Mode Switcher  -->
+                <StackPanel
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Orientation="Horizontal">
+                    <Border
+                        MinWidth="100"
+                        Margin="0,0,10,0"
+                        Padding="10,2"
+                        Background="{Binding MxxxxOpStatusColor}"
+                        CornerRadius="4">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            FontWeight="Bold"
+                            Foreground="Black">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Exit">
+                                            <Setter Property="Text" Value="{DynamicResource MXXXX_Mode_Exit}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Programming">
+                                            <Setter Property="Text" Value="{DynamicResource MXXXX_Mode_Programming}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Online">
+                                            <Setter Property="Text" Value="{DynamicResource MXXXX_Mode_Online}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </Border>
 
                     <StackPanel Orientation="Horizontal">
                         <StackPanel.Resources>
-                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                <Setter Property="MinWidth" Value="100"/>
+                            <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+                                <Setter Property="MinWidth" Value="100" />
                                 <Style.Triggers>
                                     <Trigger Property="IsEnabled" Value="False">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Setter Property="Visibility" Value="Collapsed" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Resources>
-                        <Button Content="Online" Command="{Binding EnterMxxxxOnlineCommand}" Padding="10,3" Margin="2,0"/>
-                        <Button Content="Programming" Command="{Binding EnterMxxxxProgrammingCommand}" Padding="10,3" Margin="2,0"/>
-                        <Button Content="Exit" Command="{Binding ExitMxxxxModeCommand}" Padding="10,3" Margin="2,0" Background="#A00000" Foreground="White" FontWeight="Bold"/>
+                        <Button
+                            Margin="2,0"
+                            Padding="10,3"
+                            Command="{Binding EnterMxxxxOnlineCommand}"
+                            Content="{DynamicResource MXXXX_Mode_Online}" />
+                        <Button
+                            Margin="2,0"
+                            Padding="10,3"
+                            Command="{Binding EnterMxxxxProgrammingCommand}"
+                            Content="{DynamicResource MXXXX_Mode_Programming}" />
+                        <Button
+                            Margin="2,0"
+                            Padding="10,3"
+                            Background="#A00000"
+                            Command="{Binding ExitMxxxxModeCommand}"
+                            Content="{DynamicResource MXXXX_Mode_Exit}"
+                            FontWeight="Bold"
+                            Foreground="White" />
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Bank Status (Right Side) - Only visible in Exit mode -->
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"
-                            Visibility="{Binding ShowBankStatus, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <!-- Bank 0 -->
-                    <Border BorderBrush="#CCC" BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,8,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center">
+                <!--  Bank Status (Right Side) - Only visible in Exit mode  -->
+                <StackPanel
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    Orientation="Horizontal"
+                    Visibility="{Binding ShowBankStatus, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <!--  Bank 0  -->
+                    <Border
+                        Margin="0,0,8,0"
+                        Padding="8,3"
+                        BorderBrush="#CCC"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                            <Ellipse
+                                Width="10"
+                                Height="10"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="#CCC"/>
+                                        <Setter Property="Fill" Value="#CCC" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Bank0Status}" Value="Burned">
-                                                <Setter Property="Fill" Value="#E74C3C"/>
+                                                <Setter Property="Fill" Value="#E74C3C" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Bank0Status}" Value="Empty">
-                                                <Setter Property="Fill" Value="#2ECC71"/>
+                                                <Setter Property="Fill" Value="#2ECC71" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="Bank 0" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock FontSize="10" Foreground="#888" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                FontWeight="SemiBold"
+                                Text="{DynamicResource MXXXX_Bank0}" />
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="10"
+                                Foreground="#888">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="Unknown"/>
+                                        <Setter Property="Text" Value="{DynamicResource MXXXX_Bank_Unknown}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Bank0Status}" Value="Burned">
-                                                <Setter Property="Text" Value="Burned"/>
-                                                <Setter Property="Foreground" Value="#E74C3C"/>
+                                                <Setter Property="Text" Value="{DynamicResource MXXXX_Bank_Burned}" />
+                                                <Setter Property="Foreground" Value="#E74C3C" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Bank0Status}" Value="Empty">
-                                                <Setter Property="Text" Value="Empty"/>
-                                                <Setter Property="Foreground" Value="#2ECC71"/>
+                                                <Setter Property="Text" Value="{DynamicResource MXXXX_Bank_Empty}" />
+                                                <Setter Property="Foreground" Value="#2ECC71" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <Button Content="Read" Command="{Binding ReadBank0Command}" Padding="6,1" FontSize="10" Margin="2,0"/>
-                            <Button Content="Burn" Command="{Binding BurnBank0Command}" Padding="6,1" FontSize="10" Margin="2,0"
-                                    Background="#E74C3C" Foreground="White" FontWeight="Bold"/>
+                            <Button
+                                Margin="2,0"
+                                Padding="6,1"
+                                Command="{Binding ReadBank0Command}"
+                                Content="{DynamicResource MXXXX_Bank_Read}"
+                                FontSize="10" />
+                            <Button
+                                Margin="2,0"
+                                Padding="6,1"
+                                Background="#E74C3C"
+                                Command="{Binding BurnBank0Command}"
+                                Content="{DynamicResource MXXXX_Bank_Burn}"
+                                FontSize="10"
+                                FontWeight="Bold"
+                                Foreground="White" />
                         </StackPanel>
                     </Border>
 
-                    <!-- Bank 1 -->
-                    <Border BorderBrush="#CCC" BorderThickness="1" CornerRadius="4" Padding="8,3">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <!--  Bank 1  -->
+                    <Border
+                        Padding="8,3"
+                        BorderBrush="#CCC"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                            <Ellipse
+                                Width="10"
+                                Height="10"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="#CCC"/>
+                                        <Setter Property="Fill" Value="#CCC" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Bank1Status}" Value="Burned">
-                                                <Setter Property="Fill" Value="#E74C3C"/>
+                                                <Setter Property="Fill" Value="#E74C3C" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Bank1Status}" Value="Empty">
-                                                <Setter Property="Fill" Value="#2ECC71"/>
+                                                <Setter Property="Fill" Value="#2ECC71" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="Bank 1" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock FontSize="10" Foreground="#888" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                FontWeight="SemiBold"
+                                Text="{DynamicResource MXXXX_Bank1}" />
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="10"
+                                Foreground="#888">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="Unknown"/>
+                                        <Setter Property="Text" Value="{DynamicResource MXXXX_Bank_Unknown}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Bank1Status}" Value="Burned">
-                                                <Setter Property="Text" Value="Burned"/>
-                                                <Setter Property="Foreground" Value="#E74C3C"/>
+                                                <Setter Property="Text" Value="{DynamicResource MXXXX_Bank_Burned}" />
+                                                <Setter Property="Foreground" Value="#E74C3C" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Bank1Status}" Value="Empty">
-                                                <Setter Property="Text" Value="Empty"/>
-                                                <Setter Property="Foreground" Value="#2ECC71"/>
+                                                <Setter Property="Text" Value="{DynamicResource MXXXX_Bank_Empty}" />
+                                                <Setter Property="Foreground" Value="#2ECC71" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <Button Content="Read" Command="{Binding ReadBank1Command}" Padding="6,1" FontSize="10" Margin="2,0"/>
-                            <Button Content="Burn" Command="{Binding BurnBank1Command}" Padding="6,1" FontSize="10" Margin="2,0"
-                                    Background="#E74C3C" Foreground="White" FontWeight="Bold"/>
+                            <Button
+                                Margin="2,0"
+                                Padding="6,1"
+                                Command="{Binding ReadBank1Command}"
+                                Content="{DynamicResource MXXXX_Bank_Read}"
+                                FontSize="10" />
+                            <Button
+                                Margin="2,0"
+                                Padding="6,1"
+                                Background="#E74C3C"
+                                Command="{Binding BurnBank1Command}"
+                                Content="{DynamicResource MXXXX_Bank_Burn}"
+                                FontSize="10"
+                                FontWeight="Bold"
+                                Foreground="White" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- Left Sidebar: MXXXX Family Navigation -->
-        <!-- Left Sidebar: MXXXX Family Navigation & PGM Settings -->
-        <Border DockPanel.Dock="Left" Width="200" Background="#282828" BorderBrush="#111" BorderThickness="0,0,1,0">
+        <!--  Left Sidebar: MXXXX Family Navigation  -->
+        <!--  Left Sidebar: MXXXX Family Navigation & PGM Settings  -->
+        <Border
+            Background="#282828"
+            BorderBrush="#111"
+            BorderThickness="0,0,1,0"
+            DockPanel.Dock="Left">
             <StackPanel Margin="10,20,10,0">
-                <!-- Main Header -->
-                <TextBlock Text="MXXXX NAVIGATION" Foreground="#888" FontSize="10" FontWeight="Bold" Margin="5,0,0,15"/>
-                
-                <!-- Main View Button -->
-                <Button Background="#444" BorderBrush="Transparent" Margin="0,0,0,10" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  Web View Button (Moved here, Engineering Mode Only)  -->
+                <Button
+                    Margin="0,0,0,5"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding OpenSpeedCurveWebViewCommand}"
+                    Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" Foreground="White" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Main View" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="SkyBlue"
+                            Text="&#xE774;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="#EEE"
+                            Text="{DynamicResource MXXXX_Nav_WebViewSync}" />
                     </StackPanel>
                 </Button>
 
-                <!-- Tools Section -->
-                <TextBlock Text="TOOLS" Foreground="#555" FontSize="9" FontWeight="Bold" Margin="5,15,0,8"/>
-                
-                <!-- Web View Button (Moved here, Engineering Mode Only) -->
-                <Button Command="{Binding OpenSpeedCurveWebViewCommand}"
-                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="SkyBlue" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Web View / Sync" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-
-                <!-- RPM Plot Button (Online Mode Only) -->
-                <Button Command="{Binding OpenRpmPlotCommand}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,20" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  RPM Plot Button (Online Mode Only)  -->
+                <Button
+                    Margin="0,0,0,20"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding OpenRpmPlotCommand}">
                     <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Online">
-                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE990;" FontFamily="Segoe MDL2 Assets" Foreground="LightGreen" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="RPM Plot" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="LightGreen"
+                            Text="&#xE990;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="#EEE"
+                            Text="{DynamicResource MXXXX_Nav_RpmPlot}" />
                     </StackPanel>
                 </Button>
-                <!-- PWM Test Button -->
-                <Button Command="{Binding OpenPwmTestCommand}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  PWM Test Button  -->
+                <Button
+                    Margin="0,0,0,5"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding OpenPwmTestCommand}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Foreground="Orange" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="PWM Test" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="Orange"
+                            Text="&#xE945;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="#EEE"
+                            Text="{DynamicResource MXXXX_Nav_PwmTest}" />
                     </StackPanel>
                 </Button>
 
-                <!-- GPIO Test Button (Non-User Mode Only) -->
-                <Button Command="{Binding OpenGpioTestCommand}"
-                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  GPIO Test Button (Non-User Mode Only)  -->
+                <Button
+                    Margin="0,0,0,5"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding OpenGpioTestCommand}"
+                    Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE8B9;" FontFamily="Segoe MDL2 Assets" Foreground="LightBlue" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="GPIO Test" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="LightBlue"
+                            Text="&#xE8B9;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="#EEE"
+                            Text="{DynamicResource MXXXX_Nav_GpioTest}" />
                     </StackPanel>
                 </Button>
 
-                <!-- PGM Settings Button (Engineering/Backdoor only) -->
-                <Button Command="{Binding OpenPgmSettingsCommand}"
-                        Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  PGM Settings Button (Engineering/Backdoor only)  -->
+                <Button
+                    Margin="0,0,0,5"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding OpenPgmSettingsCommand}"
+                    Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="Gold" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="PGM Settings" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="Gold"
+                            Text="&#xE713;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="#EEE"
+                            Text="{DynamicResource MXXXX_Nav_PgmSettings}" />
                     </StackPanel>
                 </Button>
 
-                <!-- Read All Registers Button (Programming Mode Only) -->
-                <Button Command="{Binding ReadAllRegistersCommand}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  Read All Registers Button (Programming Mode Only)  -->
+                <Button
+                    Margin="0,0,0,5"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding ReadAllRegistersCommand}">
                     <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Programming">
-                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE8B5;" FontFamily="Segoe MDL2 Assets" Foreground="#2ECC71" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Read All Registers" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="#2ECC71"
+                            Text="&#xE8B5;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="#EEE"
+                            Text="{DynamicResource MXXXX_Nav_ReadAllRegisters}" />
                     </StackPanel>
                 </Button>
 
-                <!-- Write All Registers Button (Programming Mode Only) -->
-                <Button Command="{Binding WriteAllRegistersCommand}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  Write All Registers Button (Programming Mode Only)  -->
+                <Button
+                    Margin="0,0,0,5"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding WriteAllRegistersCommand}">
                     <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Programming">
-                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE8A4;" FontFamily="Segoe MDL2 Assets" Foreground="#E67E22" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Write All Registers" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="#E67E22"
+                            Text="&#xE8A4;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="#EEE"
+                            Text="{DynamicResource MXXXX_Nav_WriteAllRegisters}" />
                     </StackPanel>
                 </Button>
 
-                <!-- Verify Chip Button (Exit Mode Only) -->
-                <Button Command="{Binding VerifyChipCommand}"
-                        Background="Transparent" BorderBrush="#444" Margin="0,0,0,5" Padding="12,8" HorizontalContentAlignment="Left">
+                <!--  Verify Chip Button (Exit Mode Only)  -->
+                <Button
+                    Margin="0,0,0,5"
+                    Padding="12,8"
+                    HorizontalContentAlignment="Left"
+                    Background="Transparent"
+                    BorderBrush="#444"
+                    Command="{Binding VerifyChipCommand}">
                     <Button.Style>
-                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                            <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Exit">
-                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Button.Style>
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE8C9;" FontFamily="Segoe MDL2 Assets" Foreground="#00BFFF" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets"
+                            FontSize="14"
+                            Foreground="#00BFFF"
+                            Text="&#xE8C9;" />
                         <StackPanel>
-                            <TextBlock Text="Verify Chip" Foreground="#EEE" FontSize="12" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding DetectedChipName, StringFormat='Detected: {0}', FallbackValue=''}"
-                                       Foreground="#888" FontSize="9" Margin="0,2,0,0">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="#EEE"
+                                Text="{DynamicResource MXXXX_Nav_VerifyChip}" />
+                            <StackPanel Margin="0,2,0,0" Orientation="Horizontal">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding DetectedChipName}" Value="{x:Null}">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Setter Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                                </StackPanel.Style>
+                                <TextBlock
+                                    FontSize="9"
+                                    Foreground="#888"
+                                    Text="{DynamicResource MXXXX_Nav_Detected_Prefix}" />
+                                <TextBlock
+                                    FontSize="9"
+                                    Foreground="#888"
+                                    Text="{Binding DetectedChipName}" />
+                            </StackPanel>
                         </StackPanel>
                     </StackPanel>
                 </Button>
 
-                <!-- eFuse Burn Group (Programming Mode Only, Hidden in User Mode) -->
-                <Expander IsExpanded="False" Margin="0,15,0,0"
-                          Foreground="#EEE" BorderBrush="#444" BorderThickness="1">
+                <!--  eFuse Burn Group (Programming Mode Only, Hidden in User Mode)  -->
+                <Expander
+                    Margin="0,15,0,0"
+                    BorderBrush="#444"
+                    BorderThickness="1"
+                    Foreground="#EEE"
+                    IsExpanded="False">
                     <Expander.Style>
                         <Style TargetType="Expander">
-                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding MxxxxOpMode}" Value="Programming"/>
-                                        <Condition Binding="{Binding IsUserMode}" Value="False"/>
+                                        <Condition Binding="{Binding MxxxxOpMode}" Value="Programming" />
+                                        <Condition Binding="{Binding IsUserMode}" Value="False" />
                                     </MultiDataTrigger.Conditions>
-                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Setter Property="Visibility" Value="Visible" />
                                 </MultiDataTrigger>
                             </Style.Triggers>
                         </Style>
                     </Expander.Style>
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xED25;" FontFamily="Segoe MDL2 Assets"
-                                       Foreground="#E74C3C" FontSize="14" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="eFuse Burn" Foreground="#EEE" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontFamily="Segoe MDL2 Assets"
+                                FontSize="14"
+                                Foreground="#E74C3C"
+                                Text="&#xED25;" />
+                            <TextBlock
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="#EEE"
+                                Text="{DynamicResource MXXXX_Nav_EfuseBurn}" />
                         </StackPanel>
                     </Expander.Header>
                     <StackPanel Margin="5,8,5,5">
-                        <!-- Burn One Byte -->
-                        <TextBlock Text="Selected Register" Foreground="#888" FontSize="9" Margin="0,0,0,4"/>
-                        <Button Command="{Binding BurnOneByteCommand}" Content="Burn 1 Byte"
-                                Background="#E74C3C" Foreground="White" FontWeight="Bold"
-                                Padding="8,4" Margin="0,0,0,12" HorizontalAlignment="Stretch"/>
+                        <!--  Burn One Byte  -->
+                        <TextBlock
+                            Margin="0,0,0,4"
+                            FontSize="9"
+                            Foreground="#888"
+                            Text="{DynamicResource MXXXX_Nav_SelectedRegister}" />
+                        <Button
+                            Margin="0,0,0,12"
+                            Padding="8,4"
+                            HorizontalAlignment="Stretch"
+                            Background="#E74C3C"
+                            Command="{Binding BurnOneByteCommand}"
+                            Content="{DynamicResource MXXXX_Nav_BurnOneByte}"
+                            FontWeight="Bold"
+                            Foreground="White" />
 
-                        <!-- Separator -->
-                        <Border BorderBrush="#444" BorderThickness="0,1,0,0" Margin="0,0,0,8"/>
+                        <!--  Separator  -->
+                        <Border
+                            Margin="0,0,0,8"
+                            BorderBrush="#444"
+                            BorderThickness="0,1,0,0" />
 
-                        <!-- Burn Bytes - Start Address -->
-                        <TextBlock Text="Start Address (Hex)" Foreground="#888" FontSize="9" Margin="0,0,0,4"/>
-                        <TextBox Text="{Binding BurnStartAddress, UpdateSourceTrigger=LostFocus}"
-                                 Background="#333" Foreground="White" BorderBrush="#555"
-                                 Padding="6,3" Margin="0,0,0,8" MaxLength="2"/>
+                        <!--  Burn Bytes - Start Address  -->
+                        <TextBlock
+                            Margin="0,0,0,4"
+                            FontSize="9"
+                            Foreground="#888"
+                            Text="{DynamicResource MXXXX_Nav_StartAddressHex}" />
+                        <TextBox
+                            Margin="0,0,0,8"
+                            Padding="6,3"
+                            Background="#333"
+                            BorderBrush="#555"
+                            Foreground="White"
+                            MaxLength="2"
+                            Text="{Binding BurnStartAddress, UpdateSourceTrigger=LostFocus}" />
 
-                        <!-- Burn Bytes - Count -->
-                        <TextBlock Text="Byte Count" Foreground="#888" FontSize="9" Margin="0,0,0,4"/>
-                        <TextBox Text="{Binding BurnByteCount, UpdateSourceTrigger=LostFocus}"
-                                 Background="#333" Foreground="White" BorderBrush="#555"
-                                 Padding="6,3" Margin="0,0,0,8"/>
+                        <!--  Burn Bytes - Count  -->
+                        <TextBlock
+                            Margin="0,0,0,4"
+                            FontSize="9"
+                            Foreground="#888"
+                            Text="{DynamicResource MXXXX_Nav_ByteCount}" />
+                        <TextBox
+                            Margin="0,0,0,8"
+                            Padding="6,3"
+                            Background="#333"
+                            BorderBrush="#555"
+                            Foreground="White"
+                            Text="{Binding BurnByteCount, UpdateSourceTrigger=LostFocus}" />
 
-                        <!-- Burn Bytes Button -->
-                        <Button Command="{Binding BurnBytesCommand}" Content="Burn Bytes"
-                                Background="#E74C3C" Foreground="White" FontWeight="Bold"
-                                Padding="8,4" HorizontalAlignment="Stretch"/>
+                        <!--  Burn Bytes Button  -->
+                        <Button
+                            Padding="8,4"
+                            HorizontalAlignment="Stretch"
+                            Background="#E74C3C"
+                            Command="{Binding BurnBytesCommand}"
+                            Content="{DynamicResource MXXXX_Nav_BurnBytes}"
+                            FontWeight="Bold"
+                            Foreground="White" />
                     </StackPanel>
                 </Expander>
             </StackPanel>
         </Border>
 
-        <!-- Main Content Area (Specific Chip View) -->
+        <!--  Main Content Area (Specific Chip View)  -->
         <Grid>
-            <!-- Actual Content -->
-            <ContentControl Content="{Binding CurrentChip}" Margin="0" />
+            <!--  Actual Content  -->
+            <ContentControl Margin="0" Content="{Binding CurrentChip}" />
 
-            <!-- Placeholder when no chip is selected -->
+            <!--  Placeholder when no chip is selected  -->
             <Border Background="#F9F9F9" Visibility="Collapsed">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -414,14 +717,41 @@
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <TextBlock Text="&#xE9CE;" FontFamily="Segoe MDL2 Assets" FontSize="64" Foreground="#CCC" HorizontalAlignment="Center" Margin="0,0,0,20"/>
-                    <TextBlock Text="No Chip Selected" FontSize="24" FontWeight="Bold" Foreground="#666" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock
+                        Margin="0,0,0,20"
+                        HorizontalAlignment="Center"
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="64"
+                        Foreground="#CCC"
+                        Text="&#xE9CE;" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        HorizontalAlignment="Center"
+                        FontSize="24"
+                        FontWeight="Bold"
+                        Foreground="#666"
+                        Text="{DynamicResource MXXXX_Placeholder_NoChip}" />
 
-                    <TextBlock Text="Please select a model from the toolbar, or click Verify Chip to identify hardware." Foreground="#999" HorizontalAlignment="Center" Margin="0,0,0,30"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button Command="{Binding VerifyChipCommand}" Content="Verify Chip" Padding="30,10" FontSize="16" Margin="0,0,15,0" Style="{StaticResource ActionButtonStyle}"/>
-                        <Button Command="{Binding ShowSelectionDialogCommand}" Content="Select Chip Model" Padding="30,10" FontSize="16" Style="{StaticResource ActionButtonStyle}"/>
+                    <TextBlock
+                        Margin="0,0,0,30"
+                        HorizontalAlignment="Center"
+                        Foreground="#999"
+                        Text="{DynamicResource MXXXX_Placeholder_Prompt}" />
+                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                        <Button
+                            Margin="0,0,15,0"
+                            Padding="30,10"
+                            Command="{Binding VerifyChipCommand}"
+                            Content="{DynamicResource MXXXX_Nav_VerifyChip}"
+                            FontSize="16"
+                            Style="{StaticResource ActionButtonStyle}" />
+                        <Button
+                            Padding="30,10"
+                            Command="{Binding ShowSelectionDialogCommand}"
+                            Content="{DynamicResource MXXXX_Placeholder_SelectChip}"
+                            FontSize="16"
+                            Style="{StaticResource ActionButtonStyle}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
