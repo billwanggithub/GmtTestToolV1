@@ -114,12 +114,12 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     /// <summary>
     /// 超高頻輸出 toggle — swaps the ItemList of Field0000 (REG00[1:0]).
-    /// Off: [0]=32k 三角, [1]=None, [2]=64k 鋸齒, [3]=32k 鋸齒
+    /// Off: [0]=32k 三角, [1]=禁用, [2]=64k 鋸齒, [3]=32k 鋸齒
     /// On:  [0]=128k 三角, [1]=64k 三角, [2]=256k 鋸齒, [3]=128k 鋸齒
     /// </summary>
     [ObservableProperty] private bool _isUltraHighFrequencyOutput;
 
-    private static readonly List<object?> NormalFreqOptions = ["32k 三角", "None", "64k 鋸齒", "32k 鋸齒"];
+    private static readonly List<object?> NormalFreqOptions = ["32k 三角", "禁用", "64k 鋸齒", "32k 鋸齒"];
     private static readonly List<object?> UltraHighFreqOptions = ["128k 三角", "64k 三角", "256k 鋸齒", "128k 鋸齒"];
 
     private static readonly List<ComboBoxDataModel> NormalSoOptions = [

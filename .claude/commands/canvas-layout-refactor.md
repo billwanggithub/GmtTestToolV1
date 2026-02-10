@@ -150,13 +150,14 @@ xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
     Canvas.Left="{X}"
     Canvas.Top="{Y}"
     Width="220"
-    Height="40"
+    Height="30"
     Content="{Binding FieldXXYY}"
     ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 ```
 
 - `CanvasFieldTemplate` 是全域資源（定義在 `Resources/RegisterTemplates.xaml`）
-- 預設寬度 220，高度 40
+- **內部結構**：`Viewbox Stretch="Fill"` 包裹 `Width=CanvasFieldWidth, Height=40` 的內容
+- 容器尺寸：**Width=220, Height=30**（Viewbox 將 350×40 縮放到 220×30）
 - 如果需要不同寬度，在 `UserControl.Resources` 覆蓋 `CanvasFieldWidth`：
   ```xml
   <sys:Double x:Key="CanvasFieldWidth">350</sys:Double>
@@ -176,23 +177,59 @@ xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
 </ListBoxItem>
 ```
 
+- 圖片不受對齊規則約束，尺寸和位置自由設定
+- 圖片放置在其關聯欄位的下方，Top = 關聯欄位.Top + 關聯欄位.Height + 2
+
 ### 4c. 自訂內容（ComboBox、DockPanel 等）
+
+⚠️ **關鍵：必須與 CanvasFieldTemplate 使用相同的 Viewbox 縮放比例**
+
+`CanvasFieldTemplate` 的內部結構是 `Viewbox Stretch="Fill"` 包裹 `Width=CanvasFieldWidth(350), Height=40`。
+自訂內容**必須**使用相同的 `Width` 和 `Height`，否則文字和控件會比其他欄位更大或更小。
 
 ```xml
 <ListBoxItem
     x:Name="{DESCRIPTION}_Container"
     Canvas.Left="{X}"
     Canvas.Top="{Y}"
-    Width="{W}"
-    Height="{H}">
+    Width="220"
+    Height="30">
     <Viewbox Stretch="Fill">
-        <!-- 原始自訂內容放在這裡，用 DockPanel/StackPanel 包裹 -->
-        <DockPanel Width="{W}" Height="{H}">
-            <!-- ... -->
+        <DockPanel Width="{StaticResource CanvasFieldWidth}" Height="40">
+            <TextBlock
+                Width="210"
+                DockPanel.Dock="Left"
+                Style="{StaticResource PurpleLabelStyle}"
+                Text="標籤文字" />
+            <ComboBox VerticalContentAlignment="Center"
+                      SelectedIndex="{Binding SomeProperty, Mode=TwoWay}">
+                <ComboBoxItem Content="Option A" />
+                <ComboBoxItem Content="Option B" />
+            </ComboBox>
         </DockPanel>
     </Viewbox>
 </ListBoxItem>
 ```
+
+**錯誤範例**（會導致控件比其他欄位更大）：
+```xml
+<!-- ❌ 錯誤：DockPanel 使用任意尺寸，Viewbox 縮放比例不同 -->
+<Viewbox Stretch="Fill">
+    <DockPanel Width="220" Height="40">  <!-- 220≠350，縮放比例不同 -->
+```
+
+```xml
+<!-- ❌ 錯誤：沒有 Viewbox，控件以原始尺寸渲染 -->
+<DockPanel>
+    <TextBlock ... />  <!-- 原始大小，比 CanvasFieldTemplate 內的文字大 -->
+</DockPanel>
+```
+
+**規則總結**：
+1. 外層 ListBoxItem: `Width="220" Height="30"`（與 CanvasFieldTemplate 欄位相同）
+2. 內層 Viewbox: `Stretch="Fill"`
+3. 內層 DockPanel: `Width="{StaticResource CanvasFieldWidth}" Height="40"`（與 CanvasFieldTemplate 內部相同）
+4. 標籤 TextBlock Width 根據文字長度調整（約 160~210），佔 CanvasFieldWidth 的比例
 
 ### 4d. 文字標籤
 
@@ -202,7 +239,7 @@ xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
     Canvas.Left="{X}"
     Canvas.Top="{Y}"
     Width="{W}"
-    Height="{H}">
+    Height="30">
     <TextBlock Text="Section Title" FontWeight="Bold" FontSize="14" />
 </ListBoxItem>
 ```
@@ -214,6 +251,97 @@ xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
 - 自訂控件：`{Description}_Container`
 - 標籤：`{Description}_Label`
 - 所有 `x:Name` 必須唯一（用於 ExportLayout/ImportLayout）
+
+---
+
+## 步驟 4.5：佈局對齊規則
+
+⚠️ **除了圖片外，所有欄位必須左右及上下對齊**
+
+### 統一行列網格
+
+所有欄位（CanvasFieldTemplate 和自訂內容）使用統一的行列網格：
+
+- **左欄**: `Canvas.Left="10"`, `Width="220"`
+- **右欄**: `Canvas.Left="280"`, `Width="220"`
+- **統一行高**: `Height="30"`
+- **統一行距 (pitch)**: `32`（30px 高度 + 2px 間距）
+- **起始行**: `Canvas.Top="5"`
+
+### 水平對齊
+
+同一行的左右欄位必須有**相同的 Top 值**：
+
+```xml
+<!--  Row 0  Top=5  -->
+<ListBoxItem Canvas.Left="10"  Canvas.Top="5" ... />  <!-- 左 -->
+<ListBoxItem Canvas.Left="280" Canvas.Top="5" ... />  <!-- 右 -->
+
+<!--  Row 1  Top=37  -->
+<ListBoxItem Canvas.Left="10"  Canvas.Top="37" ... /> <!-- 左 -->
+<ListBoxItem Canvas.Left="280" Canvas.Top="37" ... /> <!-- 右 -->
+```
+
+### 垂直等距
+
+欄位之間的間距必須一致（pitch=32）：
+
+```
+Top 計算公式：Top(n) = Top(0) + n × pitch
+    Row 0: Top = 5
+    Row 1: Top = 5 + 32 = 37
+    Row 2: Top = 5 + 64 = 69
+    Row 3: Top = 5 + 96 = 101
+    ...
+```
+
+### 圖片例外
+
+圖片不受對齊規則約束，但應遵循以下原則：
+- 圖片 Top = 上方欄位.Top + 上方欄位.Height + 2（緊接在關聯欄位下方）
+- 圖片下方的下一個欄位 Top = 圖片.Top + 圖片.Height + 2
+- 左右欄位的圖片應盡量在**相同的行**開始，維持視覺對稱
+
+### XAML 組織方式
+
+按**行**排列 ListBoxItem（左右並列），而非按欄分組：
+
+```xml
+<!--  Row 0  Top=5  -->
+<ListBoxItem Canvas.Left="10"  Canvas.Top="5" ... />   <!-- 左欄 -->
+<ListBoxItem Canvas.Left="280" Canvas.Top="5" ... />   <!-- 右欄 -->
+
+<!--  Row 1  Top=37  (Left: image, Right: field)  -->
+<ListBoxItem Canvas.Left="10"  Canvas.Top="37" ...>    <!-- 左欄圖片 -->
+    <Image ... />
+</ListBoxItem>
+<ListBoxItem Canvas.Left="280" Canvas.Top="37" ... />  <!-- 右欄欄位 -->
+
+<!--  Row 5  Top=197  -->
+<ListBoxItem Canvas.Left="10"  Canvas.Top="197" ... /> <!-- 左欄 -->
+<ListBoxItem Canvas.Left="280" Canvas.Top="197" ... /> <!-- 右欄 -->
+```
+
+### 佈局計算範例
+
+左欄 7 fields + 2 images，右欄 10 fields + 1 image：
+
+```
+Top   Left (x=10)              Right (x=280)
+───── ──────────────────────── ────────────────────────
+  5   Field A                  Field X
+ 37   ┌Image (h60)             Field Y
+ 69   │                        Field Z
+101   Field B                  Field W
+133   ┌Image (h60)             ┌Image (h50)
+197   Field C                  Field V
+229   Field D                  Field U
+261   Field E                  Field T
+293   Field F                  Field S
+325   Field G                  Field R
+357                            Field Q
+389                            Field P
+```
 
 ---
 
@@ -504,3 +632,15 @@ A: 在 `UserControl.Resources` 中覆蓋 `CanvasFieldWidth` 值：
 ```xml
 <sys:Double x:Key="CanvasFieldWidth">350</sys:Double>
 ```
+
+### Q: 自訂內容（ComboBox/CheckBox）比其他欄位更大？
+A: 自訂內容的 Viewbox 內部尺寸必須與 `CanvasFieldTemplate` 一致（`Width=CanvasFieldWidth, Height=40`）。
+常見錯誤：
+- 使用 `<DockPanel Width="220" Height="40">` → 縮放比例不同，文字更大
+- 沒有 `Viewbox` 包裹 → 控件以原始尺寸渲染，完全不縮放
+- 正確做法：`<Viewbox Stretch="Fill"><DockPanel Width="{StaticResource CanvasFieldWidth}" Height="40">`
+
+### Q: 左右欄位沒有對齊？
+A: 所有欄位（除圖片外）必須使用統一的行網格。同一行的左右欄位必須有相同的 `Canvas.Top` 值。
+使用 pitch=32 計算：`Top(n) = 5 + n × 32`。XAML 按行排列（左右並列），而非按欄分組。
+詳見步驟 4.5 的佈局對齊規則。
