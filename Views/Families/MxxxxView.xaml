@@ -343,6 +343,94 @@
             BorderThickness="0,0,1,0"
             DockPanel.Dock="Left">
             <StackPanel Margin="10,20,10,0">
+                <!--  RPM Display (Always Visible)  -->
+                <Border
+                    Margin="0,0,0,15"
+                    Padding="10,8"
+                    Background="#1A1A1A"
+                    BorderBrush="#444"
+                    BorderThickness="1"
+                    CornerRadius="6">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="11"
+                            Foreground="#888"
+                            Text="{DynamicResource MXXXX_Rpm_Label}" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="36"
+                            FontWeight="Bold"
+                            Foreground="#00FF00"
+                            Text="{Binding CurrentRpm, StringFormat={}{0:F1}}" />
+                        <!--  Enable RPM Capture checkbox (Exit Mode Only)  -->
+                        <CheckBox
+                            Margin="0,6,0,0"
+                            HorizontalAlignment="Left"
+                            Content="{DynamicResource MXXXX_Rpm_EnableCapture}"
+                            FontSize="11"
+                            Foreground="#CCC"
+                            IsChecked="{Binding IsExitModeRpmEnabled}">
+                            <CheckBox.Style>
+                                <Style TargetType="CheckBox">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Exit">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </CheckBox.Style>
+                        </CheckBox>
+                        <!--  Capture Settings (Exit Mode Only)  -->
+                        <StackPanel Margin="0,6,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MxxxxOpMode}" Value="Exit">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <!--  Poles  -->
+                            <StackPanel
+                                Margin="0,0,0,4"
+                                HorizontalAlignment="Left"
+                                Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="#888"
+                                    Text="{DynamicResource MXXXX_Rpm_Poles}" />
+                                <ComboBox
+                                    Width="50"
+                                    FontSize="11"
+                                    ItemsSource="{Binding AvailablePoles}"
+                                    SelectedItem="{Binding ExitModeSelectedPoles}" />
+                            </StackPanel>
+                            <!--  Edge  -->
+                            <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="#888"
+                                    Text="{DynamicResource MXXXX_Rpm_Edge}" />
+                                <ComboBox
+                                    Width="80"
+                                    FontSize="11"
+                                    SelectedIndex="{Binding ExitModeCaptureEdge}">
+                                    <ComboBoxItem Content="Rising" />
+                                    <ComboBoxItem Content="Falling" />
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!--  Web View Button (Moved here, Engineering Mode Only)  -->
                 <Button
                     Margin="0,0,0,5"

@@ -370,4 +370,43 @@
     <sys:String x:Key="M8314_Tab_InputPin">Input Pin</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">Registers</sys:String>
 
+    <!-- ========================================
+         MXXXX Navigation
+         ======================================== -->
+    <sys:String x:Key="MXXXX_Rpm_Label">RPM</sys:String>
+    <sys:String x:Key="MXXXX_Rpm_EnableCapture">Enable RPM</sys:String>
+    <sys:String x:Key="MXXXX_Rpm_Poles">Poles:</sys:String>
+    <sys:String x:Key="MXXXX_Rpm_Edge">Edge:</sys:String>
+    <sys:String x:Key="MXXXX_Nav_Header">MXXXX NAVIGATION</sys:String>
+    <sys:String x:Key="MXXXX_Nav_MainView">Main View</sys:String>
+    <sys:String x:Key="MXXXX_Nav_Tools">TOOLS</sys:String>
+    <sys:String x:Key="MXXXX_Nav_WebViewSync">Web View / Sync</sys:String>
+    <sys:String x:Key="MXXXX_Nav_RpmPlot">RPM Plot</sys:String>
+    <sys:String x:Key="MXXXX_Nav_PwmTest">PWM Test</sys:String>
+    <sys:String x:Key="MXXXX_Nav_GpioTest">GPIO Test</sys:String>
+    <sys:String x:Key="MXXXX_Nav_PgmSettings">PGM Settings</sys:String>
+    <sys:String x:Key="MXXXX_Nav_ReadAllRegisters">Read All Registers</sys:String>
+    <sys:String x:Key="MXXXX_Nav_WriteAllRegisters">Write All Registers</sys:String>
+    <sys:String x:Key="MXXXX_Nav_VerifyChip">Verify Chip</sys:String>
+    <sys:String x:Key="MXXXX_Nav_Detected_Prefix">Detected: </sys:String>
+    <sys:String x:Key="MXXXX_Nav_EfuseBurn">eFuse Burn</sys:String>
+    <sys:String x:Key="MXXXX_Nav_SelectedRegister">Selected Register</sys:String>
+    <sys:String x:Key="MXXXX_Nav_StartAddressHex">Start Address (Hex)</sys:String>
+    <sys:String x:Key="MXXXX_Nav_ByteCount">Byte Count</sys:String>
+    <sys:String x:Key="MXXXX_Nav_BurnOneByte">Burn 1 Byte</sys:String>
+    <sys:String x:Key="MXXXX_Nav_BurnBytes">Burn Bytes</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Online">Online</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Programming">Programming</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Exit">Exit</sys:String>
+    <sys:String x:Key="MXXXX_Bank0">Bank 0</sys:String>
+    <sys:String x:Key="MXXXX_Bank1">Bank 1</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Unknown">Unknown</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Burned">Burned</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Empty">Empty</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Read">Read</sys:String>
+    <sys:String x:Key="MXXXX_Bank_Burn">Burn</sys:String>
+    <sys:String x:Key="MXXXX_Placeholder_NoChip">No Chip Selected</sys:String>
+    <sys:String x:Key="MXXXX_Placeholder_Prompt">Please select a model from the toolbar, or click Verify Chip to identify hardware.</sys:String>
+    <sys:String x:Key="MXXXX_Placeholder_SelectChip">Select Chip Model</sys:String>
+
 </ResourceDictionary>

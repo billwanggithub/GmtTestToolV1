@@ -94,6 +94,11 @@ namespace GmtTestTool.Services
         public event EventHandler<byte[]>? UartDataReceived;
 
         /// <summary>
+        /// 測量資料接收事件 (period, width, busVoltage, shuntVoltage, time_ms)
+        /// </summary>
+        public event EventHandler<(uint Period, uint Width, ushort BusVoltage, short ShuntVoltage, uint TimeMs)>? MeasurementDataReceived;
+
+        /// <summary>
         /// 除錯緩衝區接收事件（用於記錄原始緩衝區內容）
         /// </summary>
         public event EventHandler<string>? DebugBufferReceived;
@@ -189,8 +194,7 @@ namespace GmtTestTool.Services
                     break;
 
                 case 0xAA: // Measurement data
-                    // 測量資料需要特殊處理，目前未實作
-                    DebugBufferReceived?.Invoke(this, "[Parser] Measurement data (0xAA) - not implemented");
+                    ParseMeasurementData(buffer, byteCount);
                     break;
 
                 default:
@@ -389,6 +393,46 @@ namespace GmtTestTool.Services
 
             // 觸發事件
             I2cDataReceived?.Invoke(this, clonedBuffer);
+        }
+
+        /// <summary>
+        /// 解析測量資料 (0xAA)
+        /// 每個資料塊為 16 bytes: period(4) + width(4) + busVoltage(2) + shuntVoltage(2) + timeMs(4)
+        /// </summary>
+        private void ParseMeasurementData(byte[] buffer, int byteCount)
+        {
+            const int blockSize = 16;
+            int dataOffset = 3; // skip Report ID, command, byteCount
+            int blocks = byteCount / blockSize;
+
+            for (int i = 0; i < blocks; i++)
+            {
+                int offset = i * blockSize + dataOffset;
+                if (offset + blockSize > buffer.Length) break;
+
+                uint period = BitConverter.ToUInt32(buffer, offset);
+                uint width = BitConverter.ToUInt32(buffer, offset + 4);
+
+                // Swap LSB/MSB for voltage (bytes 8-9)
+                byte vLsb = buffer[offset + 8];
+                byte vMsb = buffer[offset + 9];
+                buffer[offset + 8] = vMsb;
+                buffer[offset + 9] = vLsb;
+                ushort busVoltage = BitConverter.ToUInt16(buffer, offset + 8);
+
+                // Swap LSB/MSB for current (bytes 10-11)
+                byte cLsb = buffer[offset + 10];
+                byte cMsb = buffer[offset + 11];
+                buffer[offset + 10] = cMsb;
+                buffer[offset + 11] = cLsb;
+                short shuntVoltage = BitConverter.ToInt16(buffer, offset + 10);
+
+                uint timeMs = BitConverter.ToUInt32(buffer, offset + 12);
+
+                MeasurementDataReceived?.Invoke(this, (period, width, busVoltage, shuntVoltage, timeMs));
+            }
+
+            DebugBufferReceived?.Invoke(this, $"[Parser] Measurement data (0xAA): {blocks} block(s) parsed");
         }
 
         /// <summary>

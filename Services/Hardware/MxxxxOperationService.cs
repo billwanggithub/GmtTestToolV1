@@ -82,6 +82,11 @@ namespace GmtTestTool.Services
         public event EventHandler<MxxxxOperationMode>? ModeChanged;
 
         /// <summary>
+        /// RPM 資料更新事件（每個輪詢週期觸發，供 UI 顯示即時 RPM）
+        /// </summary>
+        public event EventHandler<double>? RpmUpdated;
+
+        /// <summary>
         /// Register CRC 更新事件（供 UI 訂閱）
         /// </summary>
         public event EventHandler<ushort>? RegisterCrcUpdated;
@@ -728,6 +733,9 @@ namespace GmtTestTool.Services
 
                         // 推送數據至繪圖 (假設 PlotService 支援動態添加訊號)
                         await _plotService.AddDataPointAsync("RPM", (double)timestamp, rpm);
+
+                        // 通知 UI 更新 RPM 顯示
+                        RpmUpdated?.Invoke(this, rpm);
 
                         // 儲存數據至檔案
                         await SaveDataToLogAsync(timestamp, raw.Value, rpm);

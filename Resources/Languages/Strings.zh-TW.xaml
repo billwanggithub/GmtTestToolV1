@@ -373,6 +373,10 @@
     <!-- ========================================
          MXXXX 導覽
          ======================================== -->
+    <sys:String x:Key="MXXXX_Rpm_Label">轉速</sys:String>
+    <sys:String x:Key="MXXXX_Rpm_EnableCapture">啟用轉速量測</sys:String>
+    <sys:String x:Key="MXXXX_Rpm_Poles">極數:</sys:String>
+    <sys:String x:Key="MXXXX_Rpm_Edge">邊緣:</sys:String>
     <sys:String x:Key="MXXXX_Nav_Header">MXXXX 導覽</sys:String>
     <sys:String x:Key="MXXXX_Nav_MainView">主視圖</sys:String>
     <sys:String x:Key="MXXXX_Nav_Tools">工具</sys:String>

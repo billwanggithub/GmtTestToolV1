@@ -12,6 +12,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Threading;
 using System.Windows;
 
 namespace GmtTestTool.ViewModels.Families
@@ -97,6 +98,22 @@ namespace GmtTestTool.ViewModels.Families
             SelectedChip?.Tag is string tag && tag.Length >= 5 ? tag[..5] : SelectedChip?.Name ?? "";
 
         [ObservableProperty]
+        private double _currentRpm;
+
+        [ObservableProperty]
+        private bool _isExitModeRpmEnabled;
+
+        [ObservableProperty]
+        private int _exitModeSelectedPoles = 4;
+
+        [ObservableProperty]
+        private int _exitModeCaptureEdge;  // 0=Rising, 1=Falling
+
+        public int[] AvailablePoles { get; } = new[] { 1, 2, 4, 6, 8, 10, 12, 180, 360, 720, 1440 };
+
+        private HidReportParser? _subscribedParser;
+
+        [ObservableProperty]
         private bool _isVerifyingChip;
 
         [ObservableProperty]
@@ -169,6 +186,20 @@ namespace GmtTestTool.ViewModels.Families
                 OnPropertyChanged(nameof(ShowBankStatus));
                 OnPropertyChanged(nameof(ShowCrcDisplay));
                 UpdateModeCommands();
+
+                // 離開 Exit 模式時停止 capture
+                if (mode != MxxxxOperationMode.Exit && IsExitModeRpmEnabled)
+                    IsExitModeRpmEnabled = false;
+
+                // Reset RPM when not in an active RPM source mode
+                if (mode != MxxxxOperationMode.Online && !IsExitModeRpmEnabled)
+                    CurrentRpm = 0;
+            };
+
+            // 訂閱 RPM 更新事件（供導覽面板即時顯示）
+            _mxxxOpService.RpmUpdated += (s, rpm) =>
+            {
+                CurrentRpm = rpm;
             };
 
             // 設定 GUI 暫存器值回調（PGM 進入時寫入晶片）
@@ -278,6 +309,111 @@ namespace GmtTestTool.ViewModels.Families
         }
 
         // NOTE: Registry methods moved to base class
+
+        #endregion
+
+        #region Exit Mode RPM Capture
+
+        async partial void OnIsExitModeRpmEnabledChanged(bool value)
+        {
+            if (value)
+                await StartExitModeRpmCaptureAsync();
+            else
+                await StopExitModeRpmCaptureAsync();
+        }
+
+        async partial void OnExitModeSelectedPolesChanged(int value)
+        {
+            if (!IsExitModeRpmEnabled) return;
+            try
+            {
+                var transport = _serviceProvider.GetRequiredService<ITransportLayer>();
+                if (transport.IsConnected)
+                    await transport.SendCommandAsync($"CAP:pole:0:{value}\n");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[MXXXX] Failed to update poles: {ex.Message}");
+            }
+        }
+
+        async partial void OnExitModeCaptureEdgeChanged(int value)
+        {
+            if (!IsExitModeRpmEnabled) return;
+            // Need to re-init capture with new edge
+            await StopExitModeRpmCaptureAsync();
+            await StartExitModeRpmCaptureAsync();
+        }
+
+        private async Task StartExitModeRpmCaptureAsync()
+        {
+            try
+            {
+                var transport = _serviceProvider.GetRequiredService<ITransportLayer>();
+                if (!transport.IsConnected) return;
+
+                // Subscribe to measurement data from HID parser
+                var hidTransport = transport as UsbHidTransport;
+                var parser = hidTransport?.CurrentDevice?.ReportParser;
+                if (parser == null) return;
+
+                // Unsubscribe from any previous parser
+                if (_subscribedParser != null)
+                    _subscribedParser.MeasurementDataReceived -= OnMeasurementDataReceived;
+
+                parser.MeasurementDataReceived += OnMeasurementDataReceived;
+                _subscribedParser = parser;
+
+                // Init capture: channel 0, prescaler 95, max period 999999
+                await transport.SendCommandAsync($"CAP:init:0:95:999999:{ExitModeCaptureEdge}\n");
+                await transport.SendCommandAsync($"CAP:pole:0:{ExitModeSelectedPoles}\n");
+                await transport.SendCommandAsync("CAP:run:0:0\n");
+
+                _logger.Information("[MXXXX] Exit mode RPM capture started");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[MXXXX] Failed to start RPM capture: {ex.Message}");
+                IsExitModeRpmEnabled = false;
+            }
+        }
+
+        private async Task StopExitModeRpmCaptureAsync()
+        {
+            try
+            {
+                // Unsubscribe from measurement data
+                if (_subscribedParser != null)
+                {
+                    _subscribedParser.MeasurementDataReceived -= OnMeasurementDataReceived;
+                    _subscribedParser = null;
+                }
+
+                var transport = _serviceProvider.GetRequiredService<ITransportLayer>();
+                if (transport.IsConnected)
+                    await transport.SendCommandAsync("CAP:stop:0\n");
+
+                CurrentRpm = 0;
+                _logger.Information("[MXXXX] Exit mode RPM capture stopped");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[MXXXX] Failed to stop RPM capture: {ex.Message}");
+            }
+        }
+
+        private void OnMeasurementDataReceived(object? sender, (uint Period, uint Width, ushort BusVoltage, short ShuntVoltage, uint TimeMs) data)
+        {
+            if (data.Period == 0xFFFFFFFF || data.Period >= 1_000_000)
+            {
+                CurrentRpm = 0;
+                return;
+            }
+
+            double rpmRatio = 1.0;
+            double rpm = 60.0 * 1_000_000 * rpmRatio / data.Period;
+            CurrentRpm = Math.Round(rpm, 1);
+        }
 
         #endregion
 
@@ -724,11 +860,15 @@ namespace GmtTestTool.ViewModels.Families
 
         public override void Dispose()
         {
+            // Unsubscribe from measurement data
+            if (_subscribedParser != null)
+            {
+                _subscribedParser.MeasurementDataReceived -= OnMeasurementDataReceived;
+                _subscribedParser = null;
+            }
+
             // Call base class disposal
             base.Dispose();
-
-            // MXXXX-specific cleanup (if any)
-            // ...
 
             _logger.Debug("[MXXXX] MxxxxViewModel disposed");
         }

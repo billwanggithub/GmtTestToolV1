@@ -50,6 +50,11 @@ namespace GmtTestTool.Services
         bool RegisterPollingEnabled { get; set; }
 
         /// <summary>
+        /// RPM 資料更新事件（每個輪詢週期觸發，供 UI 顯示即時 RPM）
+        /// </summary>
+        event EventHandler<double>? RpmUpdated;
+
+        /// <summary>
         /// Register CRC 更新事件（供 UI 訂閱）
         /// </summary>
         event EventHandler<ushort>? RegisterCrcUpdated;
