@@ -5789,16 +5789,16 @@
                   "resetValue": 16,
                   "fields": [
                     {
-                      "name": "SS time 0.5/1/2/4 sec",
+                      "name": "占空比改变斜率 0%~100% 时间(s)",
                       "tag": "SS time",
                       "description": "",
                       "bitOffset": 0,
                       "bitWidth": 2,
                       "options": [
-                        "0.5S",
-                        "1S",
-                        "2S",
-                        "4S"
+                        "0.5",
+                        "1",
+                        "2",
+                        "4"
                       ]
                     },
                     {
@@ -5813,7 +5813,7 @@
                       ]
                     },
                     {
-                      "name": "AS speed per step 12/16/20/24/28/32/36/40",
+                      "name": "弦波启动截止转速",
                       "tag": "AS speed per step",
                       "description": "",
                       "bitOffset": 3,
@@ -5830,7 +5830,7 @@
                       ]
                     },
                     {
-                      "name": "Align Current 400/250 mAmp",
+                      "name": "弦波启动电流(mA)",
                       "tag": "Align Current",
                       "description": "",
                       "bitOffset": 6,
@@ -5963,7 +5963,7 @@
                       }
                     },
                     {
-                      "name": "start duty sel",
+                      "name": "Start duty設定",
                       "tag": "start duty sel",
                       "description": "",
                       "bitOffset": 5,
@@ -5974,7 +5974,7 @@
                       ]
                     },
                     {
-                      "name": "option_start_duty",
+                      "name": "全弦後銜接duty(%)",
                       "tag": "option_start_duty",
                       "description": "Closed loop: 0: Y axis when closed loop start-up ; 1: start duty. Open loop: 0: default ; 1: start duty",
                       "bitOffset": 6,
@@ -6013,20 +6013,20 @@
                       }
                     },
                     {
-                      "name": "step cnt ratio of start-up",
+                      "name": "弦波启动周期次数",
                       "tag": "step cnt ratio",
                       "description": "",
                       "bitOffset": 5,
                       "bitWidth": 3,
                       "options": [
-                        "1 (8 cycle)",
-                        "1.5",
-                        "2",
-                        "2.5",
-                        "3",
-                        "3.5",
-                        "4",
-                        "4.5"
+                        8,
+                        12,
+                        16,
+                        20,
+                        24,
+                        28,
+                        32,
+                        36
                       ]
                     }
                   ]

@@ -365,6 +365,7 @@
          M8314AA Tab Items
          ======================================== -->
     <sys:String x:Key="M8314_Tab_DriveParameters">Drive Parameters</sys:String>
+    <sys:String x:Key="M8314_Tab_StartupParameters">Startup Parameters</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">Registers</sys:String>
 
 </ResourceDictionary>

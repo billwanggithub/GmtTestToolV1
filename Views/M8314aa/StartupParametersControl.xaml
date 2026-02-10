@@ -1,0 +1,239 @@
+<UserControl
+    x:Class="GmtTestTool.Views.M8314aa.StartupParametersControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="clr-namespace:GmtTestTool.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:GmtTestTool.Helpers"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+    xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
+    d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <sys:Double x:Key="CanvasFieldWidth">400</sys:Double>
+
+            <Style x:Key="NumberLabelStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="20" />
+                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="Foreground" Value="Red" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,0,5,0" />
+            </Style>
+
+            <Style x:Key="AutoHideStyle" TargetType="ContentControl">
+                <Style.Triggers>
+                    <Trigger Property="Content" Value="{x:Null}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="PurpleLabelStyle" TargetType="TextBlock">
+                <Setter Property="Background" Value="#A080D0" />
+                <Setter Property="Foreground" Value="White" />
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="Padding" Value="10,2" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <Style x:Key="DraggableItemStyle" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Grid>
+                                <Border
+                                    x:Name="OuterBorder"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1">
+                                    <ContentPresenter />
+                                </Border>
+
+                                <!--  Resize Thumb at Bottom-Right  -->
+                                <Thumb
+                                    x:Name="ResizeThumb"
+                                    Width="10"
+                                    Height="10"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Bottom"
+                                    Cursor="SizeNWSE"
+                                    DragDelta="ResizeThumb_DragDelta"
+                                    Visibility="Collapsed">
+                                    <Thumb.Template>
+                                        <ControlTemplate>
+                                            <Border Background="#88CCFF" CornerRadius="2" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                        <Condition Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="OuterBorder" Property="BorderBrush" Value="#88CCFF" />
+                                    <Setter TargetName="OuterBorder" Property="Background" Value="#1088CCFF" />
+                                    <Setter TargetName="OuterBorder" Property="Cursor" Value="SizeAll" />
+                                </MultiDataTrigger>
+                                <DataTrigger Binding="{Binding DataContext.IsEditMode, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                    <Setter TargetName="ResizeThumb" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Viewbox
+        x:Name="MainViewbox"
+        HorizontalAlignment="Left"
+        VerticalAlignment="Top"
+        Stretch="Uniform">
+        <ListBox
+            x:Name="CanvasListBox"
+            Padding="0"
+            helpers:CanvasEditBehavior.EnableDeleteKey="True"
+            Background="White"
+            BorderThickness="0"
+            ItemContainerStyle="{StaticResource DraggableItemStyle}"
+            PreviewMouseLeftButtonDown="ListBox_PreviewMouseLeftButtonDown"
+            PreviewMouseLeftButtonUp="ListBox_PreviewMouseLeftButtonUp"
+            PreviewMouseMove="ListBox_PreviewMouseMove"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+            ScrollViewer.VerticalScrollBarVisibility="Disabled">
+
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas
+                        Width="560"
+                        Height="530"
+                        Background="Transparent" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+
+                <!--  Alignment Waveform Image  -->
+                <ListBoxItem
+                    x:Name="AlignmentImage_Container"
+                    Canvas.Left="14.7"
+                    Canvas.Top="13.8"
+                    Width="540"
+                    Height="230">
+                    <Image Source="pack://application:,,,/Assets/M8314Alignment.png" Stretch="Uniform" />
+                </ListBoxItem>
+
+                <!--  1: Start duty設定  -->
+                <ListBoxItem
+                    x:Name="Field0505_Container"
+                    Canvas.Left="15"
+                    Canvas.Top="235"
+                    Width="530"
+                    Height="45">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="1" Style="{StaticResource NumberLabelStyle}" />
+                        <ContentControl
+                            Content="{Binding Field0505}"
+                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                            Height="40" />
+                    </DockPanel>
+                </ListBoxItem>
+
+                <!--  2: 弦波启动电流(mA)  -->
+                <ListBoxItem
+                    x:Name="Field0206_Container"
+                    Canvas.Left="15"
+                    Canvas.Top="283"
+                    Width="530"
+                    Height="45">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="2" Style="{StaticResource NumberLabelStyle}" />
+                        <ContentControl
+                            Content="{Binding Field0206}"
+                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                            Style="{StaticResource AutoHideStyle}"
+                            Height="40" />
+                    </DockPanel>
+                </ListBoxItem>
+
+                <!--  3: 弦波启动周期次数  -->
+                <ListBoxItem
+                    x:Name="Field0605_Container"
+                    Canvas.Left="15"
+                    Canvas.Top="331"
+                    Width="530"
+                    Height="45">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="3" Style="{StaticResource NumberLabelStyle}" />
+                        <ContentControl
+                            Content="{Binding Field0605}"
+                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                            Style="{StaticResource AutoHideStyle}"
+                            Height="40" />
+                    </DockPanel>
+                </ListBoxItem>
+
+                <!--  4: AS speed per step  -->
+                <ListBoxItem
+                    x:Name="Field0203_Container"
+                    Canvas.Left="15"
+                    Canvas.Top="379"
+                    Width="530"
+                    Height="45">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="4" Style="{StaticResource NumberLabelStyle}" />
+                        <ContentControl
+                            Content="{Binding Field0203}"
+                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                            Style="{StaticResource AutoHideStyle}"
+                            Height="40" />
+                    </DockPanel>
+                </ListBoxItem>
+
+                <!--  5: option_start_duty  -->
+                <ListBoxItem
+                    x:Name="Field0506_Container"
+                    Canvas.Left="15"
+                    Canvas.Top="427"
+                    Width="530"
+                    Height="45">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="5" Style="{StaticResource NumberLabelStyle}" />
+                        <ContentControl
+                            Content="{Binding Field0506}"
+                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                            Style="{StaticResource AutoHideStyle}"
+                            Height="40" />
+                    </DockPanel>
+                </ListBoxItem>
+
+                <!--  6: 占空比改变斜率  -->
+                <ListBoxItem
+                    x:Name="Field0200_Container"
+                    Canvas.Left="15"
+                    Canvas.Top="475"
+                    Width="530"
+                    Height="45">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="6" Style="{StaticResource NumberLabelStyle}" />
+                        <ContentControl
+                            Content="{Binding Field0200}"
+                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                            Style="{StaticResource AutoHideStyle}"
+                            Height="40" />
+                    </DockPanel>
+                </ListBoxItem>
+
+        </ListBox>
+    </Viewbox>
+</UserControl>

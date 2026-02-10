@@ -42,6 +42,14 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0300; // SO value / Drive frequency (addr 0x03, bit 0)
     [ObservableProperty] private RegisterItemViewModel? _field0907; // 順風啟動偵測 (addr 0x09, bit 7)
 
+    // Startup Parameters fields
+    [ObservableProperty] private RegisterItemViewModel? _field0200; // 占空比改变斜率 (addr 0x02, bit [1:0], 2-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0203; // AS speed per step (addr 0x02, bit [5:3], 3-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0206; // 弦波启动电流 (addr 0x02, bit 6)
+    [ObservableProperty] private RegisterItemViewModel? _field0505; // Start duty設定 (addr 0x05, bit 5)
+    [ObservableProperty] private RegisterItemViewModel? _field0506; // option_start_duty (addr 0x05, bit 6)
+    [ObservableProperty] private RegisterItemViewModel? _field0605; // 弦波启动周期次数 (addr 0x06, bit [7:5], 3-bit)
+
     #endregion
 
     #region Synthetic Properties
@@ -76,6 +84,26 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     private static readonly List<object?> NormalFreqOptions = ["32k 三角", "None", "64k 鋸齒", "32k 鋸齒"];
     private static readonly List<object?> UltraHighFreqOptions = ["128k 三角", "64k 三角", "256k 鋸齒", "128k 鋸齒"];
+
+    private static readonly int[] RpmMultipliers = [4, 8, 12, 16, 20, 24, 28, 32];
+    private static readonly int[] CycleValues = [8, 12, 16, 20, 24, 28, 32, 36];
+
+    private void UpdateStartupSpeedList()
+    {
+        var field0605 = Field0605?.Field;
+        var field0203 = Field0203?.Field;
+        if (field0605 == null || field0203 == null) return;
+
+        int cycleIndex = (int)field0605.NumericValue;
+        int cycle = (cycleIndex >= 0 && cycleIndex < CycleValues.Length)
+            ? CycleValues[cycleIndex]
+            : CycleValues[0];
+
+        field0203.ItemList = RpmMultipliers
+            .Select(m => (object?)(cycle * 6 * m))
+            .ToList();
+        field0203.Refresh();
+    }
 
     partial void OnIsUltraHighFrequencyOutputChanged(bool value)
     {
@@ -232,6 +260,14 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0707 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 7);
         Field0300 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 0);
         Field0907 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 7);
+
+        // Startup Parameters
+        Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
+        Field0203 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 3);
+        Field0206 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 6);
+        Field0505 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 5);
+        Field0506 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 6);
+        Field0605 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 5);
     }
 
     private async Task InitializeDynamicBindingsAsync()
@@ -252,6 +288,17 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
         // DriveFrequency (REG00[1:0]) — apply initial ItemList based on checkbox state
         OnIsUltraHighFrequencyOutputChanged(IsUltraHighFrequencyOutput);
+
+        // Startup speed (REG02[5:3]) — dynamic ItemList based on cycle count (REG06[7:5])
+        if (Field0605?.Field != null)
+        {
+            Field0605.Field.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(FieldModel.NumericValue))
+                    UpdateStartupSpeedList();
+            };
+        }
+        UpdateStartupSpeedList();
     }
 
     private void ClearAllFields()
@@ -261,6 +308,8 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0207 = null; Field0407 = null; Field0507 = null;
         Field0706 = null; Field0707 = null; Field0300 = null;
         Field0907 = null;
+        Field0200 = null; Field0203 = null; Field0206 = null;
+        Field0505 = null; Field0506 = null; Field0605 = null;
     }
 
     private int CountActiveFields()

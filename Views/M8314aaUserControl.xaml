@@ -44,7 +44,13 @@
                 <localM8314aa:DriveParametersControl/>
             </TabItem>
 
-            <!-- Tab 2: Register View (Engineering Mode only) -->
+            <!-- Tab 2: Startup Parameters -->
+            <TabItem Header="{DynamicResource M8314_Tab_StartupParameters}"
+                    FontSize="14">
+                <localM8314aa:StartupParametersControl/>
+            </TabItem>
+
+            <!-- Tab 3: Register View (Engineering Mode only) -->
             <TabItem Header="{DynamicResource M8314_Tab_Registers}"
                     FontSize="14"
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
