@@ -82,8 +82,8 @@
 
     <Viewbox
         x:Name="MainViewbox"
-        HorizontalAlignment="Left"
-        VerticalAlignment="Top"
+        HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
         Stretch="Uniform">
         <ListBox
             x:Name="CanvasListBox"
@@ -101,8 +101,8 @@
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas
-                        Width="540"
-                        Height="510"
+                        Width="510"
+                        Height="440"
                         Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
@@ -114,37 +114,37 @@
             <!--  Floating Option field  -->
             <ListBoxItem
                 x:Name="FloatingOption_Field"
-                Canvas.Left="15"
-                Canvas.Top="15"
+                Canvas.Left="10"
+                Canvas.Top="5"
                 Width="220"
-                Height="40"
+                Height="30"
                 Content="{Binding Field0103}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  Floating Phase Image  -->
             <ListBoxItem
                 x:Name="FloatingPhaseImage_Container"
-                Canvas.Left="20"
-                Canvas.Top="80"
-                Width="250.5"
-                Height="117.2">
+                Canvas.Left="10"
+                Canvas.Top="45"
+                Width="220"
+                Height="100">
                 <Image Source="pack://application:,,,/Assets/M8322FloatingPhaseDegree.png" Stretch="Uniform" />
             </ListBoxItem>
 
             <!--  Drive Mode (Pattern Sel)  -->
             <ListBoxItem
                 x:Name="DriveMode_Field"
-                Canvas.Left="300"
-                Canvas.Top="15"
+                Canvas.Left="280"
+                Canvas.Top="5"
                 Width="220"
-                Height="40">
+                Height="30">
                 <Viewbox Stretch="Fill">
-                    <DockPanel Width="220" Height="40">
+                    <DockPanel Width="220" Height="30">
                         <TextBlock
-                            Width="100"
+                            Width="110"
                             DockPanel.Dock="Left"
                             Style="{StaticResource PurpleLabelStyle}"
-                            Text="驅動模式" />
+                            Text="Low duty驅動模式" />
                         <!--  DriveModeLowDuty (Bit1=REG05[7], Bit0=REG02[7])  -->
                         <ComboBox VerticalContentAlignment="Center" SelectedIndex="{Binding DriveModeLowDuty, Mode=TwoWay, Converter={StaticResource NullableIntToSelectedIndexConverter}}">
                             <ComboBoxItem Content="SVPWM" />
@@ -159,112 +159,44 @@
             <!--  Drive Mode Image  -->
             <ListBoxItem
                 x:Name="DriveModeImage_Container"
-                Canvas.Left="304.5"
-                Canvas.Top="63"
-                Width="235.4"
-                Height="130.1">
+                Canvas.Left="280"
+                Canvas.Top="45"
+                Width="220"
+                Height="100">
                 <Image Source="pack://application:,,,/Assets/M8322Modulation.png" Stretch="Uniform" />
             </ListBoxItem>
 
             <!--  =============================================  -->
-            <!--  ROW 2: Direction / Drive Frequency  -->
+            <!--  ROW 2: Direction / Frequency + Additional  -->
             <!--  =============================================  -->
 
             <!--  Direction field  -->
             <ListBoxItem
                 x:Name="Direction_Field"
-                Canvas.Left="15"
-                Canvas.Top="210"
+                Canvas.Left="10"
+                Canvas.Top="155"
                 Width="220"
-                Height="40"
+                Height="30"
                 Content="{Binding Field0706}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  Direction Image  -->
             <ListBoxItem
                 x:Name="DirectionImage_Container"
-                Canvas.Left="9"
-                Canvas.Top="277.1"
-                Width="232.4"
-                Height="79.1">
+                Canvas.Left="10"
+                Canvas.Top="195"
+                Width="220"
+                Height="75">
                 <Image Source="pack://application:,,,/Assets/M8322Direction.png" Stretch="Uniform" />
             </ListBoxItem>
-
-            <!--  Drive Frequency field  -->
-            <ListBoxItem
-                x:Name="DriveFrequency_Field"
-                Canvas.Left="300"
-                Canvas.Top="210"
-                Width="220"
-                Height="40"
-                Content="{Binding Field0000}"
-                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
-
-            <!--  Frequency Image  -->
-            <ListBoxItem
-                x:Name="FrequencyImage_Container"
-                Canvas.Left="297.5"
-                Canvas.Top="258.2"
-                Width="243.4"
-                Height="95.1">
-                <Image Source="pack://application:,,,/Assets/M8322OutputFrequency.png" Stretch="Uniform" />
-            </ListBoxItem>
-
-            <!--  =============================================  -->
-            <!--  ADDITIONAL PARAMETERS  -->
-            <!--  =============================================  -->
-
-            <ListBoxItem
-                x:Name="Field0100_Container"
-                Canvas.Left="15"
-                Canvas.Top="380"
-                Width="220"
-                Height="40"
-                Content="{Binding Field0100}"
-                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
-
-            <ListBoxItem
-                x:Name="Field0707_Container"
-                Canvas.Left="300"
-                Canvas.Top="380"
-                Width="220"
-                Height="40"
-                Content="{Binding Field0707}"
-                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
-
-            <ListBoxItem
-                x:Name="Field0907_Container"
-                Canvas.Left="15"
-                Canvas.Top="415"
-                Width="220"
-                Height="40"
-                Content="{Binding Field0907}"
-                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
-
-            <ListBoxItem
-                x:Name="Field0407_Container"
-                Canvas.Left="300"
-                Canvas.Top="415"
-                Width="220"
-                Height="40"
-                Content="{Binding Field0407}"
-                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
-
-            <ListBoxItem
-                x:Name="Field0101_Bottom_Container"
-                Canvas.Left="15"
-                Canvas.Top="450"
-                Width="220"
-                Height="40"
-                Content="{Binding Field0101}"
-                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  超高頻輸出 Checkbox  -->
             <ListBoxItem
                 x:Name="UltraHighFreqOutput_Container"
-                Canvas.Left="300"
-                Canvas.Top="450"
-                Width="220">
+                Canvas.Left="280"
+                Canvas.Top="155"
+                Width="220"
+                Height="30">
                 <DockPanel Width="220">
                     <TextBlock
                         Width="100"
@@ -277,6 +209,120 @@
                         IsChecked="{Binding IsUltraHighFrequencyOutput, Mode=TwoWay}" />
                 </DockPanel>
             </ListBoxItem>
+
+            <!--  Drive Frequency field REG00[1:0]  -->
+            <ListBoxItem
+                x:Name="DriveFrequency_Field"
+                Canvas.Left="280"
+                Canvas.Top="190"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0000}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  Floating time high duty頻率選擇 REG00[3:2]  -->
+            <ListBoxItem
+                x:Name="Field0002_Container"
+                Canvas.Left="280"
+                Canvas.Top="220"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0002}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  Pattern low duty頻率選擇 REG00[5:4]  -->
+            <ListBoxItem
+                x:Name="Field0004_Container"
+                Canvas.Left="280"
+                Canvas.Top="250"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0004}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  Pattern high duty頻率選擇 REG00[7:6]  -->
+            <ListBoxItem
+                x:Name="Field0006_Container"
+                Canvas.Left="280"
+                Canvas.Top="280"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0006}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  輸出頻率切換點 REG0A[2:0]  -->
+            <ListBoxItem
+                x:Name="Field0A00_Container"
+                Canvas.Left="280"
+                Canvas.Top="310"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0A00}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  輸出頻率切換點補償 REG0A[6:3]  -->
+            <ListBoxItem
+                x:Name="Field0A03_Container"
+                Canvas.Left="280"
+                Canvas.Top="340"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0A03}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  =============================================  -->
+            <!--  Left Column: Additional Parameters  -->
+            <!--  =============================================  -->
+
+            <!--  自動相角 REG01[0]  -->
+            <ListBoxItem
+                x:Name="Field0100_Container"
+                Canvas.Left="10"
+                Canvas.Top="280"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0100}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  指定100%duty 相角 REG01[2:1]  -->
+            <ListBoxItem
+                x:Name="Field0101_Bottom_Container"
+                Canvas.Left="10"
+                Canvas.Top="310"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0101}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  死區補償 REG04[7]  -->
+            <ListBoxItem
+                x:Name="Field0407_Container"
+                Canvas.Left="10"
+                Canvas.Top="340"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0407}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  開關速度 REG07[7]  -->
+            <ListBoxItem
+                x:Name="Field0707_Container"
+                Canvas.Left="10"
+                Canvas.Top="370"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0707}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  順風啟動偵測 REG09[7]  -->
+            <ListBoxItem
+                x:Name="Field0907_Container"
+                Canvas.Left="10"
+                Canvas.Top="400"
+                Width="220"
+                Height="30"
+                Content="{Binding Field0907}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
         </ListBox>
     </Viewbox>

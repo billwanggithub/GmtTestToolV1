@@ -31,6 +31,11 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     #region Field Bindings
 
     [ObservableProperty] private RegisterItemViewModel? _field0000; // 驅動頻率 (addr 0x00, bit [1:0], 2-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0002; // Floating time high duty頻率選擇 (addr 0x00, bit [3:2], 2-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0004; // Pattern low duty頻率選擇 (addr 0x00, bit [5:4], 2-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0006; // Pattern high duty頻率選擇 (addr 0x00, bit [7:6], 2-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0A00; // 輸出頻率切換點 (addr 0x0A, bit [2:0], 3-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0A03; // 輸出頻率切換點補償 (addr 0x0A, bit [6:3], 4-bit)
     [ObservableProperty] private RegisterItemViewModel? _field0100; // 自動相角 (addr 0x01, bit 0)
     [ObservableProperty] private RegisterItemViewModel? _field0103; // Floating option [1] (addr 0x01, bit 3)
     [ObservableProperty] private RegisterItemViewModel? _field0101; // LA_sel / Opening phase (addr 0x01, bit 1)
@@ -281,6 +286,11 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     private void DoBinding(ObservableCollection<RegisterItemViewModel> tree)
     {
         Field0000 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 0);
+        Field0002 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 2);
+        Field0004 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 4);
+        Field0006 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x00, 6);
+        Field0A00 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 0);
+        Field0A03 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x0A, 3);
         Field0100 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 0);
         Field0103 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 3);
         Field0101 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 1);
@@ -344,7 +354,8 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     private void ClearAllFields()
     {
-        Field0000 = null;
+        Field0000 = null; Field0002 = null; Field0004 = null; Field0006 = null;
+        Field0A00 = null; Field0A03 = null;
         Field0100 = null; Field0103 = null; Field0101 = null;
         Field0207 = null; Field0407 = null; Field0507 = null;
         Field0706 = null; Field0707 = null; Field0300 = null;

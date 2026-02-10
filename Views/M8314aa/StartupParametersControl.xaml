@@ -123,116 +123,134 @@
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
 
-                <!--  Alignment Waveform Image  -->
-                <ListBoxItem
-                    x:Name="AlignmentImage_Container"
-                    Canvas.Left="14.7"
-                    Canvas.Top="13.8"
-                    Width="540"
-                    Height="230">
-                    <Image Source="pack://application:,,,/Assets/M8314Alignment.png" Stretch="Uniform" />
-                </ListBoxItem>
+            <!--  Alignment Waveform Image  -->
+            <ListBoxItem
+                x:Name="AlignmentImage_Container"
+                Canvas.Left="14.7"
+                Canvas.Top="13.8"
+                Width="540"
+                Height="230">
+                <Image Source="pack://application:,,,/Assets/M8314Alignment.png" Stretch="Uniform" />
+            </ListBoxItem>
 
-                <!--  1: Start duty設定  -->
-                <ListBoxItem
-                    x:Name="Field0505_Container"
-                    Canvas.Left="15"
-                    Canvas.Top="235"
-                    Width="530"
-                    Height="45">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="1" Style="{StaticResource NumberLabelStyle}" />
-                        <ContentControl
-                            Content="{Binding Field0505}"
-                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
-                            Height="40" />
-                    </DockPanel>
-                </ListBoxItem>
+            <!--  1: Start duty設定  -->
+            <ListBoxItem
+                x:Name="Field0505_Container"
+                Canvas.Left="15"
+                Canvas.Top="235"
+                Width="530"
+                Height="45">
+                <DockPanel>
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource NumberLabelStyle}"
+                        Text="1" />
+                    <ContentControl
+                        Height="40"
+                        Content="{Binding Field0505}"
+                        ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+                </DockPanel>
+            </ListBoxItem>
 
-                <!--  2: 弦波启动电流(mA)  -->
-                <ListBoxItem
-                    x:Name="Field0206_Container"
-                    Canvas.Left="15"
-                    Canvas.Top="283"
-                    Width="530"
-                    Height="45">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="2" Style="{StaticResource NumberLabelStyle}" />
-                        <ContentControl
-                            Content="{Binding Field0206}"
-                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
-                            Style="{StaticResource AutoHideStyle}"
-                            Height="40" />
-                    </DockPanel>
-                </ListBoxItem>
+            <!--  2: 弦波启动电流(mA)  -->
+            <ListBoxItem
+                x:Name="Field0206_Container"
+                Canvas.Left="15"
+                Canvas.Top="283"
+                Width="530"
+                Height="45">
+                <DockPanel>
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource NumberLabelStyle}"
+                        Text="2" />
+                    <ContentControl
+                        Height="40"
+                        Content="{Binding Field0206}"
+                        ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                        Style="{StaticResource AutoHideStyle}" />
+                </DockPanel>
+            </ListBoxItem>
 
-                <!--  3: 弦波启动周期次数  -->
-                <ListBoxItem
-                    x:Name="Field0605_Container"
-                    Canvas.Left="15"
-                    Canvas.Top="331"
-                    Width="530"
-                    Height="45">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="3" Style="{StaticResource NumberLabelStyle}" />
-                        <ContentControl
-                            Content="{Binding Field0605}"
-                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
-                            Style="{StaticResource AutoHideStyle}"
-                            Height="40" />
-                    </DockPanel>
-                </ListBoxItem>
+            <!--  3: 弦波启动周期次数  -->
+            <ListBoxItem
+                x:Name="Field0605_Container"
+                Canvas.Left="15"
+                Canvas.Top="331"
+                Width="530"
+                Height="45">
+                <DockPanel>
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource NumberLabelStyle}"
+                        Text="3" />
+                    <ContentControl
+                        Height="40"
+                        Content="{Binding Field0605}"
+                        ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                        Style="{StaticResource AutoHideStyle}" />
+                </DockPanel>
+            </ListBoxItem>
 
-                <!--  4: AS speed per step  -->
-                <ListBoxItem
-                    x:Name="Field0203_Container"
-                    Canvas.Left="15"
-                    Canvas.Top="379"
-                    Width="530"
-                    Height="45">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="4" Style="{StaticResource NumberLabelStyle}" />
-                        <ContentControl
-                            Content="{Binding Field0203}"
-                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
-                            Style="{StaticResource AutoHideStyle}"
-                            Height="40" />
-                    </DockPanel>
-                </ListBoxItem>
+            <!--  4: AS speed per step  -->
+            <ListBoxItem
+                x:Name="Field0203_Container"
+                Canvas.Left="15"
+                Canvas.Top="379"
+                Width="530"
+                Height="45">
+                <DockPanel>
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource NumberLabelStyle}"
+                        Text="4" />
+                    <ContentControl
+                        Height="40"
+                        Content="{Binding Field0203}"
+                        ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                        Style="{StaticResource AutoHideStyle}" />
+                </DockPanel>
+            </ListBoxItem>
 
-                <!--  5: option_start_duty  -->
-                <ListBoxItem
-                    x:Name="Field0506_Container"
-                    Canvas.Left="15"
-                    Canvas.Top="427"
-                    Width="530"
-                    Height="45">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="5" Style="{StaticResource NumberLabelStyle}" />
-                        <ContentControl
-                            Content="{Binding Field0506}"
-                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
-                            Style="{StaticResource AutoHideStyle}"
-                            Height="40" />
-                    </DockPanel>
-                </ListBoxItem>
+            <!--  5: option_start_duty  -->
+            <ListBoxItem
+                x:Name="Field0506_Container"
+                Canvas.Left="15"
+                Canvas.Top="427"
+                Width="530"
+                Height="45">
+                <DockPanel>
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource NumberLabelStyle}"
+                        Text="5" />
+                    <ContentControl
+                        Height="40"
+                        Content="{Binding Field0506}"
+                        ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                        Style="{StaticResource AutoHideStyle}" />
+                </DockPanel>
+            </ListBoxItem>
 
-                <!--  6: 占空比改变斜率  -->
-                <ListBoxItem
-                    x:Name="Field0200_Container"
-                    Canvas.Left="15"
-                    Canvas.Top="475"
-                    Width="530"
-                    Height="45">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Left" Text="6" Style="{StaticResource NumberLabelStyle}" />
-                        <ContentControl
-                            Content="{Binding Field0200}"
-                            ContentTemplate="{StaticResource CanvasFieldTemplate}"
-                            Style="{StaticResource AutoHideStyle}"
-                            Height="40" />
-                    </DockPanel>
-                </ListBoxItem>
+            <!--  6: 占空比改变斜率  -->
+            <ListBoxItem
+                x:Name="Field0200_Container"
+                Canvas.Left="15"
+                Canvas.Top="475"
+                Width="530"
+                Height="45">
+                <DockPanel>
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource NumberLabelStyle}"
+                        Text="6" />
+                    <ContentControl
+                        Height="40"
+                        Content="{Binding Field0200}"
+                        ContentTemplate="{StaticResource CanvasFieldTemplate}"
+                        Style="{StaticResource AutoHideStyle}" />
+                </DockPanel>
+            </ListBoxItem>
 
         </ListBox>
     </Viewbox>
