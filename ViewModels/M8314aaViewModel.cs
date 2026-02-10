@@ -113,14 +113,18 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// 超高頻輸出 toggle — swaps the ItemList of Field0000 (REG00[1:0]).
-    /// Off: [0]=32k 三角, [1]=禁用, [2]=64k 鋸齒, [3]=32k 鋸齒
+    /// 超高頻輸出 toggle — swaps the ComboBoxList of REG00 frequency fields.
+    /// Off: [0]=32k 三角, [2]=64k 鋸齒, [3]=32k 鋸齒  (index 1 "禁用" hidden)
     /// On:  [0]=128k 三角, [1]=64k 三角, [2]=256k 鋸齒, [3]=128k 鋸齒
     /// </summary>
     [ObservableProperty] private bool _isUltraHighFrequencyOutput;
 
-    private static readonly List<object?> NormalFreqOptions = ["32k 三角", "禁用", "64k 鋸齒", "32k 鋸齒"];
-    private static readonly List<object?> UltraHighFreqOptions = ["128k 三角", "64k 三角", "256k 鋸齒", "128k 鋸齒"];
+    private static readonly List<ComboBoxDataModel> NormalFreqComboOptions = [
+        new(0, "32k 三角"), new(2, "64k 鋸齒"), new(3, "32k 鋸齒")
+    ];
+    private static readonly List<ComboBoxDataModel> UltraHighFreqComboOptions = [
+        new(0, "128k 三角"), new(1, "64k 三角"), new(2, "256k 鋸齒"), new(3, "128k 鋸齒")
+    ];
 
     private static readonly List<ComboBoxDataModel> NormalSoOptions = [
         new(0, "4"), new(1, "6"), new(2, "8"), new(3, "10"), new(4, "12")
@@ -151,13 +155,14 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     partial void OnIsUltraHighFrequencyOutputChanged(bool value)
     {
-        var options = value ? UltraHighFreqOptions : NormalFreqOptions;
+        var options = value ? UltraHighFreqComboOptions : NormalFreqComboOptions;
 
         foreach (var fieldVm in new[] { Field0000, Field0002, Field0004, Field0006 })
         {
             var field = fieldVm?.Field;
             if (field == null) continue;
-            field.ItemList = options;
+            field.ItemList = null;
+            field.ComboBoxList = options;
             field.Refresh();
         }
 
