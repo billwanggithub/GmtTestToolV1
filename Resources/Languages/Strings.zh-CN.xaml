@@ -367,6 +367,7 @@
     <sys:String x:Key="M8314_Tab_DriveParameters">驱动参数</sys:String>
     <sys:String x:Key="M8314_Tab_StartupParameters">启动参数</sys:String>
     <sys:String x:Key="M8314_Tab_OutputPin">输出引脚</sys:String>
+    <sys:String x:Key="M8314_Tab_InputPin">输入引脚</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">寄存器</sys:String>
 
 </ResourceDictionary>

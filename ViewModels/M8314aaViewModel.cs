@@ -45,6 +45,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     // Output Pin fields
     [ObservableProperty] private RegisterItemViewModel? _field0202; // FG follow sine pattern (addr 0x02, bit 2)
 
+    // Input Pin fields
+    [ObservableProperty] private RegisterItemViewModel? _field0906; // PWM pullup current (addr 0x09, bit 6)
+    [ObservableProperty] private RegisterItemViewModel? _field0107; // PWM Isolation (addr 0x01, bit 7)
+
     // Startup Parameters fields
     [ObservableProperty] private RegisterItemViewModel? _field0200; // 占空比改变斜率 (addr 0x02, bit [1:0], 2-bit)
     [ObservableProperty] private RegisterItemViewModel? _field0203; // AS speed per step (addr 0x02, bit [5:3], 3-bit)
@@ -291,6 +295,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         // Output Pin
         Field0202 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 2);
 
+        // Input Pin
+        Field0906 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 6);
+        Field0107 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 7);
+
         // Startup Parameters
         Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
         Field0203 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 3);
@@ -341,6 +349,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0207 = null; Field0407 = null; Field0507 = null;
         Field0706 = null; Field0707 = null; Field0300 = null;
         Field0907 = null; Field0202 = null;
+        Field0906 = null; Field0107 = null;
         Field0200 = null; Field0203 = null; Field0206 = null;
         Field0505 = null; Field0506 = null; Field0605 = null;
     }

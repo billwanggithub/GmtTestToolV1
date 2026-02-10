@@ -367,6 +367,7 @@
     <sys:String x:Key="M8314_Tab_DriveParameters">Drive Parameters</sys:String>
     <sys:String x:Key="M8314_Tab_StartupParameters">Startup Parameters</sys:String>
     <sys:String x:Key="M8314_Tab_OutputPin">Output Pin</sys:String>
+    <sys:String x:Key="M8314_Tab_InputPin">Input Pin</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">Registers</sys:String>
 
 </ResourceDictionary>
