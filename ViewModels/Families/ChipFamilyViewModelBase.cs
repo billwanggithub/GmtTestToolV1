@@ -136,22 +136,23 @@ namespace GmtTestTool.ViewModels.Families
         /// </summary>
         protected virtual async Task AutoSelectChipAsync()
         {
-            // MXXXX in User Mode: skip auto-select, wait for hardware identification (Verify Chip)
-            if (FamilyName == "MXXXX" && _operationModeService.CurrentMode == OperationMode.UserMode)
-            {
-                _logger.Debug($"[{FamilyName}] User Mode: 略過自動選擇晶片，等待硬體識別");
-                SelectedChip = null;
-                return;
-            }
-
             string? targetChipName = null;
 
-            // Priority 1: appsettings.json configuration
+            // Priority 1: appsettings.json configuration (applies to ALL modes)
             var settings = SystemSettings.Load();
             if (!string.IsNullOrEmpty(settings.ChipName))
             {
                 targetChipName = settings.ChipName;
                 _logger.Debug($"[{FamilyName}] Priority 1: 從 appsettings.json 載入晶片 '{targetChipName}'");
+            }
+
+            // MXXXX in User Mode without appsettings chipName: skip auto-select, wait for hardware identification (Verify Chip)
+            if (FamilyName == "MXXXX" && _operationModeService.CurrentMode == OperationMode.UserMode
+                && string.IsNullOrEmpty(targetChipName))
+            {
+                _logger.Debug($"[{FamilyName}] User Mode: 略過自動選擇晶片，等待硬體識別");
+                SelectedChip = null;
+                return;
             }
 
             // Priority 2: Registry Memory (Fallback if Config is empty AND !UserMode)

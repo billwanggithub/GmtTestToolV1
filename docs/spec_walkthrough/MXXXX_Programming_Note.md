@@ -371,17 +371,25 @@ MXXXX chip selection differs between User Mode and Engineering/BackDoor Mode.
 
 ### Startup
 
-| Step | User Mode | Engineering / BackDoor Mode |
-|------|-----------|---------------------------|
-| ChipStateService init | `CurrentChipName = null` (skipped) | appsettings.json → Registry → null |
-| AutoSelectChipAsync | Skipped (waits for Verify Chip) | Priority: appsettings.json → Registry → null |
+| Priority | Condition | User Mode | Engineering / BackDoor Mode |
+|----------|-----------|-----------|---------------------------|
+| **1** | `appsettings.json` has `chipName` set | **Use that chip** | **Use that chip** |
+| **Guard** | MXXXX + User Mode + `chipName` empty | Skip auto-select, wait for Verify Chip | *(N/A)* |
+| **2** | `chipName` empty + non-User Mode | *(N/A)* | Load from Registry |
+| **3** | No chip found from above | `SelectedChip = null` | `SelectedChip = null` |
 
-**Why User Mode skips auto-select**: The exact chip model must be confirmed by hardware. Selecting a wrong chip loads incorrect register definitions.
+**Key rule**: When `chipName` is specified in `appsettings.json`, it is used as the selected chip in **all modes** (User, BackDoor, Engineering). User Mode only skips auto-select when `chipName` is empty.
+
+**Why User Mode skips auto-select (when chipName is empty)**: The exact chip model must be confirmed by hardware. Selecting a wrong chip loads incorrect register definitions.
 
 ### Flow
 
 ```
-User Mode:
+User Mode (chipName specified):
+  App starts → auto-select from appsettings.json → registers load
+  (Verify Chip still available for re-identification)
+
+User Mode (chipName empty):
   App starts → no chip selected → Verify Chip → hardware ID → auto-select → registers load
 
 Engineering / BackDoor Mode:
@@ -395,7 +403,7 @@ Engineering / BackDoor Mode:
 |--------|-----------|---------------------------|
 | Save to Registry | Not saved | Saved on every chip switch |
 | Read from Registry | Not read at startup | Read as Priority 2 fallback |
-| appsettings.json | Ignored at startup | Used as Priority 1 |
+| appsettings.json | **Used as Priority 1** | Used as Priority 1 |
 
 Code: `ChipFamilyViewModelBase.OnSelectedChipChanged()` only calls `SaveLastSelectedChipToRegistry()` when `CurrentMode != UserMode`.
 
