@@ -150,7 +150,8 @@
                 <Setter.Value>
                     <ContextMenu d:DataContext="{d:DesignInstance vm:RegisterItemViewModel}">
                         <MenuItem Command="{Binding ReadRegisterCommand}"
-                                Header="{DynamicResource RegisterView_ReadRegister}">
+                                Header="{DynamicResource RegisterView_ReadRegister}"
+                                Visibility="{Binding Data.IsEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Icon>
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -161,7 +162,8 @@
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Command="{Binding WriteRegisterCommand}"
-                                Header="{DynamicResource RegisterView_WriteRegister}">
+                                Header="{DynamicResource RegisterView_WriteRegister}"
+                                Visibility="{Binding Data.IsEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Icon>
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -171,11 +173,12 @@
                                     Text="W"/>
                             </MenuItem.Icon>
                         </MenuItem>
-                        <Separator/>
+                        <Separator Visibility="{Binding Data.IsEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <MenuItem
                             Command="{Binding Data.AddToTestViewCommand, Source={StaticResource BindingProxy}}"
                             CommandParameter="{Binding}"
-                            Header="{DynamicResource RegisterView_AddToTestList}">
+                            Header="{DynamicResource RegisterView_AddToTestList}"
+                            Visibility="{Binding Data.IsEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Style>
                                 <Style TargetType="MenuItem">
                                     <Setter Property="IsEnabled"
@@ -257,15 +260,17 @@
                             Header="{DynamicResource RegisterView_ShowInfoPanel}"
                             IsCheckable="True"
                             IsChecked="{Binding Data.IsShowInfoPanel, Source={StaticResource BindingProxy}}"/>
-                        <Separator/>
+                        <Separator Visibility="{Binding Data.IsEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         <MenuItem Command="{Binding Data.DumpRegistersToCsvCommand, Source={StaticResource BindingProxy}}"
-                                Header="Dump Registers to CSV">
+                                Header="Dump Registers to CSV"
+                                Visibility="{Binding Data.IsEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Icon>
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8A5;" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Command="{Binding Data.DumpRegisterTreeStructureCommand, Source={StaticResource BindingProxy}}"
-                                Header="Dump Register Tree Structure">
+                                Header="Dump Register Tree Structure"
+                                Visibility="{Binding Data.IsEngineeringMode, Source={StaticResource BindingProxy}, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Icon>
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D5;" />
                             </MenuItem.Icon>
@@ -348,11 +353,13 @@
                     Header="{DynamicResource RegisterView_ShowInfoPanel}"
                     IsCheckable="True"
                     IsChecked="{Binding IsShowInfoPanel}"/>
-                <Separator/>
+                <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <MenuItem Command="{Binding DumpRegistersToCsvCommand}"
-                        Header="Dump Registers to CSV"/>
+                        Header="Dump Registers to CSV"
+                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 <MenuItem Command="{Binding DumpRegisterTreeStructureCommand}"
-                        Header="Dump Register Tree Structure"/>
+                        Header="Dump Register Tree Structure"
+                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
             </ContextMenu>
         </DockPanel.ContextMenu>
         <!--  選單列  -->
