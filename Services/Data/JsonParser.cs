@@ -546,10 +546,10 @@ public class JsonParser
         try
         {
             // 匹配模式: Enumerable.Range(start, count).Select(i => (object?)$"{i * step + offset:format}").ToList()
-            // 簡化 Regex 以匹配核心部分
-            var rangeMatch = System.Text.RegularExpressions.Regex.Match(expression, 
+            // 也支援三元運算式: i == N ? "value" : ... : $"{i * step + offset:format}suffix"
+            var rangeMatch = System.Text.RegularExpressions.Regex.Match(expression,
                 @"Enumerable\.Range\(\s*(?<start>\d+)\s*,\s*(?<count>\d+)\s*\)");
-            
+
             if (!rangeMatch.Success)
             {
                 _logger.Warning($"手動評估失敗：無法解析 Range 模式 '{expression}'");
@@ -559,10 +559,19 @@ public class JsonParser
             int start = int.Parse(rangeMatch.Groups["start"].Value);
             int count = int.Parse(rangeMatch.Groups["count"].Value);
 
-            // 解析計算公式
-            // 匹配: {i * step + offset:format} 或 {i * step:format} 或 {i * step}
-            var calcMatch = System.Text.RegularExpressions.Regex.Match(expression, 
-                @"\{i\s*\*\s*(?<step>[\d\.]+)(\s*\+\s*(?<offset>[\d\.]+))?(:((?<format>[^}]+)))?\}");
+            // 步驟 1: 提取三元運算式覆蓋值 (i == N ? "value")
+            var overrides = new Dictionary<int, string>();
+            var ternaryMatches = System.Text.RegularExpressions.Regex.Matches(expression,
+                @"i\s*==\s*(\d+)\s*\?\s*\\?""([^""\\]+)\\?""");
+            foreach (System.Text.RegularExpressions.Match m in ternaryMatches)
+            {
+                overrides[int.Parse(m.Groups[1].Value)] = m.Groups[2].Value;
+            }
+
+            // 步驟 2: 解析計算公式（支援負數步進和偏移量，以及單位後綴）
+            // 匹配: {i * step + offset:format}suffix 或 {i * step:format}suffix 或 {i * step}suffix
+            var calcMatch = System.Text.RegularExpressions.Regex.Match(expression,
+                @"\{i\s*\*\s*(?<step>-?[\d\.]+)(\s*(?<op>[\+\-])\s*(?<offset>-?[\d\.]+))?(:((?<format>[^}]+)))?\}(?<suffix>[^""\\)]*)");
 
             if (!calcMatch.Success)
             {
@@ -572,32 +581,34 @@ public class JsonParser
 
             decimal step = decimal.Parse(calcMatch.Groups["step"].Value);
             decimal offset = 0;
-            if (calcMatch.Groups["offset"].Success)
+            if (calcMatch.Groups["offset"].Success && calcMatch.Groups["offset"].Value.Length > 0)
             {
                 offset = decimal.Parse(calcMatch.Groups["offset"].Value);
+                // 若運算子為 '-' 且偏移量為正數，則取反
+                if (calcMatch.Groups["op"].Value == "-" && offset > 0)
+                    offset = -offset;
             }
 
-            string? format = null;
-            if (calcMatch.Groups["format"].Success)
-            {
-                format = calcMatch.Groups["format"].Value;
-            }
+            string? format = calcMatch.Groups["format"].Success ? calcMatch.Groups["format"].Value : null;
+            string suffix = calcMatch.Groups["suffix"].Success ? calcMatch.Groups["suffix"].Value : "";
 
+            // 步驟 3: 生成結果
             var results = new List<object?>();
             for (int i = 0; i < count; i++)
             {
                 int index = start + i;
+
+                // 使用三元覆蓋值（如果有）
+                if (overrides.TryGetValue(index, out var overrideValue))
+                {
+                    results.Add(overrideValue);
+                    continue;
+                }
+
                 decimal value = index * step + offset;
-                
-                string formattedValue;
-                if (!string.IsNullOrEmpty(format))
-                {
-                    formattedValue = value.ToString(format);
-                }
-                else
-                {
-                    formattedValue = value.ToString();
-                }
+                string formattedValue = !string.IsNullOrEmpty(format)
+                    ? value.ToString(format) + suffix
+                    : value.ToString() + suffix;
 
                 results.Add(formattedValue);
             }

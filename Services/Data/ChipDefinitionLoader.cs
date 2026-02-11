@@ -27,7 +27,7 @@ namespace GmtTestTool.Services.Data
 
             if (!Directory.Exists(chipsDir))
             {
-                _logger.Warning($"晶片定義資料夾不存在: {chipsDir}");
+                _logger.Debug($"晶片定義資料夾不存在（將使用嵌入式資源）: {chipsDir}");
                 
                 // 如果指定了特定檔案,嘗試從嵌入式資源載入
                 if (!string.IsNullOrEmpty(fileName))
