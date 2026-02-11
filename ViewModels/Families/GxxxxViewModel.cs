@@ -694,10 +694,13 @@ namespace GmtTestTool.ViewModels.Families
         }
 
         /// <summary>
-        /// Loads a single chip tab with independent RegisterViewViewModel
+        /// Loads a single chip tab with independent RegisterViewViewModel.
+        /// Supports address override format: "ChipName:0xAddress" (7-bit hex).
         /// </summary>
-        private async Task LoadChipTabAsync(string chipName)
+        private async Task LoadChipTabAsync(string chipNameEntry)
         {
+            var (chipName, addressOverride) = Helpers.ChipNameParser.Parse(chipNameEntry);
+
             var chipData = AvailableChips.FirstOrDefault(c =>
                 c.Tag.Equals(chipName, StringComparison.OrdinalIgnoreCase));
 
@@ -710,7 +713,7 @@ namespace GmtTestTool.ViewModels.Families
             try
             {
                 var viewModel = ResolveSpecificViewModel(chipName);
-                var independentRegisterView = await CreateIndependentRegisterView(chipName);
+                var independentRegisterView = await CreateIndependentRegisterView(chipName, addressOverride);
 
                 // Assign independent RegisterView to chip ViewModel
                 if (viewModel is SpecificChipViewModelBase baseVm)
@@ -726,7 +729,8 @@ namespace GmtTestTool.ViewModels.Families
                 };
                 MultiChipTabs.Add(tabItem);
 
-                _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}");
+                var addrInfo = addressOverride.HasValue ? $" (address override: 0x{addressOverride.Value:X2})" : "";
+                _logger.Information($"[MultiChipView] Loaded independent view for chip: {chipName}{addrInfo}");
             }
             catch (Exception ex)
             {
@@ -737,13 +741,21 @@ namespace GmtTestTool.ViewModels.Families
         /// <summary>
         /// Creates an independent RegisterViewViewModel for a chip tab
         /// </summary>
-        private async Task<RegisterViewViewModel> CreateIndependentRegisterView(string chipName)
+        /// <param name="chipName">Chip name (without address override suffix)</param>
+        /// <param name="addressOverride7Bit">Optional 7-bit I2C address override from appsettings.json</param>
+        private async Task<RegisterViewViewModel> CreateIndependentRegisterView(string chipName, byte? addressOverride7Bit = null)
         {
             // Each tab must have independent RegisterModel instance
             // This allows different chips (e.g., G8202L and G8202P) to display their own register values
             var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
             independentRegisterView.SetIndependentMode();  // Disable cache, each tab is independent
             independentRegisterView.SetGxxxxMultiChipMode(true);  // Hide ComboBox, show reload button
+
+            // Set address override BEFORE chip loading so it's available when LoadChipDefinition runs
+            if (addressOverride7Bit.HasValue)
+            {
+                independentRegisterView.SetI2cAddressOverride(addressOverride7Bit.Value);
+            }
 
             // 使用預先載入的晶片列表（避免重複載入 GXXXX.json）
             if (_preloadedChips != null && _preloadedChipsFilePath != null)

@@ -61,6 +61,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private bool _suppressProgressWindow = false; // 抑制 ProgressWindow（用於程式化切換晶片時避免 UI 卡頓）
     private bool _suppressGlobalBroadcast = false; // 抑制 ChipStateService 廣播（用於 SelectChipByNameAsync，由 ChipFamilyViewModelBase 統一廣播）
     private readonly Guid _instanceId = Guid.NewGuid(); // 此 ViewModel 的唯一識別碼（用於防止多視窗重複寫入）
+    private byte? _i2cAddressOverride7Bit = null; // appsettings.json 的 I2C 地址覆寫（7-bit）
 
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
     private System.Threading.CancellationTokenSource? _loadingCts; // 用於取消之前的載入任務
@@ -482,6 +483,17 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         _isIndependentMode = independent;
         _disableGlobalSync = independent;
         _logger.Debug($"RegisterViewViewModel 獨立模式: {independent}");
+    }
+
+    /// <summary>
+    /// 設定 I2C 地址覆寫（7-bit），在 LoadChipDefinition 載入後會套用此覆寫。
+    /// 用於 appsettings.json 中 "ChipName:0xAddress" 格式的地址覆寫。
+    /// </summary>
+    /// <param name="address7Bit">7-bit I2C 地址 (0x00-0x7F)</param>
+    public void SetI2cAddressOverride(byte address7Bit)
+    {
+        _i2cAddressOverride7Bit = address7Bit;
+        _logger.Debug($"[AddressOverride] 設定 I2C 地址覆寫: 0x{address7Bit:X2} (7-bit)");
     }
 
     /// <summary>
@@ -2231,6 +2243,24 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 }
 
                 _logger.Debug($"已從 chip JSON 載入 I2C 配置: Address={SelectedChip.Address}, AddressSize={SelectedChip.AddressSize}bit, ValueSize={SelectedChip.ValueSize}bit");
+
+                // 套用 appsettings.json 的 I2C 地址覆寫（7-bit → 8-bit 轉換）
+                if (_i2cAddressOverride7Bit.HasValue)
+                {
+                    byte overrideAddr8Bit = (byte)(_i2cAddressOverride7Bit.Value << 1);
+                    I2cDeviceAddress = overrideAddr8Bit;
+
+                    if (_isIndependentMode)
+                    {
+                        SyncSettingsToHardwareService();
+                    }
+                    else
+                    {
+                        await _i2cConfigService.UpdateDeviceAddressAsync(overrideAddr8Bit, this);
+                    }
+
+                    _logger.Information($"[AddressOverride] 已套用 I2C 地址覆寫: 0x{_i2cAddressOverride7Bit.Value:X2} (7-bit) → 0x{overrideAddr8Bit:X2} (8-bit)");
+                }
             }
 
             var totalRegisters = peripherals.Sum(p => p.Registers.Count);
