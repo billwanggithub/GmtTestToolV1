@@ -8,6 +8,7 @@
 
     <!--  數值與格式轉換器  -->
     <conv:HexConverter x:Key="HexConverter" />
+    <conv:FormatToWidthConverter x:Key="FormatToWidthConverter" />
 
     <!--  布林值與可見性轉換器  -->
     <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />

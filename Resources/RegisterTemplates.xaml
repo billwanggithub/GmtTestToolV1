@@ -158,12 +158,17 @@
 
             <TextBox
                 x:Name="RegisterTextBox"
-                Width="60"
                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 FontFamily="Consolas"
                 Foreground="{Binding Register.ValueColor}"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Register.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
+                <TextBox.Width>
+                    <MultiBinding Converter="{StaticResource FormatToWidthConverter}">
+                        <Binding Path="Register.Format" />
+                        <Binding Path="Register.Size" />
+                    </MultiBinding>
+                </TextBox.Width>
                 <TextBox.IsReadOnly>
                     <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}">
                         <Binding Path="IsReadOnly" />
@@ -199,13 +204,18 @@
                 Text="{Binding Field.Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
             <!--  TextBox (Value) - Always visible if bitwidth > 1  -->
             <TextBox
-                Width="60"
                 Margin="2"
                 VerticalAlignment="Center"
                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 FontFamily="Consolas"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
+                <TextBox.Width>
+                    <MultiBinding Converter="{StaticResource FormatToWidthConverter}">
+                        <Binding Path="Field.Format" />
+                        <Binding Path="Field.BitWidth" />
+                    </MultiBinding>
+                </TextBox.Width>
                 <TextBox.IsReadOnly>
                     <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}">
                         <Binding Path="IsReadOnly" />
@@ -321,13 +331,18 @@
             <!--  Value (Right)  -->
             <TextBox
                 x:Name="RegisterTextBox"
-                Width="60"
                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
                 DockPanel.Dock="Right"
                 FontFamily="Consolas"
                 Foreground="{Binding Register.ValueColor}"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Register.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
+                <TextBox.Width>
+                    <MultiBinding Converter="{StaticResource FormatToWidthConverter}">
+                        <Binding Path="Register.Format" />
+                        <Binding Path="Register.Size" />
+                    </MultiBinding>
+                </TextBox.Width>
                 <TextBox.IsReadOnly>
                     <MultiBinding Converter="{StaticResource ReadOnlyMultiConverter}">
                         <Binding Path="IsReadOnly" />
@@ -406,7 +421,6 @@
 
             <!--  TextBox (Value)  -->
             <TextBox
-                Width="60"
                 Margin="5,0,0,0"
                 VerticalAlignment="Center"
                 helpers:TextBoxBehavior.UpdateSourceOnEnterOrTab="True"
@@ -414,6 +428,12 @@
                 FontFamily="Consolas"
                 Style="{StaticResource RegisterTextBoxStyle}"
                 Text="{Binding Field.FormattedValue, Mode=TwoWay, UpdateSourceTrigger=LostFocus}">
+                <TextBox.Width>
+                    <MultiBinding Converter="{StaticResource FormatToWidthConverter}">
+                        <Binding Path="Field.Format" />
+                        <Binding Path="Field.BitWidth" />
+                    </MultiBinding>
+                </TextBox.Width>
                 <TextBox.Visibility>
                     <MultiBinding Converter="{StaticResource TextBoxVisibilityConverter}">
                         <Binding Path="Field.ComboBoxList" />

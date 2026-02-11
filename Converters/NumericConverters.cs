@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Windows.Data;
+using GmtTestTool.Models;
 
 namespace GmtTestTool.Converters;
 
@@ -57,5 +58,33 @@ public class HexConverter : IValueConverter
             }
         }
         return targetType == typeof(byte) ? (byte)0 : 0u;
+    }
+}
+
+public class FormatToWidthConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length < 2 || values[0] is not NumericFormat format)
+            return 60.0;
+
+        int bitWidth;
+        if (values[1] is int i)
+            bitWidth = i;
+        else if (values[1] is uint u)
+            bitWidth = (int)u;
+        else
+            return 60.0;
+
+        return format switch
+        {
+            NumericFormat.Binary => Math.Max(60.0, bitWidth * 7.5 + 12),
+            _ => 60.0
+        };
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    {
+        throw new NotSupportedException();
     }
 }
