@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using GmtTestTool.Helpers;
 using GmtTestTool.Models;
 using Newtonsoft.Json;
 
@@ -54,17 +55,15 @@ namespace GmtTestTool.Services.Infrastructure
         {
             try
             {
-                if (!File.Exists(_configFilePath))
-                {
-                    _logger?.Warning($"[MxxxxConfigService] Config file not found: {_configFilePath}, using defaults");
-                    _currentConfig = new MxxxxConfiguration();
-                    await SaveAsync(); // 建立預設配置檔
-                    return;
-                }
-
-                var json = await File.ReadAllTextAsync(_configFilePath);
+                var json = await EmbeddedResourceHelper.LoadJsonFileAsync(_configFilePath, "configuration");
                 _currentConfig = JsonConvert.DeserializeObject<MxxxxConfiguration>(json) ?? new MxxxxConfiguration();
                 _logger?.Debug($"[MxxxxConfigService] Configuration loaded: Baud={_currentConfig.BaudRate}, High={_currentConfig.HighTimeMs}ms");
+            }
+            catch (FileNotFoundException)
+            {
+                _logger?.Warning($"[MxxxxConfigService] Config file not found, using defaults");
+                _currentConfig = new MxxxxConfiguration();
+                await SaveAsync();
             }
             catch (Exception ex)
             {

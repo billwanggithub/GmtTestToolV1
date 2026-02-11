@@ -15,21 +15,15 @@ namespace GmtTestTool.Helpers
 
             string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "configuration", configFileName);
 
-            if (File.Exists(configPath))
+            try
             {
-                try
-                {
-                    string json = File.ReadAllText(configPath);
-                    return JsonConvert.DeserializeObject<List<GpioConfigItem>>(json) ?? new List<GpioConfigItem>();
-                }
-                catch
-                {
-                    // Fallback to empty list or let caller handle empty
-                    return new List<GpioConfigItem>();
-                }
+                string json = EmbeddedResourceHelper.LoadJsonFile(configPath, "configuration");
+                return JsonConvert.DeserializeObject<List<GpioConfigItem>>(json) ?? new List<GpioConfigItem>();
             }
-
-            return new List<GpioConfigItem>();
+            catch
+            {
+                return new List<GpioConfigItem>();
+            }
         }
 
         public static void Save(List<GpioConfigItem> items)
