@@ -426,7 +426,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
     public async void UpdateBinding(string? chipName = null)
     {
-        if (RegisterView == null) return;
+        if (RegisterView == null || _isDisposed) return;
 
         // 0. 取消先前的任務並建立新的
         _bindingCts?.Cancel();
@@ -460,12 +460,13 @@ public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
 
                 if (!isM8322ca || tree == null || !tree.Any())
                 {
-                    if (retryCount < 2)
+                    if (retryCount < 2 && !_isDisposed)
                     {
                         retryCount++;
                         await Task.Delay(200, token);
                         continue;
                     }
+                    if (_isDisposed) return;
                     _logger.Warning($"[M8322CA] 綁定終止: Match={isM8322ca}, TreeEmpty={tree?.Count == 0}");
                     ClearAllFields();
                     HasFields = false;

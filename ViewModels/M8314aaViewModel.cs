@@ -255,7 +255,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
     public async void UpdateBinding(string? chipName = null)
     {
-        if (RegisterView == null) return;
+        if (RegisterView == null || _isDisposed) return;
 
         _bindingCts?.Cancel();
         _bindingCts?.Dispose();
@@ -282,12 +282,13 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
                 if (!isM8314aa || tree == null || !tree.Any())
                 {
-                    if (retryCount < 2)
+                    if (retryCount < 2 && !_isDisposed)
                     {
                         retryCount++;
                         await Task.Delay(200, token);
                         continue;
                     }
+                    if (_isDisposed) return;
                     _logger.Warning($"[M8314AA] Binding terminated: Match={isM8314aa}, TreeEmpty={tree?.Count == 0}");
                     ClearAllFields();
                     HasFields = false;
