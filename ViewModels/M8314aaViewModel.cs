@@ -58,6 +58,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0906; // PWM pullup current (addr 0x09, bit 6)
     [ObservableProperty] private RegisterItemViewModel? _field0107; // PWM Isolation (addr 0x01, bit 7)
 
+    // Protection fields
+    [ObservableProperty] private RegisterItemViewModel? _field0106; // OLT mode (addr 0x01, bit 6)
+
     // Startup Parameters fields
     [ObservableProperty] private RegisterItemViewModel? _field0200; // 占空比改变斜率 (addr 0x02, bit [1:0], 2-bit)
     [ObservableProperty] private RegisterItemViewModel? _field0203; // AS speed per step (addr 0x02, bit [5:3], 3-bit)
@@ -113,11 +116,16 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// 超高頻輸出 toggle — swaps the ComboBoxList of REG00 frequency fields.
+    /// 超高頻驅動 toggle — swaps the ComboBoxList of REG00 frequency fields (DriveParametersControl).
     /// Off: [0]=32k 三角, [2]=64k 鋸齒, [3]=32k 鋸齒  (index 1 "禁用" hidden)
     /// On:  [0]=128k 三角, [1]=64k 三角, [2]=256k 鋸齒, [3]=128k 鋸齒
     /// </summary>
-    [ObservableProperty] private bool _isUltraHighFrequencyOutput;
+    [ObservableProperty] private bool _isUltraHighFreqDrive;
+
+    /// <summary>
+    /// 超高頻輸出 toggle — swaps the ComboBoxList of SO type field (OutputPinControl).
+    /// </summary>
+    [ObservableProperty] private bool _isUltraHighFreqOutput;
 
     private static readonly List<ComboBoxDataModel> NormalFreqComboOptions = [
         new(0, "32k 三角"), new(2, "64k 鋸齒"), new(3, "32k 鋸齒")
@@ -153,7 +161,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         field0203.Refresh();
     }
 
-    partial void OnIsUltraHighFrequencyOutputChanged(bool value)
+    partial void OnIsUltraHighFreqDriveChanged(bool value)
     {
         var options = value ? UltraHighFreqComboOptions : NormalFreqComboOptions;
 
@@ -165,7 +173,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
             field.ComboBoxList = options;
             field.Refresh();
         }
+    }
 
+    partial void OnIsUltraHighFreqOutputChanged(bool value)
+    {
         UpdateSoValueOptions(value);
     }
 
@@ -347,6 +358,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0906 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 6);
         Field0107 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 7);
 
+        // Protection
+        Field0106 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x01, 6);
+
         // Startup Parameters
         Field0200 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 0);
         Field0203 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x02, 3);
@@ -383,10 +397,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         finally { _isUpdatingDriveModeHigh = false; }
 
         // DriveFrequency (REG00[1:0]) — apply initial ItemList based on checkbox state
-        OnIsUltraHighFrequencyOutputChanged(IsUltraHighFrequencyOutput);
+        OnIsUltraHighFreqDriveChanged(IsUltraHighFreqDrive);
 
         // SO value (REG03[2:0]) — dynamic ComboBoxList based on ultra-high freq toggle
-        UpdateSoValueOptions(IsUltraHighFrequencyOutput);
+        UpdateSoValueOptions(IsUltraHighFreqOutput);
 
         // Startup speed (REG02[5:3]) — dynamic ItemList based on cycle count (REG06[7:5])
         if (Field0605?.Field != null)
@@ -409,7 +423,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0207 = null; Field0407 = null; Field0507 = null;
         Field0706 = null; Field0707 = null; Field0300 = null;
         Field0907 = null; Field0202 = null;
-        Field0906 = null; Field0107 = null;
+        Field0906 = null; Field0107 = null; Field0106 = null;
         Field0200 = null; Field0203 = null; Field0206 = null;
         Field0505 = null; Field0506 = null; Field0605 = null;
     }

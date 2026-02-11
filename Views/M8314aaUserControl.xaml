@@ -61,7 +61,12 @@
                 <localM8314aa:InputPinControl/>
             </TabItem>
 
-            <!-- Tab 5: Register View (Engineering Mode only) -->
+            <!-- Tab 5: Protection -->
+            <TabItem Header="{DynamicResource M8314_Tab_Protection}" FontSize="14">
+                <localM8314aa:ProtectionControl/>
+            </TabItem>
+
+            <!-- Tab 6: Register View (Engineering Mode only) -->
             <TabItem Header="{DynamicResource M8314_Tab_Registers}"
                     FontSize="14"
                     Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">

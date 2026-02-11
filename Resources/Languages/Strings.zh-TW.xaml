@@ -368,6 +368,7 @@
     <sys:String x:Key="M8314_Tab_StartupParameters">啟動參數</sys:String>
     <sys:String x:Key="M8314_Tab_OutputPin">輸出引腳</sys:String>
     <sys:String x:Key="M8314_Tab_InputPin">輸入引腳</sys:String>
+    <sys:String x:Key="M8314_Tab_Protection">保護</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">暫存器</sys:String>
 
     <!-- ========================================
