@@ -175,8 +175,8 @@
                       "bitWidth": 2,
                       "options": [
                         "400",
-                        "700 ",
-                        "1000 ",
+                        "700",
+                        "1000",
                         "TBD"
                       ]
                     }
@@ -1284,8 +1284,8 @@
                       "bitWidth": 2,
                       "options": [
                         "400",
-                        "700 ",
-                        "1000 ",
+                        "700",
+                        "1000",
                         "TBD"
                       ]
                     }
@@ -5623,55 +5623,55 @@
                   "resetValue": 0,
                   "fields": [
                     {
-                      "name": "Floating time low duty驅動頻率",
+                      "name": "Floating time low duty驱动频率",
                       "tag": "output frequency",
-                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k鋸齒/256k鋸齒 ; 11: 32k鋸齒/128k鋸齒",
+                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k锯齿/256k锯齿 ; 11: 32k锯齿/128k锯齿",
                       "bitOffset": 0,
                       "bitWidth": 2,
                       "options": [
                         "32k三角/128k三角",
                         "unavailable/64k三角",
-                        "64k鋸齒/256k鋸齒",
-                        "32k鋸齒/128k鋸齒"
+                        "64k锯齿/256k锯齿",
+                        "32k锯齿/128k锯齿"
                       ]
                     },
                     {
-                      "name": "Floating time high duty頻率選擇",
+                      "name": "Floating time high duty频率选择",
                       "tag": "floating zone freq high duty",
-                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k鋸齒/256k鋸齒 ; 11: 32k鋸齒/128k鋸齒",
+                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k锯齿/256k锯齿 ; 11: 32k锯齿/128k锯齿",
                       "bitOffset": 2,
                       "bitWidth": 2,
                       "options": [
                         "32k三角/128k三角",
                         "unavailable/64k三角",
-                        "64k鋸齒/256k鋸齒",
-                        "32k鋸齒/128k鋸齒"
+                        "64k锯齿/256k锯齿",
+                        "32k锯齿/128k锯齿"
                       ]
                     },
                     {
-                      "name": "Pattern low duty頻率選擇",
+                      "name": "Pattern low duty频率选择",
                       "tag": "SS zone freq low duty",
-                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k鋸齒/256k鋸齒 ; 11: 32k鋸齒/128k鋸齒",
+                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k锯齿/256k锯齿 ; 11: 32k锯齿/128k锯齿",
                       "bitOffset": 4,
                       "bitWidth": 2,
                       "options": [
                         "32k三角/128k三角",
                         "unavailable/64k三角",
-                        "64k鋸齒/256k鋸齒",
-                        "32k鋸齒/128k鋸齒"
+                        "64k锯齿/256k锯齿",
+                        "32k锯齿/128k锯齿"
                       ]
                     },
                     {
-                      "name": "Pattern high duty頻率選擇",
+                      "name": "Pattern high duty频率选择",
                       "tag": "SS zone freq high duty",
-                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k鋸齒/256k鋸齒 ; 11: 32k鋸齒/128k鋸齒",
+                      "description": "00: 32k三角/128k三角 ; 01: unavailable/64k三角 ; 10: 64k锯齿/256k锯齿 ; 11: 32k锯齿/128k锯齿",
                       "bitOffset": 6,
                       "bitWidth": 2,
                       "options": [
                         "32k三角/128k三角",
                         "unavailable/64k三角",
-                        "64k鋸齒/256k鋸齒",
-                        "32k鋸齒/128k鋸齒"
+                        "64k锯齿/256k锯齿",
+                        "32k锯齿/128k锯齿"
                       ]
                     }
                   ]
@@ -5686,13 +5686,13 @@
                   "resetValue": 4,
                   "fields": [
                     {
-                      "name": "自動相角",
+                      "name": "自动相角",
                       "tag": "auto_mode_sel",
-                      "description": "0: 啟用 ; 1: 停止",
+                      "description": "0: 启用 ; 1: 停止",
                       "bitOffset": 0,
                       "bitWidth": 1,
                       "options": [
-                        "啟用",
+                        "启用",
                         "停止"
                       ]
                     },
@@ -5710,7 +5710,7 @@
                       ]
                     },
                     {
-                      "name": "開窗相位",
+                      "name": "开窗相位",
                       "tag": "Floating option",
                       "description": "00: 10度 ; 01: 15度 ; 10: 22.5度 ; 11: 30度",
                       "bitOffset": 3,
@@ -5732,7 +5732,7 @@
                     {
                       "name": "OLT mode",
                       "tag": "OLT mode",
-                      "description": "0: normal ; 1: OLT mode",
+                      "description": "",
                       "bitOffset": 6,
                       "bitWidth": 1,
                       "options": [
@@ -5743,7 +5743,7 @@
                     {
                       "name": "PWM控制",
                       "tag": "INV PWM",
-                      "description": "0: Normal ; 1: INV",
+                      "description": "",
                       "bitOffset": 7,
                       "bitWidth": 1,
                       "options": [
@@ -5769,10 +5769,10 @@
                       "bitOffset": 0,
                       "bitWidth": 2,
                       "options": [
-                        "0.5s",
-                        "1s",
-                        "2s",
-                        "4s"
+                        0.5,
+                        1,
+                        2,
+                        4
                       ]
                     },
                     {
@@ -5787,36 +5787,26 @@
                       ]
                     },
                     {
-                      "name": "全弦轉速設定",
-                      "tag": "AS speed per step",
+                      "name": "全弦转速设定(RPM)",
+                      "tag": "Full Speed",
                       "description": "",
                       "bitOffset": 3,
-                      "bitWidth": 3,
-                      "options": [
-                        "12",
-                        "16",
-                        "20",
-                        "24",
-                        "28",
-                        "32",
-                        "36",
-                        "40"
-                      ]
+                      "bitWidth": 3
                     },
                     {
-                      "name": "弦波启动电流",
+                      "name": "弦波启动电流(mA)",
                       "tag": "Align Current",
                       "description": "0: 400mA ; 1: 250mA",
                       "bitOffset": 6,
                       "bitWidth": 1,
                       "options": [
-                        "400mA",
-                        "250mA"
+                        400,
+                        250
                       ]
                     },
                     {
-                      "name": "Low duty驅動模式[0]",
-                      "tag": "pattern sel low duty 0",
+                      "name": "Low duty驱动模式[0]",
+                      "tag": "pattern sel low duty[0]",
                       "description": "Combined with bit 7 of REG05: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
                       "bitOffset": 7,
                       "bitWidth": 1
@@ -5905,14 +5895,14 @@
                       ]
                     },
                     {
-                      "name": "死區補償",
+                      "name": "死区补偿",
                       "tag": "Dead time compensation",
-                      "description": "0: 停止 ; 1: 啟用",
+                      "description": "0: 停止 ; 1: 启用",
                       "bitOffset": 7,
                       "bitWidth": 1,
                       "options": [
                         "停止",
-                        "啟用"
+                        "启用"
                       ]
                     }
                   ]
@@ -5937,30 +5927,30 @@
                       }
                     },
                     {
-                      "name": "Start duty設定",
+                      "name": "Start duty设定(%)",
                       "tag": "start duty sel",
                       "description": "",
                       "bitOffset": 5,
                       "bitWidth": 1,
                       "options": [
-                        "50%",
-                        "25%"
+                        50,
+                        25
                       ]
                     },
                     {
-                      "name": "全弦後銜接duty",
+                      "name": "全弦后衔接duty",
                       "tag": "option_start_duty",
-                      "description": "Closed loop: 0: 曲線內差 ; 1: Start duty. Open loop: 0: 曲線內差 ; 1: Start duty",
+                      "description": "Closed loop: 0: 曲线内差 ; 1: Start duty. Open loop: 0: 曲线内差 ; 1: Start duty",
                       "bitOffset": 6,
                       "bitWidth": 1,
                       "options": [
-                        "曲線內差",
+                        "曲线内差",
                         "Start duty"
                       ]
                     },
                     {
-                      "name": "Low duty驅動模式[1]",
-                      "tag": "pattern sel low duty 1",
+                      "name": "Low duty驱动模式[1]",
+                      "tag": "pattern sel low duty[1]",
                       "description": "Combined with bit 7 of REG02: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
                       "bitOffset": 7,
                       "bitWidth": 1
@@ -5987,7 +5977,7 @@
                       }
                     },
                     {
-                      "name": "弦波啟動週期次數",
+                      "name": "弦波启动周期次数",
                       "tag": "step cnt ratio",
                       "description": "",
                       "bitOffset": 5,
@@ -6036,7 +6026,7 @@
                       ]
                     },
                     {
-                      "name": "開關速度",
+                      "name": "开关速度",
                       "tag": "boost mode",
                       "description": "0: 正常 ; 1: 加快",
                       "bitOffset": 7,
@@ -6099,24 +6089,24 @@
                       "bitWidth": 6
                     },
                     {
-                      "name": "PWM上拉電流",
+                      "name": "PWM上拉电流",
                       "tag": "PWM pull high",
-                      "description": "0: 20uA ; 1: 關閉",
+                      "description": "0: 20uA ; 1: 关闭",
                       "bitOffset": 6,
                       "bitWidth": 1,
                       "options": [
                         "20uA",
-                        "關閉"
+                        "关闭"
                       ]
                     },
                     {
-                      "name": "順風啟動偵測",
+                      "name": "顺风启动侦测",
                       "tag": "Windmill",
-                      "description": "0: 啟用 ; 1: 停止",
+                      "description": "0: 启用 ; 1: 停止",
                       "bitOffset": 7,
                       "bitWidth": 1,
                       "options": [
-                        "啟用",
+                        "启用",
                         "停止"
                       ]
                     }
@@ -6132,24 +6122,24 @@
                   "resetValue": 0,
                   "fields": [
                     {
-                      "name": "輸出頻率切換點",
+                      "name": "输出频率切换点(%)",
                       "tag": "low duty switch point",
                       "description": "18.125% ~ 40%, 3.125% per step, (46 ~ 102)/255",
                       "bitOffset": 0,
                       "bitWidth": 3,
                       "options": [
-                        "18.125%",
-                        "21.25%",
-                        "24.375%",
-                        "27.5%",
-                        "30.625%",
-                        "33.75%",
-                        "36.875%",
-                        "40%"
+                        18.125,
+                        21.25,
+                        24.375,
+                        27.5,
+                        30.625,
+                        33.75,
+                        36.875,
+                        40
                       ]
                     },
                     {
-                      "name": "輸出頻率切換點補償",
+                      "name": "输出频率切换点补偿(%)",
                       "tag": "low duty compensation",
                       "description": "decrease, 0% ~ 1.5%, 0.1% per step, (0 ~ 15)/1023",
                       "bitOffset": 3,
@@ -6159,7 +6149,7 @@
                       }
                     },
                     {
-                      "name": "High duty驅動模式[0]",
+                      "name": "High duty驱动模式[0]",
                       "tag": "pattern sel high duty 0",
                       "description": "Combined with bit 7 of REG0B: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
                       "bitOffset": 7,
@@ -6177,49 +6167,49 @@
                   "resetValue": 0,
                   "fields": [
                     {
-                      "name": "驅動波形切換點",
+                      "name": "驱动波形切换点(%)",
                       "tag": "high duty switch point",
                       "description": "58.125% ~ 80%, 3.125% per step, (148 ~ 204)/255",
                       "bitOffset": 0,
                       "bitWidth": 3,
                       "options": [
-                        "58.125%",
-                        "61.25%",
-                        "64.375%",
-                        "67.5%",
-                        "70.625%",
-                        "73.75%",
-                        "76.875%",
-                        "80%"
+                        58.125,
+                        61.25,
+                        64.375,
+                        67.5,
+                        70.625,
+                        73.75,
+                        76.875,
+                        80
                       ]
                     },
                     {
-                      "name": "驅動波形切換點補償",
+                      "name": "驱动波形切换点补偿(%)",
                       "tag": "high duty compensation",
                       "description": "increase, 0% and 8% ~ 13.5%, 0.4% per step, (82 ~ 138)/1023",
                       "bitOffset": 3,
                       "bitWidth": 4,
                       "options": [
-                        "0%",
-                        "8%",
-                        "8.4%",
-                        "8.8%",
-                        "9.2%",
-                        "9.6%",
-                        "10%",
-                        "10.4%",
-                        "10.8%",
-                        "11.2%",
-                        "11.6%",
-                        "12%",
-                        "12.4%",
-                        "12.7%",
-                        "13.1%",
-                        "13.5%"
+                        0,
+                        8,
+                        8.4,
+                        8.8,
+                        9.2,
+                        9.6,
+                        10,
+                        10.4,
+                        10.8,
+                        11.2,
+                        11.6,
+                        12,
+                        12.4,
+                        12.7,
+                        13.1,
+                        13.5
                       ]
                     },
                     {
-                      "name": "High duty驅動模式[1]",
+                      "name": "High duty驱动模式[1]",
                       "tag": "pattern sel high duty 1",
                       "description": "Combined with bit 7 of REG0A: 00: SVPWM ; 01: SPWM ; 10: DPWM ; 11: T-PWM",
                       "bitOffset": 7,

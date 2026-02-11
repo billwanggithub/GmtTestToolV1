@@ -7,12 +7,14 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>1.0.9537.768</AssemblyVersion>
-    <FileVersion>1.0.9537.767</FileVersion>
+    <AssemblyVersion>2.0.9538.786</AssemblyVersion>
+    <FileVersion>2.0.9538.785</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <None Remove="chips\GXXXX.json" />
+    <None Remove="chips\MXXXX.json" />
     <None Remove="nul" />
     <Compile Remove="GmtTestTool.Tests\**" />
     <EmbeddedResource Remove="GmtTestTool.Tests\**" />
@@ -39,26 +41,20 @@
     <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Owin" Version="9.0.1" />
   </ItemGroup>
-  <ItemGroup><!-- wwwroot 靜態網頁資源 -->
-    <None Update="wwwroot\**">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
   <ItemGroup><!-- chips 資料夾的 JSON 文件作為嵌入式資源 -->
-    <EmbeddedResource Include="chips\AT24C02.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
+    <!-- configuration 資料夾的 JSON 文件作為嵌入式資源 -->
     <EmbeddedResource Include="chips\GXXXX.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </EmbeddedResource>
-    <EmbeddedResource Include="chips\MXXXX - Copy.json" />
     <EmbeddedResource Include="chips\MXXXX.json">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-     </EmbeddedResource>
-    <!-- configuration 資料夾的 JSON 文件作為嵌入式資源 -->
+    </EmbeddedResource>
     <EmbeddedResource Include="configuration\usbconfig.json">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </EmbeddedResource>
+    <None Update="chips\AT24C02.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
     <None Update="configuration\mxxxxConfiguration.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -93,6 +89,39 @@
   </ItemGroup>
   <ItemGroup>
     <None Update="configuration\usbconfig.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\calculate_crc_from_csv.py">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\check_embedded_resources.ps1">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\DeleteReservedFiles.bat">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\DeleteReservedFiles.ps1">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\README.md">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\Run.bat">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\TestEmbeddedResource.ps1">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\test_ccitt.py">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\test_crc_debug.py">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\test_crc_simple.py">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\test_json_crc.py">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
   </ItemGroup>

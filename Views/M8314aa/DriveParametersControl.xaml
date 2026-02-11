@@ -108,8 +108,8 @@
             </ListBox.ItemsPanel>
 
             <!--  ==============================================  -->
-            <!--  ROW GRID: pitch=32 (h30+gap2), images float    -->
-            <!--  Left x=10, Right x=280, Width=220, Height=30   -->
+            <!--  ROW GRID: pitch=32 (h30+gap2), images float  -->
+            <!--  Left x=10, Right x=280, Width=220, Height=30  -->
             <!--  ==============================================  -->
 
             <!--  Row 0  Top=5  -->
@@ -232,7 +232,7 @@
                 Content="{Binding Field0100}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
             <ListBoxItem
-                x:Name="UltraHighFreqOutput_Container"
+                x:Name="UltraHighFreqDrive_Container"
                 Canvas.Left="280"
                 Canvas.Top="197"
                 Width="220"
@@ -243,11 +243,11 @@
                             Width="160"
                             DockPanel.Dock="Left"
                             Style="{StaticResource PurpleLabelStyle}"
-                            Text="超高頻輸出" />
+                            Text="超高頻驅動" />
                         <CheckBox
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            IsChecked="{Binding IsUltraHighFrequencyOutput, Mode=TwoWay}" />
+                            IsChecked="{Binding IsUltraHighFreqDrive, Mode=TwoWay}" />
                     </DockPanel>
                 </Viewbox>
             </ListBoxItem>

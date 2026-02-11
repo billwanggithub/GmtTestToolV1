@@ -19,11 +19,14 @@ Dropdown dynamically recalculated when REG0x06[7:5] (cycle count) changes.
 
 ---
 
-### IsUltraHighFrequencyOutput Toggle
+### Ultra-High Frequency Toggles
 
-When toggled, `OnIsUltraHighFrequencyOutputChanged` updates two fields:
+Two independent toggles control ultra-high frequency behavior:
 
-#### 1. Drive Frequency (Field0000 — REG00[1:0]) — ItemList swap
+- **`IsUltraHighFreqDrive`** (DriveParametersControl) — swaps drive frequency combo options
+- **`IsUltraHighFreqOutput`** (OutputPinControl) — swaps SO type combo options
+
+#### 1. Drive Frequency (Field0000 — REG00[1:0]) — ItemList swap (`IsUltraHighFreqDrive`)
 
 | Index | Off (normal) | On (ultra-high) |
 |-------|-------------|-----------------|
@@ -34,7 +37,7 @@ When toggled, `OnIsUltraHighFrequencyOutputChanged` updates two fields:
 
 Register value (0-3) unchanged — only display labels swap. No clamping needed.
 
-#### 2. SO Type (Field0300 — REG03[2:0]) — ComboBoxList swap + value clamp
+#### 2. SO Type (Field0300 — REG03[2:0]) — ComboBoxList swap + value clamp (`IsUltraHighFreqOutput`)
 
 | Off (normal)  | On (ultra-high) |
 |---------------|-----------------|

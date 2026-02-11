@@ -143,7 +143,7 @@
                     <CheckBox
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        IsChecked="{Binding IsUltraHighFrequencyOutput, Mode=TwoWay}" />
+                        IsChecked="{Binding IsUltraHighFreqOutput, Mode=TwoWay}" />
                 </DockPanel>
             </ListBoxItem>
 
