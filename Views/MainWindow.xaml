@@ -186,8 +186,8 @@
                         <MenuItem
                             Command="{Binding LoadFileCommand}"
                             Header="{DynamicResource Menu_LoadRegisterDefinition}"
-                            Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <Separator Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <MenuItem Header="{DynamicResource Menu_SecurityTools}" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem Command="{Binding EncryptFileCommand}" Header="{DynamicResource Menu_EncryptFile}" />
                             <MenuItem Command="{Binding DecryptFileCommand}" Header="{DynamicResource Menu_DecryptFile}" />
@@ -203,13 +203,15 @@
                                     IsChecked="{Binding IsXorMethodSelected}" />
                             </MenuItem>
                         </MenuItem>
-                        <Separator />
-                        <MenuItem Command="{Binding CurrentFamilyViewModel.SaveSnapshotCommand}" Header="{DynamicResource Menu_SaveConfig}">
+                        <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <MenuItem Command="{Binding CurrentFamilyViewModel.SaveSnapshotCommand}" Header="{DynamicResource Menu_SaveConfig}"
+                                Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Icon>
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Command="{Binding CurrentFamilyViewModel.LoadSnapshotCommand}" Header="{DynamicResource Menu_LoadConfig}">
+                        <MenuItem Command="{Binding CurrentFamilyViewModel.LoadSnapshotCommand}" Header="{DynamicResource Menu_LoadConfig}"
+                                Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                             <MenuItem.Icon>
                                 <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" />
                             </MenuItem.Icon>
@@ -274,7 +276,8 @@
                                 </MenuItem>
                             </MenuItem>
                             <Separator />
-                            <MenuItem Command="{Binding OpenScriptsTerminalCommand}" Header="Scripts Terminal">
+                            <MenuItem Command="{Binding OpenScriptsTerminalCommand}" Header="Scripts Terminal"
+                                    Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <MenuItem.Icon>
                                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE756;" />
                                 </MenuItem.Icon>

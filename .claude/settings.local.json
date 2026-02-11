@@ -58,7 +58,8 @@
       "Bash(claude --version)",
       "Bash(cmd //c \"del \\\\?\\\\D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\\\\nul\")",
       "Bash(git rm:*)",
-      "Bash(Select-String \"error\")"
+      "Bash(Select-String \"error\")",
+      "Bash(Select-String -NotMatch \"MSB3021|MSB3027\")"
     ],
     "deny": [],
     "ask": []
