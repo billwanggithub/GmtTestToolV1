@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using IronPython.Hosting;
 using Microsoft.Scripting.Hosting;
@@ -22,42 +23,57 @@ public class IronPythonService : IPythonService
     {
         _logger = logger;
         _engine = Python.CreateEngine();
-        
-        // 設定腳本目錄
+
+        // 設定腳本目錄（檔案系統覆蓋用）
         _scriptsDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scripts", "formulas");
-        
-        // 確保目錄存在
-        if (!Directory.Exists(_scriptsDirectory))
+    }
+
+    /// <summary>
+    /// 載入腳本內容（檔案系統優先，嵌入式資源備援）
+    /// </summary>
+    private string? LoadScriptContent(string scriptName)
+    {
+        // 1. 優先從檔案系統載入（允許用戶覆蓋）
+        string scriptPath = Path.Combine(_scriptsDirectory, scriptName);
+        if (File.Exists(scriptPath))
         {
-            try
-            {
-                Directory.CreateDirectory(_scriptsDirectory);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"無法建立腳本目錄 {_scriptsDirectory}: {ex.Message}");
-            }
+            _logger.Debug($"[Python] 從檔案系統載入腳本: {scriptPath}");
+            return File.ReadAllText(scriptPath);
         }
+
+        // 2. 回退到嵌入式資源
+        string resourceName = $"GmtTestTool.scripts.formulas.{scriptName}";
+        var assembly = Assembly.GetExecutingAssembly();
+        using var stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream != null)
+        {
+            using var reader = new StreamReader(stream);
+            _logger.Debug($"[Python] 從嵌入式資源載入腳本: {resourceName}");
+            return reader.ReadToEnd();
+        }
+
+        return null;
     }
 
     public async Task<List<object?>?> RunScriptAsync(string scriptName)
     {
-        _logger.Debug($"[Python] 正在執行腳本: {scriptName} (路徑: {_scriptsDirectory})");
+        _logger.Debug($"[Python] 正在執行腳本: {scriptName}");
         return await Task.Run(() =>
         {
             try
             {
-                string scriptPath = Path.Combine(_scriptsDirectory, scriptName);
-                if (!File.Exists(scriptPath))
+                var scriptContent = LoadScriptContent(scriptName);
+                if (scriptContent == null)
                 {
-                    _logger.Warning($"[Python] 腳本不存在: {scriptPath}");
+                    _logger.Warning($"[Python] 腳本不存在（檔案系統和嵌入式資源均未找到）: {scriptName}");
                     return null;
                 }
 
                 var scope = _engine.CreateScope();
-                
+
                 // 執行腳本
-                _engine.ExecuteFile(scriptPath, scope);
+                var source = _engine.CreateScriptSourceFromString(scriptContent);
+                source.Execute(scope);
 
                 // 獲取結果變數 "items"
                 if (scope.TryGetVariable("items", out object result))

@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>2.0.9538.797</AssemblyVersion>
-    <FileVersion>2.0.9538.796</FileVersion>
+    <AssemblyVersion>2.0.9538.799</AssemblyVersion>
+    <FileVersion>2.0.9538.798</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -38,6 +38,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Assets\gmt_horizonaltal_logo.png" />
+    <EmbeddedResource Include="scripts\formulas\*.py" />
   </ItemGroup>
   <ItemGroup><!-- chips 資料夾的 JSON 文件作為嵌入式資源 -->
     <!-- configuration 資料夾的 JSON 文件作為嵌入式資源 -->
@@ -74,6 +75,9 @@
     <!-- All configuration/*.json files are embedded resources (see above) -->
     <None Update="scripts\**">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="scripts\formulas\**">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
   </ItemGroup>
   <ItemGroup>
