@@ -140,10 +140,10 @@
                             </Grid.RowDefinitions>
 
                             <TextBlock Grid.Row="0" Grid.Column="0" Text="Address (Hex):" Style="{StaticResource LabelStyle}"/>
-                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RegAddress, StringFormat=X2, UpdateSourceTrigger=LostFocus}" Margin="5"/>
+                            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RegAddress, Converter={StaticResource HexConverter}, ConverterParameter=X2, UpdateSourceTrigger=LostFocus}" Margin="5"/>
                             
                             <TextBlock Grid.Row="0" Grid.Column="2" Text="Value (Hex):" Style="{StaticResource LabelStyle}"/>
-                            <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding RegValue, StringFormat=X2, UpdateSourceTrigger=LostFocus}" Margin="5"/>
+                            <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding RegValue, Converter={StaticResource HexConverter}, ConverterParameter=X2, UpdateSourceTrigger=LostFocus}" Margin="5"/>
 
                             <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
                                 <Button Content="Read Register" Command="{Binding ReadRegisterCommand}" IsEnabled="{Binding !IsBusy}"/>

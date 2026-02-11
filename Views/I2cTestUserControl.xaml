@@ -73,16 +73,8 @@
                         <TextBlock Text="Register" FontWeight="Bold" Margin="0,15,0,5"/>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Address (Hex)" VerticalAlignment="Center"/>
-                            <TextBox Style="{StaticResource InputTextBoxStyle}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True">
-                                <TextBox.Text>
-                                    <Binding
-                                        ConverterCulture="en-US"
-                                        Mode="TwoWay"
-                                        Path="RegisterAddress"
-                                        StringFormat="X4"
-                                        UpdateSourceTrigger="LostFocus" />
-                                </TextBox.Text>
-                            </TextBox>
+                            <TextBox Style="{StaticResource InputTextBoxStyle}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"
+                                     Text="{Binding RegisterAddress, Converter={StaticResource HexConverter}, ConverterParameter=X4, UpdateSourceTrigger=LostFocus}"/>
                         </UniformGrid>
                         <UniformGrid Columns="2" Margin="0,2">
                             <TextBlock Text="Addr Length" VerticalAlignment="Center"/>

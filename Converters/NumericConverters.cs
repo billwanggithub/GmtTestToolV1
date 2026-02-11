@@ -16,9 +16,22 @@ public class HexConverter : IValueConverter
 {
     /// <summary>
     /// 將數值轉換為十六進位字串（用於顯示）
+    /// ConverterParameter 可指定格式，例如 "X2"、"X4"（不含 0x 前綴）
+    /// 未指定時使用預設格式（含 0x 前綴）
     /// </summary>
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
+        // 如果指定了 ConverterParameter（如 "X2", "X4"），使用該格式（不含 0x 前綴）
+        if (parameter is string format && !string.IsNullOrEmpty(format))
+        {
+            if (value is uint uintVal)
+                return uintVal.ToString(format);
+            if (value is byte byteVal)
+                return byteVal.ToString(format);
+            return 0.ToString(format);
+        }
+
+        // 預設行為：含 0x 前綴
         if (value is uint uintValue)
         {
             return $"0x{uintValue:X8}";
