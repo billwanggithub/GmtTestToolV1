@@ -54,6 +54,10 @@
 
     <!-- Help Menu -->
     <sys:String x:Key="Menu_About">About(_A)</sys:String>
+    <sys:String x:Key="About_Title">About GMT Test Tool</sys:String>
+    <sys:String x:Key="About_AppVersion">APP Version:</sys:String>
+    <sys:String x:Key="About_FirmwareVersion">Firmware Version:</sys:String>
+    <sys:String x:Key="About_NotConnected">Not Connected</sys:String>
 
     <!-- ========================================
          Status Bar

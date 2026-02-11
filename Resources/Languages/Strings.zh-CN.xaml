@@ -54,6 +54,10 @@
 
     <!-- 帮助菜单 -->
     <sys:String x:Key="Menu_About">关于(_A)</sys:String>
+    <sys:String x:Key="About_Title">关于 GMT Test Tool</sys:String>
+    <sys:String x:Key="About_AppVersion">APP 版本：</sys:String>
+    <sys:String x:Key="About_FirmwareVersion">固件版本：</sys:String>
+    <sys:String x:Key="About_NotConnected">未连接</sys:String>
 
     <!-- ========================================
          状态栏

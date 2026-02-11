@@ -1535,6 +1535,76 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ShowAbout()
+    {
+        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+        string appVersion = $"v{version?.Major}.{version?.Minor}.{version?.Build}.{version?.Revision}";
+        string firmwareVersion = !string.IsNullOrEmpty(ConnectedFirmwareVersion)
+            ? ConnectedFirmwareVersion
+            : Application.Current.TryFindResource("About_NotConnected") as string ?? "Not Connected";
+
+        _logger.Information($"[About] APP Version: {appVersion}, Firmware Version: {firmwareVersion}");
+
+        string appLabel = Application.Current.TryFindResource("About_AppVersion") as string ?? "APP Version:";
+        string fwLabel = Application.Current.TryFindResource("About_FirmwareVersion") as string ?? "Firmware Version:";
+        string title = Application.Current.TryFindResource("About_Title") as string ?? "About GMT Test Tool";
+
+        // Load GMT logo from embedded resource
+        var logoImage = new Image { Height = 64, Margin = new Thickness(0, 0, 0, 12), HorizontalAlignment = HorizontalAlignment.Center };
+        try
+        {
+            var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+            var resourceName = assembly.GetManifestResourceNames()
+                .FirstOrDefault(n => n.EndsWith("gmt_horizonaltal_logo.png", StringComparison.OrdinalIgnoreCase));
+            if (resourceName != null)
+            {
+                using var stream = assembly.GetManifestResourceStream(resourceName);
+                if (stream != null)
+                {
+                    var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.StreamSource = stream;
+                    bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    bitmap.EndInit();
+                    bitmap.Freeze();
+                    logoImage.Source = bitmap;
+                }
+            }
+        }
+        catch { /* logo is optional */ }
+
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 400,
+            Height = 280,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            ResizeMode = ResizeMode.NoResize,
+            Icon = Application.Current.MainWindow?.Icon,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(20),
+                Children =
+                {
+                    logoImage,
+                    new TextBlock { Text = appLabel, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) },
+                    new TextBox { Text = appVersion, IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Margin = new Thickness(0, 0, 0, 12) },
+                    new TextBlock { Text = fwLabel, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) },
+                    new TextBox { Text = firmwareVersion, IsReadOnly = true, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Margin = new Thickness(0, 0, 0, 16) },
+                    new Button { Content = "OK", Width = 80, HorizontalAlignment = HorizontalAlignment.Center, IsDefault = true }
+                }
+            }
+        };
+
+        if (dialog.Content is StackPanel panel && panel.Children[^1] is Button okButton)
+        {
+            okButton.Click += (s, e) => dialog.Close();
+        }
+
+        dialog.ShowDialog();
+    }
+
+    [RelayCommand]
     private void FinalizeUpdate()
     {
         IsFirmwareMismatch = false;

@@ -287,6 +287,13 @@
                     </MenuItem>
 
 
+                    <MenuItem Header="{DynamicResource Menu_Help}">
+                        <MenuItem Command="{Binding ShowAboutCommand}" Header="{DynamicResource Menu_About}">
+                            <MenuItem.Icon>
+                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuItem>
                 </Menu>
 
                 <!--  Left Side: Firmware Button (Orange, Prominent)  -->

@@ -54,6 +54,10 @@
 
     <!-- 說明選單 -->
     <sys:String x:Key="Menu_About">關於(_A)</sys:String>
+    <sys:String x:Key="About_Title">關於 GMT Test Tool</sys:String>
+    <sys:String x:Key="About_AppVersion">APP 版本：</sys:String>
+    <sys:String x:Key="About_FirmwareVersion">韌體版本：</sys:String>
+    <sys:String x:Key="About_NotConnected">未連線</sys:String>
 
     <!-- ========================================
          狀態列
