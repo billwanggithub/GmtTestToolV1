@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>2.0.9538.786</AssemblyVersion>
-    <FileVersion>2.0.9538.785</FileVersion>
+    <AssemblyVersion>2.0.9538.787</AssemblyVersion>
+    <FileVersion>2.0.9538.786</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -26,8 +26,7 @@
     <PackageReference Include="IronPython" Version="3.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.1" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3650.58" />
-    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
+<PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
     <PackageReference Include="Serilog" Version="4.3.0" />
     <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
@@ -37,9 +36,6 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" /><!-- Plotting -->
     <PackageReference Include="ScottPlot.WPF" Version="5.0.53" /><!-- Roslyn Scripting for dynamic C# expression evaluation -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="4.12.0" />
-    <!-- SignalR & Kestrel for Web Sync -->
-    <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.2.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Owin" Version="9.0.1" />
   </ItemGroup>
   <ItemGroup><!-- chips 資料夾的 JSON 文件作為嵌入式資源 -->
     <!-- configuration 資料夾的 JSON 文件作為嵌入式資源 -->

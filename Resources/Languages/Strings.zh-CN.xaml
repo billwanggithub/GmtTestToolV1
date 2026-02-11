@@ -381,7 +381,6 @@
     <sys:String x:Key="MXXXX_Nav_Header">MXXXX 导航</sys:String>
     <sys:String x:Key="MXXXX_Nav_MainView">主视图</sys:String>
     <sys:String x:Key="MXXXX_Nav_Tools">工具</sys:String>
-    <sys:String x:Key="MXXXX_Nav_WebViewSync">网页视图 / 同步</sys:String>
     <sys:String x:Key="MXXXX_Nav_RpmPlot">RPM 绘图</sys:String>
     <sys:String x:Key="MXXXX_Nav_PwmTest">PWM 测试</sys:String>
     <sys:String x:Key="MXXXX_Nav_GpioTest">GPIO 测试</sys:String>

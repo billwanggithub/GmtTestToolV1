@@ -431,31 +431,6 @@
                     </StackPanel>
                 </Border>
 
-                <!--  Web View Button (Moved here, Engineering Mode Only)  -->
-                <Button
-                    Margin="0,0,0,5"
-                    Padding="12,8"
-                    HorizontalContentAlignment="Left"
-                    Background="Transparent"
-                    BorderBrush="#444"
-                    Command="{Binding OpenSpeedCurveWebViewCommand}"
-                    Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock
-                            Margin="0,0,10,0"
-                            VerticalAlignment="Center"
-                            FontFamily="Segoe MDL2 Assets"
-                            FontSize="14"
-                            Foreground="SkyBlue"
-                            Text="&#xE774;" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Foreground="#EEE"
-                            Text="{DynamicResource MXXXX_Nav_WebViewSync}" />
-                    </StackPanel>
-                </Button>
-
                 <!--  RPM Plot Button (Online Mode Only)  -->
                 <Button
                     Margin="0,0,0,20"

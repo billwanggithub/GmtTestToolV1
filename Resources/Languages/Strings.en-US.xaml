@@ -381,7 +381,6 @@
     <sys:String x:Key="MXXXX_Nav_Header">MXXXX NAVIGATION</sys:String>
     <sys:String x:Key="MXXXX_Nav_MainView">Main View</sys:String>
     <sys:String x:Key="MXXXX_Nav_Tools">TOOLS</sys:String>
-    <sys:String x:Key="MXXXX_Nav_WebViewSync">Web View / Sync</sys:String>
     <sys:String x:Key="MXXXX_Nav_RpmPlot">RPM Plot</sys:String>
     <sys:String x:Key="MXXXX_Nav_PwmTest">PWM Test</sys:String>
     <sys:String x:Key="MXXXX_Nav_GpioTest">GPIO Test</sys:String>

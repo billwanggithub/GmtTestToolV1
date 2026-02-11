@@ -802,46 +802,6 @@ namespace GmtTestTool.ViewModels.Families
         }
 
         /// <summary>
-        /// 開啟 Speed Curve Web View (SignalR 雙向同步)
-        /// </summary>
-        [RelayCommand]
-        private void OpenSpeedCurveWebView()
-        {
-            try
-            {
-                var messagingService = _serviceProvider.GetRequiredService<GmtTestTool.Services.Infrastructure.IWebViewMessagingService>();
-
-                // Construct path to HTML file in wwwroot
-                string appDir = AppDomain.CurrentDomain.BaseDirectory;
-                string htmlPath = System.IO.Path.Combine(appDir, "wwwroot", "m8322ca_interface_new.html");
-
-                if (!System.IO.File.Exists(htmlPath))
-                {
-                    _logger.Error($"[MxxxxViewModel] HTML file not found: {htmlPath}");
-                    return;
-                }
-
-                string url = new Uri(htmlPath).AbsoluteUri;
-
-                // Open window on UI thread
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                {
-                    var webWindow = new Views.Windows.WebBrowserWindow(url, messagingService)
-                    {
-                        Owner = System.Windows.Application.Current.MainWindow
-                    };
-                    webWindow.Show();
-                });
-
-                _logger.Information($"[MxxxxViewModel] Opened WebView for: {url}");
-            }
-            catch (Exception ex)
-            {
-                _logger.Error($"[MxxxxViewModel] Failed to open WebView: {ex.Message}");
-            }
-        }
-
-        /// <summary>
         /// 開啟 PGM 詳細設定視窗
         /// </summary>
         [RelayCommand]
