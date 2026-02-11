@@ -2481,8 +2481,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                         // 提示用戶選擇存檔位置（使用重新計算的 CRC 生成建議檔名）
                         var saveFileDialog = new SaveFileDialog
                         {
-                            Filter = shouldEncrypt ? "Encrypted JSON (*.enc)|*.enc" : "JSON Files (*.json)|*.json",
-                            FileName = GenerateConvertedFileName(snapshot, shouldEncrypt),
+                            Filter = shouldEncrypt ? "Encrypted JSON (*.enc)|*.enc|All Files (*.*)|*.*" : "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
+                            FileName = GenerateConvertedFileName(snapshot, shouldEncrypt, selectedFilePath),
                             DefaultExt = shouldEncrypt ? ".enc" : ".json"
                         };
 
@@ -2684,38 +2684,20 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     }
 
     /// <summary>
-    /// 生成轉換後的檔名（基於重新計算的 CRC）
+    /// 生成轉換後的檔名（使用原始 CSV 檔名，僅變更副檔名）
     /// </summary>
     /// <param name="snapshot">快照模型（包含暫存器數值）</param>
     /// <param name="isEncrypted">是否加密</param>
+    /// <param name="originalCsvPath">原始 CSV 檔案路徑</param>
     /// <returns>建議的檔名</returns>
-    private string GenerateConvertedFileName(ChipSnapshotModel snapshot, bool isEncrypted)
+    private string GenerateConvertedFileName(ChipSnapshotModel snapshot, bool isEncrypted, string originalCsvPath)
     {
         try
         {
-            // 重新計算 CRC（基於實際暫存器數值）
-            string crcHex = _chipSnapshotService.CalculateStandardCrc(snapshot.Registers);
-
-            // 決定前綴（根據操作模式）
-            string chipTag = snapshot.ChipTag;
-            string prefix;
-            if (_operationModeService.CurrentMode == OperationMode.UserMode)
-            {
-                // UserMode: 移除末尾兩個大寫字母（如 M8322CA -> M8322）
-                prefix = GetBaseChipName(chipTag);
-            }
-            else
-            {
-                // Engineering/Backdoor Mode: 使用完整晶片 Tag
-                prefix = chipTag;
-            }
-
-            // 生成時間戳記
-            string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-
-            // 組合檔名
+            // 使用原始 CSV 檔名，僅變更副檔名
+            string originalName = Path.GetFileNameWithoutExtension(originalCsvPath);
             string extension = isEncrypted ? ".enc" : ".json";
-            return $"{prefix}_{crcHex}_{timestamp}{extension}";
+            return $"{originalName}{extension}";
         }
         catch (Exception ex)
         {
