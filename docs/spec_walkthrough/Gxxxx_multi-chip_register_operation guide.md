@@ -126,15 +126,18 @@ Result: Three tabs. G8202P uses address 0x50, G8202L uses its default address fr
 
 ### I2C Address Handling in Multi-Chip Mode
 
-Each chip in multi-chip mode maintains its own independent I2C address. The address can come from two sources:
+Each chip in multi-chip mode maintains its own independent I2C address. The address can come from three sources:
 
 1. **Default**: The address defined in `GXXXX.json` chip definition
-2. **Override**: The address specified in `appsettings.json` via `"ChipName:0xAddress"` format (takes priority)
+2. **Override**: The address specified in `appsettings.json` via `"ChipName:0xAddress"` format (takes priority over default)
+3. **Toolbar Edit**: The user can edit the I2C address directly on each chip tab's toolbar via the `I2cAddressDisplay` input field (highest priority, runtime only)
 
 #### Address Source Priority
 
 ```
-appsettings.json "ChipName:0xAddress"  <-- Highest priority
+Toolbar edit (I2cAddressDisplay)       <-- Highest priority (runtime)
+         | (if not edited)
+appsettings.json "ChipName:0xAddress"  <-- Startup override
          | (if not specified)
 GXXXX.json chip definition address     <-- Default fallback
 ```
@@ -164,10 +167,12 @@ In this example, G8202P uses 0x50 instead of its default 0x48 from `GXXXX.json`.
 
 **Key Features** (Updated 2026-02-12):
 - **appsettings.json Address Override**: The `"ChipName:0xAddress"` format in `chipNames` overrides the default address from `GXXXX.json`. This is parsed by `ChipNameParser` and applied via `SetI2cAddressOverride()` during chip loading.
+- **Toolbar Editable I2C Address**: Each chip tab displays an editable I2C address field (`I2cAddressDisplay`) on the toolbar. Users can change the address at runtime; the change is applied immediately to `I2cDeviceAddress` and used for all subsequent hardware communication including backdoor enter/exit.
 - **7-bit to 8-bit Conversion**: Both default and override addresses use 7-bit format (e.g., 0x48), which are automatically converted to 8-bit format (e.g., 0x90) for hardware communication
 - **Independent Address Isolation**: Each chip tab maintains its own I2C address, preventing interference from shared configuration. In independent mode (`_disableGlobalSync = true`), address changes do NOT broadcast to the global `I2cConfigService`.
 - **Persistent Override on Tab Switch**: The override address is stored in `_originalI2cDeviceAddress`, ensuring the correct address is restored when switching back to a tab
 - **Direct Hardware Service Update**: In independent mode, the override address is directly set on the hardware service (`i2cSvc.DeviceAddress = overrideAddr8Bit`) bypassing the global sync mechanism
+- **Backdoor Uses Current Address**: Backdoor enter/exit commands in all chip ViewModels (G8201, G8202P, G8203, G8202L) read the I2C address from `RegisterViewViewModel.I2cDeviceAddress` — the single source of truth that reflects toolbar edits, appsettings overrides, and JSON defaults. This ensures backdoor operations always target the correct address.
 - **Optimized JSON Loading**: `GXXXX.json` is loaded once via `PreloadChipDefinitionsAsync()` and shared across all chip tabs via `SelectChipByNameWithPreloadedChipsAsync()` (83% reduction in file reads)
 
 **Address Override Flow**:
@@ -182,11 +187,22 @@ i2cSvc.DeviceAddress = 0xA0  <- direct set, no global broadcast
 _originalI2cDeviceAddress = 0xA0  <- preserved for tab switch
 ```
 
+**Toolbar Edit Flow**:
+```
+User edits I2cAddressDisplay on chip tab toolbar
+  | I2cAddressDisplay.set parses hex string
+I2cDeviceAddress = new 8-bit address
+  | OnI2cDeviceAddressChanged()
+Hardware service updated (if connected)
+  | All subsequent operations (read/write/backdoor) use new address
+```
+
 **Address Examples**:
 | Chip | Source | 7-bit Address | 8-bit Address (Hardware) | Display in Log |
 |------|--------|--------------|-------------------------|----------------|
 | G8202P | GXXXX.json default | 0x48 | 0x90 | I2C (0x90 [8-bit]) |
 | G8202P | appsettings override | 0x50 | 0xA0 | I2C (0xA0 [8-bit]) |
+| G8202P | toolbar edit | 0x55 | 0xAA | I2C (0xAA [8-bit]) |
 | G8202L | appsettings override | 0x72 | 0xE4 | I2C (0xE4 [8-bit]) |
 | G8200 | GXXXX.json default | 0x50 | 0xA0 | I2C (0xA0 [8-bit]) |
 
@@ -197,6 +213,8 @@ _originalI2cDeviceAddress = 0xA0  <- preserved for tab switch
 - In independent mode, override is applied directly to `IHardwareInterface` as `II2cService` (RegisterViewViewModel.cs:2301-2308)
 - `_originalI2cDeviceAddress` is updated after override to ensure correct tab-switch restoration (RegisterViewViewModel.cs:2316)
 - `OnI2cDeviceAddressChanged` skips `UpdateDeviceAddressAsync` when `_disableGlobalSync=true` to prevent background tab loading from overwriting the active tab's address (RegisterViewViewModel.cs:788-804)
+- `I2cAddressDisplay` property (RegisterViewViewModel.cs:332-348) provides a two-way hex string binding for the toolbar TextBox; setting it parses the hex value and updates `I2cDeviceAddress`
+- `GetI2cAddress()` in chip ViewModels (G8201, G8202P, G8203, G8202L) reads `RegisterViewViewModel.I2cDeviceAddress` directly, ensuring backdoor commands use the current address (commit 7637b1e)
 
 **I2C Test View Synchronization** (Updated 2026-02-12):
 
@@ -228,6 +246,29 @@ Two-way synchronization between chip tabs and I2C Test View:
 
 **Independent mode isolation**: Each tab's `I2cDeviceAddress` property is independent; only the active tab syncs to the config service on tab switch. Background tab loading does not affect the active tab's address in I2C Test View.
 - Tab switch log shows the actual override address: `[MultiChipView] Switched to tab: G8202P (I2C Address: 0x50)`
+
+**Backdoor I2C Address** (Updated 2026-02-12, commit 7637b1e):
+
+Backdoor enter/exit commands in all GXXXX chip ViewModels use `RegisterViewViewModel.I2cDeviceAddress` as the single source of truth for the I2C address. This means:
+- If the user changes the address via the toolbar, backdoor commands will use the new address
+- If the address was set via appsettings.json override, backdoor commands will use that override
+- If no override exists, backdoor commands will use the default address from GXXXX.json
+
+**Previous behavior** (before fix): `GetI2cAddress()` parsed the address from `RegisterView.SelectedChip.Address` (the static chip JSON definition) and fell back to a hardcoded default (e.g., `0x48`). Toolbar edits were ignored by backdoor commands.
+
+**Current behavior**: `GetI2cAddress()` reads `RegisterViewViewModel.I2cDeviceAddress` directly:
+```csharp
+private byte GetI2cAddress(byte defaultAddress7Bit)
+{
+    if (RegisterView is RegisterViewViewModel concreteVm)
+    {
+        return concreteVm.I2cDeviceAddress;  // Already 8-bit, reflects toolbar/override
+    }
+    return (byte)(defaultAddress7Bit << 1);  // Fallback (RegisterView is null)
+}
+```
+
+**Affected ViewModels**: `G8201ViewModel`, `G8202pViewModel`, `G8203ViewModel`, `G8202lViewModel`
 
 ## GXXXX Multi-chip Register Operation
 
@@ -607,6 +648,7 @@ GxxxxViewModel.OnAfterChipsLoadedAsync() [line 218]
 For the G8202P Controls tab, the binding is even more sophisticated:
 
 - **Voltage Controls** (VPOS1-3, VNEG1-3): Bound to combined 10-bit values from LSB+MSB register pairs
+- **VDD Settings**: Expandable section for VDD-related configuration fields (added 2026-02-12, commit 308c763)
 - **Fault Flags**: Bound directly to `FieldModel` objects from registers 0x2A, 0x2B
 - **Bypass Flags**: Bound to `FieldModel` objects from registers 0x24, 0x25
 - **PG Selection**: Bound to register 0xE0 value
@@ -700,6 +742,7 @@ public class MultiChipTabItem
 | `ChipSelectionToolbarVisibility` | `Visibility` | Hide/show entire toolbar | 85 |
 | `ChipComboBoxVisibility` | `Visibility` | Hide in multi-chip tabs | 93 |
 | `ReloadButtonVisibility` | `Visibility` | Show in multi-chip tabs | 97 |
+| `I2cAddressDisplay` | `string` | Editable hex I2C address on toolbar (two-way with `I2cDeviceAddress`) | 332 |
 
 ### Key Methods in RegisterViewViewModel for Multi-Chip
 

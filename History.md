@@ -2,7 +2,10 @@
 
 
 [GXXXX]
- - 在多芯片模式下，I2C 测试视图中I2C 地址可改
+ - 修改I2C 测试中的I2C 地址不影響其他晶片
+ - 在每個chip的暫存器視圖可修改I2C 地址,並且會記錄在appsettings.json中
+ - 修正I2C  address客製化 bug
+ - Add VDD control to G8202P GUI
 
 ## V2.0.9538.806
 
