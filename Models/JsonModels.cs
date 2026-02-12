@@ -29,7 +29,7 @@ public class ChipData
     public string Tag { get; set; } = string.Empty;
     public string Protocol { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
-    public bool Is8BitAddress { get; set; } = true;
+    public bool Is8BitAddress { get; set; } = false;
     public string HardwareVersion { get; set; } = string.Empty;
     public int RegisterVersion { get; set; } = -1;
     public bool IsUartPolarityLatched { get; set; } = false;

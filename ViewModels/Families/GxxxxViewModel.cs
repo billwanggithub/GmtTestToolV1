@@ -5,6 +5,7 @@ using GmtTestTool.Services;
 using GmtTestTool.Services.Data;
 using GmtTestTool.Services.Interfaces;
 using GmtTestTool.Interfaces;
+using GmtTestTool.Services.Infrastructure;
 using GmtTestTool.ViewModels.Base;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -20,6 +21,7 @@ namespace GmtTestTool.ViewModels.Families
     {
         // GXXXX-specific DI fields
         private readonly IMcuService _mcuService;
+        private readonly I2cConfigService _i2cConfigService;
 
         // Track open register windows per chip to avoid duplicates
         private readonly Dictionary<string, Window> _openRegisterWindows = new();
@@ -195,10 +197,12 @@ namespace GmtTestTool.ViewModels.Families
             IOperationModeService operationModeService,
             IChipStateService chipStateService,
             ILogger logger,
-            IMcuService mcuService)
+            IMcuService mcuService,
+            I2cConfigService i2cConfigService)
             : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, operationModeService, chipStateService, logger)
         {
             _mcuService = mcuService;
+            _i2cConfigService = i2cConfigService;
 
             // NOTE: 不再呼叫 InitializeFamily(),改由 MainViewModel 呼叫 InitializeAsync()
             // TODO: Move InitializeGpio() to override InitializeAsync() for consistency with OPT-2 pattern
@@ -385,6 +389,9 @@ namespace GmtTestTool.ViewModels.Families
                 cts.Dispose();
                 _gpioCts = null;
             }
+
+            // Unsubscribe from I2C config changes
+            _i2cConfigService.I2cConfigChanged -= OnI2cConfigChangedForMultiChip;
 
             // Dispose multi-chip ViewModels to prevent memory leaks
             foreach (var tab in MultiChipTabs)
@@ -790,10 +797,16 @@ namespace GmtTestTool.ViewModels.Families
                 SelectedTabIndex = 0;
                 OnPropertyChanged(nameof(MultiChipTabs));
             }
+
+            // Subscribe to I2C config changes to forward address overrides from I2C Test View to active tab
+            _i2cConfigService.I2cConfigChanged += OnI2cConfigChangedForMultiChip;
         }
 
         [ObservableProperty]
         private int _selectedTabIndex = -1;
+
+        // Track previous tab for restoring original I2C address on tab switch
+        private int _previousTabIndex = -1;
 
         /// <summary>
         /// 開始 GPIO Enable Loop
@@ -949,10 +962,31 @@ namespace GmtTestTool.ViewModels.Families
             if (!IsMultiChipMode || value < 0 || value >= MultiChipTabs.Count)
                 return;
 
+            // Restore original I2C address on the previous tab (forget any override)
+            RestorePreviousTabOriginalAddress();
+
             var tab = MultiChipTabs[value];
             LogTabSwitch(tab);
             UpdateActiveRegisterView(tab);
             OnPropertyChanged(nameof(RegisterView));
+
+            _previousTabIndex = value;
+        }
+
+        /// <summary>
+        /// Restores the original I2C address on the previous tab so any override is forgotten.
+        /// </summary>
+        private void RestorePreviousTabOriginalAddress()
+        {
+            if (_previousTabIndex < 0 || _previousTabIndex >= MultiChipTabs.Count)
+                return;
+
+            var prevTab = MultiChipTabs[_previousTabIndex];
+            if (prevTab.ViewModel is SpecificChipViewModelBase prevVm &&
+                prevVm.RegisterView is RegisterViewViewModel prevConcreteVm)
+            {
+                prevConcreteVm.RestoreOriginalI2cAddress();
+            }
         }
 
         /// <summary>
@@ -989,7 +1023,28 @@ namespace GmtTestTool.ViewModels.Families
             vm.NotifyRegisterViewChanged();
         }
 
-        // _previousTabIndex, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress 
+        /// <summary>
+        /// Forwards I2C address changes from I2C Test View to the active chip tab.
+        /// Ignores events originating from RegisterViewViewModel (tab switch sync).
+        /// </summary>
+        private void OnI2cConfigChangedForMultiChip(object? sender, I2cConfigChangedEventArgs e)
+        {
+            if (!IsMultiChipMode || sender is RegisterViewViewModel)
+                return;
+
+            if (SelectedTabIndex < 0 || SelectedTabIndex >= MultiChipTabs.Count)
+                return;
+
+            var tab = MultiChipTabs[SelectedTabIndex];
+            if (tab.ViewModel is not SpecificChipViewModelBase vm ||
+                vm.RegisterView is not RegisterViewViewModel concreteVm)
+                return;
+
+            concreteVm.UpdateI2cDeviceAddressFromExternal(e.Config.DeviceAddress);
+            _logger.Debug($"[MultiChipView] Forwarded I2C address override 0x{e.Config.DeviceAddress:X2} to active tab: {tab.ChipName}");
+        }
+
+        // _previousTabIndex, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress
         // 皆不再需要，因為現在是多實例並存，切換 Tab 只是切換顯示，不需要重新載入或保存快照
 
         #endregion

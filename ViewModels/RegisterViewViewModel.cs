@@ -62,6 +62,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private bool _suppressGlobalBroadcast = false; // 抑制 ChipStateService 廣播（用於 SelectChipByNameAsync，由 ChipFamilyViewModelBase 統一廣播）
     private readonly Guid _instanceId = Guid.NewGuid(); // 此 ViewModel 的唯一識別碼（用於防止多視窗重複寫入）
     private byte? _i2cAddressOverride7Bit = null; // appsettings.json 的 I2C 地址覆寫（7-bit）
+    private byte? _originalI2cDeviceAddress = null; // 晶片 JSON 定義的原始 I2C 地址（8-bit），用於 tab 切換時還原
 
     private TaggedFieldsDemoWindow? _taggedFieldsDemoWindow; // 欄位監控示範視窗
     private System.Threading.CancellationTokenSource? _loadingCts; // 用於取消之前的載入任務
@@ -1254,6 +1255,41 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     }
 
     /// <summary>
+    /// Updates the I2C device address from an external source (e.g., I2C Test View override in multi-chip mode).
+    /// Bypasses the independent mode guard and updates both the hardware service and the UI property
+    /// without re-broadcasting to the config service.
+    /// </summary>
+    public void UpdateI2cDeviceAddressFromExternal(byte deviceAddress8Bit)
+    {
+        if (_hardwareService is II2cService i2cService)
+        {
+            i2cService.DeviceAddress = deviceAddress8Bit;
+        }
+        _isUpdatingFromService = true;
+        I2cDeviceAddress = deviceAddress8Bit;
+        _isUpdatingFromService = false;
+    }
+
+    /// <summary>
+    /// Restores the chip's original I2C address (from JSON definition) to the hardware service and UI property.
+    /// Called when switching tabs in multi-chip mode to forget any I2C Test View override.
+    /// </summary>
+    public void RestoreOriginalI2cAddress()
+    {
+        if (!_originalI2cDeviceAddress.HasValue)
+            return;
+
+        var original = _originalI2cDeviceAddress.Value;
+        if (_hardwareService is II2cService i2cService)
+        {
+            i2cService.DeviceAddress = original;
+        }
+        _isUpdatingFromService = true;
+        I2cDeviceAddress = original;
+        _isUpdatingFromService = false;
+    }
+
+    /// <summary>
     /// 根據名稱選擇晶片 (供 MainViewModel 同步使用)
     /// </summary>
     public async Task SelectChipByNameAsync(string chipName, string familyName)
@@ -2215,6 +2251,12 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     byte originalAddr = deviceAddress.Value;
                     deviceAddress = (byte)(originalAddr << 1);
                     _logger.Debug($"I2C 地址從 7-bit (0x{originalAddr:X2}) 轉換為 8-bit (0x{deviceAddress:X2})");
+                }
+
+                // Store the chip's original address (before appsettings override) for tab-switch restoration
+                if (deviceAddress.HasValue)
+                {
+                    _originalI2cDeviceAddress = deviceAddress.Value;
                 }
 
                 if (_isIndependentMode)
