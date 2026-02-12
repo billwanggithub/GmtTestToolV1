@@ -994,7 +994,13 @@ namespace GmtTestTool.ViewModels.Families
         /// </summary>
         private void LogTabSwitch(MultiChipTabItem tab)
         {
+            // 顯示實際使用的 I2C 地址（包含 appsettings 覆寫），而非 chip JSON 原始地址
             var address = tab.ChipData?.Address ?? "Unknown";
+            if (tab.ViewModel is SpecificChipViewModelBase vm &&
+                vm.RegisterView is RegisterViewViewModel concreteVm)
+            {
+                address = $"0x{(concreteVm.I2cDeviceAddress >> 1):X2}";
+            }
             _logger.Information($"[MultiChipView] Switched to tab: {tab.ChipName} (I2C Address: {address})");
         }
 

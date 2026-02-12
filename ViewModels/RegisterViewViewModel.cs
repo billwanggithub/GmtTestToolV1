@@ -796,8 +796,13 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             _logger.Debug($"[OnI2cDeviceAddressChanged] Updated hardware service DeviceAddress to 0x{value:X2}");
         }
 
-        // 更新共享配置服務（避免循環通知）
-        if (!_isUpdatingFromService)
+        // 獨立模式下不廣播到共享配置服務（避免其他 Tab 載入時干擾 I2C Test View）
+        // 只有主動切換 Tab 時才透過 SyncI2cAddressToConfigServiceAsync 同步
+        if (_disableGlobalSync)
+        {
+            _logger.Debug($"[OnI2cDeviceAddressChanged] Skipped UpdateDeviceAddressAsync because _disableGlobalSync=true (independent mode)");
+        }
+        else if (!_isUpdatingFromService)
         {
             _logger.Information($"[OnI2cDeviceAddressChanged] Calling UpdateDeviceAddressAsync with 0x{value:X2}");
             _ = _i2cConfigService.UpdateDeviceAddressAsync(value, this);
@@ -1239,7 +1244,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     {
         if (_currentProtocol == ProtocolType.I2C && _hardwareService is II2cService i2cService)
         {
-            var currentAddress = i2cService.DeviceAddress;
+            // 使用 ViewModel 的 I2cDeviceAddress（包含 appsettings 覆寫），而非共享的 i2cService.DeviceAddress
+            var currentAddress = I2cDeviceAddress;
             _logger.Information($"[MultiChip Sync] Current chip I2C address: 0x{currentAddress:X2} → Syncing to I2C Test View");
 
             // Directly update the config service to force event propagation
@@ -2294,12 +2300,20 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
 
                     if (_isIndependentMode)
                     {
-                        SyncSettingsToHardwareService();
+                        // 獨立模式下 SyncSettingsToHardwareService 會跳過 DeviceAddress，
+                        // 因此直接設定硬體服務的地址
+                        if (_hardwareService is II2cService i2cSvc)
+                        {
+                            i2cSvc.DeviceAddress = overrideAddr8Bit;
+                        }
                     }
                     else
                     {
                         await _i2cConfigService.UpdateDeviceAddressAsync(overrideAddr8Bit, this);
                     }
+
+                    // 更新 _originalI2cDeviceAddress，讓 tab 切換時還原到覆寫後的地址
+                    _originalI2cDeviceAddress = overrideAddr8Bit;
 
                     _logger.Information($"[AddressOverride] 已套用 I2C 地址覆寫: 0x{_i2cAddressOverride7Bit.Value:X2} (7-bit) → 0x{overrideAddr8Bit:X2} (8-bit)");
                 }
