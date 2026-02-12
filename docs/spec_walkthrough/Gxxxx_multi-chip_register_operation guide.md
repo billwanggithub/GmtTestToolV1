@@ -10,7 +10,19 @@ This document describes how to operate multiple chips register view in GXXXX app
 
 Multi-chip mode is configured in `appsettings.json`. The application reads this configuration on startup to determine which chips to display and how to organize them.
 
-**Current Configuration Example** (from appsettings.json):
+**Build Configuration Switching** (Updated 2026-02-12):
+
+The project supports VS build configurations that automatically select the correct `appsettings.json` variant:
+
+| Build Configuration | ChipFamily | Source File |
+|---------------------|------------|-------------|
+| `Debug-GXXXX` / `Release-GXXXX` | GXXXX | `appsettings_gxxxx.json` |
+| `Debug-MXXXX` / `Release-MXXXX` | MXXXX | `appsettings_mxxxx.json` |
+| `Debug` / `Release` (default) | MXXXX | `appsettings_mxxxx.json` |
+
+The build target `CopyChipFamilyConfig` copies the appropriate variant to `$(OutputPath)appsettings.json` after each build. Edit the source files (`appsettings_gxxxx.json` / `appsettings_mxxxx.json`) in the project root to change settings.
+
+**Current Configuration Example** (from `appsettings_gxxxx.json`):
 
 ```json
 {
@@ -18,8 +30,10 @@ Multi-chip mode is configured in `appsettings.json`. The application reads this 
   "multiChipView": {
     "enabled": true,
     "chipNames": [
-      "G8202P",
-      "G8202L"
+      "G8201:0x48",
+      "G8203:0x48",
+      "G8202P:0x48",
+      "G8202L:0x72"
     ]
   }
 }
@@ -29,13 +43,41 @@ Multi-chip mode is configured in `appsettings.json`. The application reads this 
 
 | Field | Type | Description | Example Values |
 |-------|------|-------------|----------------|
-| `chipFamily` | string | Must be set to `"GXXXX"` to enable GXXXX family features | `"GXXXX"`, `"MXXXX"` |
+| `chipFamily` | string | Must NOT be `"MXXXX"` to enable multi-chip mode. Typically set to `"GXXXX"` for GXXXX family features | `"GXXXX"`, `"MXXXX"` |
 | `multiChipView.enabled` | boolean | Enables/disables multi-chip tab layout | `true`, `false` |
-| `multiChipView.chipNames` | string[] | Array of chip names to display as separate tabs | `["G8202P", "G8202L"]` |
+| `multiChipView.chipNames` | string[] | Array of chip names with optional I2C address override | `["G8202P:0x48", "G8202L:0x72"]` |
+
+### chipNames Format
+
+Each entry in `chipNames` supports two formats:
+
+| Format | Example | Description |
+|--------|---------|-------------|
+| `"ChipName"` | `"G8202P"` | Chip name only; uses the default I2C address from `GXXXX.json` |
+| `"ChipName:0xAddress"` | `"G8202P:0x48"` | Chip name with I2C address override (7-bit hex) |
+
+The `ChipName:0xAddress` format allows overriding the default I2C address defined in `GXXXX.json` for each chip. This is useful when:
+- The same chip type is used at different I2C addresses on the board
+- Customer-specific hardware uses non-default addresses
+- Testing with address-shifted configurations
+
+The address is specified in **7-bit format** (e.g., `0x48`) and is automatically converted to 8-bit format (e.g., `0x90`) for hardware communication.
 
 ### Configuration Examples
 
-**Example 1: Multi-Chip Mode (Default)**
+**Example 1: Multi-Chip Mode with Address Override**
+```json
+{
+  "chipFamily": "GXXXX",
+  "multiChipView": {
+    "enabled": true,
+    "chipNames": ["G8201:0x48", "G8203:0x48", "G8202P:0x48", "G8202L:0x72"]
+  }
+}
+```
+Result: Four tabs, each with independent register sets. Each chip uses the specified I2C address instead of the default from `GXXXX.json`.
+
+**Example 2: Multi-Chip Mode without Address Override**
 ```json
 {
   "chipFamily": "GXXXX",
@@ -45,9 +87,9 @@ Multi-chip mode is configured in `appsettings.json`. The application reads this 
   }
 }
 ```
-Result: Two tabs with G8202P and G8202L, each with independent register sets.
+Result: Two tabs with G8202P and G8202L, using default I2C addresses from `GXXXX.json`.
 
-**Example 2: Single Chip Mode**
+**Example 3: Single Chip Mode**
 ```json
 {
   "chipFamily": "GXXXX",
@@ -60,31 +102,45 @@ Result: Two tabs with G8202P and G8202L, each with independent register sets.
 ```
 Result: Single chip view for G8202P only.
 
-**Example 3: Three Chip Configuration**
+**Example 4: Mixed Format (Some with Override, Some without)**
 ```json
 {
   "chipFamily": "GXXXX",
   "multiChipView": {
     "enabled": true,
-    "chipNames": ["G8202P", "G8202L", "G8202M"]
+    "chipNames": ["G8202P:0x50", "G8202L", "G8201:0x49"]
   }
 }
 ```
-Result: Three tabs, each with its own register set and controls.
+Result: Three tabs. G8202P uses address 0x50, G8202L uses its default address from `GXXXX.json`, G8201 uses address 0x49.
 
 ### Important Notes
 
-- **Chip Definition File**: All GXXXX chips are defined in a single file `chips/GXXXX.json`. Each chip name in `chipNames` array must match a chip definition within this file (e.g., G8202P, G8202L, G8200, etc.)
-- **Exact Name Match**: Chip names are case-sensitive and must exactly match the `"name"` field in the chip definition within `GXXXX.json`
+- **Chip Definition File**: All GXXXX chips are defined in a single file `chips/GXXXX.json`. The chip name portion in `chipNames` entries must match a chip definition within this file (e.g., G8202P, G8202L, G8200, etc.)
+- **Case-Insensitive Match**: Chip name matching is **case-insensitive** (`OrdinalIgnoreCase`). Both `"G8202P"` and `"g8202p"` will match the same chip definition.
+- **Address Override Priority**: When an address is specified in `chipNames` (e.g., `"G8202P:0x48"`), it takes priority over the default address in `GXXXX.json`
 - **Application Restart**: Changes to `appsettings.json` require application restart to take effect
-- **Family Requirement**: Multi-chip mode only works when `chipFamily` is set to `"GXXXX"`
+- **Family Requirement**: Multi-chip mode is enabled when `chipFamily` is NOT `"MXXXX"` and `multiChipView.enabled` is `true` with at least one chip name. The check is: `!isMxxxx && enabled && chipNames.Any()` (GxxxxViewModel.cs:224-225)
 - **Available Chips**: To see all available GXXXX chips, open `chips/GXXXX.json` and look for `"name"` fields under `devices[].chips[]`
+- **Address Parsing**: The `ChipNameParser` class (Helpers/ChipNameParser.cs) handles parsing the `"ChipName:0xAddress"` format. Invalid addresses (out of 7-bit range 0x00-0x7F) are ignored and the chip falls back to its default address.
 
 ### I2C Address Handling in Multi-Chip Mode
 
-Each chip in multi-chip mode maintains its own independent I2C address as defined in `GXXXX.json`:
+Each chip in multi-chip mode maintains its own independent I2C address. The address can come from two sources:
 
-**Address Configuration Example**:
+1. **Default**: The address defined in `GXXXX.json` chip definition
+2. **Override**: The address specified in `appsettings.json` via `"ChipName:0xAddress"` format (takes priority)
+
+#### Address Source Priority
+
+```
+appsettings.json "ChipName:0xAddress"  <-- Highest priority
+         | (if not specified)
+GXXXX.json chip definition address     <-- Default fallback
+```
+
+#### Default Address (from GXXXX.json)
+
 ```json
 {
   "name": "G8202P",
@@ -94,58 +150,115 @@ Each chip in multi-chip mode maintains its own independent I2C address as define
 }
 ```
 
-**Key Features** (Fixed in 2026-02-04):
-- **7-bit to 8-bit Conversion**: Chip definitions use 7-bit I2C addresses (e.g., 0x48), which are automatically converted to 8-bit format (e.g., 0x90) for hardware communication
-- **Independent Address Isolation**: Each chip tab maintains its own I2C address, preventing interference from shared configuration
-- **Optimized JSON Loading**: `GXXXX.json` is loaded once and shared across all chip tabs (83% reduction in file reads)
-- **Protocol Switch Messages**: Logs correctly display chip-specific addresses:
-  - G8202P: `已切換至 I2C (0x90 [8-bit]) 協議`
-  - G8202L: `已切換至 I2C (0xE6 [8-bit]) 協議`
+#### Override Address (from appsettings.json)
+
+```json
+{
+  "multiChipView": {
+    "chipNames": ["G8202P:0x50", "G8202L:0x72"]
+  }
+}
+```
+
+In this example, G8202P uses 0x50 instead of its default 0x48 from `GXXXX.json`.
+
+**Key Features** (Updated 2026-02-12):
+- **appsettings.json Address Override**: The `"ChipName:0xAddress"` format in `chipNames` overrides the default address from `GXXXX.json`. This is parsed by `ChipNameParser` and applied via `SetI2cAddressOverride()` during chip loading.
+- **7-bit to 8-bit Conversion**: Both default and override addresses use 7-bit format (e.g., 0x48), which are automatically converted to 8-bit format (e.g., 0x90) for hardware communication
+- **Independent Address Isolation**: Each chip tab maintains its own I2C address, preventing interference from shared configuration. In independent mode (`_disableGlobalSync = true`), address changes do NOT broadcast to the global `I2cConfigService`.
+- **Persistent Override on Tab Switch**: The override address is stored in `_originalI2cDeviceAddress`, ensuring the correct address is restored when switching back to a tab
+- **Direct Hardware Service Update**: In independent mode, the override address is directly set on the hardware service (`i2cSvc.DeviceAddress = overrideAddr8Bit`) bypassing the global sync mechanism
+- **Optimized JSON Loading**: `GXXXX.json` is loaded once via `PreloadChipDefinitionsAsync()` and shared across all chip tabs via `SelectChipByNameWithPreloadedChipsAsync()` (83% reduction in file reads)
+
+**Address Override Flow**:
+```
+appsettings.json: "G8202P:0x50"
+  | ChipNameParser.Parse()
+SetI2cAddressOverride(0x50)
+  | LoadChipDefinition()
+ParseI2cAddress() -> 0xA0 (8-bit)
+  | (independent mode)
+i2cSvc.DeviceAddress = 0xA0  <- direct set, no global broadcast
+_originalI2cDeviceAddress = 0xA0  <- preserved for tab switch
+```
 
 **Address Examples**:
-| Chip | 7-bit Address (JSON) | 8-bit Address (Hardware) | Display in Log |
-|------|---------------------|-------------------------|----------------|
-| G8202P | 0x48 | 0x90 | I2C (0x90 [8-bit]) |
-| G8202L | 0x73 | 0xE6 | I2C (0xE6 [8-bit]) |
-| G8200 | 0x50 | 0xA0 | I2C (0xA0 [8-bit]) |
+| Chip | Source | 7-bit Address | 8-bit Address (Hardware) | Display in Log |
+|------|--------|--------------|-------------------------|----------------|
+| G8202P | GXXXX.json default | 0x48 | 0x90 | I2C (0x90 [8-bit]) |
+| G8202P | appsettings override | 0x50 | 0xA0 | I2C (0xA0 [8-bit]) |
+| G8202L | appsettings override | 0x72 | 0xE4 | I2C (0xE4 [8-bit]) |
+| G8200 | GXXXX.json default | 0x50 | 0xA0 | I2C (0xA0 [8-bit]) |
 
 **Technical Implementation**:
-- `ParseI2cAddress()` converts 7-bit to 8-bit format (RegisterViewViewModel.cs:~1579)
-- Address conversion occurs before hardware service creation (RegisterViewViewModel.cs:~1510)
-- Independent mode prevents shared config from overwriting chip-specific addresses (RegisterViewViewModel.cs:~635)
-- Each chip tab uses its own `RegisterViewViewModel` instance with `_disableGlobalSync = true`
+- `ChipNameParser.Parse()` splits `"ChipName:0xAddress"` into chip name and optional address (Helpers/ChipNameParser.cs:17)
+- `SetI2cAddressOverride()` stores the override address before chip loading (RegisterViewViewModel.cs:494)
+- `ParseI2cAddress()` converts 7-bit to 8-bit format (RegisterViewViewModel.cs:1713)
+- In independent mode, override is applied directly to `IHardwareInterface` as `II2cService` (RegisterViewViewModel.cs:2301-2308)
+- `_originalI2cDeviceAddress` is updated after override to ensure correct tab-switch restoration (RegisterViewViewModel.cs:2316)
+- `OnI2cDeviceAddressChanged` skips `UpdateDeviceAddressAsync` when `_disableGlobalSync=true` to prevent background tab loading from overwriting the active tab's address (RegisterViewViewModel.cs:788-804)
 
-**I2C Test View Synchronization** (Added 2026-02-04):
+**I2C Test View Synchronization** (Updated 2026-02-12):
+
+Two-way synchronization between chip tabs and I2C Test View:
+
+**Direction 1: Tab Switch -> I2C Test View**
 - When switching between chip tabs, the active tab's I2C address is automatically synchronized to I2C Test View
 - This allows I2C Test View to always show and use the address of the currently active chip
 - Synchronization occurs via `I2cConfigService` shared configuration service
-- Log message: `[MultiChipView] Syncing active tab to I2C Test View (Protocol: I2C (0xXX [8-bit]))`
+- Log message: `[MultiChip Sync] Current chip I2C address: 0xXX -> Syncing to I2C Test View`
 - Implementation:
-  - `GxxxxViewModel.UpdateActiveRegisterView()` calls `SyncI2cAddressToConfigServiceAsync()` on tab switch
-  - `RegisterViewViewModel.SyncI2cAddressToConfigServiceAsync()` updates config service (RegisterViewViewModel.cs:~1230)
+  - `GxxxxViewModel.UpdateActiveRegisterView()` calls `SyncI2cAddressToConfigServiceAsync()` on tab switch (GxxxxViewModel.cs:1022)
+  - `RegisterViewViewModel.SyncI2cAddressToConfigServiceAsync()` reads the per-tab `I2cDeviceAddress` property (not the shared service address) and updates the config service (RegisterViewViewModel.cs:1243)
   - `I2cTestViewModel` receives update via `I2cConfigService.I2cConfigChanged` event
 - Only applies when the active chip tab protocol is I2C
 
+**Direction 2: I2C Test View -> Active Tab**
+- When the user changes the I2C address in I2C Test View, the change is forwarded to the active chip tab
+- Implementation:
+  - `GxxxxViewModel.OnI2cConfigChangedForMultiChip()` listens for `I2cConfigService.I2cConfigChanged` events (GxxxxViewModel.cs:1036)
+  - Ignores events from `RegisterViewViewModel` sender (to prevent feedback loops from tab switch sync)
+  - Calls `RegisterViewViewModel.UpdateI2cDeviceAddressFromExternal()` on the active tab (RegisterViewViewModel.cs:1268)
+  - `UpdateI2cDeviceAddressFromExternal()` updates both hardware service and UI property without re-broadcasting to config service
+
+**Address Restoration on Tab Switch**:
+- When switching away from a tab, `RestorePreviousTabOriginalAddress()` is called (GxxxxViewModel.cs:979)
+- This restores the previous tab's `_originalI2cDeviceAddress` (the configured address, not any I2C Test View override)
+- This ensures each tab always returns to its configured address when switched back to
+
+**Independent mode isolation**: Each tab's `I2cDeviceAddress` property is independent; only the active tab syncs to the config service on tab switch. Background tab loading does not affect the active tab's address in I2C Test View.
+- Tab switch log shows the actual override address: `[MultiChipView] Switched to tab: G8202P (I2C Address: 0x50)`
+
 ## GXXXX Multi-chip Register Operation
 
-**These rules apply to ALL GXXXX family chips** (G8200, G8202L, G8202P, and any other chips defined in `chips/GXXXX.json`)
+**These rules apply to ALL GXXXX family chips** (G8200, G8201, G8202L, G8202P, G8203, and any other chips defined in `chips/GXXXX.json`)
 
 - For multiple chips view control, each chip has its own register set.
 - Each chip has two synchronized register views: one is on the chip tab, the other one can be opened as register view window using "open register" button on GXXXX view left navigation panel
-
-![Gxxxx Open Register Button](assets/gxxxx_open_register_button.png)
-![Registerview On Chip Tabcontrol](assets/registerview_on_chip_tabcontrol.png)
-
 - These two register views are synchronized, any change on one view will be reflected on the other view.
 - **All GXXXX chips follow the same multi-chip operation rules**: independent register sets, synchronized views, and shared model architecture.
+
+### Chip-Specific ViewModel Resolution
+
+Each chip name is resolved to a specific ViewModel class via `ResolveSpecificViewModel()` (GxxxxViewModel.cs:367-378):
+
+| Chip Name | ViewModel Class | Has Controls Tab |
+|-----------|----------------|-----------------|
+| `G8201` | `G8201ViewModel` | No |
+| `G8202L` | `G8202lViewModel` | No |
+| `G8202P` | `G8202pViewModel` | Yes |
+| `G8203` | `G8203ViewModel` | No |
+| Others | `GenericSpecificChipViewModel` | No |
+
+Each ViewModel extends `SpecificChipViewModelBase` and has its own independent `RegisterView` property assigned during tab creation.
 
 ### Register Window UI Behavior
 
 When opening a register view window via the "Open Register" button in multi-chip mode:
 
 **UI Simplification Rules**:
-- The chip selection combobox (showing chip name) is **hidden**
-- The reload button ("重新載入") is **hidden**
+- The chip selection combobox (showing chip name) is **hidden** (`ChipComboBoxVisibility = Collapsed`)
+- The reload button ("重新載入") is **shown** (allows reloading chip definition without switching chips)
 - The chip context is already determined by the active tab when the window is opened
 - Users cannot switch chips within the register window - they must use the tab interface
 
@@ -156,22 +269,24 @@ When opening a register view window via the "Open Register" button in multi-chip
 
 **Implementation Details**:
 
-1. **ViewModel Reuse for Synchronization** (ViewModels/Families/GxxxxViewModel.cs:527-547):
+1. **ViewModel Reuse for Synchronization** (ViewModels/Families/GxxxxViewModel.cs:546-563):
    - The `OpenRegister()` command **reuses the exact same RegisterViewViewModel instance** from the chip tab
    - Tab and window share the same ViewModel instance, ensuring real-time bidirectional synchronization
-   - Tab RegisterViewViewModel instances are stored in `_tabRegisterViewModels` dictionary during tab creation
+   - Tab RegisterViewViewModel instances are stored in `_tabRegisterViewModels` dictionary during tab creation (GxxxxViewModel.cs:783)
 
 2. **Toolbar Visibility Management**:
-   - `HideChipSelectionToolbar()` is called before showing the window (hides toolbar in both tab and window views)
+   - `SetGxxxxMultiChipMode(true)` is called during tab creation to configure visibility (RegisterViewViewModel.cs:520-526):
+     - `ChipComboBoxVisibility = Collapsed` (hides chip selection ComboBox)
+     - `ReloadButtonVisibility = Visible` (shows reload button)
    - `ShowChipSelectionToolbar()` is called when window closes (restores toolbar in tab view)
    - This ensures the tab view remains usable after closing the popup window
 
-3. **Window Reuse Logic** (ViewModels/Families/GxxxxViewModel.cs:502-526):
+3. **Window Reuse Logic** (ViewModels/Families/GxxxxViewModel.cs:500-523):
    - Only **one window per chip** is allowed at any time
    - Clicking "Open Register" when window already exists activates the existing window
    - Windows are tracked in `_openRegisterWindows` dictionary by chip name
 
-**Visual Reference**: The hidden controls include the "Chip:" label, chip selection ComboBox, and "重新載入" (reload) button that normally appear in the top toolbar of the register view.
+**Visual Reference**: The hidden controls include the "Chip:" label and chip selection ComboBox that normally appear in the top toolbar of the register view. The reload button remains visible.
 
 ### Register Window Synchronization Rules
 
@@ -185,10 +300,10 @@ The following three rules govern the synchronization behavior between chip tabs 
 - Windows are tracked in `_openRegisterWindows` dictionary (key: chip name, value: Window instance)
 - When `OpenRegister()` is called, it first checks if a window already exists for the chip
 - If window exists and is visible, it activates the existing window using `Activate()`, `Focus()`, and temporary `Topmost` flag
-- If window exists but is closed, it removes the stale reference and creates a new window
+- If window exists but is closed (stale reference), it removes the stale reference and creates a new window
 - This ensures only one window per chip at any time
 
-**Code Location**: `ViewModels/Families/GxxxViewModel.cs:502-526`
+**Code Location**: `ViewModels/Families/GxxxxViewModel.cs:500-523`
 
 #### Rule 2: One Window Per Chip
 
@@ -201,11 +316,11 @@ The following three rules govern the synchronization behavior between chip tabs 
 - Prevents duplicate windows and memory leaks
 
 **Guarantees**:
-- Chip A (e.g., G8202P) → One window instance maximum
-- Chip B (e.g., G8202L) → One window instance maximum
+- Chip A (e.g., G8202P) -> One window instance maximum
+- Chip B (e.g., G8202L) -> One window instance maximum
 - Attempting to open a second window for the same chip activates the existing one
 
-**Code Location**: `ViewModels/Families/GxxxxViewModel.cs:25, 553-566`
+**Code Location**: `ViewModels/Families/GxxxxViewModel.cs:27, 589-603`
 
 #### Rule 3: Shared RegisterViewViewModel Instance
 
@@ -213,32 +328,33 @@ The following three rules govern the synchronization behavior between chip tabs 
 
 **Implementation** (Updated 2026-02-02, commit a48e6a5):
 - During multi-chip tab creation, each tab's `RegisterViewViewModel` is stored in `_tabRegisterViewModels` dictionary
-- When opening a register window, `OpenRegister()` retrieves the tab's ViewModel instance from the dictionary
+- When opening a register window, `GetOrCreateRegisterViewModel()` retrieves the tab's ViewModel instance from the dictionary
 - The window reuses this **exact same instance** instead of creating a new one
 - Changes to observable properties in either view immediately propagate to the other via WPF's `INotifyPropertyChanged`
 
 **Synchronization Behavior**:
-- User changes register value in tab → Window updates instantly (real-time)
-- User changes register value in window → Tab updates instantly (real-time)
+- User changes register value in tab -> Window updates instantly (real-time)
+- User changes register value in window -> Tab updates instantly (real-time)
 - Both views observe the same observable properties on the shared ViewModel instance
 - Cross-chip isolation maintained: G8202P and G8202L have independent ViewModel instances (SetIndependentMode)
 - **Performance**: Zero-latency synchronization through direct property observation (no polling or message passing)
 
 **Toolbar Lifecycle**:
-- When window opens: `HideChipSelectionToolbar()` is called (hides toolbar in both tab and window)
-- When window closes: `ShowChipSelectionToolbar()` is called (restores toolbar in tab view)
+- When window opens: `SetGxxxxMultiChipMode(true)` ensures ComboBox hidden, reload button visible (GxxxxViewModel.cs:550)
+- When window closes: `ShowChipSelectionToolbar()` is called (restores toolbar in tab view) (GxxxxViewModel.cs:596)
 - This ensures the tab view remains fully functional after the window is closed
 
 **Code Locations**:
-- Tab ViewModel storage: `ViewModels/Families/GxxxxViewModel.cs:609`
-- Window ViewModel reuse: `ViewModels/Families/GxxxxViewModel.cs:530-547`
-- Toolbar lifecycle: `ViewModels/Families/GxxxxViewModel.cs:545, 555-561`
+- Tab ViewModel storage: `ViewModels/Families/GxxxxViewModel.cs:783`
+- Window ViewModel reuse: `ViewModels/Families/GxxxxViewModel.cs:569-584` (GetOrCreateRegisterViewModel)
+- Window creation: `ViewModels/Families/GxxxxViewModel.cs:546-563` (CreateNewRegisterWindow)
+- Window closed handler: `ViewModels/Families/GxxxxViewModel.cs:589-603` (CreateWindowClosedHandler)
 
 **Architecture Benefits**:
-- ✅ **Zero Overhead**: No message passing, no event marshalling
-- ✅ **Guaranteed Consistency**: Single source of truth (one ViewModel instance)
-- ✅ **Memory Efficient**: No duplicate data structures
-- ✅ **Developer Friendly**: Standard WPF data binding, no custom sync logic
+- **Zero Overhead**: No message passing, no event marshalling
+- **Guaranteed Consistency**: Single source of truth (one ViewModel instance)
+- **Memory Efficient**: No duplicate data structures
+- **Developer Friendly**: Standard WPF data binding, no custom sync logic
 
 **Important Note**: Each chip family (e.g., different chip models within GXXXX) maintains independent RegisterModel instances through `SetIndependentMode()` to prevent cross-chip register value contamination.
 
@@ -250,21 +366,25 @@ The following three rules govern the synchronization behavior between chip tabs 
 When switching between chip tabs in multi-chip mode, the following automatic behaviors occur:
 
 **Automatic Updates on Tab Switch:**
-1. **Active RegisterView Switch**: The application switches to the selected chip's `RegisterViewViewModel` instance
-2. **I2C Address Synchronization**: The I2C device address of the newly selected chip is automatically synchronized to the shared `I2cConfigService`
+1. **Previous Tab Address Restoration**: `RestorePreviousTabOriginalAddress()` restores the previous tab's configured I2C address, discarding any I2C Test View override (GxxxxViewModel.cs:966, 979-989)
+2. **Active RegisterView Switch**: The application switches to the selected chip's `RegisterViewViewModel` instance
+3. **I2C Address Synchronization**: The I2C device address of the newly selected chip is automatically synchronized to the shared `I2cConfigService` (GxxxxViewModel.cs:1022)
    - This ensures that the I2C Test View always uses the correct address for the currently selected chip
    - The synchronization only occurs if the current protocol is I2C
-3. **CRC Update**: The CRC value for the selected chip's register set is recalculated and displayed
-4. **Logging**: A log entry is created indicating the tab switch and the I2C address of the selected chip
+4. **CRC Update**: The CRC value for the selected chip's register set is recalculated and displayed (GxxxxViewModel.cs:1025)
+5. **RegisterView Property Notification**: Forces DataTemplate binding refresh for the new RegisterView (GxxxxViewModel.cs:971, 1029)
+6. **Logging**: A log entry is created indicating the tab switch and the I2C address of the selected chip
 
 **Example Log Output:**
 ```
-[MultiChipView] Switched to tab: G8202P (I2C Address: 0x58)
+[MultiChipView] Switched to tab: G8202P (I2C Address: 0x48)
+[MultiChip Sync] Current chip I2C address: 0x90 -> Syncing to I2C Test View
 [MultiChipView] Active RegisterView CRC: 0x1234 (File: 0x1234)
 ```
 
 **Technical Implementation:**
-- The tab switching logic is handled in `GxxxxViewModel.OnSelectedTabIndexChanged()` (ViewModels/Families/GxxxxViewModel.cs:802-840)
+- The tab switching logic is handled in `GxxxxViewModel.OnSelectedTabIndexChanged()` (ViewModels/Families/GxxxxViewModel.cs:960-973)
+- Previous tab index tracked via `_previousTabIndex` field (GxxxxViewModel.cs:809)
 - Each chip tab maintains its own `RegisterViewViewModel` instance throughout the application lifecycle
 - Switching tabs does NOT reload chip data or create new instances - it merely switches the active view
 - This design ensures instant tab switching with no performance overhead
@@ -287,7 +407,7 @@ While all GXXXX chips share the same multi-chip architecture described above, so
 
 ![G8202P Controls Tab](assets/G8202P_Controls_tab.png)
 
-**Note**: Other GXXXX chips (G8200, G8202L, etc.) may not have this specialized Controls tab, but they all follow the same register view synchronization mechanism and multi-chip operation rules.
+**Note**: Other GXXXX chips (G8200, G8201, G8202L, G8203, etc.) may not have this specialized Controls tab, but they all follow the same register view synchronization mechanism and multi-chip operation rules.
 
 ## Note
 
@@ -347,7 +467,7 @@ The synchronization mechanism for GXXXX multi-chip mode uses a **shared ViewMode
 - Provides mechanisms to prevent duplicate operations in multi-view scenarios:
   - **Thread-safe write locking** (`TryAcquireWriteLock`, `ReleaseWriteLock`): Ensures only one view writes to hardware at a time
   - **Hardware vs. user update differentiation** (`SetValueFromHardware` vs. direct `Value` setter): Prevents triggering hardware writes when reading from hardware
-  - **Automatic field synchronization**: Updates all fields when register value changes (bidirectional register ↔ field sync)
+  - **Automatic field synchronization**: Updates all fields when register value changes (bidirectional register <-> field sync)
   - **Primary subscriber tracking** (`RegisterSubscriber`, `IsPrimarySubscriber`): Only the first subscribed view logs operations, preventing duplicate log entries
   - **Source tracking** (`_currentWriteSource`): Tracks which ViewModel initiated the write to avoid duplicate hardware operations
 
@@ -365,14 +485,14 @@ For GXXXX multi-chip mode, tab and window share the **exact same RegisterViewVie
 
 The synchronization works in BOTH directions because both views are bound to the same ViewModel instance:
 
-**Direction 1: Tab → Window**
+**Direction 1: Tab -> Window**
 1. User modifies register value in the tab view
 2. The shared `RegisterViewViewModel` updates the underlying `RegisterModel` instance
 3. `RegisterModel` fires `PropertyChanged` event
 4. The shared ViewModel's observable properties update
 5. Window's UI automatically updates via WPF data binding (same ViewModel instance)
 
-**Direction 2: Window → Tab**
+**Direction 2: Window -> Tab**
 1. User modifies register value in the window view
 2. The shared `RegisterViewViewModel` updates the underlying `RegisterModel` instance
 3. `RegisterModel` fires `PropertyChanged` event
@@ -390,60 +510,96 @@ The synchronization works in BOTH directions because both views are bound to the
 - **Hardware vs. User Updates** (`SetValueFromHardware` vs. `Value` setter): Distinguishes between hardware reads and user edits to prevent infinite update loops
 
 **Key Components**:
-- `GxxxxViewModel._tabRegisterViewModels`: Dictionary storing RegisterViewViewModel instances by chip name (enables ViewModel reuse)
-- `RegisterViewViewModel.SetIndependentMode()`: Called for GXXXX tabs to create independent models per chip (prevents cross-chip contamination)
-- `RegisterViewViewModel.HideChipSelectionToolbar()`: Hides toolbar when window opens
-- `RegisterViewViewModel.ShowChipSelectionToolbar()`: Restores toolbar when window closes
-- `GxxxxViewModel._openRegisterWindows`: Dictionary tracking open windows per chip (enforces one window per chip rule)
+- `GxxxxViewModel._tabRegisterViewModels`: Dictionary storing RegisterViewViewModel instances by chip name (enables ViewModel reuse) (GxxxxViewModel.cs:33)
+- `RegisterViewViewModel.SetIndependentMode()`: Called for GXXXX tabs to create independent models per chip (prevents cross-chip contamination) (RegisterViewViewModel.cs:482)
+- `RegisterViewViewModel.SetGxxxxMultiChipMode()`: Configures UI visibility for multi-chip mode (hides ComboBox, shows reload button) (RegisterViewViewModel.cs:520)
+- `RegisterViewViewModel.HideChipSelectionToolbar()`: Hides entire toolbar when window opens (RegisterViewViewModel.cs:503)
+- `RegisterViewViewModel.ShowChipSelectionToolbar()`: Restores toolbar when window closes (RegisterViewViewModel.cs:511)
+- `GxxxxViewModel._openRegisterWindows`: Dictionary tracking open windows per chip (enforces one window per chip rule) (GxxxxViewModel.cs:27)
 
 ## Architecture Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        GXXXX Multi-Chip View                     │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  Chip Tab (G8202P)              "Open Register" Button          │
-│  ┌─────────────────┐            ┌──────────────────┐           │
-│  │ Register View   │            │ Register Window  │           │
-│  │ (in TabItem)    │◄───────────┤ (Separate Window)│           │
-│  └────────┬────────┘   Shared   └────────┬─────────┘           │
-│           │            ViewModel          │                     │
-│           │            Instance            │                     │
-│           ↓                                ↓                     │
-│  ┌──────────────────────────────────────────────────┐          │
-│  │  RegisterViewViewModel (Single Shared Instance)  │          │
-│  │  - _currentFilePath: "chips/G8202P.json"         │          │
-│  │  - _isIndependentMode: true (per chip)           │          │
-│  │  - RegisterItems: List<RegisterItemViewModel>    │          │
-│  │  - Observable Properties & Collections           │          │
-│  └─────────────────────┬────────────────────────────┘          │
-│                        │                                         │
-│                        │  Contains                               │
-│                        ↓                                         │
-│           ╔═══════════════════════════════╗                     │
-│           ║  Independent RegisterModels   ║                     │
-│           ║  (Created via SetIndependent) ║                     │
-│           ║  - Address: 0x00              ║                     │
-│           ║  - Value: 0x5A (Observable)   ║                     │
-│           ║  - Peripherals: [...]         ║                     │
-│           ╚═══════════════════════════════╝                     │
-│                                                                  │
-│  Storage: _tabRegisterViewModels["G8202P"] → ViewModel instance │
-│                                                                  │
-│  ┌────────────────────────────────────────────────┐            │
-│  │  Different Chip Tab (G8202L)                   │            │
-│  │  Has its OWN RegisterViewViewModel instance    │            │
-│  │  (prevents cross-chip contamination)           │            │
-│  └────────────────────────────────────────────────┘            │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
++-------------------------------------------------------------------+
+|                        GXXXX Multi-Chip View                      |
++-------------------------------------------------------------------+
+|                                                                   |
+|  Chip Tab (G8202P)              "Open Register" Button            |
+|  +-------------------+         +--------------------+             |
+|  | Register View     |         | Register Window    |             |
+|  | (in TabItem)      |<------->| (Separate Window)  |             |
+|  +--------+----------+  Shared +--------+-----------+             |
+|           |              VM              |                        |
+|           |             Instance         |                        |
+|           v                              v                        |
+|  +--------------------------------------------------+            |
+|  |  RegisterViewViewModel (Single Shared Instance)   |            |
+|  |  - _currentFilePath: "chips/GXXXX.json"           |            |
+|  |  - _isIndependentMode: true (per chip)            |            |
+|  |  - _isGxxxxMultiChipMode: true                    |            |
+|  |  - RegisterItems: List<RegisterItemViewModel>     |            |
+|  |  - Observable Properties & Collections            |            |
+|  +------------------------+--------------------------+            |
+|                           |                                       |
+|                           |  Contains                             |
+|                           v                                       |
+|              ====================================                 |
+|              ||  Independent RegisterModels    ||                 |
+|              ||  (Created via SetIndependent)  ||                 |
+|              ||  - Address: 0x00               ||                 |
+|              ||  - Value: 0x5A (Observable)    ||                 |
+|              ||  - Peripherals: [...]          ||                 |
+|              ====================================                 |
+|                                                                   |
+|  Storage: _tabRegisterViewModels["G8202P"] -> ViewModel instance  |
+|                                                                   |
+|  +--------------------------------------------------+            |
+|  |  Different Chip Tab (G8202L)                      |            |
+|  |  Has its OWN RegisterViewViewModel instance       |            |
+|  |  (prevents cross-chip contamination)              |            |
+|  +--------------------------------------------------+            |
+|                                                                   |
++-------------------------------------------------------------------+
 
 Legend:
 - Tab and Window for SAME chip share the EXACT SAME ViewModel instance
 - Both views bind to the same observable properties
 - Changes propagate instantly via WPF INotifyPropertyChanged
 - Different chips have completely independent ViewModel instances
+```
+
+## Multi-Chip Initialization Flow
+
+```
+GxxxxViewModel.OnAfterChipsLoadedAsync() [line 218]
+  |
+  Check: !isMxxxx && settings.MultiChipView.Enabled && chipNames.Any() [line 224-225]
+  |
+  IsMultiChipMode = true [line 228]
+  |
+  LoadMultiChipViewAsync(chipNames) [line 229]
+  +-- Show ProgressWindow (centered, no Owner) [line 631-641]
+  +-- PreloadChipDefinitionsAsync() [line 644]
+  |     Load GXXXX.json once, store in _preloadedChips [line 670-701]
+  |
+  +-- For each chipName in chipNames:
+  |     LoadChipTabAsync(chipName) [line 651]
+  |     +-- ChipNameParser.Parse("G8202P:0x48") -> ("G8202P", 0x48) [line 709]
+  |     +-- Find chipData in AvailableChips (case-insensitive) [line 711-712]
+  |     +-- ResolveSpecificViewModel(chipName) [line 722]
+  |     +-- CreateIndependentRegisterView(chipName, addressOverride) [line 723]
+  |     |     +-- new RegisterViewViewModel (from DI) [line 757]
+  |     |     +-- SetIndependentMode() [line 758]
+  |     |     +-- SetGxxxxMultiChipMode(true) [line 759]
+  |     |     +-- SetI2cAddressOverride(0x48) [line 764]
+  |     |     +-- SelectChipByNameWithPreloadedChipsAsync() [line 770-773]
+  |     |     +-- Store in _tabRegisterViewModels[chipName] [line 783]
+  |     +-- Assign RegisterView to chip ViewModel [line 728]
+  |     +-- Add MultiChipTabItem to MultiChipTabs [line 737]
+  |
+  +-- FinalizeMultiChipViewLoading() [line 654]
+        +-- Select first tab (SelectedTabIndex = 0) [line 797]
+        +-- Subscribe to I2cConfigChanged for bidirectional sync [line 802]
 ```
 
 ## G8202P Controls Tab Special Case
@@ -461,11 +617,11 @@ These controls are synchronized with both the register view tab AND any open reg
 
 **Important**: The voltage controls (VPOS/VNEG ComboBoxes) rely on **AutoWrite** for hardware synchronization:
 
-1. **User Changes ComboBox Value** → The `OnVposXValueChanged` or `OnVnegXValueChanged` handler is triggered
-2. **Register Values Updated** → Both LSB and MSB register values are updated programmatically
-3. **ValueChangedByUser Event** → The register value change triggers the `ValueChangedByUser` event
-4. **AutoWrite Mechanism** → If AutoWrite is enabled (automatically enabled for I2C protocol), the system writes the new values to hardware
-5. **AutoVerify (Optional)** → If AutoVerify is enabled, the system reads back the values to verify the write operation
+1. **User Changes ComboBox Value** -> The `OnVposXValueChanged` or `OnVnegXValueChanged` handler is triggered
+2. **Register Values Updated** -> Both LSB and MSB register values are updated programmatically
+3. **ValueChangedByUser Event** -> The register value change triggers the `ValueChangedByUser` event
+4. **AutoWrite Mechanism** -> If AutoWrite is enabled (automatically enabled for I2C protocol), the system writes the new values to hardware
+5. **AutoVerify (Optional)** -> If AutoVerify is enabled, the system reads back the values to verify the write operation
 
 **Key Implementation Details** (`ViewModels/G8202pViewModel.cs`, updated 2026-02-02, commit 3a2e73c):
 - Voltage change handlers **do NOT manually call WriteRegisterCommand**
@@ -479,8 +635,8 @@ These controls are synchronized with both the register view tab AND any open reg
 - **Write Button**: Triggers `WriteTwoBytesVoltageCommand` to force write LSB+MSB to hardware regardless of AutoWrite state
 
 **Technical Reference**:
-- Before fix: Each voltage change → 4 hardware writes (2x AutoWrite + 2x manual WriteRegisterCommand)
-- After fix: Each voltage change → 2 hardware writes (2x AutoWrite only)
+- Before fix: Each voltage change -> 4 hardware writes (2x AutoWrite + 2x manual WriteRegisterCommand)
+- After fix: Each voltage change -> 2 hardware writes (2x AutoWrite only)
 - Commit: `3a2e73c` - "fix(G8202P): eliminate duplicate hardware writes in voltage controls"
 
 ## Key Differences: GXXXX Multi-Chip Architecture
@@ -490,20 +646,73 @@ These controls are synchronized with both the register view tab AND any open reg
 | Aspect | Implementation | Rationale |
 |--------|----------------|-----------|
 | **ViewModel Sharing** | Tab and Window for **same chip** share exact same RegisterViewViewModel instance | Enables real-time bidirectional synchronization between tab and window |
-| **Model Independence** | Each chip tab uses `SetIndependentMode()` for its models | Prevents cross-chip contamination (G8202P ≠ G8202L) |
+| **Model Independence** | Each chip tab uses `SetIndependentMode()` for its models | Prevents cross-chip contamination (G8202P != G8202L) |
 | **Window Reuse** | One window per chip maximum | Prevents duplicate windows, enforces clear UX |
-| **Toolbar Management** | Hidden in window, shown in tab after window closes | Clear workflow: tabs for chip selection, window for expanded view |
+| **Toolbar Management** | ComboBox hidden, reload button shown in multi-chip mode; toolbar restored when window closes | Clear workflow: tabs for chip selection, window for expanded view |
 
 **Comparison with Other Architectures**:
 
 | Architecture | Used In | ViewModel Sharing | Model Sharing | Sync Behavior |
 |--------------|---------|-------------------|---------------|---------------|
-| **GXXXX Multi-Chip** | GXXXX family multi-chip mode | ✅ Same chip shares ViewModel | ❌ Independent per chip | Tab ↔ Window: Real-time sync<br>Cross-chip: Isolated |
-| **Cached Shared** | Some other scenarios | ❌ Separate ViewModels | ✅ ChipModelCacheService | Multiple views sync via shared models |
-| **Independent** | MXXXX family, single chip | ❌ Separate ViewModels | ❌ Independent models | No synchronization between views |
+| **GXXXX Multi-Chip** | GXXXX family multi-chip mode | Same chip shares ViewModel | Independent per chip | Tab <-> Window: Real-time sync; Cross-chip: Isolated |
+| **Cached Shared** | Some other scenarios | Separate ViewModels | ChipModelCacheService | Multiple views sync via shared models |
+| **Independent** | MXXXX family, single chip | Separate ViewModels | Independent models | No synchronization between views |
 
-**Key Implementation Details**:
-- Tab ViewModels stored in `_tabRegisterViewModels` dictionary (GxxxxViewModel.cs:30)
-- Windows reuse tab ViewModels (GxxxxViewModel.cs:530-547)
-- Each chip calls `SetIndependentMode()` during tab creation (GxxxxViewModel.cs:602)
+**Key Implementation Details** (Updated 2026-02-12):
+- Tab ViewModels stored in `_tabRegisterViewModels` dictionary (GxxxxViewModel.cs:33)
+- Windows reuse tab ViewModels via `GetOrCreateRegisterViewModel()` (GxxxxViewModel.cs:569-584)
+- Each chip calls `SetIndependentMode()` during tab creation (GxxxxViewModel.cs:758)
+- `SetGxxxxMultiChipMode(true)` configures UI visibility per tab (GxxxxViewModel.cs:759)
 - Cross-chip isolation prevents G8202P changes from affecting G8202L
+- Tab switching restores previous tab's original address via `RestorePreviousTabOriginalAddress()` (GxxxxViewModel.cs:979)
+- Bidirectional I2C Test View sync via `OnI2cConfigChangedForMultiChip()` (GxxxxViewModel.cs:1036)
+
+## Data Structures Reference
+
+### MultiChipTabItem (GxxxxViewModel.cs:1062-1067)
+
+```csharp
+public class MultiChipTabItem
+{
+    public string ChipName { get; set; }              // e.g., "G8202P"
+    public ChipData? ChipData { get; set; }           // Chip info from JSON
+    public ISpecificChipViewModel ViewModel { get; set; }  // Chip-specific VM
+}
+```
+
+### Key Dictionaries in GxxxxViewModel
+
+| Dictionary | Type | Purpose | Line |
+|-----------|------|---------|------|
+| `_tabRegisterViewModels` | `Dictionary<string, RegisterViewViewModel>` | Store each tab's independent RegisterView VM | 33 |
+| `_openRegisterWindows` | `Dictionary<string, Window>` | Track open register windows per chip | 27 |
+| `_windowClosedHandlers` | `Dictionary<string, EventHandler>` | Event handlers for window cleanup | 30 |
+
+### Key Fields in RegisterViewViewModel
+
+| Field | Type | Purpose | Line |
+|-------|------|---------|------|
+| `_isIndependentMode` | `bool` | Disable global I2C sync | 60 |
+| `_disableGlobalSync` | `bool` | Skip global chip sync | 58 |
+| `_i2cAddressOverride7Bit` | `byte?` | 7-bit address override from appsettings | 64 |
+| `_originalI2cDeviceAddress` | `byte?` | Configured I2C address (8-bit), for tab switch restoration | 65 |
+| `_isGxxxxMultiChipMode` | `bool` | UI flag for multi-chip mode | 89 |
+| `ChipSelectionToolbarVisibility` | `Visibility` | Hide/show entire toolbar | 85 |
+| `ChipComboBoxVisibility` | `Visibility` | Hide in multi-chip tabs | 93 |
+| `ReloadButtonVisibility` | `Visibility` | Show in multi-chip tabs | 97 |
+
+### Key Methods in RegisterViewViewModel for Multi-Chip
+
+| Method | Line | Purpose |
+|--------|------|---------|
+| `SetIndependentMode()` | 482 | Enable independent mode (disable global sync) |
+| `SetI2cAddressOverride()` | 494 | Set 7-bit address override from appsettings |
+| `SetGxxxxMultiChipMode()` | 520 | Configure UI visibility for multi-chip mode |
+| `HideChipSelectionToolbar()` | 503 | Hide toolbar when window opens |
+| `ShowChipSelectionToolbar()` | 511 | Restore toolbar when window closes |
+| `SyncI2cAddressToConfigServiceAsync()` | 1243 | Force sync current tab address to I2C Test View |
+| `UpdateI2cDeviceAddressFromExternal()` | 1268 | Apply I2C Test View override to active tab |
+| `RestoreOriginalI2cAddress()` | 1283 | Restore configured address on tab switch |
+| `ParseI2cAddress()` | 1713 | Convert 7-bit to 8-bit I2C address |
+| `SelectChipByNameWithPreloadedChipsAsync()` | 1403 | Load chip from preloaded list (avoids re-loading JSON) |
+| `UpdateChipCrc()` | 1865 | Recalculate CRC for current chip's registers |
