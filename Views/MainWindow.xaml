@@ -244,6 +244,8 @@
                         <MenuItem Header="{DynamicResource Menu_Peripheral}">
                             <MenuItem Command="{Binding OpenPwmTestCommand}" Header="{DynamicResource Menu_PwmTest}"
                                 Visibility="{Binding ShowPwmTest, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <MenuItem Command="{Binding OpenCaptureTestCommand}" Header="Capture Test"
+                                Visibility="{Binding ShowCaptureTest, Converter={StaticResource BoolToVisibilityConverter}}" />
                             <MenuItem Command="{Binding OpenGpioTestCommand}" Header="{DynamicResource Menu_GpioTest}"
                                 Visibility="{Binding ShowGpioTest, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </MenuItem>

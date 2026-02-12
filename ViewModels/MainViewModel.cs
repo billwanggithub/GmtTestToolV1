@@ -128,6 +128,7 @@ public partial class MainViewModel : ObservableObject
     private UartHidApiTestWindow? _uartHidApiTestWindow;
     private MxxxxApiTestWindow? _mxxxxApiTestWindow;
     private RpmPlotWindow? _rpmPlotWindow;
+    private CaptureTestWindow? _captureTestWindow;
 
     // --- Console Window 記憶設定（僅在應用程式執行期間有效）---
     private double? _rememberedConsoleLeft;
@@ -328,6 +329,7 @@ public partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(ShowGpioTest));
                 OnPropertyChanged(nameof(ShowUartTests));
                 OnPropertyChanged(nameof(ShowPwmTest));
+        OnPropertyChanged(nameof(ShowCaptureTest));
 
                 if (_operationModeService.CurrentMode == OperationMode.UserMode)
                 {
@@ -484,6 +486,7 @@ public partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(ShowGpioTest));
             OnPropertyChanged(nameof(ShowUartTests));
             OnPropertyChanged(nameof(ShowPwmTest));
+        OnPropertyChanged(nameof(ShowCaptureTest));
         }
         catch (Exception ex)
         {
@@ -687,6 +690,11 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public bool ShowPwmTest => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
 
+    /// <summary>
+    /// Capture Test 顯示控制：與 PWM Test 相同邏輯
+    /// </summary>
+    public bool ShowCaptureTest => IsGxxxxChipSelected ? ShowGxxxxEngineeringMenu : IsBackDoorOrEngineeringMode;
+
     public bool IsChipSelectionVisible
     {
         get
@@ -741,6 +749,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowGpioTest));
         OnPropertyChanged(nameof(ShowUartTests));
         OnPropertyChanged(nameof(ShowPwmTest));
+        OnPropertyChanged(nameof(ShowCaptureTest));
     }
 
     [RelayCommand]
@@ -757,6 +766,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowGpioTest));
         OnPropertyChanged(nameof(ShowUartTests));
         OnPropertyChanged(nameof(ShowPwmTest));
+        OnPropertyChanged(nameof(ShowCaptureTest));
     }
 
     // --- Language Switching Commands ---
@@ -956,6 +966,7 @@ public partial class MainViewModel : ObservableObject
         _uartHidApiTestWindow?.Close();
         _mxxxxApiTestWindow?.Close();
         _rpmPlotWindow?.Close();
+        _captureTestWindow?.Close();
         _registerViewWindow?.Close();
 
         var allWindows = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Cast<Window>(Application.Current.Windows));
@@ -1419,6 +1430,9 @@ public partial class MainViewModel : ObservableObject
                 _pwmTestWindow.WindowState = WindowState.Normal;
         }
     }
+
+    [RelayCommand]
+    private void OpenCaptureTest() => OpenWindow(_captureTestWindow, w => _captureTestWindow = w);
 
     [RelayCommand]
     private void OpenGpioTest() => OpenWindow(_gpioTestWindow, w => _gpioTestWindow = w);

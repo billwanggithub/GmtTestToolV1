@@ -138,6 +138,7 @@ public static class ServiceCollectionExtensions
                 services.AddTransient<UartTestViewModel>(); // UART 測試 ViewModel
                 services.AddTransient<UartCdcViewModel>(); // UART CDC 測試 ViewModel
                 services.AddTransient<PwmTestViewModel>(); // PWM 測試 ViewModel
+                services.AddTransient<CaptureTestViewModel>(); // Capture 測試 ViewModel
         
                     services.AddSingleton<GpioTestViewModel>(); // GPIO 測試 ViewModel (Singleton - shared pin state)
                     services.AddTransient<TaggedFieldsViewModel>(); // 欄位監控 ViewModel (用於 TaggedFieldsDemoViewModel)
@@ -157,6 +158,7 @@ public static class ServiceCollectionExtensions
                     services.AddTransient<UartTestWindow>();  // UART 測試視窗
                     services.AddTransient<UartCdcWindow>();  // UART CDC 測試視窗
                     services.AddTransient<PwmTestWindow>();  // PWM 測試視窗
+                    services.AddTransient<CaptureTestWindow>();  // Capture 測試視窗
                     services.AddTransient<GpioTestWindow>();  // GPIO 測試視窗
                     services.AddTransient<GpioControlWindow>();  // GPIO 控制面板視窗 (GXXXX)
                     services.AddTransient<RegisterTestWindow>(); // 註冊測試視窗
@@ -184,6 +186,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ProgrammingModeWindow>(); // PGM 模式視窗
         services.AddTransient<ProgrammingModeViewModel>(); // PGM 模式 ViewModel
         services.AddTransient<IMxxxxProtocolService, MxxxxProtocolService>(); // M8XXX 專屬協議服務
+        services.AddTransient<ICaptureService, CaptureService>(); // Capture 服務（CAP:xxx 命令）
         services.AddSingleton<IMxxxxOperationService, MxxxxOperationService>(); // MXXXX 操作模式服務
 
         // 註冊系列 ViewModel

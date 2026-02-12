@@ -1,0 +1,228 @@
+<UserControl
+    x:Class="GmtTestTool.Views.CaptureTestUserControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DesignHeight="400"
+    d:DesignWidth="560"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <Style x:Key="ParamLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style x:Key="ParamTextBox" TargetType="TextBox">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+        <Style x:Key="LiveLabel" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#555" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="LiveValue" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#1A1A1A" />
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel Margin="10">
+        <!-- Status bar at bottom -->
+        <Border DockPanel.Dock="Bottom" Background="#E8E8E8" CornerRadius="3" Padding="8,4" Margin="0,8,0,0">
+            <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="#333" />
+        </Border>
+
+        <!-- Button bar -->
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button Content="&#x25B6; Run" Command="{Binding RunCommand}" Padding="12,6" Margin="0,0,6,0" />
+            <Button Content="&#x25A0; Stop" Command="{Binding StopCommand}" Padding="12,6" Margin="0,0,6,0" />
+            <Button Content="Init" Command="{Binding InitCommand}" Padding="8,6" Margin="0,0,6,0" />
+            <Button Content="Set Pole" Command="{Binding SetPoleCommand}" Padding="8,6" Margin="0,0,6,0" />
+            <Button Content="Set Edge" Command="{Binding SetEdgeCommand}" Padding="8,6" Margin="0,0,6,0" />
+            <Separator Width="12" Background="Transparent" />
+            <Button Content="Self Test Start" Command="{Binding StartSelfTestCommand}" Padding="8,6" Margin="0,0,6,0" />
+            <Button Content="Self Test Stop" Command="{Binding StopSelfTestCommand}" Padding="8,6" Margin="0,0,6,0" />
+            <Separator Width="12" Background="Transparent" />
+            <Button Command="{Binding ToggleSubscribeCommand}" Padding="8,6">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Content" Value="Subscribe" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSubscribed}" Value="True">
+                                <Setter Property="Content" Value="Unsubscribe" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </WrapPanel>
+
+        <!-- Main content: Params (left) + Live Data (right) -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Parameters -->
+            <StackPanel Grid.Column="0">
+                <!-- Common -->
+                <GroupBox Header="Common" Padding="8,4">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Channel:" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Channel, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Poles:" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Poles, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                    </Grid>
+                </GroupBox>
+
+                <!-- Init -->
+                <GroupBox Header="Init" Padding="8,4" Margin="0,4,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Prescaler:" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Prescaler, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Period:" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Period, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Edge:" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Edge, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                    </Grid>
+                </GroupBox>
+
+                <!-- Run -->
+                <GroupBox Header="Run" Padding="8,4" Margin="0,4,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Mode:" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Mode, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Duty:" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Duty, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Delay (ms):" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding DelayMs, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Vth (V):" Style="{StaticResource ParamLabel}" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                                 Text="{Binding Vth, UpdateSourceTrigger=LostFocus}"
+                                 KeyDown="TextBox_KeyDown" />
+                    </Grid>
+                </GroupBox>
+            </StackPanel>
+
+            <!-- Right: Live Data -->
+            <GroupBox Grid.Column="2" Header="Live Data" Padding="10,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="RPM:" Style="{StaticResource LiveLabel}" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Style="{StaticResource LiveValue}"
+                               FontSize="18" Foreground="#0066CC">
+                        <Run Text="{Binding CurrentRpm, StringFormat=N1, Mode=OneWay}" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Voltage:" Style="{StaticResource LiveLabel}" Margin="0,6,8,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource LiveValue}" Margin="0,6,0,0">
+                        <Run Text="{Binding Voltage, StringFormat=N3, Mode=OneWay}" />
+                        <Run Text=" V" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Current:" Style="{StaticResource LiveLabel}" Margin="0,6,8,0" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource LiveValue}" Margin="0,6,0,0">
+                        <Run Text="{Binding Current, StringFormat=N3, Mode=OneWay}" />
+                        <Run Text=" A" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Period:" Style="{StaticResource LiveLabel}" Margin="0,6,8,0" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource LiveValue}" Margin="0,6,0,0">
+                        <Run Text="{Binding LastPeriod, Mode=OneWay}" />
+                        <Run Text=" ticks" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Width:" Style="{StaticResource LiveLabel}" Margin="0,6,8,0" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource LiveValue}" Margin="0,6,0,0">
+                        <Run Text="{Binding LastWidth, Mode=OneWay}" />
+                        <Run Text=" ticks" />
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="Channel:" Style="{StaticResource LiveLabel}" Margin="0,6,8,0" />
+                    <TextBlock Grid.Row="5" Grid.Column="1" Margin="0,6,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource LiveValue}">
+                                <Setter Property="Text" Value="{Binding LastChannel, Mode=OneWay, StringFormat=CH{0}}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LastChannel}" Value="-1">
+                                        <Setter Property="Text" Value="--" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Count:" Style="{StaticResource LiveLabel}" Margin="0,6,8,0" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource LiveValue}" Margin="0,6,0,0"
+                               Text="{Binding MeasurementCount, Mode=OneWay}" />
+                </Grid>
+            </GroupBox>
+        </Grid>
+    </DockPanel>
+</UserControl>
