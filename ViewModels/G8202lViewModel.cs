@@ -188,22 +188,9 @@ namespace GmtTestTool.ViewModels
 
         private byte GetI2cAddress(byte defaultAddress7Bit)
         {
-            if (RegisterView?.SelectedChip != null && !string.IsNullOrEmpty(RegisterView.SelectedChip.Address))
+            if (RegisterView is RegisterViewViewModel concreteVm)
             {
-                try
-                {
-                    string addrStr = RegisterView.SelectedChip.Address.Replace("0x", "", StringComparison.OrdinalIgnoreCase);
-                    byte addr = Convert.ToByte(addrStr, 16);
-                    if (!RegisterView.SelectedChip.Is8BitAddress)
-                    {
-                        return (byte)(addr << 1);
-                    }
-                    return addr;
-                }
-                catch (Exception ex)
-                {
-                    _logger.Warning($"[G8202L] Failed to parse chip address '{RegisterView.SelectedChip.Address}': {ex.Message}. Using default.");
-                }
+                return concreteVm.I2cDeviceAddress;
             }
             return (byte)(defaultAddress7Bit << 1);
         }

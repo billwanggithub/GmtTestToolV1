@@ -613,15 +613,9 @@ namespace GmtTestTool.ViewModels
 
         private byte GetI2cAddress(byte defaultAddress7Bit)
         {
-            if (RegisterView?.SelectedChip != null && !string.IsNullOrEmpty(RegisterView.SelectedChip.Address))
+            if (RegisterView is RegisterViewViewModel concreteVm)
             {
-                string addrStr = RegisterView.SelectedChip.Address.Replace("0x", "", StringComparison.OrdinalIgnoreCase);
-                try
-                {
-                    byte addr = Convert.ToByte(addrStr, 16);
-                    return !RegisterView.SelectedChip.Is8BitAddress ? (byte)(addr << 1) : addr;
-                }
-                catch { }
+                return concreteVm.I2cDeviceAddress;
             }
             return (byte)(defaultAddress7Bit << 1);
         }
