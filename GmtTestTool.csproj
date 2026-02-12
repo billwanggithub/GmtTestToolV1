@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+    <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>
@@ -7,10 +7,19 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>2.0.9539.813</AssemblyVersion>
-    <FileVersion>2.0.9539.812</FileVersion>
+    <AssemblyVersion>2.0.9539.830</AssemblyVersion>
+    <FileVersion>2.0.9539.829</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Allow custom configurations (Debug-MXXXX, etc.) without warnings -->
+    <Configurations>Debug;Release;Debug-MXXXX;Debug-GXXXX;Release-MXXXX;Release-GXXXX</Configurations>
+  </PropertyGroup>
+  <!-- Chip family mapping: configuration name -> ChipFamily property -->
+  <PropertyGroup Condition="$(Configuration.EndsWith('-GXXXX'))">
+    <ChipFamily>GXXXX</ChipFamily>
+  </PropertyGroup>
+  <PropertyGroup Condition="$(Configuration.EndsWith('-MXXXX')) Or !$(Configuration.Contains('-'))">
+    <ChipFamily Condition="'$(ChipFamily)' == ''">MXXXX</ChipFamily>
   </PropertyGroup>
   <ItemGroup>
     <None Remove="chips\GXXXX.json" />
@@ -59,8 +68,15 @@
     <!-- 語言資源字典 (Language ResourceDictionaries) - WPF SDK 自動包含所有 .xaml 檔案 -->
   </ItemGroup>
   <ItemGroup><!-- firmware 檔案和設定檔複製到輸出目錄 -->
+    <!-- appsettings.json: NOT copied directly; CopyChipFamilyConfig target copies the correct variant -->
     <None Update="appsettings.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="appsettings_gxxxx.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+    <None Update="appsettings_mxxxx.json">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
     <None Update="firmware\GMT_FW_25101500.bin">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -118,4 +134,13 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+  <!-- Chip family config switching: always copies appsettings_<family>.json to output as appsettings.json -->
+  <!-- Edit appsettings_mxxxx.json / appsettings_gxxxx.json in project root to change settings -->
+  <Target Name="CopyChipFamilyConfig" AfterTargets="Build">
+    <PropertyGroup>
+      <_SourceConfig>appsettings_$(ChipFamily.ToLowerInvariant()).json</_SourceConfig>
+    </PropertyGroup>
+    <Message Text="[ChipFamily] Copying $(_SourceConfig) -&gt; $(OutputPath)appsettings.json" Importance="high" />
+    <Copy SourceFiles="$(ProjectDir)$(_SourceConfig)" DestinationFiles="$(OutputPath)appsettings.json" SkipUnchangedFiles="false" OverwriteReadOnlyFiles="true" />
+  </Target>
 </Project>

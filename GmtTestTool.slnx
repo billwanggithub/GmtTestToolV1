@@ -1,3 +1,10 @@
 <Solution>
+  <Configurations>
+    <BuildType Name="Debug-MXXXX" />
+    <BuildType Name="Debug-GXXXX" />
+    <BuildType Name="Release-MXXXX" />
+    <BuildType Name="Release-GXXXX" />
+    <Platform Name="Any CPU" />
+  </Configurations>
   <Project Path="GmtTestTool.csproj" />
 </Solution>

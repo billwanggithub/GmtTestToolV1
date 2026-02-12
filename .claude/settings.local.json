@@ -59,7 +59,21 @@
       "Bash(cmd //c \"del \\\\?\\\\D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\\\\nul\")",
       "Bash(git rm:*)",
       "Bash(Select-String \"error\")",
-      "Bash(Select-String -NotMatch \"MSB3021|MSB3027\")"
+      "Bash(Select-String -NotMatch \"MSB3021|MSB3027\")",
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" diff --no-index appsettings_mxxxx.json appsettings_gxxxx.json)",
+      "Bash(exit 0)",
+      "WebSearch",
+      "WebFetch(domain:devblogs.microsoft.com)",
+      "WebFetch(domain:blog.ndepend.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:pvs-studio.com)",
+      "WebFetch(domain:egvijayanand.in)",
+      "WebFetch(domain:www.milanjovanovic.tech)",
+      "WebFetch(domain:www.devlead.se)",
+      "WebFetch(domain:medium.com)",
+      "WebFetch(domain:www.neteye-blog.com)",
+      "WebFetch(domain:www.mykolaaleksandrov.dev)",
+      "WebFetch(domain:blog.jetbrains.com)"
     ],
     "deny": [],
     "ask": []
