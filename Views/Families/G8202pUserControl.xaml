@@ -117,6 +117,12 @@
                                       ItemTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
                     </StackPanel>
                 </GroupBox>
+
+                <!-- VDD Settings -->
+                <Expander Header="VDD Settings" Margin="0,10,0,0" IsExpanded="{Binding IsVddExpanded, Mode=TwoWay}">
+                    <ItemsControl ItemsSource="{Binding VddVarList}"
+                                  ItemTemplate="{StaticResource SimpleFieldNodeTemplate}"/>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
 

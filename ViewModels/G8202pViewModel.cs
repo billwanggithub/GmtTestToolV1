@@ -53,6 +53,9 @@ namespace GmtTestTool.ViewModels
         // --- Voltage List ---
         [ObservableProperty] private List<RegisterItemViewModel> _voltageVarList = new();
 
+        // --- VDD List ---
+        [ObservableProperty] private List<RegisterItemViewModel> _vddVarList = new();
+
         // --- Flags ---
         [ObservableProperty] private List<FieldModel> _faultFlagList = new();
         [ObservableProperty] private int _faultLoopValue;
@@ -177,6 +180,7 @@ namespace GmtTestTool.ViewModels
 
             InitializeVoltageControls();
             InitializeVoltageVarList();
+            InitializeVddVarList();
             InitializeFaultFlags();
             InitializeBypassFlags();
             InitializePgSelControl();
@@ -256,6 +260,20 @@ namespace GmtTestTool.ViewModels
             AddFields(0x16); // VGL2
             AddFields(0x17); // VGL_DIS_TH
             VoltageVarList = vList;
+        }
+
+        private void InitializeVddVarList()
+        {
+            var vList = new List<RegisterItemViewModel>();
+            var ctrl3 = FindRegisterItem(0x1E); // CONTROL3 - VDD output setup
+            if (ctrl3 != null)
+            {
+                var targetNames = new HashSet<string> { "VDD_SET", "VDD_SEQB", "VDD_ENR" };
+                vList.AddRange(ctrl3.Children.Where(c =>
+                    c.Type == RegisterItemViewModel.ItemType.Field &&
+                    c.Field != null && targetNames.Contains(c.Field.Name)));
+            }
+            VddVarList = vList;
         }
 
         private void InitializeFaultFlags()

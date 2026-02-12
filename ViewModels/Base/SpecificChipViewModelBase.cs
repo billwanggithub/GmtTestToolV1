@@ -34,6 +34,9 @@ namespace GmtTestTool.ViewModels.Base
         [ObservableProperty]
         private bool _isPgSelExpanded;
 
+        [ObservableProperty]
+        private bool _isVddExpanded;
+
         public virtual IDictionary<string, object?> GetExtendedAttributes()
         {
             return new Dictionary<string, object?>();
