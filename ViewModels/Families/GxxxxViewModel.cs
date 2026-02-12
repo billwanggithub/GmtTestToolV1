@@ -381,6 +381,9 @@ namespace GmtTestTool.ViewModels.Families
 
         public override void Dispose()
         {
+            // Persist current multi-chip addresses to appsettings.json before disposal
+            SaveMultiChipAddresses();
+
             // Dispose CancellationTokenSource FIRST using Snapshot Pattern
             var cts = _gpioCts;
             if (cts != null)
@@ -462,6 +465,46 @@ namespace GmtTestTool.ViewModels.Families
                     _logger?.Warning($"Failed to close GPIO control window during disposal: {ex.Message}");
                 }
                 _gpioControlWindow = null;
+            }
+        }
+
+        /// <summary>
+        /// Persists each multi-chip tab's current I2C address back to appsettings.json chipNames list.
+        /// Format: "ChipName:0xAddress" (7-bit hex).
+        /// </summary>
+        private void SaveMultiChipAddresses()
+        {
+            if (!IsMultiChipMode || MultiChipTabs.Count == 0)
+                return;
+
+            try
+            {
+                var settings = SystemSettings.Load();
+                if (settings.MultiChipView == null)
+                    return;
+
+                var updatedChipNames = new List<string>();
+                foreach (var tab in MultiChipTabs)
+                {
+                    if (tab.ViewModel is SpecificChipViewModelBase vm &&
+                        vm.RegisterView is RegisterViewViewModel concreteVm)
+                    {
+                        var address7Bit = (byte)(concreteVm.I2cDeviceAddress >> 1);
+                        updatedChipNames.Add($"{tab.ChipName}:0x{address7Bit:X2}");
+                    }
+                    else
+                    {
+                        updatedChipNames.Add(tab.ChipName);
+                    }
+                }
+
+                settings.MultiChipView.ChipNames = updatedChipNames;
+                SystemSettings.Save(settings);
+                _logger?.Debug($"[MultiChipView] Saved chip addresses to appsettings.json: {string.Join(", ", updatedChipNames)}");
+            }
+            catch (Exception ex)
+            {
+                _logger?.Warning($"[MultiChipView] Failed to save chip addresses: {ex.Message}");
             }
         }
 
@@ -962,8 +1005,7 @@ namespace GmtTestTool.ViewModels.Families
             if (!IsMultiChipMode || value < 0 || value >= MultiChipTabs.Count)
                 return;
 
-            // Restore original I2C address on the previous tab (forget any override)
-            RestorePreviousTabOriginalAddress();
+            // Each tab keeps its own I2C address — no restore on switch
 
             var tab = MultiChipTabs[value];
             LogTabSwitch(tab);
@@ -1015,11 +1057,7 @@ namespace GmtTestTool.ViewModels.Families
             if (vm.RegisterView is not RegisterViewViewModel concreteVm)
                 return;
 
-            // Sync I2C address to shared config service (for I2C Test View synchronization)
-            // This ensures I2C Test View always shows the address of the currently active chip tab
-            // Note: SyncI2cAddressToConfigServiceAsync checks if protocol is I2C internally
-            _logger.Debug($"[MultiChipView] Syncing active tab to I2C Test View (Protocol: {concreteVm.CurrentProtocol})");
-            _ = concreteVm.SyncI2cAddressToConfigServiceAsync();
+            // Each tab's I2C address is independent — no sync to I2C Test View on tab switch
 
             // Force CRC update to ensure values are current
             concreteVm.UpdateChipCrc();
@@ -1030,24 +1068,12 @@ namespace GmtTestTool.ViewModels.Families
         }
 
         /// <summary>
-        /// Forwards I2C address changes from I2C Test View to the active chip tab.
-        /// Ignores events originating from RegisterViewViewModel (tab switch sync).
+        /// Handles I2C config changes from I2C Test View.
+        /// In independent mode, multi-chip tab addresses are not affected by I2C Test View changes.
         /// </summary>
         private void OnI2cConfigChangedForMultiChip(object? sender, I2cConfigChangedEventArgs e)
         {
-            if (!IsMultiChipMode || sender is RegisterViewViewModel)
-                return;
-
-            if (SelectedTabIndex < 0 || SelectedTabIndex >= MultiChipTabs.Count)
-                return;
-
-            var tab = MultiChipTabs[SelectedTabIndex];
-            if (tab.ViewModel is not SpecificChipViewModelBase vm ||
-                vm.RegisterView is not RegisterViewViewModel concreteVm)
-                return;
-
-            concreteVm.UpdateI2cDeviceAddressFromExternal(e.Config.DeviceAddress);
-            _logger.Debug($"[MultiChipView] Forwarded I2C address override 0x{e.Config.DeviceAddress:X2} to active tab: {tab.ChipName}");
+            // Each chip tab's I2C address is independent of I2C Test View — no forwarding
         }
 
         // _previousTabIndex, CreateSnapshotForTab, LoadChipWithSnapshotAsync, GetRegisterAbsoluteAddress

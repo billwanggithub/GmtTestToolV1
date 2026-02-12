@@ -586,6 +586,15 @@
                     <TextBlock Text="🔄" FontSize="16"/>
                 </Button>
 
+                <!--  I2C Address（在 GXXXX 多晶片模式下顯示）  -->
+                <StackPanel Orientation="Horizontal"
+                        Visibility="{Binding ReloadButtonVisibility}">
+                    <TextBlock Text="I2C:" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                    <TextBox Width="50"
+                             Text="{Binding I2cAddressDisplay, UpdateSourceTrigger=LostFocus}"
+                             VerticalContentAlignment="Center"
+                             KeyDown="TextBox_KeyDown"/>
+                </StackPanel>
 
                 <!--  File Base CRC  -->
                 <Border

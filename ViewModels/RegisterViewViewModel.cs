@@ -325,6 +325,32 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     [ObservableProperty]
     private bool _is8BitAddress = true;
 
+    /// <summary>
+    /// Editable I2C address display for the multi-chip toolbar.
+    /// Displays as 7-bit hex (e.g., "0x48") when Is8BitAddress is false,
+    /// or 8-bit hex (e.g., "0x90") when Is8BitAddress is true.
+    /// Setting this property parses the hex string and updates I2cDeviceAddress.
+    /// Each chip tab's address is independent of I2C Test View.
+    /// </summary>
+    public string I2cAddressDisplay
+    {
+        get => Is8BitAddress ? $"0x{I2cDeviceAddress:X2}" : $"0x{(I2cDeviceAddress >> 1):X2}";
+        set
+        {
+            var input = value?.Trim() ?? string.Empty;
+            if (input.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                input = input[2..];
+
+            if (byte.TryParse(input, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            {
+                byte address8Bit = Is8BitAddress ? parsed : (byte)(parsed << 1);
+                I2cDeviceAddress = address8Bit;
+            }
+
+            OnPropertyChanged(nameof(I2cAddressDisplay));
+        }
+    }
+
 
     /// <summary>UART 讀取指令間隔延遲（毫秒）</summary>
     [ObservableProperty]
@@ -813,6 +839,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         }
 
         OnPropertyChanged(nameof(CurrentProtocol));
+        OnPropertyChanged(nameof(I2cAddressDisplay));
     }
 
     /// <summary>I2C 地址模式變更時</summary>
