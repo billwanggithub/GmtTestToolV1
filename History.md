@@ -7,6 +7,7 @@
  - 在每個chip的暫存器視圖可修改I2C 地址,並且會記錄在appsettings.json中
  - 修正I2C  address客製化 bug
  - Add VDD control to G8202P GUI
+ - 修正Enter backdoor I2c Address by the override setting
 
 ## V2.0.9538.806
 
