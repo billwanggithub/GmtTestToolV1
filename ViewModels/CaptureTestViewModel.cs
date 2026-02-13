@@ -95,6 +95,7 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
         {
             await _captureService.RunAsync(Channel, Prescaler, Period, Edge, Poles, Mode, Duty, DelayMs, Vth);
             IsSubscribed = _captureService.IsSubscribed;
+            PwmViewModel.Duty = Duty;
             StatusMessage = $"Run Capture {Channel} OK";
         }
         catch (Exception ex)

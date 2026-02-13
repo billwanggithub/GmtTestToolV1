@@ -86,13 +86,17 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Channel:" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Channel:" Style="{StaticResource ParamLabel}"
+                                     ToolTip="Capture channel: 0 = TIM2 (PA15), 1 = TIM5 (PA1)" />
                             <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Channel, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Capture channel: 0 = TIM2 (PA15), 1 = TIM5 (PA1)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Poles:" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Poles:" Style="{StaticResource ParamLabel}"
+                                     ToolTip="Number of FG poles per mechanical revolution (default: 4)" />
                             <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Poles, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Number of FG poles per mechanical revolution (default: 4)"
                                      KeyDown="TextBox_KeyDown" />
                         </Grid>
                     </GroupBox>
@@ -109,17 +113,23 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Prescaler:" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Prescaler:" Style="{StaticResource ParamLabel}"
+                                     ToolTip="Timer prescaler (default: 95 → 96 MHz / 96 = 1 MHz = 1 µs resolution)" />
                             <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Prescaler, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Timer prescaler (default: 95 → 96 MHz / 96 = 1 MHz = 1 µs resolution)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Period:" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Period:" Style="{StaticResource ParamLabel}"
+                                     ToolTip="Timer auto-reload value / timeout in µs (default: 999999 = ~1 sec)" />
                             <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Period, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Timer auto-reload value / timeout in µs (default: 999999 = ~1 sec)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Edge:" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Edge:" Style="{StaticResource ParamLabel}"
+                                     ToolTip="Capture edge polarity: -1 = falling edge, 0 = rising edge" />
                             <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Edge, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Capture edge polarity: -1 = falling edge, 0 = rising edge"
                                      KeyDown="TextBox_KeyDown" />
                         </Grid>
                     </GroupBox>
@@ -137,21 +147,29 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Mode:" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Mode:" Style="{StaticResource ParamLabel}"
+                                     ToolTip="0 = PWM on/off, 1 = power-up mode (waits for voltage threshold)" />
                             <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Mode, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="0 = PWM on/off, 1 = power-up mode (waits for voltage threshold)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Duty:" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Duty:" Style="{StaticResource ParamLabel}"
+                                     ToolTip="PWM duty cycle 0~100% (values &gt;100 or &lt;0 are ignored)" />
                             <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Duty, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="PWM duty cycle 0~100% (values &gt;100 or &lt;0 are ignored)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Delay (ms):" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Delay (ms):" Style="{StaticResource ParamLabel}"
+                                     ToolTip="Delay in ms after PWM start before capture begins (uint16)" />
                             <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding DelayMs, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Delay in ms after PWM start before capture begins (uint16)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Vth (V):" Style="{StaticResource ParamLabel}" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Vth (V):" Style="{StaticResource ParamLabel}"
+                                     ToolTip="Voltage threshold in V for power-up mode (mode=1 only, default: 1.0)" />
                             <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Vth, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="Voltage threshold in V for power-up mode (mode=1 only, default: 1.0)"
                                      KeyDown="TextBox_KeyDown" />
                         </Grid>
                     </GroupBox>
