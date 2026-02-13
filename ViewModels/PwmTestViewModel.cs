@@ -44,6 +44,7 @@ namespace GmtTestTool.ViewModels
         private readonly IPwmService? _pwmService;
         private readonly IOperationModeService _operationModeService;
         private readonly Services.Infrastructure.PwmConfigService _pwmConfigService;
+        private readonly IMcuService _mcuService;
         private PwmConfig _pwmConfig;
         private bool _isInitializing = true; // 標記是否正在初始化（避免載入時觸發自動保存）
 
@@ -57,6 +58,7 @@ namespace GmtTestTool.ViewModels
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _pwmConfigService = pwmConfigService ?? throw new ArgumentNullException(nameof(pwmConfigService));
             _operationModeService = serviceProvider.GetRequiredService<IOperationModeService>();
+            _mcuService = serviceProvider.GetRequiredService<IMcuService>();
 
             // 訂閱操作模式變更
             _operationModeService.PropertyChanged += OnOperationModeChanged;
@@ -434,6 +436,7 @@ namespace GmtTestTool.ViewModels
                     pwm.Channel = Channel;
 
                     // 調用 PWM InitializeAsync 方法 (發送 PWM:init)
+                    await SendTriggerPulseAsync();
                     await pwm.InitializeAsync((decimal)Frequency, (decimal)Duty, IsInverted);
                     _logger.Information($"PWM 初始化成功 - 頻率: {Frequency:N1} Hz, 占空比: {Duty:N1}%, Channel: {Channel}");
                 }
@@ -569,6 +572,22 @@ namespace GmtTestTool.ViewModels
         #region 輔助方法
 
         /// <summary>
+        /// 在 PWM 硬體寫入前發送 TRIGGER 脈衝 (Port=0, Pin=7, 1ms)
+        /// </summary>
+        private async Task SendTriggerPulseAsync()
+        {
+            if (!_usbDeviceManager.IsConnected) return;
+            try
+            {
+                await _mcuService.TriggerPulseAsync(0, 7, 1);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning($"TRIGGER pulse failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>
         /// 將當前 UI 設定套用到硬體
         /// </summary>
         private async Task ApplyPwmSettingsAsync()
@@ -581,6 +600,7 @@ namespace GmtTestTool.ViewModels
                 var pwm = GetCurrentPwm();
                 if (pwm != null)
                 {
+                    await SendTriggerPulseAsync();
                     await pwm.SetAsync((decimal)Frequency, (decimal)Duty, IsInverted);
                 }
             }
