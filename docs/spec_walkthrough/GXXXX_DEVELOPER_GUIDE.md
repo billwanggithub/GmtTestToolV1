@@ -2514,6 +2514,63 @@ partial void OnIsPenEnabledChanged(bool value)
 
 ---
 
+## 設定檔命名與 CSV 轉換規則
+
+### 支援的設定檔格式
+
+| 格式 | 副檔名 | 說明 |
+|------|--------|------|
+| **JSON（明文）** | `.json` | 目前的標準格式，包含完整中繼資料（GXXXX 不使用加密） |
+| **CSV（舊格式）** | `.csv` | 舊版暫存器設定格式，載入時自動轉換為 JSON |
+
+### CSV 格式結構
+
+```csv
+Address, Value, Address(0x), Value(0x), Name
+0, 0, 0x00, 0x00, ONTCtl
+10, 5, 0x0A, 0x05, CONTROL_REG
+Chip, G8202L,,,
+Crc16, 55002, 0xD6DA,,
+```
+
+**中繼資料列**：`Chip` 列提供晶片名稱，`Crc16` 列提供校驗碼。若無晶片中繼資料，從檔案名稱擷取（如 `G8202L_D6DA_260123_211326.csv` → `G8202L`）。
+
+### 轉換後檔案命名規則
+
+**CSV 轉 JSON**：保留原始 CSV 檔名，僅變更副檔名為 `.json`。
+
+```
+原始：G8202L_D6DA_260123_211326.csv
+轉換：G8202L_D6DA_260123_211326.json
+```
+
+備援檔名：若檔名解析失敗，使用 `converted.json`。
+
+### 正常儲存檔名格式
+
+透過 File → Save Config 儲存時，由 `ChipSnapshotService.GenerateSuggestedFileName()` 產生：
+
+```
+{晶片名稱}_{CRC16十六進位}_{時間戳記}
+```
+
+範例：`G8202L_A1B2_20260214_143056`
+
+- **CRC16**：排除 BackDoor 暫存器後的 4 位十六進位校驗碼（由 `CalculateStandardCrc()` 計算）
+- **時間戳記**：`yyyyMMdd_HHmmss` 格式
+
+### 相關程式碼位置
+
+| 功能 | 檔案位置 |
+|------|---------|
+| **CSV 解析** | `Services/Data/CsvSnapshotService.cs` → `ParseCsvFileAsync()` |
+| **JSON 儲存/載入** | `Services/Data/SnapshotService.cs` → `SaveToPlainJsonAsync()`, `LoadSnapshotAsync()` |
+| **建議檔名產生** | `Services/Data/ChipSnapshotService.cs` → `GenerateSuggestedFileName()` |
+| **轉換後檔名** | `ViewModels/RegisterViewViewModel.cs` → `GenerateConvertedFileName()` |
+| **載入流程** | `ViewModels/RegisterViewViewModel.cs` → `LoadRegisterConfigAsync()` |
+
+---
+
 ## 近期更新紀錄
 
 ### 2026-02-12

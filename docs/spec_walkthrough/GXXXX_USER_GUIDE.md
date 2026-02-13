@@ -834,6 +834,21 @@ The global mode indicator shows "BackDoor" if **any** chip is in BackDoor Mode. 
 
 ## Part 6: Register Operations
 
+### Tree View Hierarchy
+
+Registers are displayed in a 3-level hierarchy:
+
+1. **Peripheral** - Top level, e.g.: GPIO, I2C, SPI, System
+2. **Register** - Mid level, e.g.: GPIO_CTRL, I2C_ADDR
+3. **Field** - Bottom level (bit fields within a register)
+
+**Default Expand State**: Peripherals are expanded; Registers are collapsed (fields hidden).
+
+**Navigation Operations**:
+- Click the arrow to expand/collapse a single node
+- Double-click a node to toggle expand/collapse
+- Right-click → select "Expand All" / "Collapse All" to expand or collapse the entire tree
+
 ### Reading Registers
 
 #### Reading a Single Register
@@ -977,6 +992,51 @@ Available in both User Mode and BackDoor Mode:
 
 - **Load Configuration** (File menu): Import previously saved register configurations
 - **Save Configuration** (File menu): Export current register state to file
+
+#### Supported File Formats
+
+| Format | Extension | Description |
+|--------|-----------|-------------|
+| **JSON (plain)** | `.json` | Current standard format with full metadata |
+| **CSV (legacy)** | `.csv` | Legacy register config format, auto-converted to JSON on load |
+
+#### Loading Legacy CSV and Converting to JSON
+
+If you have legacy CSV register config files, the system auto-detects and converts them to the new JSON format:
+
+1. Click **File** menu → **Load Config** (or right-click in register tree → **Load Register Config**)
+2. Select a `.csv` file in the file dialog
+3. System detects the legacy CSV format and prompts: "Detected legacy CSV format, auto-convert to JSON?"
+4. Click "Yes" to confirm
+5. System parses the CSV content and adds current app/firmware version info
+6. Choose output path — saved as plain JSON (`.json`)
+7. After conversion, the system automatically loads the converted settings
+
+#### File Naming Rules
+
+**CSV conversion**: The system keeps the original CSV filename and only changes the extension:
+
+```
+Original:  G8202L_D6DA_260123_211326.csv
+Converted: G8202L_D6DA_260123_211326.json
+```
+
+| Item | Rule |
+|------|------|
+| **File name body** | Same as original CSV filename |
+| **Extension** | Changed to `.json` |
+| **Fallback name** | `converted.json` if filename parsing fails |
+
+**Normal save** (File → Save Config): The system generates a suggested filename:
+
+```
+{ChipName}_{CRC16hex}_{Timestamp}
+```
+
+Example: `G8202L_A1B2_20260214_143056`
+
+- **CRC16**: 4-digit hex checksum (excluding BackDoor registers)
+- **Timestamp**: `yyyyMMdd_HHmmss` format
 
 ---
 

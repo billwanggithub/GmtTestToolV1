@@ -77,7 +77,8 @@
       "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" log --oneline -20)",
       "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" branch -a)",
       "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" remote -v)",
-      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" diff --stat)"
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" diff --stat)",
+      "Bash(cmd /c \"dir /b \"\"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\\\\docs\\\\spec_walkthrough\\\\Register*\"\"\")"
     ],
     "deny": [],
     "ask": []
