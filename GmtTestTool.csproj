@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>2.0.9539.838</AssemblyVersion>
-    <FileVersion>2.0.9539.837</FileVersion>
+    <AssemblyVersion>2.0.9539.842</AssemblyVersion>
+    <FileVersion>2.0.9539.841</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Allow custom configurations (Debug-MXXXX, etc.) without warnings -->
@@ -142,5 +142,13 @@
     </PropertyGroup>
     <Message Text="[ChipFamily] Copying $(_SourceConfig) -&gt; $(OutputPath)appsettings.json" Importance="high" />
     <Copy SourceFiles="$(ProjectDir)$(_SourceConfig)" DestinationFiles="$(OutputPath)appsettings.json" SkipUnchangedFiles="false" OverwriteReadOnlyFiles="true" />
+  </Target>
+  <!-- Same target for Publish: copies appsettings to PublishDir -->
+  <Target Name="CopyChipFamilyConfigPublish" AfterTargets="Publish">
+    <PropertyGroup>
+      <_SourceConfig>appsettings_$(ChipFamily.ToLowerInvariant()).json</_SourceConfig>
+    </PropertyGroup>
+    <Message Text="[ChipFamily] Copying $(_SourceConfig) -&gt; $(PublishDir)appsettings.json" Importance="high" />
+    <Copy SourceFiles="$(ProjectDir)$(_SourceConfig)" DestinationFiles="$(PublishDir)appsettings.json" SkipUnchangedFiles="false" OverwriteReadOnlyFiles="true" />
   </Target>
 </Project>
