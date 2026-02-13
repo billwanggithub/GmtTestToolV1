@@ -17,6 +17,11 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     private readonly ILogger _logger;
     private bool _disposed;
 
+    /// <summary>
+    /// Shared PWM control ViewModel (Singleton, synced with standalone PWM Test window).
+    /// </summary>
+    public PwmTestViewModel PwmViewModel { get; }
+
     // --- Common params ---
     [ObservableProperty]
     private int _channel;
@@ -75,10 +80,11 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isSubscribed;
 
-    public CaptureTestViewModel(ICaptureService captureService, ILogger logger)
+    public CaptureTestViewModel(ICaptureService captureService, ILogger logger, PwmTestViewModel pwmViewModel)
     {
         _captureService = captureService ?? throw new ArgumentNullException(nameof(captureService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        PwmViewModel = pwmViewModel ?? throw new ArgumentNullException(nameof(pwmViewModel));
         _captureService.MeasurementDataReceived += OnMeasurementDataReceived;
     }
 

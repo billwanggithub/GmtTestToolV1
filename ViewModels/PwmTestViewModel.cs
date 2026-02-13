@@ -131,15 +131,8 @@ namespace GmtTestTool.ViewModels
 
             _logger.Information("PWM 測試視圖已初始化");
 
-            // 初始化時設定視圖模式
-            if (!IsEngineeringOrBackdoor)
-            {
-                IsSimpleView = true;
-            }
-            else
-            {
-                IsSimpleView = false;
-            }
+            // 初始化時預設為簡易模式
+            IsSimpleView = true;
         }
 
         private void OnOperationModeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -411,7 +404,7 @@ namespace GmtTestTool.ViewModels
         /// 是否為簡易模式 (隱藏非核心設定)
         /// </summary>
         [ObservableProperty]
-        private bool _isSimpleView = false;
+        private bool _isSimpleView = true;
 
         public bool IsEngineeringOrBackdoor => 
             _operationModeService.CurrentMode == OperationMode.EngineeringMode || 

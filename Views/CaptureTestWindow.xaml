@@ -6,12 +6,15 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:views="clr-namespace:GmtTestTool.Views"
     Title="Capture Test"
-    Width="580"
-    Height="420"
+    Width="680"
+    Height="750"
     Background="#F5F5F5"
     WindowStartupLocation="Manual"
     mc:Ignorable="d">
-    <Grid>
-        <views:CaptureTestUserControl />
-    </Grid>
+    <DockPanel>
+        <views:CaptureTestUserControl DockPanel.Dock="Top" />
+        <GroupBox Header="PWM Control" Margin="10,0,10,10" Padding="4">
+            <views:PwmTestUserControl DataContext="{Binding PwmViewModel}" />
+        </GroupBox>
+    </DockPanel>
 </Window>

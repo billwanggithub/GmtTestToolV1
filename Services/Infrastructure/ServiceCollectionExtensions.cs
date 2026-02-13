@@ -137,7 +137,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<HidTestViewModel>();  // HID 測試 ViewModel
                 services.AddTransient<UartTestViewModel>(); // UART 測試 ViewModel
                 services.AddTransient<UartCdcViewModel>(); // UART CDC 測試 ViewModel
-                services.AddTransient<PwmTestViewModel>(); // PWM 測試 ViewModel
+                services.AddSingleton<PwmTestViewModel>(); // PWM 測試 ViewModel (Singleton - shared between PwmTestWindow & CaptureTestWindow)
                 services.AddTransient<CaptureTestViewModel>(); // Capture 測試 ViewModel
         
                     services.AddSingleton<GpioTestViewModel>(); // GPIO 測試 ViewModel (Singleton - shared pin state)

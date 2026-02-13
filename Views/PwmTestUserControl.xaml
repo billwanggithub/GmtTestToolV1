@@ -114,8 +114,7 @@
                     Content="Simple Mode"
                     DockPanel.Dock="Left"
                     FontSize="14"
-                    IsChecked="{Binding IsSimpleView}"
-                    Visibility="{Binding IsEngineeringOrBackdoor, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    IsChecked="{Binding IsSimpleView}" />
 
                 <!--  Initialize PWM Button (Always Visible)  -->
                 <Button
@@ -130,7 +129,7 @@
                     </StackPanel>
                 </Button>
 
-                <!--  Inverted Output (Hidden in Simple Mode)  -->
+                <!--  Inverted Output (Engineering/BackDoor Mode only)  -->
                 <CheckBox
                     Margin="10,0"
                     VerticalAlignment="Center"
@@ -138,14 +137,14 @@
                     DockPanel.Dock="Right"
                     FontSize="14"
                     IsChecked="{Binding IsInverted}"
-                    Visibility="{Binding IsSimpleView, Converter={StaticResource InverseBoolToVis}}" />
+                    Visibility="{Binding IsEngineeringOrBackdoor, Converter={StaticResource BoolToVisibilityConverter}}" />
 
-                <!--  Channel Selection (Hidden in Simple Mode)  -->
+                <!--  Channel Selection (Engineering/BackDoor Mode only)  -->
                 <DockPanel
                     Margin="10,0"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Right"
-                    Visibility="{Binding IsSimpleView, Converter={StaticResource InverseBoolToVis}}">
+                    Visibility="{Binding IsEngineeringOrBackdoor, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock
                         Margin="0,0,5,0"
                         VerticalAlignment="Center"
@@ -159,12 +158,12 @@
                         ToolTip="Timer Channel Index for Initialization" />
                 </DockPanel>
 
-                <!--  PWM Select (Hidden in Simple Mode)  -->
+                <!--  PWM Select (Engineering/BackDoor Mode only)  -->
                 <DockPanel
                     Margin="10,0"
                     VerticalAlignment="Center"
                     DockPanel.Dock="Right"
-                    Visibility="{Binding IsSimpleView, Converter={StaticResource InverseBoolToVis}}">
+                    Visibility="{Binding IsEngineeringOrBackdoor, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock
                         Margin="0,0,5,0"
                         VerticalAlignment="Center"
@@ -181,13 +180,14 @@
         <Viewbox DockPanel.Dock="Top" Stretch="Fill">
             <DockPanel Margin="5">
 
-                <!--  Status Bar (Bottom)  -->
+                <!--  Status Bar (Bottom, Hidden in Simple Mode)  -->
                 <StatusBar
                     Padding="5"
                     Background="#FDFFE6"
                     BorderBrush="#F1C40F"
                     BorderThickness="1"
-                    DockPanel.Dock="Bottom">
+                    DockPanel.Dock="Bottom"
+                    Visibility="{Binding IsSimpleView, Converter={StaticResource InverseBoolToVis}}">
                     <StatusBarItem>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock
@@ -240,7 +240,8 @@
                                     Text="Hz" />
                             </DockPanel>
 
-                            <DockPanel Margin="0,5,10,5" LastChildFill="False">
+                            <DockPanel Margin="0,5,10,5" LastChildFill="False"
+                                       Visibility="{Binding IsSimpleView, Converter={StaticResource InverseBoolToVis}}">
                                 <TextBlock
                                     Margin="0,0,10,0"
                                     VerticalAlignment="Center"
@@ -274,12 +275,12 @@
                                 Value="{Binding Frequency}" />
                         </StackPanel>
 
-                        <!--  Frequency Presets Section  -->
-                        <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
-                            <TextBlock
-                                Margin="0,0,0,5"
-                                Style="{StaticResource SectionHeaderStyle}"
-                                Text="Frequency Presets" />
+                        <!--  Frequency Presets Section (Expander)  -->
+                        <Expander
+                            Margin="20,0,0,0"
+                            VerticalAlignment="Center"
+                            Header="Frequency Presets"
+                            IsExpanded="False">
                             <ItemsControl ItemsSource="{Binding FrequencyPresetItems}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -305,7 +306,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </Border>
 
@@ -319,39 +320,82 @@
                     <StackPanel>
 
                         <DockPanel Margin="0,10,0,20" LastChildFill="True">
-                            <!--  Duty Cycle Presets (Right)  -->
-                            <GroupBox
-                                Margin="20,0,0,0"
-                                BorderBrush="#BDC3C7"
-                                DockPanel.Dock="Right"
-                                Header="Duty Presets">
-                                <ItemsControl ItemsSource="{Binding PresetItems}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Rows="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="1" Orientation="Horizontal">
-                                                <TextBox
-                                                    HorizontalContentAlignment="Center"
-                                                    KeyDown="TextBox_KeyDown"
-                                                    Style="{StaticResource InputTextBoxStyle}"
-                                                    Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
-                                                    ToolTip="Press Enter/Tab to Save" />
-                                                <Button
-                                                    Margin="2,0,0,0"
-                                                    Command="{Binding DataContext.SetPwmCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding Value}"
-                                                    Content="Set"
-                                                    DockPanel.Dock="Right"
-                                                    Style="{StaticResource ActionButtonStyle}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </GroupBox>
+                            <!--  Right: Duty Presets + Fine Tune  -->
+                            <StackPanel Margin="20,0,0,0" DockPanel.Dock="Right">
+                                <!--  Duty Cycle Presets (Expander)  -->
+                                <Expander
+                                    Header="Duty Presets"
+                                    IsExpanded="False">
+                                    <ItemsControl ItemsSource="{Binding PresetItems}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="3" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="1" Orientation="Horizontal">
+                                                    <TextBox
+                                                        HorizontalContentAlignment="Center"
+                                                        KeyDown="TextBox_KeyDown"
+                                                        Style="{StaticResource InputTextBoxStyle}"
+                                                        Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus, StringFormat=N1}"
+                                                        ToolTip="Press Enter/Tab to Save" />
+                                                    <Button
+                                                        Margin="2,0,0,0"
+                                                        Command="{Binding DataContext.SetPwmCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Value}"
+                                                        Content="Set"
+                                                        DockPanel.Dock="Right"
+                                                        Style="{StaticResource ActionButtonStyle}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+
+                                <!--  Fine Tune Buttons (Expander)  -->
+                                <Expander
+                                    Margin="0,4,0,0"
+                                    Header="Fine Tune"
+                                    IsExpanded="True">
+                                    <UniformGrid Margin="5" Rows="2">
+                                        <!--  Top Row: Additive  -->
+                                        <Button
+                                            Command="{Binding FineTunePwmCommand}"
+                                            CommandParameter="+0.1"
+                                            Content="+0.1"
+                                            Style="{StaticResource PositiveTuneButtonStyle}" />
+                                        <Button
+                                            Command="{Binding FineTunePwmCommand}"
+                                            CommandParameter="+1"
+                                            Content="+1"
+                                            Style="{StaticResource PositiveTuneButtonStyle}" />
+                                        <Button
+                                            Command="{Binding FineTunePwmCommand}"
+                                            CommandParameter="+10"
+                                            Content="+10"
+                                            Style="{StaticResource PositiveTuneButtonStyle}" />
+
+                                        <!--  Bottom Row: Subtractive  -->
+                                        <Button
+                                            Command="{Binding FineTunePwmCommand}"
+                                            CommandParameter="-0.1"
+                                            Content="-0.1"
+                                            Style="{StaticResource NegativeTuneButtonStyle}" />
+                                        <Button
+                                            Command="{Binding FineTunePwmCommand}"
+                                            CommandParameter="-1"
+                                            Content="-1"
+                                            Style="{StaticResource NegativeTuneButtonStyle}" />
+                                        <Button
+                                            Command="{Binding FineTunePwmCommand}"
+                                            CommandParameter="-10"
+                                            Content="-10"
+                                            Style="{StaticResource NegativeTuneButtonStyle}" />
+                                    </UniformGrid>
+                                </Expander>
+                            </StackPanel>
 
                             <!--  Main Duty Slider & Text (Fill)  -->
                             <StackPanel VerticalAlignment="Center">
@@ -404,50 +448,6 @@
                                 </UniformGrid>
                             </StackPanel>
                         </DockPanel>
-
-                        <!--  Fine Tune Buttons (Bottom)  -->
-                        <StackPanel>
-                            <GroupBox
-                                Margin="0,0,0,0"
-                                BorderBrush="#BDC3C7"
-                                Header="Fine Tune">
-                                <UniformGrid Margin="5" Rows="2">
-                                    <!--  Top Row: Additive  -->
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="+0.1"
-                                        Content="+0.1"
-                                        Style="{StaticResource PositiveTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="+1"
-                                        Content="+1"
-                                        Style="{StaticResource PositiveTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="+10"
-                                        Content="+10"
-                                        Style="{StaticResource PositiveTuneButtonStyle}" />
-
-                                    <!--  Bottom Row: Subtractive  -->
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="-0.1"
-                                        Content="-0.1"
-                                        Style="{StaticResource NegativeTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="-1"
-                                        Content="-1"
-                                        Style="{StaticResource NegativeTuneButtonStyle}" />
-                                    <Button
-                                        Command="{Binding FineTunePwmCommand}"
-                                        CommandParameter="-10"
-                                        Content="-10"
-                                        Style="{StaticResource NegativeTuneButtonStyle}" />
-                                </UniformGrid>
-                            </GroupBox>
-                        </StackPanel>
 
                     </StackPanel>
                 </Border>
