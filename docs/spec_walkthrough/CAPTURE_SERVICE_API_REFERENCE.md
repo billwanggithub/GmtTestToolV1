@@ -76,8 +76,8 @@ public record CaptureData(uint Period, uint Width, ushort BusVoltage, short Shun
 |-----------|------|-------------|
 | `Period` | `uint` | FG period in timer ticks (1 us @ prescaler=95) |
 | `Width` | `uint` | FG pulse width in timer ticks |
-| `BusVoltage` | `ushort` | Supply voltage in millivolts |
-| `ShuntVoltage` | `short` | Current in milliamps |
+| `BusVoltage` | `ushort` | Supply voltage in millivolts (from `adc_config.vin_mV`; 0 if ADC monitor not running — see `ADC:init`) |
+| `ShuntVoltage` | `short` | Reserved for current in milliamps (currently always 0) |
 | `TimeMs` | `uint` | Timestamp with channel tag in upper nibble |
 
 ### Computed Properties
@@ -679,8 +679,8 @@ RPM / Voltage / Current display
 |--------|------|-------|-------------|
 | 0-3 | uint32 | Period | FG period in timer ticks |
 | 4-7 | uint32 | Width | FG pulse width in timer ticks |
-| 8-9 | uint16 | BusVoltage | Supply voltage in mV |
-| 10-11 | int16 | ShuntVoltage | Current in mA |
+| 8-9 | uint16 | BusVoltage | Supply voltage in mV, **big-endian** (from ADC; 0 if ADC monitor not running). Host must byte-swap before reading. |
+| 10-11 | int16 | ShuntVoltage | Reserved for current in mA (currently always 0) |
 | 12-15 | uint32 | TimeMs | Timestamp (lower 28 bits) + channel tag (upper 4 bits) |
 
 Up to 3 measurement blocks per HID packet.
@@ -746,6 +746,7 @@ if (data.Period == 0xFFFFFFFF || data.Period >= 1_000_000)
 | RPM value is wrong | Wrong pole count | Set Poles to match motor FG output |
 | Commands fail with timeout | Another service holding UartChannelLock | Check for deadlocks in Console log |
 | Measurement count not incrementing | Not subscribed | Click Subscribe or use Run (auto-subscribes) |
+| Voltage always shows 0 | ADC monitor task not running | Send `ADC:init` before starting capture |
 | Data from wrong channel | Channel tag mismatch | Check `CaptureData.Channel` property |
 | Multiple windows cause duplicate events | Each Transient instance subscribes independently | Normal behavior; close unused windows |
 
