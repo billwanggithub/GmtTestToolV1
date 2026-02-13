@@ -402,7 +402,7 @@ namespace GmtTestTool.Services
         private void ParseMeasurementData(byte[] buffer, int byteCount)
         {
             const int blockSize = 16;
-            int dataOffset = 3; // skip Report ID, command, byteCount
+            int dataOffset = 4; // skip Report ID (HidSharp), command, byteCount, dataType
             int blocks = byteCount / blockSize;
 
             for (int i = 0; i < blocks; i++)

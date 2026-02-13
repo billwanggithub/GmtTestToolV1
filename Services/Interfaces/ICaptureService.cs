@@ -81,4 +81,17 @@ public interface ICaptureService : IDisposable
     /// Compound: Stop capture on a channel and unsubscribe from measurement data.
     /// </summary>
     Task StopAndUnsubscribeAsync(int channel, CancellationToken ct = default);
+
+    /// <summary>
+    /// Compound: Init capture + set pole + subscribe + run.
+    /// Convenience API that combines InitAsync, SetPoleAsync, SubscribeMeasurementData, and RunAsync
+    /// into a single call with appropriate delays between steps.
+    /// </summary>
+    /// <param name="channel">0 = TIM2 (PA15), 1 = TIM5 (PA1)</param>
+    /// <param name="poles">Number of FG poles per mechanical revolution (already converted)</param>
+    /// <param name="edge">0 = rising, -1 = falling</param>
+    /// <param name="prescaler">Timer prescaler (default 95 → 1 MHz)</param>
+    /// <param name="period">Timer auto-reload / timeout in us (default 999999)</param>
+    Task StartCaptureAsync(int channel, int poles, int edge = 0,
+        int prescaler = 95, int period = 999999, CancellationToken ct = default);
 }

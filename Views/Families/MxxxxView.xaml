@@ -422,10 +422,25 @@
                                 <ComboBox
                                     Width="80"
                                     FontSize="11"
-                                    SelectedIndex="{Binding ExitModeCaptureEdge}">
-                                    <ComboBoxItem Content="Rising" />
-                                    <ComboBoxItem Content="Falling" />
-                                </ComboBox>
+                                    ItemsSource="{Binding EdgeOptions}"
+                                    SelectedIndex="{Binding SelectedEdgeIndex}" />
+                            </StackPanel>
+                            <!--  Moving Average  -->
+                            <StackPanel
+                                Margin="0,4,0,0"
+                                HorizontalAlignment="Left"
+                                Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="#888"
+                                    Text="MA:" />
+                                <TextBox
+                                    Width="40"
+                                    FontSize="11"
+                                    Text="{Binding MovingAverageSize, UpdateSourceTrigger=LostFocus}"
+                                    ToolTip="Moving average window size for RPM display" />
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>

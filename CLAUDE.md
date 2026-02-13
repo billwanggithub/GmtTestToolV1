@@ -41,7 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### 關鍵檔案位置
 
 - **依賴注入設定**：`Services/Infrastructure/ServiceCollectionExtensions.cs`
-- **硬體服務**：`Services/Hardware/I2cOverHidService.cs`, `UartOverHidService.cs`
+- **硬體服務**：`Services/Hardware/I2cOverHidService.cs`, `UartOverHidService.cs`, `CaptureService.cs`
 - **主 ViewModel**：`ViewModels/MainViewModel.cs`
 - **暫存器邏輯**：`ViewModels/RegisterViewViewModel.cs`
 - **暫存器輔助服務**：

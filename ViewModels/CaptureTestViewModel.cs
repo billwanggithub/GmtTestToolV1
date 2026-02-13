@@ -37,6 +37,11 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private int _poles = 4;
 
+    /// <summary>
+    /// Predefined pole counts for dropdown selection (same as MXXXX view).
+    /// </summary>
+    public int[] AvailablePoles { get; } = [1, 2, 4, 6, 8, 10, 12, 180, 360, 720, 1440];
+
     // --- Init params ---
     [ObservableProperty]
     private int _prescaler = 95;
@@ -83,6 +88,20 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private float _vth = 1.0f;
 
+    // --- Moving average ---
+    [ObservableProperty]
+    private int _movingAverageSize = 16;
+
+    private readonly Queue<double> _rpmBuffer = new();
+
+    partial void OnMovingAverageSizeChanged(int value)
+    {
+        if (value < 1) MovingAverageSize = 1;
+        // Trim buffer to new size
+        while (_rpmBuffer.Count > value)
+            _rpmBuffer.Dequeue();
+    }
+
     // --- Live data ---
     [ObservableProperty]
     private double _currentRpm;
@@ -126,7 +145,7 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
         {
             await _captureService.InitAsync(Channel, Prescaler, Period, Edge);
             await Task.Delay(100);
-            await _captureService.SetPoleAsync(Channel, Poles);
+            await _captureService.SetPoleAsync(Channel, GetCapturePoles(Poles));
             await Task.Delay(100);
             var cmd = BuildRunCommand();
             await _captureService.RunAsync(cmd);
@@ -158,6 +177,13 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// Convert UI pole selection to hardware pole value.
+    /// Values &gt;= 180 represent encoder resolution (PPR) and are divided by 180.
+    /// </summary>
+    private int GetCapturePoles(int selectedPoles)
+        => selectedPoles >= 180 ? selectedPoles / 180 : selectedPoles;
+
+    /// <summary>
     /// Build CAP:run command string based on checked parameters.
     /// Format: CAP:run[:mode[:ch[:duty[:delay[:vth]]]]]
     /// Channel always comes from Common params. Other params are positional —
@@ -183,6 +209,7 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
         {
             await _captureService.StopAndUnsubscribeAsync(Channel);
             IsSubscribed = _captureService.IsSubscribed;
+            _rpmBuffer.Clear();
             CurrentRpm = 0;
             StatusMessage = $"Stop Capture {Channel}";
         }
@@ -213,8 +240,9 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     {
         try
         {
-            await _captureService.SetPoleAsync(Channel, Poles);
-            StatusMessage = $"pole = {Poles}";
+            var hwPoles = GetCapturePoles(Poles);
+            await _captureService.SetPoleAsync(Channel, hwPoles);
+            StatusMessage = $"pole = {hwPoles} (selected: {Poles})";
         }
         catch (Exception ex)
         {
@@ -261,6 +289,7 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
         {
             await _captureService.StopSelfTestAsync();
             IsSubscribed = _captureService.IsSubscribed;
+            _rpmBuffer.Clear();
             CurrentRpm = 0;
             StatusMessage = "Self-test stopped";
         }
@@ -298,13 +327,22 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
 
         if (data.IsNoSignal)
         {
+            _rpmBuffer.Clear();
             CurrentRpm = 0;
             return;
         }
 
         // RPM = 60 * 1_000_000 / period (at 1 us tick resolution with default prescaler)
         double rpm = 60.0 * 1_000_000 / data.Period;
-        CurrentRpm = Math.Round(rpm, 1);
+
+        _rpmBuffer.Enqueue(rpm);
+        while (_rpmBuffer.Count > MovingAverageSize)
+            _rpmBuffer.Dequeue();
+
+        double avg = 0;
+        foreach (var v in _rpmBuffer) avg += v;
+        avg /= _rpmBuffer.Count;
+        CurrentRpm = Math.Round(avg, 1);
     }
 
     public void Dispose()

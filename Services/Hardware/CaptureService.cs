@@ -201,6 +201,28 @@ public class CaptureService : ICaptureService
         UnsubscribeMeasurementData();
     }
 
+    public async Task StartCaptureAsync(int channel, int poles, int edge = 0,
+        int prescaler = 95, int period = 999999, CancellationToken ct = default)
+    {
+        // Init + SetPole under a single lock acquisition
+        await _lock.WaitAsync(ct);
+        try
+        {
+            await InitAsyncCore(channel, prescaler, period, edge, ct);
+            await Task.Delay(100, ct);
+            await SetPoleAsyncCore(channel, poles, ct);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+
+        await Task.Delay(100, ct);
+
+        // Subscribe + Run (RunAsync acquires its own lock)
+        await RunAsync($"CAP:run:0:{channel}", ct);
+    }
+
     private void OnRawMeasurementData(object? sender, (uint Period, uint Width, ushort BusVoltage, short ShuntVoltage, uint TimeMs) data)
     {
         var captureData = new CaptureData(data.Period, data.Width, data.BusVoltage, data.ShuntVoltage, data.TimeMs);

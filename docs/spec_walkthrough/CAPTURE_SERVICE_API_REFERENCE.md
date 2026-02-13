@@ -15,6 +15,7 @@ Provides a clean, DI-injectable API for FG signal measurement (RPM).
   - [Subscription Methods](#subscription-methods)
   - [Command Methods](#command-methods)
   - [Compound Methods](#compound-methods)
+- [RPM Moving Average](#rpm-moving-average)
 - [DI Registration](#di-registration)
 - [Programmatic Usage Examples](#programmatic-usage-examples)
 - [GUI Testing (CaptureTestWindow)](#gui-testing-capturetestwindow)
@@ -211,6 +212,7 @@ This bridge means consumers get typed records with computed properties (`Channel
 
 | Method | Auto-Subscribe | Auto-Unsubscribe |
 |--------|:--------------:|:----------------:|
+| `StartCaptureAsync()` | yes | -- |
 | `RunAsync()` | yes | -- |
 | `StartSelfTestAsync()` | yes | -- |
 | `StopSelfTestAsync()` | -- | yes |
@@ -354,30 +356,48 @@ Send `CAP:test:stop`. Auto-unsubscribes from measurement data.
 #### `RunAsync`
 
 ```csharp
-Task RunAsync(int channel = 0, int prescaler = 95, int period = 999999, int edge = -1,
-    int poles = 4, int mode = 0, float duty = 0, int delay = 0, float vth = 1.0f,
-    CancellationToken ct = default);
+Task RunAsync(string runCommand, CancellationToken ct = default);
+```
+
+Subscribe to measurement data, then send a caller-built `CAP:run` command string.
+
+1. `SubscribeMeasurementData()` (outside lock)
+2. Send `runCommand` (under lock)
+
+The caller is responsible for building the command string (e.g., `"CAP:run:0:0"` or `"CAP:run:0:0:50:100:1.0"`). The `CaptureTestViewModel.BuildRunCommand()` helper constructs this based on checked optional parameters.
+
+#### `StartCaptureAsync`
+
+```csharp
+Task StartCaptureAsync(int channel, int poles, int edge = 0,
+    int prescaler = 95, int period = 999999, CancellationToken ct = default);
 ```
 
 Compound operation that executes in sequence:
-1. `SubscribeMeasurementData()`
-2. `CAP:init:ch:prescaler:period:edge`
-3. `CAP:pole:ch:poles`
-4. `CAP:run:mode:ch:duty:delay:vth`
+1. `InitAsyncCore(channel, prescaler, period, edge)` (under lock)
+2. 100 ms delay
+3. `SetPoleAsyncCore(channel, poles)` (under same lock)
+4. 100 ms delay
+5. `RunAsync("CAP:run:0:{channel}")` (acquires its own lock + auto-subscribes)
 
-All 3 MCU commands execute under a single lock acquisition.
+Init + SetPole execute under a single lock acquisition for atomicity. RunAsync then acquires its own lock for the run command and subscribes to measurement data.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `channel` | `int` | `0` | Capture channel |
-| `prescaler` | `int` | `95` | Timer prescaler |
-| `period` | `int` | `999999` | Timer auto-reload |
-| `edge` | `int` | `-1` | `-1` falling, `0` rising |
-| `poles` | `int` | `4` | FG poles per revolution |
-| `mode` | `int` | `0` | `0` = PWM on/off, `1` = power-up mode |
-| `duty` | `float` | `0` | PWM duty cycle (0-100%) |
-| `delay` | `int` | `0` | Delay in ms after PWM start before capture |
-| `vth` | `float` | `1.0` | Voltage threshold (V) for mode=1 |
+| `channel` | `int` | (required) | `0` = TIM2 (PA15), `1` = TIM5 (PA1) |
+| `poles` | `int` | (required) | FG poles per revolution (already converted from UI value) |
+| `edge` | `int` | `0` | `0` = rising edge, `-1` = falling edge |
+| `prescaler` | `int` | `95` | Timer prescaler (96 MHz / 96 = 1 MHz) |
+| `period` | `int` | `999999` | Timer auto-reload / timeout in us |
+
+**Typical usage (MxxxxViewModel):**
+
+```csharp
+var edge = EdgeOptions[SelectedEdgeIndex].Value;  // 0 or -1
+var poles = GetCapturePoles(ExitModeSelectedPoles);
+_captureService.MeasurementDataReceived += OnMeasurementDataReceived;
+await _captureService.StartCaptureAsync(0, poles, edge);
+```
 
 #### `StopAndUnsubscribeAsync`
 
@@ -424,8 +444,8 @@ public class MyViewModel : ObservableObject, IDisposable
 
     private async Task StartCapture()
     {
-        // One-call start: subscribe + init + pole + run
-        await _capture.RunAsync(channel: 0, poles: 4);
+        // One-call start: init + pole + subscribe + run
+        await _capture.StartCaptureAsync(channel: 0, poles: 4);
     }
 
     private async Task StopCapture()
@@ -484,7 +504,7 @@ await _capture.StopSelfTestAsync();
 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 try
 {
-    await _capture.RunAsync(channel: 0, ct: cts.Token);
+    await _capture.StartCaptureAsync(channel: 0, poles: 4, ct: cts.Token);
 }
 catch (OperationCanceledException)
 {
@@ -502,8 +522,8 @@ var captureCh1 = serviceProvider.GetRequiredService<ICaptureService>();
 captureCh0.MeasurementDataReceived += (s, d) => { if (d.Channel == 0) ProcessCh0(d); };
 captureCh1.MeasurementDataReceived += (s, d) => { if (d.Channel == 1) ProcessCh1(d); };
 
-await captureCh0.RunAsync(channel: 0, poles: 4);
-await captureCh1.RunAsync(channel: 1, poles: 2);
+await captureCh0.StartCaptureAsync(channel: 0, poles: 4);
+await captureCh1.StartCaptureAsync(channel: 1, poles: 2);
 ```
 
 > **Note:** Both instances share the same `UartChannelLock` and `HidReportParser`. The `CaptureData.Channel` property distinguishes which channel produced each measurement.
@@ -528,19 +548,20 @@ The menu item visibility is controlled by `ShowCaptureTest` (same logic as `Show
 | +-- Common ----------+  +-- Live Data -----------------+  |
 | | Channel:  [0    ]   |  | RPM:      1234.5            |  |
 | | Poles:    [4    ]   |  | Voltage:  12.345 V          |  |
-| +-- Init -------------+  | Current:  0.567 A           |  |
-| | Prescaler:[95   ]   |  | Period:   48000 ticks       |  |
-| | Period:   [999999]  |  | Width:    24000 ticks       |  |
-| | Edge:     [-1   ]   |  | Channel:  CH0              |  |
-| +-- Run --------------+  | Count:    12345             |  |
-| | Mode:     [0    ]   |  +-----------------------------+  |
-| | Duty:     [0    ]   |                                   |
-| | Delay ms: [0    ]   |                                   |
-| | Vth (V):  [1.0  ]   |                                   |
+| | MA:       [16   ]   |  | Current:  0.567 A           |  |
+| +-- Init -------------+  | Period:   48000 ticks       |  |
+| | Prescaler:[95   ]   |  | Width:    24000 ticks       |  |
+| | Period:   [999999]  |  | Channel:  CH0              |  |
+| | Edge:     [Rising]  |  | Count:    12345             |  |
+| +-- Run --------------+  +-----------------------------+  |
+| | Mode:     [0    ]   |                                   |
+| |[x]Duty:   [0    ]   |                                   |
+| |[ ]Delay:  [0    ]   |                                   |
+| |[ ]Vth:    [1.0  ]   |                                   |
 | +---------------------+                                   |
-| [> Run] [# Stop] [Init] [Set Pole] [Set Edge]             |
+| [> Start] [# Stop] [Run] [Init] [Set Pole] [Set Edge]     |
 | [Self Test Start] [Self Test Stop] [Subscribe/Unsubscribe] |
-| Status: Run Capture 0 OK                                  |
+| Status: Start Capture ch0 OK                               |
 +-----------------------------------------------------------+
 ```
 
@@ -548,8 +569,9 @@ The menu item visibility is controlled by `ShowCaptureTest` (same logic as `Show
 
 | Button | Action | API Call |
 |--------|--------|----------|
-| **Run** | Compound: subscribe + init + pole + run | `RunAsync(channel, prescaler, period, edge, poles, mode, duty, delayMs, vth)` |
+| **Start** | Compound: init + pole + subscribe + run | `InitAsync` + `SetPoleAsync` + `RunAsync` (same as `StartCaptureAsync` flow) |
 | **Stop** | Stop capture + unsubscribe | `StopAndUnsubscribeAsync(channel)` |
+| **Run** | Subscribe + send CAP:run only (no init/pole) | `RunAsync(buildRunCommand())` |
 | **Init** | Initialize capture timer only | `InitAsync(channel, prescaler, period, edge)` |
 | **Set Pole** | Set pole number only | `SetPoleAsync(channel, poles)` |
 | **Set Edge** | Change edge polarity only | `SetEdgeAsync(channel, edge)` |
@@ -709,9 +731,56 @@ double rpm = 60.0 * 1_000_000 / data.Period;
 **No-signal detection:**
 
 ```csharp
-if (data.Period == 0xFFFFFFFF || data.Period >= 1_000_000)
-    rpm = 0;  // Motor stalled or timer overflow
+if (data.IsNoSignal)   // Period == 0xFFFFFFFF || Period >= 1_000_000
+{
+    _rpmBuffer.Clear();
+    CurrentRpm = 0;    // Motor stalled or timer overflow
+}
 ```
+
+---
+
+## RPM Moving Average
+
+Both `CaptureTestViewModel` and `MxxxxViewModel` apply a configurable moving average filter to smooth RPM readings.
+
+### Configuration
+
+| Property | Type | Default | UI Control |
+|----------|------|---------|------------|
+| `MovingAverageSize` | `int` | `16` | TextBox with `UpdateSourceTrigger=LostFocus` |
+
+- **CaptureTest**: "MA:" field in Common params group
+- **MXXXX View**: "MA:" field below Edge dropdown in Exit Mode capture settings
+
+### Implementation
+
+```csharp
+// Fields
+[ObservableProperty]
+private int _movingAverageSize = 16;
+private readonly Queue<double> _rpmBuffer = new();
+
+// In OnMeasurementDataReceived:
+double rpm = 60.0 * 1_000_000 / data.Period;
+
+_rpmBuffer.Enqueue(rpm);
+while (_rpmBuffer.Count > MovingAverageSize)
+    _rpmBuffer.Dequeue();
+
+double avg = 0;
+foreach (var v in _rpmBuffer) avg += v;
+avg /= _rpmBuffer.Count;
+CurrentRpm = Math.Round(avg, 1);
+```
+
+### Behavior
+
+- **Window fills gradually**: First sample shows instant RPM, then smoothing increases as buffer fills
+- **No-signal clears buffer**: When `data.IsNoSignal`, the buffer is cleared and RPM set to 0
+- **Stop clears buffer**: Stopping capture or disabling RPM clears the buffer
+- **Size change trims buffer**: Reducing `MovingAverageSize` immediately trims excess samples from the buffer
+- **Minimum size**: Clamped to 1 (effectively disables averaging)
 
 ---
 
@@ -744,6 +813,7 @@ if (data.Period == 0xFFFFFFFF || data.Period >= 1_000_000)
 | Run succeeds but no RPM data | No FG signal / motor not running | Use Self Test for loopback test |
 | RPM shows 0 with motor running | Timer overflow (period >= 1M) | Reduce prescaler or check FG wiring |
 | RPM value is wrong | Wrong pole count | Set Poles to match motor FG output |
+| RPM display is jittery | Moving average window too small | Increase MA value (default 16) |
 | Commands fail with timeout | Another service holding UartChannelLock | Check for deadlocks in Console log |
 | Measurement count not incrementing | Not subscribed | Click Subscribe or use Run (auto-subscribes) |
 | Voltage always shows 0 | ADC monitor task not running | Send `ADC:init` before starting capture |
@@ -763,6 +833,8 @@ if (data.Period == 0xFFFFFFFF || data.Period >= 1_000_000)
 | `Views/CaptureTestWindow.xaml` / `.cs` | Test window (thin shell) |
 | `Views/CaptureTestUserControl.xaml` / `.cs` | Test GUI layout |
 | `Services/Infrastructure/ServiceCollectionExtensions.cs` | DI registration |
+| `ViewModels/Families/MxxxxViewModel.cs` | MXXXX Exit Mode RPM capture (uses ICaptureService) |
 | `ViewModels/MainViewModel.cs` | Menu command + window management |
+| `Views/Families/MxxxxView.xaml` | MXXXX view with RPM display + MA input |
 | `Views/MainWindow.xaml` | Menu item |
 | `docs/spec_walkthrough/MCU_CaptureFunction Commands.md` | MCU firmware command spec |

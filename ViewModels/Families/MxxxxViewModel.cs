@@ -8,7 +8,9 @@ using GmtTestTool.Services.Infrastructure;
 using GmtTestTool.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
+using GmtTestTool.ViewModels;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,6 +28,7 @@ namespace GmtTestTool.ViewModels.Families
         // MXXXX-specific DI fields
         private readonly IMxxxxOperationService _mxxxOpService;
         private readonly GpioTestViewModel _gpioTestViewModel;
+        private readonly ICaptureService _captureService;
 
         // Override base property
         public override string FamilyName => "MXXXX";
@@ -101,17 +104,36 @@ namespace GmtTestTool.ViewModels.Families
         private double _currentRpm;
 
         [ObservableProperty]
+        private int _movingAverageSize = 16;
+
+        private readonly Queue<double> _rpmBuffer = new();
+
+        partial void OnMovingAverageSizeChanged(int value)
+        {
+            if (value < 1) MovingAverageSize = 1;
+            while (_rpmBuffer.Count > value)
+                _rpmBuffer.Dequeue();
+        }
+
+        [ObservableProperty]
         private bool _isExitModeRpmEnabled;
 
         [ObservableProperty]
         private int _exitModeSelectedPoles = 4;
 
         [ObservableProperty]
-        private int _exitModeCaptureEdge;  // 0=Rising, 1=Falling
+        private int _selectedEdgeIndex;  // Index into EdgeOptions list
+
+        /// <summary>
+        /// Edge dropdown items: Rising (0) / Falling (-1). Shared format with CaptureTestViewModel.
+        /// </summary>
+        public List<EdgeOption> EdgeOptions { get; } =
+        [
+            new("Rising", 0),
+            new("Falling", -1),
+        ];
 
         public int[] AvailablePoles { get; } = new[] { 1, 2, 4, 6, 8, 10, 12, 180, 360, 720, 1440 };
-
-        private HidReportParser? _subscribedParser;
 
         [ObservableProperty]
         private bool _isVerifyingChip;
@@ -165,11 +187,13 @@ namespace GmtTestTool.ViewModels.Families
             IMxxxxOperationService mxxxxOpService,
             IChipStateService chipStateService,
             GpioTestViewModel gpioTestViewModel,
+            ICaptureService captureService,
             ILogger logger)
             : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, operationModeService, chipStateService, logger)
         {
             _mxxxOpService = mxxxxOpService;
             _gpioTestViewModel = gpioTestViewModel;
+            _captureService = captureService;
 
             // 訂閱操作模式變更以通知 IsUserMode
             _operationModeService.PropertyChanged += (s, e) =>
@@ -330,9 +354,7 @@ namespace GmtTestTool.ViewModels.Families
             if (!IsExitModeRpmEnabled) return;
             try
             {
-                var transport = _serviceProvider.GetRequiredService<ITransportLayer>();
-                if (transport.IsConnected)
-                    await transport.SendCommandAsync($"CAP:pole:0:{GetCapturePoles(value)}\n");
+                await _captureService.SetPoleAsync(0, GetCapturePoles(value));
             }
             catch (Exception ex)
             {
@@ -340,7 +362,7 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
-        async partial void OnExitModeCaptureEdgeChanged(int value)
+        async partial void OnSelectedEdgeIndexChanged(int value)
         {
             if (!IsExitModeRpmEnabled) return;
             // Need to re-init capture with new edge
@@ -352,30 +374,17 @@ namespace GmtTestTool.ViewModels.Families
         {
             try
             {
-                var transport = _serviceProvider.GetRequiredService<ITransportLayer>();
-                if (!transport.IsConnected) return;
+                var edge = EdgeOptions[SelectedEdgeIndex].Value;
+                var poles = GetCapturePoles(ExitModeSelectedPoles);
 
-                // Subscribe to measurement data from HID parser
-                var hidTransport = transport as UsbHidTransport;
-                var parser = hidTransport?.CurrentDevice?.ReportParser;
-                if (parser == null) return;
-
-                // Unsubscribe from any previous parser
-                if (_subscribedParser != null)
-                    _subscribedParser.MeasurementDataReceived -= OnMeasurementDataReceived;
-
-                parser.MeasurementDataReceived += OnMeasurementDataReceived;
-                _subscribedParser = parser;
-
-                // Init capture: channel 0, prescaler 95, max period 999999
-                await transport.SendCommandAsync($"CAP:init:0:95:999999:{ExitModeCaptureEdge}\n");
-                await transport.SendCommandAsync($"CAP:pole:0:{GetCapturePoles(ExitModeSelectedPoles)}\n");
-                await transport.SendCommandAsync("CAP:run:0:0\n");
+                _captureService.MeasurementDataReceived += OnMeasurementDataReceived;
+                await _captureService.StartCaptureAsync(0, poles, edge);
 
                 _logger.Information("[MXXXX] Exit mode RPM capture started");
             }
             catch (Exception ex)
             {
+                _captureService.MeasurementDataReceived -= OnMeasurementDataReceived;
                 _logger.Error($"[MXXXX] Failed to start RPM capture: {ex.Message}");
                 IsExitModeRpmEnabled = false;
             }
@@ -385,17 +394,10 @@ namespace GmtTestTool.ViewModels.Families
         {
             try
             {
-                // Unsubscribe from measurement data
-                if (_subscribedParser != null)
-                {
-                    _subscribedParser.MeasurementDataReceived -= OnMeasurementDataReceived;
-                    _subscribedParser = null;
-                }
+                _captureService.MeasurementDataReceived -= OnMeasurementDataReceived;
+                await _captureService.StopAndUnsubscribeAsync(0);
 
-                var transport = _serviceProvider.GetRequiredService<ITransportLayer>();
-                if (transport.IsConnected)
-                    await transport.SendCommandAsync("CAP:stop:0\n");
-
+                _rpmBuffer.Clear();
                 CurrentRpm = 0;
                 _logger.Information("[MXXXX] Exit mode RPM capture stopped");
             }
@@ -405,10 +407,11 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
-        private void OnMeasurementDataReceived(object? sender, (uint Period, uint Width, ushort BusVoltage, short ShuntVoltage, uint TimeMs) data)
+        private void OnMeasurementDataReceived(object? sender, CaptureData data)
         {
-            if (data.Period == 0xFFFFFFFF || data.Period >= 1_000_000)
+            if (data.IsNoSignal)
             {
+                _rpmBuffer.Clear();
                 CurrentRpm = 0;
                 return;
             }
@@ -416,7 +419,15 @@ namespace GmtTestTool.ViewModels.Families
             int poles = ExitModeSelectedPoles;
             double rpmRatio = poles >= 180 ? poles / 720.0 : 1.0;
             double rpm = 60.0 * 1_000_000 * rpmRatio / data.Period;
-            CurrentRpm = Math.Round(rpm, 1);
+
+            _rpmBuffer.Enqueue(rpm);
+            while (_rpmBuffer.Count > MovingAverageSize)
+                _rpmBuffer.Dequeue();
+
+            double avg = 0;
+            foreach (var v in _rpmBuffer) avg += v;
+            avg /= _rpmBuffer.Count;
+            CurrentRpm = Math.Round(avg, 1);
         }
 
         #endregion

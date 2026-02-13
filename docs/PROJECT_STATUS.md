@@ -1,7 +1,7 @@
 # 🚀 Project Status & Handoff Context
 
-> **Last Updated:** 2026-02-04 18:00
-> **Current Phase:** Code Quality & Architecture Improvements
+> **Last Updated:** 2026-02-13 18:00
+> **Current Phase:** Capture Service Refactoring & RPM Measurement Improvements
 
 ## 🛠 Technical Context (Environment)
 
@@ -32,6 +32,55 @@
 * [ ] 擴展動態下拉選單同步至其他晶片系列 (如 M8160)
 
 ### ✅ Recently Completed (最近完成)
+
+* [x] **RPM Moving Average Display** (2026-02-13):
+  * **Purpose**: Smooth RPM readings with configurable moving average filter
+  * **Implementation**:
+    - Added `MovingAverageSize` property (default: 16) to both `CaptureTestViewModel` and `MxxxxViewModel`
+    - Uses `Queue<double>` as sliding window buffer for RPM samples
+    - Buffer auto-trims when window size is reduced; clears on stop/no-signal
+    - Added "MA:" text input to both CaptureTestUserControl.xaml (Common params group) and MxxxxView.xaml (capture settings section)
+  * **UI**:
+    - CaptureTest: New row in Common params group with `UpdateSourceTrigger=LostFocus`
+    - MXXXX View: New row below Edge dropdown in Exit Mode capture settings
+  * **Modified Files**:
+    - `ViewModels/CaptureTestViewModel.cs`: Moving average field/property + buffer logic
+    - `ViewModels/Families/MxxxxViewModel.cs`: Moving average field/property + buffer logic
+    - `Views/CaptureTestUserControl.xaml`: MA text input row
+    - `Views/Families/MxxxxView.xaml`: MA text input row
+  * **Build Status**: 0 errors, 0 warnings
+
+* [x] **ICaptureService StartCaptureAsync API & MXXXX Refactoring** (2026-02-13):
+  * **Purpose**: Add compound capture API and refactor MXXXX Exit Mode RPM to use `ICaptureService` instead of raw transport calls
+  * **Changes**:
+    1. **ICaptureService**: Added `StartCaptureAsync(channel, poles, edge, prescaler, period)` compound method
+    2. **CaptureService**: Implemented as Init + delay + SetPole + delay + Subscribe + Run (single lock for init+pole sequence)
+    3. **MxxxxViewModel Refactoring**:
+       - Injected `ICaptureService` via constructor (DI resolves automatically)
+       - Replaced raw `transport.SendCommandAsync()` calls with `_captureService.StartCaptureAsync()` / `StopAndUnsubscribeAsync()` / `SetPoleAsync()`
+       - Removed `_subscribedParser` field (CaptureService manages HID subscription internally)
+       - Changed `OnMeasurementDataReceived` from raw tuple to typed `CaptureData` record
+    4. **Edge Value Bug Fix**:
+       - Old: `ExitModeCaptureEdge` sent ComboBox index (0=Rising, 1=Falling) - **1 is wrong**, MCU expects -1
+       - New: `SelectedEdgeIndex` + `EdgeOptions` list (reuses `EdgeOption` record from CaptureTestViewModel)
+       - Correct values: Rising=0, Falling=-1
+    5. **XAML**: Replaced hardcoded ComboBoxItem children with `ItemsSource="{Binding EdgeOptions}"`
+  * **Bug Fixed**: Edge dropdown sent value `1` for Falling instead of `-1`, causing incorrect capture polarity
+  * **Modified Files**:
+    - `Services/Interfaces/ICaptureService.cs`: Added `StartCaptureAsync`
+    - `Services/Hardware/CaptureService.cs`: Implemented `StartCaptureAsync`
+    - `ViewModels/Families/MxxxxViewModel.cs`: Full refactoring
+    - `Views/Families/MxxxxView.xaml`: Edge ComboBox binding update
+  * **Build Status**: 0 errors, 0 warnings
+
+* [x] **Capture Test UI Enhancement** (2026-02-13, Commit: 0e0c435):
+  * **Purpose**: Enhance Capture Test UI with Start button, edge dropdown and optional run params
+  * **Features**:
+    - Added Start button (compound: Init + Pole + Run)
+    - Added Edge dropdown with EdgeOption record (Rising=0, Falling=-1)
+    - Added optional run params (Duty, Delay, Vth) with include checkboxes
+    - Added tooltips to all parameters
+    - Embedded PWM control with shared Singleton ViewModel
 
 * [x] **GXXXX Multi-Chip I2C Address Fix and Optimization** (2026-02-04):
   * **Problem**: I2C addresses showing incorrect 0xA0 instead of chip-specific addresses in multi-chip mode
@@ -805,6 +854,14 @@
 ## 📝 Handoff Notes (交接筆記)
 
 ### 重要架構決策
+
+* **ICaptureService 統一 Capture API** (2026-02-13):
+  * **CaptureService**: 封裝所有 `CAP:xxx` 文字命令，管理 HID 訂閱，使用 `UartChannelLock` 防止命令交錯。
+  * **StartCaptureAsync**: 複合操作（Init + SetPole + Subscribe + Run），簡化呼叫端。
+  * **StopAndUnsubscribeAsync**: 複合停止 + 取消訂閱。
+  * **MxxxxViewModel**: 不再直接使用 `ITransportLayer` 發送 CAP 命令，改用 `ICaptureService` API。
+  * **EdgeOption 共享**: `EdgeOption` record 定義在 `CaptureTestViewModel.cs`，MXXXX View 透過 `using GmtTestTool.ViewModels` 引用。
+  * **Moving Average**: RPM 顯示使用可設定的移動平均（預設 16 個樣本），`Queue<double>` 滑動視窗實作。
 
 * **OPT-6: 統一配置服務架構** (2026-01-25):
   * **ConfigurationManager**: 負責統一初始化和自動遷移,在 `App.xaml.cs` 啟動時調用。

@@ -362,12 +362,15 @@ public partial class UsbConnectionViewModel : ObservableObject
                 {
                     try
                     {
+                        await _transport.SendCommandAsync("CAP:init:0:95:999999:-1\n", silent: true);
+                        await _transport.SendCommandAsync("CAP:init:1:95:999999:-1\n", silent: true);
                         await _transport.SendCommandAsync("CAP:stop:0\n", silent: true);
-                        _logger.Debug("已發送 CAP:stop 停止殘留硬體擷取");
+                        await _transport.SendCommandAsync("CAP:stop:1\n", silent: true);
+                        _logger.Debug("已發送 CAP:init + CAP:stop (ch0+ch1) 停止殘留硬體擷取");
                     }
                     catch (Exception ex)
                     {
-                        _logger.Debug($"CAP:stop 發送失敗（可忽略）: {ex.Message}");
+                        _logger.Debug($"CAP:init/stop 發送失敗（可忽略）: {ex.Message}");
                     }
                 }
 

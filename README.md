@@ -127,6 +127,7 @@ Low-level (HidDeviceInstance, SerialPort)
 - **I2C 測試視窗**：獨立的 I2C 讀寫測試工具，與暫存器視圖參數同步
 - **控制台視窗**：即時顯示 Serilog 日誌訊息
 - **PWM 測試視窗**：PWM 波形生成與測試工具
+- **Capture 測試視窗**：FG 訊號擷取測試工具，支援 Init/Run/Stop/Edge/Pole 命令、即時 RPM/電壓/電流顯示、內建 PWM 控制、可設定移動平均濾波
 - **WebView 自動化測試**：基於 Playwright + Pytest 的嵌入式 Web UI 自動化測試方案 (詳見 `WEBVIEW_DEBUG_TUTORIAL.md`)
 - **GPIO 控制面板**：GXXXX 系列專用的 GPIO 控制工具（BackDoor/Engineering 模式）
   - 簡化單一 GPIO 控制：PA4 (ENA) 腳位
@@ -324,7 +325,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-01-29 18:00
+**最後更新**：2026-02-13 18:00
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.7.2 (Log Verbosity Optimization)
+**版本**：v3.8.0 (ICaptureService API & RPM Moving Average)
 
