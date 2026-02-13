@@ -53,11 +53,9 @@ public interface ICaptureService : IDisposable
     Task SetEdgeAsync(int channel, int edge, CancellationToken ct = default);
 
     /// <summary>
-    /// Compound operation: Subscribe + CAP:init + CAP:pole + CAP:run in one call.
+    /// Subscribe + send a CAP:run command string (caller builds the parameter list).
     /// </summary>
-    Task RunAsync(int channel = 0, int prescaler = 95, int period = 999999, int edge = -1,
-        int poles = 4, int mode = 0, float duty = 0, int delay = 0, float vth = 1.0f,
-        CancellationToken ct = default);
+    Task RunAsync(string runCommand, CancellationToken ct = default);
 
     /// <summary>
     /// CAP:stop - Stop capture on a channel.

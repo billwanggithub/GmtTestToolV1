@@ -42,8 +42,9 @@
 
             <!-- Button bar -->
             <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                <Button Content="&#x25B6; Run" Command="{Binding RunCommand}" Padding="12,6" Margin="0,0,6,0" />
+                <Button Content="&#x25B6; Start" Command="{Binding StartCommand}" Padding="12,6" Margin="0,0,6,0" ToolTip="Init + Pole + Run" />
                 <Button Content="&#x25A0; Stop" Command="{Binding StopCommand}" Padding="12,6" Margin="0,0,6,0" />
+                <Button Content="Run" Command="{Binding RunCommand}" Padding="8,6" Margin="0,0,6,0" ToolTip="Send CAP:run only" />
                 <Button Content="Init" Command="{Binding InitCommand}" Padding="8,6" Margin="0,0,6,0" />
                 <Button Content="Set Pole" Command="{Binding SetPoleCommand}" Padding="8,6" Margin="0,0,6,0" />
                 <Button Content="Set Edge" Command="{Binding SetEdgeCommand}" Padding="8,6" Margin="0,0,6,0" />
@@ -126,18 +127,20 @@
                                      ToolTip="Timer auto-reload value / timeout in µs (default: 999999 = ~1 sec)"
                                      KeyDown="TextBox_KeyDown" />
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="Edge:" Style="{StaticResource ParamLabel}"
-                                     ToolTip="Capture edge polarity: -1 = falling edge, 0 = rising edge" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ParamTextBox}"
-                                     Text="{Binding Edge, UpdateSourceTrigger=LostFocus}"
-                                     ToolTip="Capture edge polarity: -1 = falling edge, 0 = rising edge"
-                                     KeyDown="TextBox_KeyDown" />
+                                     ToolTip="Capture edge polarity: Rising (0) or Falling (-1)" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" Width="72" Height="24" Margin="0,2"
+                                      VerticalContentAlignment="Center"
+                                      ItemsSource="{Binding EdgeOptions}"
+                                      SelectedIndex="{Binding SelectedEdgeIndex}"
+                                      ToolTip="Capture edge polarity: Rising (0) or Falling (-1)" />
                         </Grid>
                     </GroupBox>
 
-                    <!-- Run -->
+                    <!-- Run (checkboxes control which optional params are sent) -->
                     <GroupBox Header="Run" Padding="8,4" Margin="0,4,0,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
@@ -147,27 +150,37 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Mode:" Style="{StaticResource ParamLabel}"
+                            <!-- Mode (always sent) -->
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Mode:" Style="{StaticResource ParamLabel}"
                                      ToolTip="0 = PWM on/off, 1 = power-up mode (waits for voltage threshold)" />
-                            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                            <TextBox Grid.Row="0" Grid.Column="2" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Mode, UpdateSourceTrigger=LostFocus}"
                                      ToolTip="0 = PWM on/off, 1 = power-up mode (waits for voltage threshold)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Duty:" Style="{StaticResource ParamLabel}"
+                            <!-- Duty (optional) -->
+                            <CheckBox Grid.Row="1" Grid.Column="0" IsChecked="{Binding IncludeDuty}" VerticalAlignment="Center" Margin="0,0,4,0"
+                                      ToolTip="Include duty in CAP:run command" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="Duty:" Style="{StaticResource ParamLabel}"
                                      ToolTip="PWM duty cycle 0~100% (values &gt;100 or &lt;0 are ignored)" />
-                            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                            <TextBox Grid.Row="1" Grid.Column="2" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Duty, UpdateSourceTrigger=LostFocus}"
                                      ToolTip="PWM duty cycle 0~100% (values &gt;100 or &lt;0 are ignored)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Delay (ms):" Style="{StaticResource ParamLabel}"
+                            <!-- Delay (optional) -->
+                            <CheckBox Grid.Row="2" Grid.Column="0" IsChecked="{Binding IncludeDelay}" VerticalAlignment="Center" Margin="0,0,4,0"
+                                      ToolTip="Include delay in CAP:run command" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="Delay (ms):" Style="{StaticResource ParamLabel}"
                                      ToolTip="Delay in ms after PWM start before capture begins (uint16)" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                            <TextBox Grid.Row="2" Grid.Column="2" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding DelayMs, UpdateSourceTrigger=LostFocus}"
                                      ToolTip="Delay in ms after PWM start before capture begins (uint16)"
                                      KeyDown="TextBox_KeyDown" />
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Vth (V):" Style="{StaticResource ParamLabel}"
+                            <!-- Vth (optional) -->
+                            <CheckBox Grid.Row="3" Grid.Column="0" IsChecked="{Binding IncludeVth}" VerticalAlignment="Center" Margin="0,0,4,0"
+                                      ToolTip="Include Vth in CAP:run command" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="Vth (V):" Style="{StaticResource ParamLabel}"
                                      ToolTip="Voltage threshold in V for power-up mode (mode=1 only, default: 1.0)" />
-                            <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource ParamTextBox}"
+                            <TextBox Grid.Row="3" Grid.Column="2" Style="{StaticResource ParamTextBox}"
                                      Text="{Binding Vth, UpdateSourceTrigger=LostFocus}"
                                      ToolTip="Voltage threshold in V for power-up mode (mode=1 only, default: 1.0)"
                                      KeyDown="TextBox_KeyDown" />

@@ -115,9 +115,7 @@ public class CaptureService : ICaptureService
         }
     }
 
-    public async Task RunAsync(int channel = 0, int prescaler = 95, int period = 999999, int edge = -1,
-        int poles = 4, int mode = 0, float duty = 0, int delay = 0, float vth = 1.0f,
-        CancellationToken ct = default)
+    public async Task RunAsync(string runCommand, CancellationToken ct = default)
     {
         // Subscribe first (outside lock - no transport command)
         SubscribeMeasurementData();
@@ -125,12 +123,9 @@ public class CaptureService : ICaptureService
         await _lock.WaitAsync(ct);
         try
         {
-            await InitAsyncCore(channel, prescaler, period, edge, ct);
-            await SetPoleAsyncCore(channel, poles, ct);
-
-            var cmd = $"CAP:run:{mode}:{channel}:{duty}:{delay}:{vth}\n";
+            var cmd = runCommand.EndsWith('\n') ? runCommand : runCommand + "\n";
             await _transport.SendCommandAsync(cmd, false, ct);
-            _logger.Information($"[Capture] Run ch{channel} mode={mode} duty={duty} delay={delay} vth={vth}");
+            _logger.Information($"[Capture] {cmd.TrimEnd()}");
         }
         finally
         {

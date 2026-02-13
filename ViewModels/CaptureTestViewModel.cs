@@ -8,6 +8,14 @@ using GmtTestTool.Services;
 namespace GmtTestTool.ViewModels;
 
 /// <summary>
+/// Dropdown item for edge polarity selection.
+/// </summary>
+public record EdgeOption(string Label, int Value)
+{
+    public override string ToString() => Label;
+}
+
+/// <summary>
 /// Test GUI ViewModel for standalone capture service testing.
 /// Provides UI for all CAP commands + live measurement display.
 /// </summary>
@@ -37,17 +45,40 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     private int _period = 999999;
 
     [ObservableProperty]
-    private int _edge = -1;
+    private int _selectedEdgeIndex;
 
-    // --- Run params ---
+    /// <summary>
+    /// Edge dropdown items: Rising (0) / Falling (-1).
+    /// </summary>
+    public List<EdgeOption> EdgeOptions { get; } =
+    [
+        new("Rising", 0),
+        new("Falling", -1),
+    ];
+
+    /// <summary>
+    /// The actual edge value derived from the selected dropdown item.
+    /// </summary>
+    public int Edge => EdgeOptions[SelectedEdgeIndex].Value;
+
+    // --- Run params (with include checkboxes for optional params) ---
     [ObservableProperty]
     private int _mode;
+
+    [ObservableProperty]
+    private bool _includeDuty;
 
     [ObservableProperty]
     private float _duty;
 
     [ObservableProperty]
+    private bool _includeDelay;
+
+    [ObservableProperty]
     private int _delayMs;
+
+    [ObservableProperty]
+    private bool _includeVth;
 
     [ObservableProperty]
     private float _vth = 1.0f;
@@ -89,20 +120,60 @@ public partial class CaptureTestViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private async Task Start()
+    {
+        try
+        {
+            await _captureService.InitAsync(Channel, Prescaler, Period, Edge);
+            await Task.Delay(100);
+            await _captureService.SetPoleAsync(Channel, Poles);
+            await Task.Delay(100);
+            var cmd = BuildRunCommand();
+            await _captureService.RunAsync(cmd);
+            IsSubscribed = _captureService.IsSubscribed;
+            StatusMessage = $"Start Capture ch{Channel} OK";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Start failed: {ex.Message}";
+            _logger.Error($"[CaptureTest] Start failed: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
     private async Task Run()
     {
         try
         {
-            await _captureService.RunAsync(Channel, Prescaler, Period, Edge, Poles, Mode, Duty, DelayMs, Vth);
+            var cmd = BuildRunCommand();
+            await _captureService.RunAsync(cmd);
             IsSubscribed = _captureService.IsSubscribed;
-            PwmViewModel.Duty = Duty;
-            StatusMessage = $"Run Capture {Channel} OK";
+            StatusMessage = $"Sent: {cmd}";
         }
         catch (Exception ex)
         {
             StatusMessage = $"Run failed: {ex.Message}";
             _logger.Error($"[CaptureTest] Run failed: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Build CAP:run command string based on checked parameters.
+    /// Format: CAP:run[:mode[:ch[:duty[:delay[:vth]]]]]
+    /// Channel always comes from Common params. Other params are positional —
+    /// stops appending at the first unchecked parameter.
+    /// </summary>
+    private string BuildRunCommand()
+    {
+        // Mode and Channel are always included
+        var cmd = $"CAP:run:{Mode}:{Channel}";
+        if (!IncludeDuty) return cmd;
+        cmd += $":{Duty}";
+        if (!IncludeDelay) return cmd;
+        cmd += $":{DelayMs}";
+        if (!IncludeVth) return cmd;
+        cmd += $":{Vth}";
+        return cmd;
     }
 
     [RelayCommand]
