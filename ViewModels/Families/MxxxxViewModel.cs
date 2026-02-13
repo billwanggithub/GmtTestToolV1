@@ -12,6 +12,9 @@ using GmtTestTool.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Text;
+
 using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
@@ -29,6 +32,10 @@ namespace GmtTestTool.ViewModels.Families
         private readonly IMxxxxOperationService _mxxxOpService;
         private readonly GpioTestViewModel _gpioTestViewModel;
         private readonly ICaptureService _captureService;
+        private readonly IPlotService _plotService;
+        private long _offlineRpmAccumulatedTicks;
+        private StreamWriter? _offlineRpmLogWriter;
+        private string? _offlineRpmLogFilePath;
 
         // Override base property
         public override string FamilyName => "MXXXX";
@@ -188,12 +195,14 @@ namespace GmtTestTool.ViewModels.Families
             IChipStateService chipStateService,
             GpioTestViewModel gpioTestViewModel,
             ICaptureService captureService,
+            IPlotService plotService,
             ILogger logger)
             : base(serviceProvider, chipDefinitionLoader, registerViewViewModel, operationModeService, chipStateService, logger)
         {
             _mxxxOpService = mxxxxOpService;
             _gpioTestViewModel = gpioTestViewModel;
             _captureService = captureService;
+            _plotService = plotService;
 
             // 訂閱操作模式變更以通知 IsUserMode
             _operationModeService.PropertyChanged += (s, e) =>
@@ -380,6 +389,12 @@ namespace GmtTestTool.ViewModels.Families
                 _captureService.MeasurementDataReceived += OnMeasurementDataReceived;
                 await _captureService.StartCaptureAsync(0, poles, edge);
 
+                _offlineRpmAccumulatedTicks = 0;
+                InitializeOfflineLogging();
+                _ = _plotService.ShowPlotWindowAsync();
+                _ = _plotService.ClearAllDataAsync();
+                _ = _plotService.AddSignalAsync("RPM", false);
+
                 _logger.Information("[MXXXX] Offline mode RPM capture started");
             }
             catch (Exception ex)
@@ -396,6 +411,7 @@ namespace GmtTestTool.ViewModels.Families
             {
                 _captureService.MeasurementDataReceived -= OnMeasurementDataReceived;
                 await _captureService.StopAndUnsubscribeAsync(0);
+                CloseOfflineLogging();
 
                 _rpmBuffer.Clear();
                 CurrentRpm = 0;
@@ -409,8 +425,13 @@ namespace GmtTestTool.ViewModels.Families
 
         private void OnMeasurementDataReceived(object? sender, CaptureData data)
         {
+            _offlineRpmAccumulatedTicks += data.Period;
+            double timeSec = Math.Round(_offlineRpmAccumulatedTicks / 1_000_000.0, 4);
+
             if (data.IsNoSignal)
             {
+                _ = _plotService.AddDataPointAsync("RPM", timeSec, 0);
+                _offlineRpmLogWriter?.WriteLine($"{timeSec},{data.Period},0");
                 _rpmBuffer.Clear();
                 CurrentRpm = 0;
                 return;
@@ -420,6 +441,9 @@ namespace GmtTestTool.ViewModels.Families
             double rpmRatio = poles >= 180 ? poles / 720.0 : 1.0;
             double rpm = 60.0 * 1_000_000 * rpmRatio / data.Period;
 
+            _ = _plotService.AddDataPointAsync("RPM", timeSec, rpm);
+            _offlineRpmLogWriter?.WriteLine($"{timeSec},{data.Period},{rpm:F1}");
+
             _rpmBuffer.Enqueue(rpm);
             while (_rpmBuffer.Count > MovingAverageSize)
                 _rpmBuffer.Dequeue();
@@ -428,6 +452,40 @@ namespace GmtTestTool.ViewModels.Families
             foreach (var v in _rpmBuffer) avg += v;
             avg /= _rpmBuffer.Count;
             CurrentRpm = Math.Round(avg, 1);
+        }
+
+        private void InitializeOfflineLogging()
+        {
+            try
+            {
+                string dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+                _offlineRpmLogFilePath = Path.Combine(dir, $"Mxxxx_Offline_RPM_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+                _offlineRpmLogWriter = new StreamWriter(_offlineRpmLogFilePath, false, Encoding.UTF8);
+                _offlineRpmLogWriter.WriteLine("Timestamp(s),Period(us),RPM");
+                _logger.Information($"[MXXXX] Offline RPM log started: {_offlineRpmLogFilePath}");
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[MXXXX] Failed to init offline RPM log: {ex.Message}");
+            }
+        }
+
+        private void CloseOfflineLogging()
+        {
+            if (_offlineRpmLogWriter != null)
+            {
+                try
+                {
+                    _offlineRpmLogWriter.Flush();
+                    _offlineRpmLogWriter.Close();
+                    _offlineRpmLogWriter.Dispose();
+                }
+                catch { }
+                _offlineRpmLogWriter = null;
+                _logger.Information("[MXXXX] Offline RPM log file closed.");
+            }
         }
 
         #endregion
