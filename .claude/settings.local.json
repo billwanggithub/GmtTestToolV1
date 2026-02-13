@@ -73,7 +73,11 @@
       "WebFetch(domain:medium.com)",
       "WebFetch(domain:www.neteye-blog.com)",
       "WebFetch(domain:www.mykolaaleksandrov.dev)",
-      "WebFetch(domain:blog.jetbrains.com)"
+      "WebFetch(domain:blog.jetbrains.com)",
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" log --oneline -20)",
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" branch -a)",
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" remote -v)",
+      "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" diff --stat)"
     ],
     "deny": [],
     "ask": []

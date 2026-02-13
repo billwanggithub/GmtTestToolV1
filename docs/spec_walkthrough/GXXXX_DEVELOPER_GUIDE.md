@@ -1,26 +1,31 @@
-# GXXXX 晶片家族實作設計指南
+# GXXXX 晶片家族開發者指南
 
 ## 📋 文件概述
 
-**目的**: 本文件為 GXXXX (G-series) 晶片家族的完整實作設計指南，提供給 AI 助理和開發者在程式碼變更後進行驗證檢查使用。
+**目的**: 本文件為 GXXXX (G-series) 晶片家族的**完整開發者指南**，整合了實作設計、程式碼模式速查表、及 BackDoor 模式技術深度文件。
+
+> **整合說明**: 本文件整合了以下三份文件：
+> - `GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md` — 架構設計、ViewModel、多晶片模式、DI、XAML
+> - `GXXXX_QUICK_REFERENCE.md` — 30 秒檢查清單、程式碼模式、故障排除、設計原則
+> - `GXXXX_BackDoorMode_Complete_Documentation.md` — BackDoor 技術深度文件、流程圖、時序分析
 
 **目標受眾**: 開發者、AI 助理、程式碼審查者
 
 **相關文件**:
-- **使用者操作指南**: [GXXXX_USER_OPERATION_GUIDE.md](GXXXX_USER_OPERATION_GUIDE.md) - 配置說明、UI 操作、使用者故障排除
-- **快速參考**: [GXXXX_QUICK_REFERENCE.md](GXXXX_QUICK_REFERENCE.md) - 程式碼模式速查表
-- **使用者手冊**: [GXXXX_USER_MANUAL_ZH.md](../GXXXX_USER_MANUAL_ZH.md) - 完整的繁體中文使用手冊
+- **使用者完整指南**: [GXXXX_USER_GUIDE.md](GXXXX_USER_GUIDE.md) - 配置說明、UI 操作、操作模式、使用者故障排除
 
-**最後更新**: 2026-02-02
+**最後更新**: 2026-02-13
+**文件版本**: 1.0
 **維護者**: Bill Wang
-**適用範圍**: GXXXX 系列（G8200、G8202L、G8202P）
+**適用範圍**: GXXXX 系列（G8200、G8201、G8202L、G8202P、G8203）
 
-> **Note**: 本文件專注於實作細節和架構模式。如需配置指南和操作說明，請參考 [GXXXX_USER_OPERATION_GUIDE.md](GXXXX_USER_OPERATION_GUIDE.md)。
+> **Note**: 本文件專注於實作細節和架構模式。如需配置指南和操作說明，請參考 [GXXXX_USER_GUIDE.md](GXXXX_USER_GUIDE.md)。
 
 ---
 
 ## 🎯 目錄
 
+### Part A: 架構與實作（原 Implementation Design Guide）
 1. [架構總覽](#架構總覽)
 2. [核心架構模式 - OPT-2 Template Method](#核心架構模式---opt-2-template-method)
 3. [GXXXX 家族 ViewModel 架構](#gxxxx-家族-viewmodel-架構)
@@ -33,6 +38,22 @@
 10. [XAML 資料綁定](#xaml-資料綁定)
 11. [程式碼檢查清單](#程式碼檢查清單)
 12. [常見錯誤與修正](#常見錯誤與修正)
+
+### Part B: 快速參考（原 Quick Reference）
+13. [30 秒檢查清單](#30-秒檢查清單)
+14. [常見程式碼模式](#常見程式碼模式)
+15. [快速故障排除](#快速故障排除)
+16. [關鍵設計原則](#關鍵設計原則)
+17. [近期更新紀錄](#近期更新紀錄)
+
+### Part C: BackDoor 技術深度文件（原 BackDoor Complete Documentation）
+18. [BackDoor 快速參考](#backdoor-快速參考)
+19. [G8200 BackDoor 詳細流程](#g8200-backdoor-詳細流程)
+20. [G8202P BackDoor 詳細流程](#g8202p-backdoor-詳細流程)
+21. [G8202L BackDoor 詳細流程](#g8202l-backdoor-詳細流程)
+22. [BackDoor 使用範例](#backdoor-使用範例)
+23. [BackDoor 性能與時序分析](#backdoor-性能與時序分析)
+24. [BackDoor 安全注意事項](#backdoor-安全注意事項)
 
 ---
 
@@ -74,6 +95,19 @@ classDiagram
         +RegisterViewViewModel? RegisterView
     }
     
+    class G8201ViewModel {
+        +string ChipName = "G8201"
+        +bool IsBackdoorControlsVisible
+        +string BackDoorStatus
+        +Brush BackDoorStatusColor
+        +EnterBackDoorCommand()
+        +ExitBackDoorCommand()
+        +List~decimal~ Vpos1ItemList
+        +int Vpos1Value
+        +List~decimal~ Vgh1ItemList
+        +int Vgh1Value
+    }
+
     class G8202pViewModel {
         +string ChipName = "G8202P"
         +bool IsBackdoorControlsVisible
@@ -83,8 +117,9 @@ classDiagram
         +ExitBackDoorCommand()
         +List~decimal~ Vpos1ItemList
         +int Vpos1Value
+        +VddSettingsExpander
     }
-    
+
     class G8202lViewModel {
         +string ChipName = "G8202L"
         +bool IsBackdoorControlsVisible
@@ -94,10 +129,17 @@ classDiagram
         +EnterBackDoorCommand()
         +ExitBackDoorCommand()
     }
-    
+
+    class G8203ViewModel {
+        +string ChipName = "G8203"
+        +note: G8201 硬體變體，共用暫存器佈局
+    }
+
     ChipFamilyViewModelBase <|-- GxxxxViewModel : 繼承
+    SpecificChipViewModelBase <|-- G8201ViewModel : 繼承
     SpecificChipViewModelBase <|-- G8202pViewModel : 繼承
     SpecificChipViewModelBase <|-- G8202lViewModel : 繼承
+    SpecificChipViewModelBase <|-- G8203ViewModel : 繼承
     GxxxxViewModel --> SpecificChipViewModelBase : CurrentChip
     GxxxxViewModel --> PenControlViewModel : PenControl
     GxxxxViewModel --> GpioPinViewModel : EnablePin/Io1Pin/Io2Pin
@@ -110,8 +152,10 @@ MainViewModel
     ↓ (routes by chip family)
 GxxxxViewModel (Family Level) ← 繼承 ChipFamilyViewModelBase
     ├─ CurrentChip: ISpecificChipViewModel
-    │   ├─ G8202lViewModel ← 繼承 SpecificChipViewModelBase
-    │   ├─ G8202pViewModel ← 繼承 SpecificChipViewModelBase
+    │   ├─ G8201ViewModel ← 繼承 SpecificChipViewModelBase (VGH/VGL 高壓控制)
+    │   ├─ G8202lViewModel ← 繼承 SpecificChipViewModelBase (Pattern Generator)
+    │   ├─ G8202pViewModel ← 繼承 SpecificChipViewModelBase (VDD Settings)
+    │   ├─ G8203ViewModel ← 繼承 SpecificChipViewModelBase (G8201 硬體變體)
     │   └─ GenericSpecificChipViewModel ← 繼承 SpecificChipViewModelBase
     │
     ├─ Multi-Chip Mode Support
@@ -135,11 +179,13 @@ graph TB
     subgraph "ViewModels"
         MainVM[MainViewModel]
         GxxxxVM[GxxxxViewModel]
+        G8201VM[G8201ViewModel]
         G8202pVM[G8202pViewModel]
         G8202lVM[G8202lViewModel]
+        G8203VM[G8203ViewModel]
         RegViewVM[RegisterViewViewModel]
     end
-    
+
     subgraph "Services - Singleton"
         Logger[ILogger]
         I2C[II2cService]
@@ -148,34 +194,44 @@ graph TB
         ChipState[IChipStateService]
         ChipLoader[ChipDefinitionLoader]
     end
-    
+
     MainVM --> Logger
     MainVM --> I2C
     MainVM --> OpMode
-    
+
     GxxxxVM --> Logger
     GxxxxVM --> MCU
     GxxxxVM --> OpMode
-    GxxxVM --> ChipState
+    GxxxxVM --> ChipState
     GxxxxVM --> ChipLoader
     GxxxxVM --> RegViewVM
-    
+
+    G8201VM --> Logger
+    G8201VM --> I2C
+    G8201VM --> OpMode
+
     G8202pVM --> Logger
     G8202pVM --> I2C
     G8202pVM --> OpMode
-    
+
     G8202lVM --> Logger
     G8202lVM --> I2C
     G8202lVM --> MCU
     G8202lVM --> OpMode
-    
+
+    G8203VM --> Logger
+    G8203VM --> I2C
+    G8203VM --> OpMode
+
     RegViewVM --> Logger
     RegViewVM --> ChipState
-    
+
     style MainVM fill:#e1f5ff
     style GxxxxVM fill:#e1f5ff
+    style G8201VM fill:#fff4e1
     style G8202pVM fill:#fff4e1
     style G8202lVM fill:#fff4e1
+    style G8203VM fill:#fff4e1
     style RegViewVM fill:#e1ffe1
 ```
 
@@ -184,11 +240,11 @@ graph TB
 | 類型 | 檔案路徑 |
 |------|---------|
 | **Family ViewModel** | `ViewModels/Families/GxxxxViewModel.cs` |
-| **Specific ViewModels** | `ViewModels/G8202lViewModel.cs`<br/>`ViewModels/G8202pViewModel.cs` |
+| **Specific ViewModels** | `ViewModels/G8201ViewModel.cs`<br/>`ViewModels/G8202lViewModel.cs`<br/>`ViewModels/G8202pViewModel.cs`<br/>`ViewModels/G8203ViewModel.cs` |
 | **Base Classes** | `ViewModels/Base/ChipFamilyViewModelBase.cs`<br/>`ViewModels/Base/SpecificChipViewModelBase.cs` |
 | **XAML Views** | 目前無 (未來可能在 `Views/Families/` 下) |
 | **晶片定義** | `chips/GXXXX.json` |
-| **GPIO 配置** | `configuration/gpio_config.json` |
+| **GPIO 配置** | `configuration/gpioconfig_gxxxx.json` |
 | **DI 註冊** | `Services/Infrastructure/ServiceCollectionExtensions.cs` |
 
 ---
@@ -552,8 +608,10 @@ private ISpecificChipViewModel ResolveSpecificViewModel(string chipName)
 {
     return chipName.ToUpper() switch
     {
+        "G8201" => _serviceProvider.GetRequiredService<G8201ViewModel>(),
         "G8202L" => _serviceProvider.GetRequiredService<G8202lViewModel>(),
         "G8202P" => _serviceProvider.GetRequiredService<G8202pViewModel>(),
+        "G8203" => _serviceProvider.GetRequiredService<G8203ViewModel>(),
         _ => new GenericSpecificChipViewModel(chipName, _registerViewViewModel)
     };
 }
@@ -564,7 +622,7 @@ private ISpecificChipViewModel ResolveSpecificViewModel(string chipName)
 - [ ] 使用 `ResolveSpecificViewModel()` 解析晶片名稱到 ViewModel
 - [ ] 注入 `RegisterView` 到 Specific ViewModel
 - [ ] 呼叫 `SelectChipByNameAsync()` 載入晶片定義
-- [ ] 使用 DI 容器取得 Specific ViewModel 實例（G8202L, G8202P）
+- [ ] 使用 DI 容器取得 Specific ViewModel 實例（G8201, G8202L, G8202P, G8203）
 - [ ] 未知晶片使用 `GenericSpecificChipViewModel` 作為 fallback
 
 ---
@@ -645,7 +703,66 @@ public partial class G8202lViewModel : SpecificChipViewModelBase, IDisposable
 }
 ```
 
-### 3. 共同初始化模式
+### 3. G8201ViewModel 結構
+
+```csharp
+public partial class G8201ViewModel : SpecificChipViewModelBase, IDisposable
+{
+    // ===== 1. 抽象屬性實作 =====
+    public override string ChipName => "G8201";
+
+    // ===== 2. DI 注入服務 =====
+    private readonly ILogger _logger;
+    private readonly II2cService _i2cService;
+    private readonly IOperationModeService _operationModeService;
+
+    // ===== 3. BackDoor 控制屬性 (同 G8202P：0xAB→0xBA 序列) =====
+    [ObservableProperty]
+    private bool _isBackdoorControlsVisible;
+
+    [ObservableProperty]
+    private string _backDoorStatus = "Unknown";
+
+    [ObservableProperty]
+    private Brush _backDoorStatusColor = Brushes.Gray;
+
+    // ===== 4. 電壓控制 (VPOS/VNEG + VGH/VGL) =====
+    // 8 通道：VPOS1/2/3, VNEG1/2/3, VGH1, VGL1
+    // VGH/VGL 使用 1-bit LSB（512 steps）
+    [ObservableProperty] private int _vpos1Value;
+    [ObservableProperty] private List<decimal> _vpos1ItemList = new();
+    [ObservableProperty] private int _vgh1Value;
+    [ObservableProperty] private List<decimal> _vgh1ItemList = new();
+    // ... (同理其他通道)
+
+    // ===== 5. Fault Flag 監控 =====
+    [ObservableProperty] private List<FieldModel> _faultFlagList = new();
+
+    // ===== 6. 初始化守衛 =====
+    private bool _isInitializing = false;
+}
+```
+
+**G8201 與 G8202P 的差異**:
+- G8201 額外有 **VGH/VGL 高壓控制**（1-bit LSB，512 steps）
+- G8201 使用相同的 BackDoor 序列（0xAB→0xBA on 0xF0）
+- G8201 有 8 個電壓通道（vs G8202P 的 6 個）
+
+### 4. G8203ViewModel 結構
+
+```csharp
+public partial class G8203ViewModel : SpecificChipViewModelBase, IDisposable
+{
+    // G8203 是 G8201 的硬體變體，共用相同的暫存器佈局
+    public override string ChipName => "G8203";
+
+    // 與 G8201 相同的服務注入和功能
+    // BackDoor 序列：0xAB→0xBA on 0xF0（同 G8201/G8202P）
+    // 電壓控制：VPOS/VNEG + VGH/VGL（同 G8201）
+}
+```
+
+### 5. 共同初始化模式
 
 ```csharp
 public G8202pViewModel(ILogger logger, II2cService i2cService, IOperationModeService operationModeService)
@@ -758,7 +875,7 @@ flowchart TD
     LoopStart -->|有晶片| FindChip[從 AvailableChips<br/>查找 ChipData]
     LoopStart -->|無晶片| Done([完成])
     
-    FindChip --> Resolve[ResolveSpecificViewModel<br/>G8202L/G8202P]
+    FindChip --> Resolve[ResolveSpecificViewModel<br/>G8201/G8202L/G8202P/G8203]
     Resolve --> CreateRegView[建立獨立<br/>RegisterViewViewModel]
     CreateRegView --> SetIndependent[SetIndependentMode<br/>true]
     SetIndependent --> HideToolbar[HideChipSelection<br/>Toolbar]
@@ -782,81 +899,124 @@ graph TB
         SelectedIdx[SelectedTabIndex: int]
     end
     
-    subgraph "Tab 1: G8202L"
+    subgraph "Tab 1: G8201"
         Tab1[MultiChipTabItem]
-        VM1[G8202lViewModel]
+        VM1[G8201ViewModel]
         Reg1[RegisterViewViewModel<br/>Independent Mode]
     end
-    
-    subgraph "Tab 2: G8202P"
+
+    subgraph "Tab 2: G8203"
         Tab2[MultiChipTabItem]
-        VM2[G8202pViewModel]
+        VM2[G8203ViewModel]
         Reg2[RegisterViewViewModel<br/>Independent Mode]
     end
-    
+
+    subgraph "Tab 3: G8202P"
+        Tab3[MultiChipTabItem]
+        VM3[G8202pViewModel]
+        Reg3[RegisterViewViewModel<br/>Independent Mode]
+    end
+
+    subgraph "Tab 4: G8202L"
+        Tab4[MultiChipTabItem]
+        VM4[G8202lViewModel]
+        Reg4[RegisterViewViewModel<br/>Independent Mode]
+    end
+
     MultiMode -->|true| Tabs
     Tabs --> Tab1
     Tabs --> Tab2
+    Tabs --> Tab3
+    Tabs --> Tab4
     Tab1 --> VM1
     Tab2 --> VM2
+    Tab3 --> VM3
+    Tab4 --> VM4
     VM1 --> Reg1
     VM2 --> Reg2
-    
+    VM3 --> Reg3
+    VM4 --> Reg4
+
     SelectedIdx -.->|切換時| Reg1
     SelectedIdx -.->|切換時| Reg2
-    
+    SelectedIdx -.->|切換時| Reg3
+    SelectedIdx -.->|切換時| Reg4
+
     style MultiMode fill:#ffe1e1
     style Tabs fill:#e1f5ff
     style Tab1 fill:#fff4e1
     style Tab2 fill:#fff4e1
+    style Tab3 fill:#fff4e1
+    style Tab4 fill:#fff4e1
     style Reg1 fill:#e1ffe1
     style Reg2 fill:#e1ffe1
+    style Reg3 fill:#e1ffe1
+    style Reg4 fill:#e1ffe1
 ```
 
 ### 1. 多晶片模式啟用條件
 
 ```json
-// configuration/system_settings.json
+// appsettings.json (或 appsettings_gxxxx.json 範本)
 {
-  "MultiChipView": {
-    "Enabled": true,
-    "ChipNames": ["G8202L", "G8202P"]
+  "chipFamily": "GXXXX",
+  "multiChipView": {
+    "enabled": true,
+    "chipNames": [
+      "G8201:0x48",
+      "G8203:0x48",
+      "G8202P:0x48",
+      "G8202L:0x72"
+    ]
   }
 }
 ```
 
+**I2C 位址覆寫格式**: 每個 chipName 支援 `"ChipName:0xAddress"` 格式（7-bit hex），由 `ChipNameParser.Parse()` 解析。不帶位址後綴時使用 `chips/GXXXX.json` 中的預設位址。
+
 ### 2. LoadMultiChipView 實作
 
 ```csharp
-private async void LoadMultiChipView(List<string> chipNames)
+private async Task LoadMultiChipViewAsync(List<string> chipNames)
 {
     MultiChipTabs.Clear();
-    
-    foreach (var chipName in chipNames)
+
+    // 預先載入 GXXXX.json 晶片定義（所有 Tab 共用，減少 83% 檔案 I/O）
+    var preloadedChips = await PreloadChipDefinitionsAsync();
+
+    foreach (var entry in chipNames)
     {
+        // 解析 "ChipName:0xAddress" 格式
+        var (chipName, addressOverride7Bit) = ChipNameParser.Parse(entry);
+
         var chipData = AvailableChips.FirstOrDefault(c =>
             c.Name.Equals(chipName, StringComparison.OrdinalIgnoreCase));
-        
+
         if (chipData != null)
         {
             // 1. 解析 Specific ViewModel
             var viewModel = ResolveSpecificViewModel(chipName);
-            
+
             // 2. 為每個 Tab 建立獨立的 RegisterViewViewModel
             var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
             independentRegisterView.SetIndependentMode(true);
+            independentRegisterView.SetGxxxxMultiChipMode(true);
             independentRegisterView.HideChipSelectionToolbar();
-            
-            // 3. 預先載入該晶片的定義
+
+            // 3. 設定 I2C 位址覆寫（如有指定）
+            if (addressOverride7Bit.HasValue)
+                independentRegisterView.SetI2cAddressOverride(addressOverride7Bit.Value);
+
+            // 4. 預先載入該晶片的定義
             await independentRegisterView.SelectChipByNameAsync(chipName, FamilyName);
-            
-            // 4. 注入到 Specific ViewModel
+
+            // 5. 注入到 Specific ViewModel
             if (viewModel is SpecificChipViewModelBase baseVm)
             {
                 baseVm.RegisterView = independentRegisterView;
             }
-            
-            // 5. 建立 Tab Item
+
+            // 6. 建立 Tab Item
             var tabItem = new MultiChipTabItem
             {
                 ChipName = chipName,
@@ -866,7 +1026,7 @@ private async void LoadMultiChipView(List<string> chipNames)
             MultiChipTabs.Add(tabItem);
         }
     }
-    
+
     if (MultiChipTabs.Count > 0)
     {
         SelectedTabIndex = 0;  // 預設選擇第一個 Tab
@@ -875,9 +1035,13 @@ private async void LoadMultiChipView(List<string> chipNames)
 ```
 
 **檢查點**:
+- [ ] 使用 `ChipNameParser.Parse()` 解析 `"ChipName:0xAddress"` 格式
+- [ ] 使用 `PreloadChipDefinitionsAsync()` 預先載入晶片定義（避免重複 I/O）
 - [ ] 每個 Tab 都有獨立的 `RegisterViewViewModel` 實例
 - [ ] 呼叫 `SetIndependentMode(true)` 禁用全域晶片同步
+- [ ] 呼叫 `SetGxxxxMultiChipMode(true)` 啟用多晶片模式特殊行為
 - [ ] 呼叫 `HideChipSelectionToolbar()` 隱藏晶片選擇工具列
+- [ ] 有位址覆寫時呼叫 `SetI2cAddressOverride()`
 - [ ] 預先載入晶片定義（`SelectChipByNameAsync`）
 - [ ] 注入獨立的 RegisterView 到 Specific ViewModel
 - [ ] 不使用快照機制（V1 使用快照，V2 使用多實例）
@@ -995,8 +1159,8 @@ private async Task OpenRegister()
 
 ```mermaid
 graph TB
-    subgraph "G8202P (簡單序列)"
-        P_Start([EnterBackDoor]) --> P_Addr[取得 I2C 位址<br/>0x48 7-bit]
+    subgraph "G8201 / G8202P / G8203 (簡單序列)"
+        P_Start([EnterBackDoor]) --> P_Addr[取得 I2C 位址<br/>from GetI2cAddress]
         P_Addr --> P_Step1[Write 0xAB to 0xF0]
         P_Step1 --> P_Check1{ACK?}
         P_Check1 -->|No| P_Fail1[Status: NACK Step 1]
@@ -1013,7 +1177,7 @@ graph TB
     subgraph "G8202L (HV + 驗證序列)"
         L_Start([EnterBackDoor]) --> L_HV[啟用 HV 模式<br/>GPIO P1.2 = High]
         L_HV --> L_Try[try 區塊開始]
-        L_Try --> L_Addr[取得 I2C 位址<br/>0x72 7-bit]
+        L_Try --> L_Addr[取得 I2C 位址<br/>from GetI2cAddress]
         L_Addr --> L_Step1[Write 0x0A to 0x80]
         L_Step1 --> L_Check1{ACK?}
         L_Check1 -->|No| L_Fail1[Status: NACK Step 1]
@@ -1107,11 +1271,12 @@ private async Task ExitBackDoor()
 }
 ```
 
-**檢查點** (G8202P):
+**檢查點** (G8202P / G8201 / G8203):
 - [ ] 進入序列：`0xAB` → `0xBA` (寫入 0xF0)
 - [ ] 退出序列：`0x00` (寫入 0xF0)
-- [ ] 使用固定 I2C 位址（0x48, 7-bit）
-- [ ] 不需要地址切換
+- [ ] 使用 `GetI2cAddress()` 讀取當前 Tab 的 I2C 位址（不再硬編碼）
+- [ ] G8201/G8203 使用相同的 BackDoor 序列
+- [ ] 不需要 GPIO 控制
 - [ ] 不需要驗證步驟
 - [ ] 狀態指示：藍色(BackDoor)、綠色(General)、紅色(Error/NACK)
 
@@ -1225,16 +1390,30 @@ private async Task ExitBackDoor()
 
 ### 3. GetI2cAddress 輔助方法
 
+**重要變更 (2026-02-12)**: BackDoor 命令現在使用 `RegisterViewViewModel.I2cDeviceAddress` 動態讀取當前 Tab 的 I2C 位址，不再使用硬編碼常數。這確保了多晶片模式下每個 Tab 使用正確的位址（包括工具列手動修改和 `appsettings.json` 位址覆寫）。
+
 ```csharp
 private byte GetI2cAddress(byte defaultAddress7Bit)
 {
+    // 優先從 RegisterView 的 I2cDeviceAddress 讀取（支援工具列編輯和位址覆寫）
+    if (RegisterView is RegisterViewViewModel regView && !string.IsNullOrEmpty(regView.I2cAddressDisplay))
+    {
+        try
+        {
+            string addrStr = regView.I2cAddressDisplay.Replace("0x", "", StringComparison.OrdinalIgnoreCase);
+            byte addr = Convert.ToByte(addrStr, 16);
+            return (byte)(addr << 1);  // 7-bit → 8-bit
+        }
+        catch { /* fallback to SelectedChip.Address */ }
+    }
+
     if (RegisterView?.SelectedChip != null && !string.IsNullOrEmpty(RegisterView.SelectedChip.Address))
     {
         try
         {
             string addrStr = RegisterView.SelectedChip.Address.Replace("0x", "", StringComparison.OrdinalIgnoreCase);
             byte addr = Convert.ToByte(addrStr, 16);
-            
+
             // Convert 7-bit to 8-bit if needed
             if (!RegisterView.SelectedChip.Is8BitAddress)
             {
@@ -1252,10 +1431,12 @@ private byte GetI2cAddress(byte defaultAddress7Bit)
 ```
 
 **檢查點**:
-- [ ] 從 `RegisterView.SelectedChip.Address` 讀取位址
+- [ ] 優先從 `RegisterView.I2cAddressDisplay` 讀取（支援工具列編輯）
+- [ ] 回退到 `RegisterView.SelectedChip.Address`
 - [ ] 根據 `Is8BitAddress` 決定是否轉換（7-bit → 8-bit）
 - [ ] 解析失敗時使用預設位址
 - [ ] 預設位址需要左移 1 位（7-bit → 8-bit）
+- [ ] 多晶片模式下每個 Tab 的 BackDoor 使用該 Tab 的獨立 I2C 位址
 
 ---
 
@@ -1574,8 +1755,10 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ViewModels.Families.GxxxxViewModel>();
         
         // ===== Specific Chip ViewModels (Transient) =====
+        services.AddTransient<ViewModels.G8201ViewModel>();
         services.AddTransient<ViewModels.G8202pViewModel>();
         services.AddTransient<ViewModels.G8202lViewModel>();
+        services.AddTransient<ViewModels.G8203ViewModel>();
         
         // ===== Other ViewModels =====
         services.AddTransient<PatternGeneratorViewModel>();
@@ -1600,7 +1783,7 @@ public static class ServiceCollectionExtensions
 
 **檢查點**:
 - [ ] **Family ViewModel**: `GxxxxViewModel` 註冊為 `Transient`
-- [ ] **Specific ViewModels**: `G8202pViewModel`, `G8202lViewModel` 註冊為 `Transient`
+- [ ] **Specific ViewModels**: `G8201ViewModel`, `G8202pViewModel`, `G8202lViewModel`, `G8203ViewModel` 註冊為 `Transient`
 - [ ] **Base Classes**: 不註冊（抽象類別或基類）
 - [ ] **RegisterViewViewModel**: 註冊為 `Singleton`（全域共用）
 - [ ] **Services**: 註冊為 `Singleton`（全域單例）
@@ -1782,12 +1965,14 @@ private async Task RouteToChipFamilyAsync(string chipFamily)
 
 - [ ] **繼承關係正確**
   - GxxxxViewModel 繼承 ChipFamilyViewModelBase
-  - G8202pViewModel / G8202lViewModel 繼承 SpecificChipViewModelBase
-  
+  - G8201ViewModel / G8202pViewModel / G8202lViewModel / G8203ViewModel 繼承 SpecificChipViewModelBase
+
 - [ ] **抽象屬性實作**
   - GxxxxViewModel 實作 `FamilyName => "GXXXX"`
+  - G8201ViewModel 實作 `ChipName => "G8201"`
   - G8202pViewModel 實作 `ChipName => "G8202P"`
   - G8202lViewModel 實作 `ChipName => "G8202L"`
+  - G8203ViewModel 實作 `ChipName => "G8203"`
   
 - [ ] **Hook 覆寫正確**
   - `OnAfterChipsLoadedAsync` 檢查多晶片模式
@@ -1810,9 +1995,13 @@ private async Task RouteToChipFamilyAsync(string chipFamily)
 ### 多晶片模式檢查
 
 - [ ] **每個 Tab 有獨立 RegisterViewViewModel**
+  - 使用 `ChipNameParser.Parse()` 解析 `"ChipName:0xAddress"` 格式
   - 呼叫 `SetIndependentMode(true)`
+  - 呼叫 `SetGxxxxMultiChipMode(true)`
   - 呼叫 `HideChipSelectionToolbar()`
-  - 預先載入晶片定義 (`SelectChipByNameAsync`)
+  - 有位址覆寫時呼叫 `SetI2cAddressOverride()`
+  - 使用 `PreloadChipDefinitionsAsync()` 預先載入晶片定義（共用）
+  - 預先載入該 Tab 的晶片定義 (`SelectChipByNameAsync`)
   
 - [ ] **RegisterView 屬性覆寫**
   - 多晶片模式返回當前 Tab 的 RegisterView
@@ -1830,22 +2019,24 @@ private async Task RouteToChipFamilyAsync(string chipFamily)
 
 ### BackDoor 模式檢查
 
-- [ ] **G8202P**
+- [ ] **G8201 / G8202P / G8203**（簡單序列，相同實作）
   - 進入序列：0xAB → 0xBA (0xF0)
   - 退出序列：0x00 (0xF0)
   - 不使用 GPIO 控制
   - 不需要驗證步驟
-  
-- [ ] **G8202L**
+
+- [ ] **G8202L**（HV + 驗證序列）
   - 啟用 HV 模式（GPIO Port 1, Pin 2）
   - 解鎖序列：0x80: 0x0A, 0x81: 0xCE
   - 驗證 0x83 讀寫功能
   - 使用 `try...finally` 確保 HV 模式關閉
-  
+
 - [ ] **I2C 位址處理**
-  - 從 `RegisterView.SelectedChip.Address` 讀取
+  - 優先從 `RegisterView.I2cAddressDisplay` 讀取（支援工具列編輯和位址覆寫）
+  - 回退到 `RegisterView.SelectedChip.Address`
   - 根據 `Is8BitAddress` 轉換（7-bit → 8-bit）
   - 解析失敗時使用預設位址
+  - 多晶片模式下使用各 Tab 獨立的 I2C 位址
 
 ### GPIO 控制檢查
 
@@ -2091,8 +2282,10 @@ protected override async Task OnAfterChipsLoadedAsync()
 ls ViewModels/Families/GxxxxViewModel.cs
 
 # 檢查 Specific ViewModels 是否存在
+ls ViewModels/G8201ViewModel.cs
 ls ViewModels/G8202pViewModel.cs
 ls ViewModels/G8202lViewModel.cs
+ls ViewModels/G8203ViewModel.cs
 
 # 檢查晶片定義檔
 ls chips/GXXXX.json
@@ -2118,7 +2311,7 @@ dotnet build /warnaserror
 - [ ] 驗證晶片切換功能
 
 #### 多晶片模式
-- [ ] 修改 `system_settings.json` 啟用多晶片模式
+- [ ] 修改 `appsettings.json` 啟用多晶片模式（支援 `"ChipName:0xAddress"` 格式）
 - [ ] 驗證 TabControl 正確顯示
 - [ ] 驗證 Tab 切換功能
 - [ ] 驗證每個 Tab 的 RegisterView 獨立運作
@@ -2126,10 +2319,11 @@ dotnet build /warnaserror
 - [ ] 驗證視窗重複開啟防護
 
 #### BackDoor 模式
-- [ ] 驗證 G8202P 進入/退出 BackDoor 模式
-- [ ] 驗證 G8202L 進入/退出 BackDoor 模式（HV 控制）
+- [ ] 驗證 G8201/G8202P/G8203 進入/退出 BackDoor 模式（簡單序列）
+- [ ] 驗證 G8202L 進入/退出 BackDoor 模式（HV + GPIO 控制）
 - [ ] 驗證狀態指示器（藍色/綠色/紅色）
 - [ ] 驗證 BackDoor 控制項可見性（根據操作模式）
+- [ ] 驗證 BackDoor 使用當前 Tab 的 I2C 位址（非硬編碼）
 
 #### GPIO 控制
 - [ ] 驗證 GPIO Enable Loop（單次/重複）
@@ -2139,10 +2333,13 @@ dotnet build /warnaserror
 - [ ] 驗證停止功能
 
 #### Specific Chip 功能
+- [ ] 驗證 G8201 電壓控制（VPOS1/2/3, VNEG1/2/3, VGH1, VGL1）
 - [ ] 驗證 G8202P 電壓控制（VPOS1/2/3, VNEG1/2/3）
+- [ ] 驗證 G8202P VDD Settings（VDD_SET, VDD_SEQB, VDD_ENR）
 - [ ] 驗證 G8202P Fault Flag 監控
 - [ ] 驗證 G8202P PG Selection
 - [ ] 驗證 G8202L Pattern Generator（BackDoor 模式）
+- [ ] 驗證 G8203 電壓控制（同 G8201 佈局）
 
 ### Step 4: 記憶體洩漏檢查
 
@@ -2163,14 +2360,467 @@ dotnet build /warnaserror
 
 ---
 
+---
+
+# Part B: 快速參考
+
+> 原文件: `GXXXX_QUICK_REFERENCE.md`
+
+---
+
+## 30 秒檢查清單
+
+### ✅ 架構檢查
+- [ ] GxxxxViewModel 繼承 `ChipFamilyViewModelBase`
+- [ ] G8201ViewModel / G8202pViewModel / G8202lViewModel / G8203ViewModel 繼承 `SpecificChipViewModelBase`
+- [ ] 實作 `FamilyName` / `ChipName` 抽象屬性
+- [ ] 覆寫 `OnAfterChipsLoadedAsync` 和 `OnSelectedChipChangedCoreAsync`
+
+### ✅ DI 註冊檢查
+- [ ] Family ViewModel: `AddTransient<GxxxxViewModel>()`
+- [ ] Specific ViewModel: `AddTransient<G8201ViewModel>()`, `AddTransient<G8202pViewModel>()`, `AddTransient<G8202lViewModel>()`, `AddTransient<G8203ViewModel>()`
+- [ ] RegisterViewViewModel: `AddSingleton<RegisterViewViewModel>()`
+
+### ✅ 多晶片模式檢查
+- [ ] 每個 Tab 有獨立的 `RegisterViewViewModel`
+- [ ] 呼叫 `SetIndependentMode(true)` + `HideChipSelectionToolbar()`
+- [ ] 覆寫 `RegisterView` 屬性返回當前 Tab 的實例
+- [ ] `OnSelectedTabIndexChanged` 強制更新 CRC
+- [ ] I2C 位址覆寫支援 `"ChipName:0xAddress"` 格式（7-bit hex）
+- [ ] 工具列顯示可編輯的 I2C 位址（每個 Tab 獨立）
+- [ ] 關閉時透過 `SaveMultiChipAddresses()` 持久化地址
+
+### ✅ BackDoor 模式檢查
+- [ ] **G8201 / G8202P / G8203**: 簡單序列 (0xAB → 0xBA to 0xF0)，無 GPIO
+- [ ] **G8202L**: HV 模式 (GPIO P1.2) + 驗證序列，使用 `try...finally`
+- [ ] BackDoor 命令使用 `GetI2cAddress()` 取得當前 I2C 位址（不使用硬編碼）
+
+---
+
+## 常見程式碼模式
+
+> 以下為常用的 GXXXX 開發模式速查。完整程式碼請參考 Part A 對應章節。
+
+### 模式 1: LoadMultiChipView（含 ChipNameParser）
+
+```csharp
+private async Task LoadMultiChipViewAsync(List<string> chipNames)
+{
+    var preloadedChips = await PreloadChipDefinitionsAsync();
+    foreach (var entry in chipNames)
+    {
+        var (chipName, addressOverride7Bit) = ChipNameParser.Parse(entry);
+        var independentRegisterView = _serviceProvider.GetRequiredService<RegisterViewViewModel>();
+        independentRegisterView.SetIndependentMode(true);
+        independentRegisterView.SetGxxxxMultiChipMode(true);
+        if (addressOverride7Bit.HasValue)
+            independentRegisterView.SetI2cAddressOverride(addressOverride7Bit.Value);
+        // ...
+    }
+}
+```
+
+### 模式 2: BackDoor 簡單序列（G8201/G8202P/G8203）
+
+```csharp
+byte deviceAddress = GetI2cAddress(0x48);
+await _i2cService.WriteBytesAsync(deviceAddress, 0xF0, new byte[] { 0xAB });
+await Task.Delay(50);
+await _i2cService.WriteBytesAsync(deviceAddress, 0xF0, new byte[] { 0xBA });
+UpdateStatus("BackDoor", Brushes.Blue);
+```
+
+### 模式 3: BackDoor HV 序列（G8202L）
+
+```csharp
+try {
+    await _mcuService.SetGpioPinAsync(1, 2, 1); // HV ON
+    await Task.Delay(100);
+    // ... unlock + verify 0x83
+    UpdateStatus("BackDoor", Brushes.Blue);
+} finally {
+    await _mcuService.SetGpioPinAsync(1, 2, 0); // HV OFF (必須)
+}
+```
+
+### 模式 4: GPIO Enable Loop
+
+```csharp
+_gpioCts = new CancellationTokenSource();
+var ct = _gpioCts.Token;
+// Task 1: 進度條 + Task 2: GPIO 切換
+await Task.WhenAll(tasks);
+EnablePin.Value = false; // 確保結束時為 LOW
+```
+
+### 模式 5: PEN Control（Fire-and-Forget）
+
+```csharp
+partial void OnIsPenEnabledChanged(bool value)
+{
+    _ = ExecutePenControlAsync(value); // Fire and forget
+}
+```
+
+---
+
+## 快速故障排除
+
+| 問題 | 可能原因 | 解決方案 |
+|------|---------|---------|
+| **多晶片模式不生效** | `appsettings.json` 配置錯誤 | 檢查 `multiChipView.enabled = true` 和 `chipNames` |
+| **切換 Tab 時 CRC 不更新** | 未覆寫 `RegisterView` 屬性 | 檢查 GxxxxViewModel 是否覆寫 `RegisterView` |
+| **BackDoor 進入失敗** | I2C 位址錯誤 | 檢查 `GetI2cAddress()` 是否正確轉換 7-bit → 8-bit |
+| **G8202L BackDoor 卡住** | HV 模式未關閉 | 確保使用 `try...finally` 模式 |
+| **GPIO Loop 無法停止** | 未實作 `CancellationTokenSource` | 檢查 `_gpioCts?.Cancel()` 是否被呼叫 |
+| **Open Register 重複開啟視窗** | 未追蹤已開啟的視窗 | 檢查 `_openRegisterWindows` 字典邏輯 |
+| **記憶體洩漏** | Specific ViewModel 未 Dispose | 檢查 `OnSelectedChipChangedCoreAsync` 是否 Dispose 舊 ViewModel |
+| **G8202P 電壓控制重複寫入** (已修復) | 手動 WriteRegisterCommand | 使用 AutoWrite 機制 (commit 3a2e73c) |
+| **視窗與標籤不同步** (已修復) | 未共享 ViewModel | 使用共享實例 (commit a48e6a5) |
+| **BackDoor 使用硬編碼位址** (已修復) | `GetI2cAddress()` fallback | 從 `RegisterViewViewModel.I2cDeviceAddress` 讀取 (commit 7637b1e) |
+| **Tab 切換不更新 I2C 位址** (已修復) | 獨立模式未同步 | 每個 Tab 維護獨立位址 |
+
+---
+
+## 關鍵設計原則
+
+1. **OPT-2 Template Method**: 基類定義流程，子類覆寫 Hook
+2. **多實例 vs 快照**: V2 多晶片模式使用獨立 RegisterViewViewModel 實例，不使用快照
+3. **RegisterView 覆寫**: 多晶片模式下返回當前 Tab 的實例
+4. **Shared ViewModel**: Tab 與 Window 共享同一 ViewModel 實例實現零延遲同步
+5. **AutoWrite 優先**: G8202P 電壓控制依賴 AutoWrite，避免手動 WriteRegisterCommand
+6. **Try...Finally**: G8202L BackDoor 必須使用以確保 HV 模式關閉
+7. **Fire-and-Forget**: PEN Control 使用非同步模式避免 UI 阻塞
+8. **CancellationToken**: GPIO Loop 使用 CTS 實現乾淨的取消邏輯
+9. **獨立 I2C 位址**: 每個 Tab 的 I2C 位址完全獨立，不與 I2C Test View 同步
+10. **位址覆寫**: 支援 `"ChipName:0xAddress"` 格式配置，工具列可直接編輯位址
+11. **預載入優化**: `PreloadChipDefinitionsAsync()` 一次載入 GXXXX.json，減少 83% 檔案 I/O
+
+---
+
+## 關鍵檔案位置
+
+| 類型 | 檔案路徑 |
+|------|---------|
+| **Family ViewModel** | `ViewModels/Families/GxxxxViewModel.cs` |
+| **Specific ViewModels** | `ViewModels/G8201ViewModel.cs`, `ViewModels/G8202lViewModel.cs`, `ViewModels/G8202pViewModel.cs`, `ViewModels/G8203ViewModel.cs` |
+| **Base Classes** | `ViewModels/Base/ChipFamilyViewModelBase.cs`, `ViewModels/Base/SpecificChipViewModelBase.cs` |
+| **晶片定義** | `chips/GXXXX.json` |
+| **GPIO 配置** | `configuration/gpioconfig_gxxxx.json` |
+| **系統設定** | `appsettings.json` (根目錄), `appsettings_gxxxx.json` (GXXXX 範本) |
+| **位址解析** | `Helpers/ChipNameParser.cs` |
+| **電壓輔助** | `Helpers/VoltageControlHelper.cs` |
+| **DI 註冊** | `Services/Infrastructure/ServiceCollectionExtensions.cs` |
+
+---
+
+## 近期更新紀錄
+
+### 2026-02-12
+- **可編輯 I2C 位址** (commit 46bf88c): 多晶片工具列新增可編輯 I2C 位址 TextBox
+- **BackDoor 使用當前位址** (commit 7637b1e): `GetI2cAddress()` 從 `RegisterViewViewModel.I2cDeviceAddress` 讀取
+- **VDD Settings** (commit 308c763): G8202P Controls tab 新增 VDD_SET、VDD_SEQB、VDD_ENR
+- **VS Build Configurations** (commit 5e53493): 新增 Debug-MXXXX/GXXXX、Release-MXXXX/GXXXX
+- **I2C 位址覆寫修正** (commit 2384fec): 獨立模式 Tab 不再廣播位址變更
+
+### 2026-02-11
+- **I2C 位址覆寫** (commit 2da664b): 支援 `"ChipName:0xAddress"` 格式
+- **ChipNameParser** (commit 2da664b): 新增位址解析工具類別
+
+### 2026-02-02
+- **G8202P 電壓控制優化** (commit 3a2e73c): 減少 50% I2C 匯流排負載
+- **視窗-標籤同步** (commit a48e6a5): 共享 ViewModel 架構
+- **G8201 支援** (commit 369ebed~713ad15): 新增 G8201 晶片支援
+- **G8203 支援** (commit 2772a3b): 新增 G8203 晶片支援
+- **多晶片載入進度** (commit 8911525): 多晶片模式載入進度視窗
+
+---
+---
+
+# Part C: BackDoor 技術深度文件
+
+> 原文件: `GXXXX_BackDoorMode_Complete_Documentation.md`
+
+---
+
+## BackDoor 快速參考
+
+### 方法簽名
+
+```csharp
+async Task<string> EnterBackDoorModeAsync()
+async Task<string> ExitBackDoorModeAsync()
+```
+
+### 返回值對照表
+
+| 返回值 | Enter | Exit | UI 顏色 | 說明 |
+|--------|-------|------|---------|------|
+| `"BackDoor"` | ✅ | ❌ | 藍色 (Blue) | 成功進入後門模式 |
+| `"General"` | ✅ | ✅ | 綠色 (Green) | 設備在一般模式 |
+| `"NACK"` | ✅ | ✅ | 紅色 (Red) | I2C 通信失敗 |
+
+### 芯片命令速查表
+
+| 芯片型號 | 進入命令 | 退出命令 | 關鍵寄存器 | I2C 地址切換 | GPIO 控制 | 驗證機制 |
+|---------|---------|---------|-----------|------------|----------|---------|
+| **G8200** | 0xF0: 0x40 → 0x80 | 0xF0: 0x00 | 0xF0 | ✅ Device ↔ Backdoor | ❌ | ✅ 前後驗證 TestDevice |
+| **G8201** | 0xF0: 0xAB → 0xBA | 0xF0: 0x00 | 0xF0 | ❌ 固定 Device | ❌ | ❌ 無 |
+| **G8202P** | 0xF0: 0xAB → 0xBA | 0xF0: 0x00 | 0xF0 | ❌ 固定 Device | ❌ | ❌ 無 |
+| **G8202L** | 0x80: 0x0A, 0x81: 0xCE | 0x80: 0x00 | 0x80, 0x81, 0x83 | ❌ 固定 Device | ✅ EN_PWR | ✅ 0x83 讀寫驗證 |
+| **G8203** | 0xF0: 0xAB → 0xBA | 0xF0: 0x00 | 0xF0 | ❌ 固定 Device | ❌ | ❌ 無 |
+
+### I2C 地址對照表
+
+| 芯片型號 | 模式 | 地址 (7-bit) | 地址 (8-bit 寫) | 地址 (8-bit 讀) | 可覆寫 |
+|---------|------|-------------|----------------|----------------|--------|
+| **G8200** | 一般模式 | 0x48 | 0x90 | 0x91 | ✅ |
+| **G8200** | 後門模式 | 0x72 | 0xE4 | 0xE5 | ✅ |
+| **G8201** | 固定地址 | 0x48 | 0x90 | 0x91 | ✅ |
+| **G8202P** | 固定地址 | 0x48 | 0x90 | 0x91 | ✅ |
+| **G8202L** | 固定地址 | 0x72 | 0xE4 | 0xE5 | ✅ |
+| **G8203** | 固定地址 | 0x48 | 0x90 | 0x91 | ✅ |
+
+> **重要**: `GetI2cAddress()` 從 `RegisterViewViewModel.I2cDeviceAddress` 動態讀取（不再使用硬編碼常量）。地址可透過 `appsettings.json` 的 `"ChipName:0xAddress"` 格式覆寫，或在工具列上即時編輯。
+
+---
+
+## G8200 BackDoor 詳細流程
+
+### G8200 進入後門模式
+
+**I2C 地址切換**: G8200 是唯一需要地址切換的晶片
+- 一般模式地址: **0x48** (7-bit)
+- 後門模式地址: **0x72** (7-bit)
+
+**流程說明**:
+
+```
+步驟 1: 檢查設備是否已在後門模式（測試後門地址）
+步驟 2: 切換到一般地址，寫入 0x40 到 0xF0
+步驟 3: 寫入 0x80 到 0xF0
+步驟 4: 切換到後門地址，驗證設備響應
+步驟 5: 回退檢查一般模式
+```
+
+```mermaid
+flowchart TD
+    Start([開始]) --> Step1[設置 I2C 地址為後門地址]
+    Step1 --> Delay1[延遲 100ms]
+    Delay1 --> TestBackdoor1{測試後門地址響應?}
+    TestBackdoor1 -->|成功| ReturnBackdoor1[返回 BackDoor 藍色]
+    TestBackdoor1 -->|失敗| Step2[切換到一般設備地址]
+    Step2 --> WriteF0_40[寫入 0x40 到 0xF0]
+    WriteF0_40 --> CheckACK1{ACK?}
+    CheckACK1 -->|NACK| ReturnNACK1[返回 NACK 紅色]
+    CheckACK1 -->|ACK| WriteF0_80[寫入 0x80 到 0xF0]
+    WriteF0_80 --> CheckACK2{ACK?}
+    CheckACK2 -->|NACK| ReturnNACK2[返回 NACK 紅色]
+    CheckACK2 -->|ACK| Step4[切換到後門地址]
+    Step4 --> TestBackdoor2{測試後門地址響應?}
+    TestBackdoor2 -->|成功| ReturnBackdoor2[返回 BackDoor 藍色]
+    TestBackdoor2 -->|失敗| Step5[切換到一般設備地址]
+    Step5 --> TestDevice{測試一般地址響應?}
+    TestDevice -->|成功| ReturnGeneral[返回 General 綠色]
+    TestDevice -->|失敗| ReturnNACK3[返回 NACK 紅色]
+    style ReturnBackdoor1 fill:#4A90E2,color:#fff
+    style ReturnBackdoor2 fill:#4A90E2,color:#fff
+    style ReturnGeneral fill:#50C878,color:#fff
+    style ReturnNACK1 fill:#E24A4A,color:#fff
+    style ReturnNACK2 fill:#E24A4A,color:#fff
+    style ReturnNACK3 fill:#E24A4A,color:#fff
+```
+
+### G8200 退出後門模式
+
+```
+步驟 1: 檢查設備是否已在一般模式（測試一般地址）
+步驟 2: 切換到後門地址，驗證設備在後門模式
+步驟 3: 使用後門地址，寫入 0x00 到 0xF0
+步驟 4: 切換到一般地址，驗證設備切回一般模式
+```
+
+### G8200 進入 vs 退出對比
+
+| 比較項目 | 進入後門模式 | 退出後門模式 |
+|---------|------------|------------|
+| **步驟數** | 5 步驟 | 4 步驟 |
+| **解鎖/退出命令** | 0x40 → 0x80 | 0x00 |
+| **I2C 地址切換** | Device → Backdoor → Device → Backdoor | Device → Backdoor → Device |
+| **驗證次數** | 3 次 (TestDevice) | 3 次 (TestDevice) |
+| **執行時間** | ~150-400ms | ~100-450ms |
+
+---
+
+## G8202P BackDoor 詳細流程
+
+### G8202P 進入後門模式
+
+**最簡單的流程**: 固定 I2C 地址，無驗證步驟
+
+```
+步驟 1: 設置 I2C 地址（固定 Device Address）
+步驟 2: 寫入 0xAB 到 0xF0
+步驟 3: 寫入 0xBA 到 0xF0
+→ 成功: 返回 "BackDoor"（藍色）
+```
+
+```mermaid
+flowchart TD
+    Start([開始]) --> Step1[設置 I2C 地址]
+    Step1 --> WriteAB[寫入 0xAB 到 0xF0]
+    WriteAB --> Check1{ACK?}
+    Check1 -->|NACK| Fail1[返回 NACK 紅色]
+    Check1 -->|ACK| WriteBA[寫入 0xBA 到 0xF0]
+    WriteBA --> Check2{ACK?}
+    Check2 -->|NACK| Fail2[返回 NACK 紅色]
+    Check2 -->|ACK| Success[返回 BackDoor 藍色]
+    style Success fill:#4A90E2,color:#fff
+    style Fail1 fill:#E24A4A,color:#fff
+    style Fail2 fill:#E24A4A,color:#fff
+```
+
+### G8202P 退出後門模式
+
+```
+步驟 1: 寫入 0x00 到 0xF0
+→ 成功: 返回 "General"（綠色）
+```
+
+### G8202P 進入 vs 退出對比
+
+| 比較項目 | 進入後門模式 | 退出後門模式 |
+|---------|------------|------------|
+| **步驟數** | 3 步驟 | 2 步驟 |
+| **命令** | 0xAB → 0xBA | 0x00 |
+| **執行時間** | ~100ms | ~50ms |
+| **複雜度** | **最簡單** | **最簡單** |
+
+> **G8201 和 G8203 使用完全相同的 BackDoor 序列**
+
+---
+
+## G8202L BackDoor 詳細流程
+
+### G8202L 進入後門模式
+
+**特殊要求**: 需要啟用 HV (高壓) 模式，使用 GPIO EN_PWR 控制
+
+```
+步驟 1: 啟用 EN_PWR (GPIO Port 1, Pin 2 = High) + 延遲 100ms
+步驟 2: 寫入解鎖序列 (0x80: 0x0A, 0x81: 0xCE)
+步驟 3: 驗證 0x83 讀寫功能（讀原值 → 寫 0xFF → 驗證 → 恢復）
+步驟 4: 成功 → "BackDoor"（藍色）
+Finally: 無論成功失敗，EN_PWR = Low
+```
+
+```mermaid
+flowchart TD
+    Start([開始]) --> TryBlock[Try 區塊]
+    TryBlock --> SetHVHigh[EN_PWR = High]
+    SetHVHigh --> Delay100[延遲 100ms]
+    Delay100 --> SendSeq[解鎖序列 0x80:0x0A, 0x81:0xCE]
+    SendSeq --> Verify[驗證 0x83 讀寫]
+    Verify --> Success[BackDoor 藍色]
+    Success --> Finally[Finally: EN_PWR = Low]
+    Finally --> End([結束])
+    style Success fill:#4A90E2,color:#fff
+    style SetHVHigh fill:#FF6347,color:#fff
+    style Finally fill:#50C878,color:#fff
+```
+
+### G8202L 退出後門模式
+
+```
+步驟 1: （可選）寫入 0x00 到 0x80（清除序列）
+步驟 2: 設置 EN_PWR = Low（關閉 HV 模式，關鍵步驟）
+→ 返回 "General"（綠色）
+```
+
+### G8202L 進入 vs 退出對比
+
+| 比較項目 | 進入後門模式 | 退出後門模式 |
+|---------|------------|------------|
+| **GPIO 控制** | EN_PWR = true (HV ON) | EN_PWR = false (HV OFF) |
+| **解鎖序列** | 0x0A, 0xCE | 0x00 (可選) |
+| **驗證步驟** | ✅ 驗證 0x83 讀寫 | ❌ 無 |
+| **核心機制** | HV 模式 + 序列 + 驗證 | **關閉 HV 模式（硬件級）** |
+| **執行時間** | ~150ms | ~51ms |
+
+---
+
+## BackDoor 使用範例
+
+### 基本使用
+
+```csharp
+// 進入後門模式
+string status = await EnterBackDoorModeAsync();
+if (status == "BackDoor")
+{
+    // 執行後門操作（讀寫隱藏暫存器）...
+
+    // 退出後門模式
+    string exitStatus = await ExitBackDoorModeAsync();
+}
+```
+
+### 循環測試範例
+
+```csharp
+int successCount = 0, failCount = 0;
+for (int i = 0; i < 10; i++)
+{
+    string enterStatus = await EnterBackDoorModeAsync();
+    if (enterStatus == "BackDoor")
+    {
+        await Task.Delay(100);
+        string exitStatus = await ExitBackDoorModeAsync();
+        if (exitStatus == "General") successCount++;
+        else failCount++;
+    }
+    else failCount++;
+    await Task.Delay(100);
+}
+```
+
+---
+
+## BackDoor 性能與時序分析
+
+### EnterBackDoorModeAsync() 執行時間
+
+| 芯片型號 | 最佳情況 | 最壞情況 | 平均時間 |
+|---------|---------|---------|---------|
+| **G8200** | ~100ms（已在後門模式） | ~400ms | ~250ms |
+| **G8201/G8202P/G8203** | ~100ms | ~100ms | ~100ms |
+| **G8202L** | ~150ms | ~150ms | ~150ms |
+
+### ExitBackDoorModeAsync() 執行時間
+
+| 芯片型號 | 最佳情況 | 最壞情況 | 平均時間 |
+|---------|---------|---------|---------|
+| **G8200** | ~100ms（已在一般模式） | ~450ms | ~250ms |
+| **G8201/G8202P/G8203** | ~50ms | ~50ms | ~50ms |
+| **G8202L** | ~51ms | ~51ms | ~51ms |
+
+---
+
+## BackDoor 安全注意事項
+
+1. **後門模式風險**: 允許訪問隱藏暫存器，生產環境中應限制訪問
+2. **HV 模式（G8202L）**: 長時間 HV 模式可能損壞晶片，務必使用 `try...finally`
+3. **循環測試**: 頻繁進入/退出可能導致晶片過熱，建議至少 100ms 間隔
+4. **錯誤恢復**: NACK 狀態需重新執行或重置設備
+5. **GPIO 控制**: 確保 EN_PWR 已正確初始化，使用 `try...finally` 確保狀態恢復
+
+---
+---
+
 ## 參考文件
 
-### GXXXX 專屬文件
-- **使用者操作指南**: `docs/spec_walkthrough/GXXXX_USER_OPERATION_GUIDE.md` - 配置、UI 操作、故障排除
-- **快速參考**: `docs/spec_walkthrough/GXXXX_QUICK_REFERENCE.md` - 程式碼模式速查表
-- **使用者手冊**: `docs/GXXXX_USER_MANUAL_ZH.md` - 完整繁體中文使用手冊
-- **BackDoor 模式**: `docs/spec_walkthrough/GXXXX_BackDoorMode_Complete_Documentation.md`
-- **多晶片暫存器操作**: `docs/spec_walkthrough/Gxxxx_multi-chip_register_operation guide.md` (已整合至 User Operation Guide)
+### GXXXX 文件
+- **使用者完整指南**: `docs/spec_walkthrough/GXXXX_USER_GUIDE.md`
 
 ### 架構文件
 - **OPT-2 架構**: `docs/OPT2_README.md`
@@ -2179,12 +2829,14 @@ dotnet build /warnaserror
 - **開發指南**: `CLAUDE.md`
 
 ### 配置檔案
-- **GPIO 配置**: `configuration/gpio_config.json`
-- **系統設定**: `appsettings.json` (根目錄)
+- **GPIO 配置**: `configuration/gpioconfig_gxxxx.json`
+- **系統設定**: `appsettings.json` (根目錄), `appsettings_gxxxx.json` (GXXXX 範本)
+- **位址解析**: `Helpers/ChipNameParser.cs`
+- **電壓輔助**: `Helpers/VoltageControlHelper.cs`
 
 ---
 
-**文件版本**: 2.0
-**最後更新**: 2026-02-02
+**文件版本**: 1.0 (整合版)
+**最後更新**: 2026-02-13
 **作者**: Bill Wang
-**審核狀態**: 已拆分為開發者專屬指南
+**整合來源**: GXXXX_IMPLEMENTATION_DESIGN_GUIDE.md + GXXXX_QUICK_REFERENCE.md + GXXXX_BackDoorMode_Complete_Documentation.md
