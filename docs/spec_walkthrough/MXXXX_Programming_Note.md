@@ -14,7 +14,7 @@
   - [Mode Switching Internals](#mode-switching-internals)
   - [Programming Mode](#programming-mode)
   - [Online Mode](#online-mode)
-  - [Exit Mode](#exit-mode)
+  - [Offline Mode](#offline-mode)
 - [PGM Entry Protocol](#pgm-entry-protocol)
   - [M8XXX:pgm Command](#m8xxxpgm-command)
   - [WDT Timer (Register 0x84)](#wdt-timer-register-0x84)
@@ -58,7 +58,7 @@ Power pins must be enabled **before** PGM entry and disabled **after** PGM exit.
 
 ## Chip Identification (Verify Chip)
 
-The "Verify Chip" function identifies the connected chip via hardware. Available in **all modes** (User, Engineering, BackDoor), but the button is only visible in **Exit** mode (see [UI Visibility by Mode](#ui-visibility-by-mode)).
+The "Verify Chip" function identifies the connected chip via hardware. Available in **all modes** (User, Engineering, BackDoor), but the button is only visible in **Offline** mode (see [UI Visibility by Mode](#ui-visibility-by-mode)).
 
 ```
 1. Power on (see Power Sequence)
@@ -154,20 +154,20 @@ Encodes two version letters from 3-bit fields:
 
 ## Operation Modes
 
-The MXXXX UI provides three mode buttons: **Programming**, **Online**, and **Exit**. Each button is disabled when the chip is already in that mode or when a switch is in progress.
+The MXXXX UI provides three mode buttons: **Programming**, **Online**, and **Offline**. Each button is disabled when the chip is already in that mode or when a switch is in progress.
 
 ```
 XAML (MxxxxView.xaml):
   [Online]        → EnterMxxxxOnlineCommand
   [Programming]   → EnterMxxxxProgrammingCommand
-  [Exit]          → ExitMxxxxModeCommand  (red button)
+  [Offline]       → OfflineMxxxxModeCommand  (red button)
 ```
 
 ### State Machine
 
 ```
              ┌──────────────┐
-             │     Exit     │ ← initial state
+             │   Offline    │ ← initial state
              └──────┬───────┘
                     │
         ┌───────────┼───────────┐
@@ -179,30 +179,30 @@ XAML (MxxxxView.xaml):
         └───────────┬───────────┘
                     ▼
              ┌──────────────┐
-             │     Exit     │
+             │   Offline    │
              └──────────────┘
 ```
 
 | Transition | Steps |
 |-----------|-------|
-| Exit → Programming | Power on → PGM pattern → WDT + register polling |
-| Exit → Online | Power on → PGM pattern → RPM polling + logging |
-| Programming → Exit | Stop polling → A5 exit + PWM re-init → power off |
-| Online → Exit | Stop RPM polling → A5 exit + PWM re-init → power off |
-| Programming ↔ Online | StopAllTasks → Exit → re-enter as target mode |
+| Offline → Programming | Power on → PGM pattern → WDT + register polling |
+| Offline → Online | Power on → PGM pattern → RPM polling + logging |
+| Programming → Offline | Stop polling → A5 exit + PWM re-init → power off |
+| Online → Offline | Stop RPM polling → A5 exit + PWM re-init → power off |
+| Programming ↔ Online | StopAllTasks → Offline → re-enter as target mode |
 
-**Note**: Switching between Programming and Online goes through Exit first. The PGM pattern is only re-sent when transitioning from Exit state.
+**Note**: Switching between Programming and Online goes through Offline first. The PGM pattern is only re-sent when transitioning from Offline state.
 
 ### UI Visibility by Mode
 
-| Element | Exit | Programming | Online |
+| Element | Offline | Programming | Online |
 |---------|------|-------------|--------|
 | Bank 0/1 status group | Visible | Hidden | Hidden |
 | Register CRC display (MainWindow) | Visible | Visible | Hidden |
 | eFuse Burn group | Hidden | Visible | Hidden |
 | Verify Chip button | Visible | Hidden | Hidden |
 
-Controlled by computed properties on `MxxxxViewModel`: `ShowBankStatus` (true when Exit), `ShowCrcDisplay` (true when not Online). CRC visibility is forwarded through `MainViewModel.ShowCrcDisplay`.
+Controlled by computed properties on `MxxxxViewModel`: `ShowBankStatus` (true when Offline), `ShowCrcDisplay` (true when not Online). CRC visibility is forwarded through `MainViewModel.ShowCrcDisplay`.
 
 ### Mode Switching Internals
 
@@ -212,8 +212,8 @@ All buttons call `HandleModeSwitchAsync(targetMode)` → `MxxxxOperationService.
 1. Guard: if already in targetMode or switching → return false
 2. StopAllTasks() — cancel CTS, close log, stop stopwatch
 3. Hardware transition:
-   - If target = Exit  → optional auto-reload reset + ExitModeAndInitPwmAsync() + power off
-   - If current = Exit → power on + ExecuteProgrammingPatternAsync() (send M8XXX:pgm)
+   - If target = Offline  → optional auto-reload reset + ExitModeAndInitPwmAsync() + power off
+   - If current = Offline → power on + ExecuteProgrammingPatternAsync() (send M8XXX:pgm)
 4. Update _currentMode, reset failure counter
 5. StartModeTasks(targetMode) — launch mode-specific background tasks
 6. Fire ModeChanged event
@@ -246,7 +246,7 @@ After PGM entry (see [PGM Entry Protocol](#pgm-entry-protocol)):
 
 **Error handling**: 3 consecutive read failures → auto-exit with warning dialog.
 
-### Exit Mode
+### Offline Mode
 
 **Purpose**: Return to idle state. Displayed as a red button.
 
@@ -477,7 +477,7 @@ This avoids cancelling/restarting the entire polling loop (which would require r
 | Item | Location |
 |------|----------|
 | XAML buttons | `Views/Families/MxxxxView.xaml` (line 68-70) |
-| ViewModel commands | `ViewModels/Families/MxxxxViewModel.cs` → `EnterMxxxxProgramming()`, `EnterMxxxxOnline()`, `ExitMxxxxMode()` |
+| ViewModel commands | `ViewModels/Families/MxxxxViewModel.cs` → `EnterMxxxxProgramming()`, `EnterMxxxxOnline()`, `OfflineMxxxxMode()` |
 | Mode switch handler | `ViewModels/Families/MxxxxViewModel.cs` → `HandleModeSwitchAsync()` |
 | Mode state machine | `Services/Hardware/MxxxxOperationService.cs` → `SetModeAsync()` |
 | Task launcher | `Services/Hardware/MxxxxOperationService.cs` → `StartModeTasks()` |

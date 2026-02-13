@@ -401,7 +401,7 @@
     <sys:String x:Key="MXXXX_Nav_BurnBytes">燒錄 Bytes</sys:String>
     <sys:String x:Key="MXXXX_Mode_Online">調機</sys:String>
     <sys:String x:Key="MXXXX_Mode_Programming">編程</sys:String>
-    <sys:String x:Key="MXXXX_Mode_Exit">退出</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Offline">離線</sys:String>
     <sys:String x:Key="MXXXX_Bank0">Bank 0</sys:String>
     <sys:String x:Key="MXXXX_Bank1">Bank 1</sys:String>
     <sys:String x:Key="MXXXX_Bank_Unknown">未知</sys:String>

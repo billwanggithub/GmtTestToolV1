@@ -42,7 +42,7 @@
     - Added "MA:" text input to both CaptureTestUserControl.xaml (Common params group) and MxxxxView.xaml (capture settings section)
   * **UI**:
     - CaptureTest: New row in Common params group with `UpdateSourceTrigger=LostFocus`
-    - MXXXX View: New row below Edge dropdown in Exit Mode capture settings
+    - MXXXX View: New row below Edge dropdown in Offline Mode capture settings
   * **Modified Files**:
     - `ViewModels/CaptureTestViewModel.cs`: Moving average field/property + buffer logic
     - `ViewModels/Families/MxxxxViewModel.cs`: Moving average field/property + buffer logic
@@ -51,7 +51,7 @@
   * **Build Status**: 0 errors, 0 warnings
 
 * [x] **ICaptureService StartCaptureAsync API & MXXXX Refactoring** (2026-02-13):
-  * **Purpose**: Add compound capture API and refactor MXXXX Exit Mode RPM to use `ICaptureService` instead of raw transport calls
+  * **Purpose**: Add compound capture API and refactor MXXXX Offline Mode RPM to use `ICaptureService` instead of raw transport calls
   * **Changes**:
     1. **ICaptureService**: Added `StartCaptureAsync(channel, poles, edge, prescaler, period)` compound method
     2. **CaptureService**: Implemented as Init + delay + SetPole + delay + Subscribe + Run (single lock for init+pole sequence)

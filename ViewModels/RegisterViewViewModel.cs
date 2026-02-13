@@ -1526,7 +1526,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (_isRevertingChipSelection) return;
 
         // 防護: MXXXX 處於 PGM/Online 模式時，禁止切換晶片（會發送 UART 配置命令干擾輪詢）
-        if (_mxxxxOperationService.CurrentMode != MxxxxOperationMode.Exit)
+        if (_mxxxxOperationService.CurrentMode != MxxxxOperationMode.Offline)
         {
             _logger.Warning($"[RegisterView] Chip selection blocked: MXXXX is in {_mxxxxOperationService.CurrentMode} mode");
             _isRevertingChipSelection = true;
@@ -4014,7 +4014,7 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
         if (SelectedChip?.Tag?.StartsWith("M", StringComparison.OrdinalIgnoreCase) != true)
             return false;
 
-        return _mxxxxOperationService.CurrentMode == MxxxxOperationMode.Exit;
+        return _mxxxxOperationService.CurrentMode == MxxxxOperationMode.Offline;
     }
 
     /// <summary>

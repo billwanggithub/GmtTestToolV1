@@ -97,13 +97,13 @@ public async Task<bool> SetModeAsync(MxxxxOperationMode targetMode)
         StopAllTasks();
 
         // Step 2: 執行硬體模式切換
-        if (targetMode == MxxxxOperationMode.Exit)
+        if (targetMode == MxxxxOperationMode.Offline)
         {
             await _protocol.ExitModeAndInitPwmAsync();
         }
-        else if (_currentMode == MxxxxOperationMode.Exit)
+        else if (_currentMode == MxxxxOperationMode.Offline)
         {
-            // 從 Exit 進入 Programming/Online 需要發送 Pattern
+            // 從 Offline 進入 Programming/Online 需要發送 Pattern
             if (_strategy == null) throw new InvalidOperationException("Strategy not set.");
             await _strategy.ExecuteProgrammingPatternAsync();  // → 執行 PGM 進入序列
         }
@@ -153,7 +153,7 @@ private void StopAllTasks()
 ```
 
 #### Step 2: 執行硬體切換
-- 如果從 `Exit` 模式進入 `Programming` 模式，需要先執行 `ExecuteProgrammingPatternAsync()`
+- 如果從 `Offline` 模式進入 `Programming` 模式，需要先執行 `ExecuteProgrammingPatternAsync()`
 - 這會發送 `pgm:` 命令到硬體
 
 #### Step 4: 啟動新模式任務
@@ -544,7 +544,7 @@ MxxxxViewModel 接收事件
 更新命令狀態:
   - EnterMxxxxProgrammingCommand: CanExecute = false (禁用)
   - EnterMxxxxOnlineCommand: CanExecute = true (啟用)
-  - ExitMxxxModeCommand: CanExecute = true (啟用)
+  - OfflineMxxxxModeCommand: CanExecute = true (啟用)
          ↓
 UI 自動更新:
   - 狀態列顯示 "Programming Mode" (金色)
@@ -611,7 +611,7 @@ catch (Exception ex)
 
 **行為**:
 - 記錄錯誤日誌
-- 強制退出到 Exit 模式
+- 強制退出到 Offline 模式
 - 發送 `A5` 命令和 PWM 初始化
 - 顯示錯誤訊息給使用者
 

@@ -8,7 +8,7 @@ namespace GmtTestTool.Models
         /// <summary>
         /// 閒置/正常運轉模式
         /// </summary>
-        Exit,
+        Offline,
 
         /// <summary>
         /// 編程模式 (暫存器讀寫與看門狗)

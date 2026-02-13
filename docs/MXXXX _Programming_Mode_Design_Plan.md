@@ -1,7 +1,7 @@
 # MXXXX Chip Operation Mode Design Plan
 
 ## Goal
-Design a robust State Machine to manage the operational modes of MXXXX family chips (e.g., M8322, M8421). The system provides three distinct modes controllable via the UI: **Exit** (Idle), **Programming**, and **Online**.
+Design a robust State Machine to manage the operational modes of MXXXX family chips (e.g., M8322, M8421). The system provides three distinct modes controllable via the UI: **Offline** (Idle), **Programming**, and **Online**.
 
 ## Architecture
 
@@ -70,7 +70,7 @@ Focused on Real-time Monitoring and Plotting.
         -   **Termination**: Automatically flushes and closes the file when exiting Online Mode.
 - **UI Behavior**: Automatically opens the **Plot Window** upon entry.
 
-### 3. Exit Mode
+### 3. Offline Mode
 Idle state.
 - **Hardware Status**: Chip is in Normal Operation.
 - **Action**: Call **`ExitModeAndInitPwmAsync`** to ensure safety (PWM 0%) and exit PGM mode.
@@ -78,11 +78,11 @@ Idle state.
 
 ## Operation Scenarios (State Transitions)
 
-### Exit -> Programming
+### Offline -> Programming
 1.  **Hardware**: Call `EnterProgrammingModeAsync` (sends `M8XXX:pgm`).
 2.  **Tasks**: Start **Watchdog** (`A4`) & **Register Polling** (`A3`).
 
-### Exit -> Online
+### Offline -> Online
 1.  **Hardware**: Call `EnterProgrammingModeAsync`.
 2.  **Tasks**: Start **RPM Polling**, **Plotting**, and **Data Logging (Save to File)**.
 3.  **UI**: Pop up **RPM Plot Window**.
@@ -98,7 +98,7 @@ Idle state.
     -   **Stop**: **RPM Polling**, **Plotting**, and **Data Logging (Save to File)**.
     -   **Start**: Watchdog & Register Polling.
 
-### Programming / Online -> Exit
+### Programming / Online -> Offline
 1.  **Tasks**: **Stop ALL Tasks** (including Data Logging) immediately.
 2.  **Hardware**: Call **`ExitModeAndInitPwmAsync`**.
 
@@ -106,9 +106,9 @@ Idle state.
 
 ### Communication Loss Protection
 - **Detection**: If a task fails to get a valid response (from A-series commands) for **3 consecutive attempts**.
-- **Action**: Stop all tasks, force transition to **Exit Mode**, and notify the user.
+- **Action**: Stop all tasks, force transition to **Offline Mode**, and notify the user.
 
 ## UI/UX Rules
-- **Mode Status Display**: A status label showing "Exit", "Programming", or "Online".
+- **Mode Status Display**: A status label showing "Offline", "Programming", or "Online".
 - **Dynamic Visibility**: Buttons for the **currently active mode** are **HIDDEN** from the UI. Only valid transition buttons are displayed.
 - **Plot Window**: Auto-opens on entering Online. Stays open until manually closed by the user.

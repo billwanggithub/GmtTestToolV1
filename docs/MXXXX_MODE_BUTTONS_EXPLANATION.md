@@ -5,22 +5,22 @@
 The MXXXX interface has three mode control buttons at the top toolbar that control the operational state of MXXXX series chips. Each button triggers different hardware behaviors and background tasks.
 
 ![MXXXX Interface](../screenshots/mxxxx_mode_buttons.png)
-*Location: Top toolbar with status indicator (Exit/Online/Programming buttons)*
+*Location: Top toolbar with status indicator (Offline/Online/Programming buttons)*
 
 ---
 
 ## Mode Buttons
 
-### 1. Exit Button (Red)
+### 1. Offline Button (Red)
 
 **Location**: `MxxxxView.xaml:70`
-**Command**: `ExitMxxxModeCommand`
+**Command**: `OfflineMxxxxModeCommand`
 **Color**: Red background, White text, Bold
 **Status Bar Color**: Default (varies)
 
 #### What Happens
 
-When you press the **Exit** button:
+When you press the **Offline** button:
 
 1. **Stops All Background Tasks**
    - Cancels watchdog loop (if in Programming mode)
@@ -34,8 +34,8 @@ When you press the **Exit** button:
    - Returns chip to normal PWM operation mode
 
 3. **Updates UI State**
-   - Mode changes to `MxxxxOperationMode.Exit`
-   - Status bar updates to show "Exit" mode
+   - Mode changes to `MxxxxOperationMode.Offline`
+   - Status bar updates to show "Offline" mode
    - RPM Plot button becomes hidden in left sidebar
 
 #### Use Case
@@ -48,11 +48,11 @@ When you press the **Exit** button:
 
 ```csharp
 // MxxxxViewModel.cs:201-202
-[RelayCommand(CanExecute = nameof(CanExitMxxxxMode))]
-private Task ExitMxxxMode() => HandleModeSwitchAsync(MxxxxOperationMode.Exit);
+[RelayCommand(CanExecute = nameof(CanOfflineMxxxxMode))]
+private Task OfflineMxxxxMode() => HandleModeSwitchAsync(MxxxxOperationMode.Offline);
 
 // MxxxxOperationService.cs:69-72
-if (targetMode == MxxxxOperationMode.Exit)
+if (targetMode == MxxxxOperationMode.Offline)
 {
     await _protocol.ExitModeAndInitPwmAsync();
 }
@@ -72,7 +72,7 @@ if (targetMode == MxxxxOperationMode.Exit)
 When you press the **Programming** button:
 
 1. **Entry Sequence**
-   - If coming from Exit mode, sends chip-specific programming pattern
+   - If coming from Offline mode, sends chip-specific programming pattern
    - Example: M8322CA requires specific UART command sequence
    - Waits for chip to acknowledge and enter programming mode
 
@@ -141,7 +141,7 @@ private async Task WatchdogLoop(CancellationToken token)
 When you press the **Online** button:
 
 1. **Entry Sequence**
-   - If coming from Exit mode, sends programming pattern first
+   - If coming from Offline mode, sends programming pattern first
    - Transitions chip to online monitoring state
 
 2. **Initializes Logging**
@@ -228,8 +228,8 @@ private bool CanEnterMxxxxProgramming() =>
 private bool CanEnterMxxxxOnline() =>
     !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Online;
 
-private bool CanExitMxxxxMode() =>
-    !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Exit;
+private bool CanOfflineMxxxxMode() =>
+    !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Offline;
 ```
 
 **Visibility Behavior** (`MxxxxView.xaml:61-65`):
@@ -241,9 +241,9 @@ private bool CanExitMxxxxMode() =>
 
 | Current Mode | Available Buttons | Hidden Buttons |
 |--------------|-------------------|----------------|
-| **Exit** | Programming, Online | Exit |
-| **Programming** | Online, Exit | Programming |
-| **Online** | Programming, Exit | Online |
+| **Offline** | Programming, Online | Offline |
+| **Programming** | Online, Offline | Programming |
+| **Online** | Programming, Offline | Online |
 | **Switching...** | *(all disabled)* | *(all visible but grayed)* |
 
 ---
@@ -254,7 +254,7 @@ private bool CanExitMxxxxMode() =>
 
 ```
 ┌─────────────┐
-│    Exit     │ ◄─── Default/Safe State
+│   Offline   │ ◄─── Default/Safe State
 │   (Idle)    │
 └──────┬──────┘
        │ Press Programming/Online
@@ -270,11 +270,11 @@ private bool CanExitMxxxxMode() =>
 │   • Register Poll     • CSV Logging │
 │                       • Plot Window │
 └─────────────────────────────────────┘
-       │ Press Exit
+       │ Press Offline
        │ └─→ ExitModeAndInitPwmAsync()
        ↓
 ┌─────────────┐
-│    Exit     │
+│   Offline   │
 │   (Idle)    │
 └─────────────┘
 ```
@@ -306,7 +306,7 @@ private bool CanExitMxxxxMode() =>
 
 4. **Forced Exit on Failure**
    - If hardware communication fails during mode switch
-   - Automatically returns to Exit mode (safe state)
+   - Automatically returns to Offline mode (safe state)
    - Logs error and notifies user
 
 ---
@@ -315,15 +315,15 @@ private bool CanExitMxxxxMode() =>
 
 ### Why is it needed?
 
-MXXXX chips require a specific command sequence to enter Programming or Online modes from Exit mode.
+MXXXX chips require a specific command sequence to enter Programming or Online modes from Offline mode.
 
 ### Implementation
 
 ```csharp
 // MxxxxOperationService.cs:73-78
-else if (_currentMode == MxxxxOperationMode.Exit)
+else if (_currentMode == MxxxxOperationMode.Offline)
 {
-    // From Exit → PGM/Online requires pattern
+    // From Offline → PGM/Online requires pattern
     if (_strategy == null)
         throw new InvalidOperationException("Strategy not set.");
     await _strategy.ExecuteProgrammingPatternAsync();
@@ -418,7 +418,7 @@ CSV Logger → File System
 ```
 
 **Colors**:
-- Exit: Default
+- Offline: Default
 - Programming: Gold (`#FFD700`)
 - Online: Green (`#00FF00`)
 
@@ -457,13 +457,13 @@ CSV Logger → File System
 3. After threshold (default 3), calls `ForceExitAsync()`
 4. Logs error message
 5. Raises `ErrorOccurred` event
-6. Returns chip to safe Exit mode
+6. Returns chip to safe Offline mode
 
 ### User Notification
 
 ```csharp
 ErrorOccurred?.Invoke(this,
-    "Hardware communication lost. Returning to Exit mode for safety.");
+    "Hardware communication lost. Returning to Offline mode for safety.");
 ```
 
 Subscribers (typically MainViewModel) can show error dialog or status bar message.
@@ -492,7 +492,7 @@ Subscribers (typically MainViewModel) can show error dialog or status bar messag
 3. Wait for gold status indicator
 4. Open Register View
 5. Read/Write registers as needed
-6. Press **Exit** when done
+6. Press **Offline** when done
 
 ---
 
@@ -504,7 +504,7 @@ Subscribers (typically MainViewModel) can show error dialog or status bar messag
 4. RPM Plot window opens automatically
 5. Observe real-time RPM graph
 6. Data logs to CSV automatically
-7. Press **Exit** when done
+7. Press **Offline** when done
 8. Find CSV log in application directory
 
 ---
@@ -521,7 +521,7 @@ Subscribers (typically MainViewModel) can show error dialog or status bar messag
 - Direct transition
 - RPM monitoring stops, watchdog starts
 
-**Any Mode → Exit**:
+**Any Mode → Offline**:
 - Always safe
 - Sends exit command to chip
 - All background tasks stop
@@ -561,7 +561,7 @@ Subscribers (typically MainViewModel) can show error dialog or status bar messag
 
 ### Watchdog Failures in Programming Mode
 
-**Symptom**: Mode auto-exits to Exit after entering Programming
+**Symptom**: Mode auto-exits to Offline after entering Programming
 
 **Causes**:
 1. Chip not responding to `0xA4` watchdog command
@@ -594,7 +594,7 @@ Subscribers (typically MainViewModel) can show error dialog or status bar messag
 ## Best Practices
 
 1. **Always Exit Cleanly**
-   - Press Exit button before disconnecting USB
+   - Press Offline button before disconnecting USB
    - Ensures chip returns to safe state
 
 2. **Monitor Status Bar**
@@ -608,7 +608,7 @@ Subscribers (typically MainViewModel) can show error dialog or status bar messag
    - Errors logged at Error level
 
 4. **RPM Logging**
-   - Close plot window before pressing Exit to ensure CSV is flushed
+   - Close plot window before pressing Offline to ensure CSV is flushed
    - Log files named with timestamp for easy tracking
 
 5. **Mode Switching**

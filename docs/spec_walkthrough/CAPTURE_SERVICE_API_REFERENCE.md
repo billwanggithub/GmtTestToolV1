@@ -751,7 +751,7 @@ Both `CaptureTestViewModel` and `MxxxxViewModel` apply a configurable moving ave
 | `MovingAverageSize` | `int` | `16` | TextBox with `UpdateSourceTrigger=LostFocus` |
 
 - **CaptureTest**: "MA:" field in Common params group
-- **MXXXX View**: "MA:" field below Edge dropdown in Exit Mode capture settings
+- **MXXXX View**: "MA:" field below Edge dropdown in Offline Mode capture settings
 
 ### Implementation
 
@@ -833,7 +833,7 @@ CurrentRpm = Math.Round(avg, 1);
 | `Views/CaptureTestWindow.xaml` / `.cs` | Test window (thin shell) |
 | `Views/CaptureTestUserControl.xaml` / `.cs` | Test GUI layout |
 | `Services/Infrastructure/ServiceCollectionExtensions.cs` | DI registration |
-| `ViewModels/Families/MxxxxViewModel.cs` | MXXXX Exit Mode RPM capture (uses ICaptureService) |
+| `ViewModels/Families/MxxxxViewModel.cs` | MXXXX Offline Mode RPM capture (uses ICaptureService) |
 | `ViewModels/MainViewModel.cs` | Menu command + window management |
 | `Views/Families/MxxxxView.xaml` | MXXXX view with RPM display + MA input |
 | `Views/MainWindow.xaml` | Menu item |

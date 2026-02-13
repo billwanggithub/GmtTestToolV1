@@ -401,7 +401,7 @@
     <sys:String x:Key="MXXXX_Nav_BurnBytes">烧录 Bytes</sys:String>
     <sys:String x:Key="MXXXX_Mode_Online">调机</sys:String>
     <sys:String x:Key="MXXXX_Mode_Programming">编程</sys:String>
-    <sys:String x:Key="MXXXX_Mode_Exit">退出</sys:String>
+    <sys:String x:Key="MXXXX_Mode_Offline">离线</sys:String>
     <sys:String x:Key="MXXXX_Bank0">Bank 0</sys:String>
     <sys:String x:Key="MXXXX_Bank1">Bank 1</sys:String>
     <sys:String x:Key="MXXXX_Bank_Unknown">未知</sys:String>

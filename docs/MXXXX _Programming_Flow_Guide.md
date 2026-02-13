@@ -1,6 +1,6 @@
 # MXXXX Chip Operation Mode Programming Flow Guide
 
-This document serves as the implementation and operational guide for managing MXXXX family chip modes (**Exit**, **Programming**, **Online**) using the `IMxxxxOperationService`.
+This document serves as the implementation and operational guide for managing MXXXX family chip modes (**Offline**, **Programming**, **Online**) using the `IMxxxxOperationService`.
 
 ## 1. System Architecture
 
@@ -14,9 +14,9 @@ The mode management is built on a **Service-Strategy** pattern to isolate common
 
 ## 2. Operation Modes Reference
 
-### **Exit Mode (Default)**
+### **Offline Mode (Default)**
 *   **Purpose**: Safe idle state.
-*   **Hardware Action**: 
+*   **Hardware Action**:
     -   `ExitModeAndInitPwmAsync` is called.
     -   Sets UART to Byte mode, sends `A5` (Exit PGM), and forces **PWM 0%**.
 *   **Tasks**: All background loops are stopped.
@@ -45,11 +45,11 @@ The mode management is built on a **Service-Strategy** pattern to isolate common
 
 | Transition Path | Hardware Pattern Sent? | Task Swap Logic |
 | :--- | :--- | :--- |
-| **Exit → Programming** | **Yes** (`pgm` command) | Start Watchdog, Polling |
-| **Exit → Online** | **Yes** (`pgm` command) | Start RPM, Plot, CSV Log |
+| **Offline → Programming** | **Yes** (`pgm` command) | Start Watchdog, Polling |
+| **Offline → Online** | **Yes** (`pgm` command) | Start RPM, Plot, CSV Log |
 | **Programming → Online** | **No** (Direct switch) | Stop Watchdog/Poll → Start RPM/Plot/Log |
 | **Online → Programming** | **No** (Direct switch) | Stop RPM/Plot/Log → Start Watchdog/Poll |
-| **Any → Exit** | **Yes** (`pgmexit` + PWM init) | Stop ALL Tasks |
+| **Any → Offline** | **Yes** (`pgmexit` + PWM init) | Stop ALL Tasks |
 
 ---
 
@@ -58,8 +58,8 @@ The mode management is built on a **Service-Strategy** pattern to isolate common
 ### **Communication Loss (3-Attempts Rule)**
 If any background task (Register Polling or RPM Reading) fails to receive a valid response from the hardware for **3 consecutive attempts**:
 1.  All background tasks are immediately cancelled.
-2.  The system performs a **Force Exit** to the **Exit Mode**.
-3.  A **CustomMessageBox** alert is shown to the user: *"Communication lost. Returning to Exit Mode."*
+2.  The system performs a **Force Exit** to the **Offline Mode**.
+3.  A **CustomMessageBox** alert is shown to the user: *"Communication lost. Returning to Offline Mode."*
 
 ### **Task Lifecycle Logging**
 All task starts and stops are logged to the console for traceability:

@@ -47,9 +47,9 @@ namespace GmtTestTool.ViewModels.Families
         };
 
         /// <summary>
-        /// Bank status group is only visible in Exit mode (hidden in Programming/Online)
+        /// Bank status group is only visible in Offline mode (hidden in Programming/Online)
         /// </summary>
-        public bool ShowBankStatus => MxxxxOpMode == MxxxxOperationMode.Exit;
+        public bool ShowBankStatus => MxxxxOpMode == MxxxxOperationMode.Offline;
 
         /// <summary>
         /// CRC display is hidden in Online mode
@@ -116,10 +116,10 @@ namespace GmtTestTool.ViewModels.Families
         }
 
         [ObservableProperty]
-        private bool _isExitModeRpmEnabled;
+        private bool _isOfflineModeRpmEnabled;
 
         [ObservableProperty]
-        private int _exitModeSelectedPoles = 4;
+        private int _offlineModeSelectedPoles = 4;
 
         [ObservableProperty]
         private int _selectedEdgeIndex;  // Index into EdgeOptions list
@@ -211,12 +211,12 @@ namespace GmtTestTool.ViewModels.Families
                 OnPropertyChanged(nameof(ShowCrcDisplay));
                 UpdateModeCommands();
 
-                // 離開 Exit 模式時停止 capture
-                if (mode != MxxxxOperationMode.Exit && IsExitModeRpmEnabled)
-                    IsExitModeRpmEnabled = false;
+                // 離開 Offline 模式時停止 capture
+                if (mode != MxxxxOperationMode.Offline && IsOfflineModeRpmEnabled)
+                    IsOfflineModeRpmEnabled = false;
 
                 // Reset RPM when not in an active RPM source mode
-                if (mode != MxxxxOperationMode.Online && !IsExitModeRpmEnabled)
+                if (mode != MxxxxOperationMode.Online && !IsOfflineModeRpmEnabled)
                     CurrentRpm = 0;
             };
 
@@ -336,22 +336,22 @@ namespace GmtTestTool.ViewModels.Families
 
         #endregion
 
-        #region Exit Mode RPM Capture
+        #region Offline Mode RPM Capture
 
-        async partial void OnIsExitModeRpmEnabledChanged(bool value)
+        async partial void OnIsOfflineModeRpmEnabledChanged(bool value)
         {
             if (value)
-                await StartExitModeRpmCaptureAsync();
+                await StartOfflineModeRpmCaptureAsync();
             else
-                await StopExitModeRpmCaptureAsync();
+                await StopOfflineModeRpmCaptureAsync();
         }
 
         private int GetCapturePoles(int selectedPoles)
             => selectedPoles >= 180 ? selectedPoles / 180 : selectedPoles;
 
-        async partial void OnExitModeSelectedPolesChanged(int value)
+        async partial void OnOfflineModeSelectedPolesChanged(int value)
         {
-            if (!IsExitModeRpmEnabled) return;
+            if (!IsOfflineModeRpmEnabled) return;
             try
             {
                 await _captureService.SetPoleAsync(0, GetCapturePoles(value));
@@ -364,33 +364,33 @@ namespace GmtTestTool.ViewModels.Families
 
         async partial void OnSelectedEdgeIndexChanged(int value)
         {
-            if (!IsExitModeRpmEnabled) return;
+            if (!IsOfflineModeRpmEnabled) return;
             // Need to re-init capture with new edge
-            await StopExitModeRpmCaptureAsync();
-            await StartExitModeRpmCaptureAsync();
+            await StopOfflineModeRpmCaptureAsync();
+            await StartOfflineModeRpmCaptureAsync();
         }
 
-        private async Task StartExitModeRpmCaptureAsync()
+        private async Task StartOfflineModeRpmCaptureAsync()
         {
             try
             {
                 var edge = EdgeOptions[SelectedEdgeIndex].Value;
-                var poles = GetCapturePoles(ExitModeSelectedPoles);
+                var poles = GetCapturePoles(OfflineModeSelectedPoles);
 
                 _captureService.MeasurementDataReceived += OnMeasurementDataReceived;
                 await _captureService.StartCaptureAsync(0, poles, edge);
 
-                _logger.Information("[MXXXX] Exit mode RPM capture started");
+                _logger.Information("[MXXXX] Offline mode RPM capture started");
             }
             catch (Exception ex)
             {
                 _captureService.MeasurementDataReceived -= OnMeasurementDataReceived;
                 _logger.Error($"[MXXXX] Failed to start RPM capture: {ex.Message}");
-                IsExitModeRpmEnabled = false;
+                IsOfflineModeRpmEnabled = false;
             }
         }
 
-        private async Task StopExitModeRpmCaptureAsync()
+        private async Task StopOfflineModeRpmCaptureAsync()
         {
             try
             {
@@ -399,7 +399,7 @@ namespace GmtTestTool.ViewModels.Families
 
                 _rpmBuffer.Clear();
                 CurrentRpm = 0;
-                _logger.Information("[MXXXX] Exit mode RPM capture stopped");
+                _logger.Information("[MXXXX] Offline mode RPM capture stopped");
             }
             catch (Exception ex)
             {
@@ -416,7 +416,7 @@ namespace GmtTestTool.ViewModels.Families
                 return;
             }
 
-            int poles = ExitModeSelectedPoles;
+            int poles = OfflineModeSelectedPoles;
             double rpmRatio = poles >= 180 ? poles / 720.0 : 1.0;
             double rpm = 60.0 * 1_000_000 * rpmRatio / data.Period;
 
@@ -444,16 +444,16 @@ namespace GmtTestTool.ViewModels.Families
 
         private bool CanEnterMxxxxOnline() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Online;
 
-        [RelayCommand(CanExecute = nameof(CanExitMxxxxMode))]
-        private Task ExitMxxxxMode() => HandleModeSwitchAsync(MxxxxOperationMode.Exit);
+        [RelayCommand(CanExecute = nameof(CanOfflineMxxxxMode))]
+        private Task OfflineMxxxxMode() => HandleModeSwitchAsync(MxxxxOperationMode.Offline);
 
-        private bool CanExitMxxxxMode() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Exit;
+        private bool CanOfflineMxxxxMode() => !IsMxxxxOpSwitching && MxxxxOpMode != MxxxxOperationMode.Offline;
 
         private async Task HandleModeSwitchAsync(MxxxxOperationMode targetMode)
         {
             // Stop hardware capture before sending programming pattern or changing mode
-            if (IsExitModeRpmEnabled)
-                IsExitModeRpmEnabled = false;
+            if (IsOfflineModeRpmEnabled)
+                IsOfflineModeRpmEnabled = false;
 
             IsMxxxxOpSwitching = true;
             UpdateModeCommands();
@@ -472,7 +472,7 @@ namespace GmtTestTool.ViewModels.Families
         {
             EnterMxxxxProgrammingCommand.NotifyCanExecuteChanged();
             EnterMxxxxOnlineCommand.NotifyCanExecuteChanged();
-            ExitMxxxxModeCommand.NotifyCanExecuteChanged();
+            OfflineMxxxxModeCommand.NotifyCanExecuteChanged();
             BurnOneByteCommand.NotifyCanExecuteChanged();
             BurnBytesCommand.NotifyCanExecuteChanged();
         }
@@ -485,8 +485,8 @@ namespace GmtTestTool.ViewModels.Families
         private async Task VerifyChipAsync()
         {
             // Stop hardware capture before sending programming pattern
-            if (IsExitModeRpmEnabled)
-                IsExitModeRpmEnabled = false;
+            if (IsOfflineModeRpmEnabled)
+                IsOfflineModeRpmEnabled = false;
 
             IsVerifyingChip = true;
             VerifyChipCommand.NotifyCanExecuteChanged();
@@ -605,7 +605,7 @@ namespace GmtTestTool.ViewModels.Families
             }
         }
 
-        private bool CanVerifyChip() => !IsVerifyingChip && MxxxxOpMode == MxxxxOperationMode.Exit;
+        private bool CanVerifyChip() => !IsVerifyingChip && MxxxxOpMode == MxxxxOperationMode.Offline;
 
         #endregion
 
@@ -843,9 +843,9 @@ namespace GmtTestTool.ViewModels.Families
 
         public override void Dispose()
         {
-            // Uncheck RPM → triggers OnIsExitModeRpmEnabledChanged → stop capture + unsubscribe
-            if (IsExitModeRpmEnabled)
-                IsExitModeRpmEnabled = false;
+            // Uncheck RPM → triggers OnIsOfflineModeRpmEnabledChanged → stop capture + unsubscribe
+            if (IsOfflineModeRpmEnabled)
+                IsOfflineModeRpmEnabled = false;
 
             // Call base class disposal
             base.Dispose();

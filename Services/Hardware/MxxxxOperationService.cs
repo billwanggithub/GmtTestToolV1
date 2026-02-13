@@ -24,7 +24,7 @@ namespace GmtTestTool.Services
         private readonly GpioTestViewModel _gpioTestViewModel;
 
         private IMxxxxSpecificStrategy? _strategy;
-        private MxxxxOperationMode _currentMode = MxxxxOperationMode.Exit;
+        private MxxxxOperationMode _currentMode = MxxxxOperationMode.Offline;
         private bool _isSwitching;
         private CancellationTokenSource? _cts;
         
@@ -217,7 +217,7 @@ namespace GmtTestTool.Services
                 StopAllTasks();
 
                 // 2. 硬體轉換邏輯
-                if (targetMode == MxxxxOperationMode.Exit)
+                if (targetMode == MxxxxOperationMode.Offline)
                 {
                     // 非 User Mode 時，提示是否重置 auto-reload 位元
                     if (_operationModeService.CurrentMode != OperationMode.UserMode)
@@ -240,9 +240,9 @@ namespace GmtTestTool.Services
                     // Power down: EN_PWR low → EN_HV low
                     await PowerDownAsync();
                 }
-                else if (_currentMode == MxxxxOperationMode.Exit)
+                else if (_currentMode == MxxxxOperationMode.Offline)
                 {
-                    // 從 Exit 進入 PGM/Online 需要發送 Pattern
+                    // 從 Offline 進入 PGM/Online 需要發送 Pattern
                     if (_strategy == null) throw new InvalidOperationException("Strategy not set.");
 
                     // Power up: EN_PWR high → EN_HV high
@@ -790,7 +790,7 @@ namespace GmtTestTool.Services
             _logger.Error($"FORCE EXIT: {message}");
 
             _cts?.Cancel();
-            _currentMode = MxxxxOperationMode.Exit;
+            _currentMode = MxxxxOperationMode.Offline;
 
             try
             {
