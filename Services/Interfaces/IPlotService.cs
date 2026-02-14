@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using ScottPlot;
@@ -6,6 +7,10 @@ namespace GmtTestTool.Services.Interfaces
 {
     public interface IPlotService
     {
+        /// <summary>
+        /// 繪圖視窗被關閉時觸發
+        /// </summary>
+        event EventHandler? PlotWindowClosed;
         Task AddSignalAsync(string name, bool useRightAxis = false, string? logFilePath = null);
         Task DeleteSignalAsync(string name);
         Task AddDataPointAsync(string signalName, double x, double y);

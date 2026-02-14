@@ -12,6 +12,7 @@ namespace GmtTestTool.Views
         public RpmPlotWindow(PlotViewModel viewModel)
         {
             InitializeComponent();
+            viewModel.YAxisLabel = "RPM";
             DataContext = viewModel;
         }
     }

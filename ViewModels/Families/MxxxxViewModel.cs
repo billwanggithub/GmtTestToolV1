@@ -204,6 +204,9 @@ namespace GmtTestTool.ViewModels.Families
             _captureService = captureService;
             _plotService = plotService;
 
+            // 訂閱繪圖視窗關閉事件，停止離線 RPM 擷取
+            _plotService.PlotWindowClosed += OnPlotWindowClosed;
+
             // 訂閱操作模式變更以通知 IsUserMode
             _operationModeService.PropertyChanged += (s, e) =>
             {
@@ -346,6 +349,15 @@ namespace GmtTestTool.ViewModels.Families
         #endregion
 
         #region Offline Mode RPM Capture
+
+        private void OnPlotWindowClosed(object? sender, EventArgs e)
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                if (IsOfflineModeRpmEnabled)
+                    IsOfflineModeRpmEnabled = false;
+            });
+        }
 
         async partial void OnIsOfflineModeRpmEnabledChanged(bool value)
         {
@@ -901,6 +913,9 @@ namespace GmtTestTool.ViewModels.Families
 
         public override void Dispose()
         {
+            // 取消訂閱繪圖視窗關閉事件
+            _plotService.PlotWindowClosed -= OnPlotWindowClosed;
+
             // Uncheck RPM → triggers OnIsOfflineModeRpmEnabledChanged → stop capture + unsubscribe
             if (IsOfflineModeRpmEnabled)
                 IsOfflineModeRpmEnabled = false;

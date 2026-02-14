@@ -157,6 +157,9 @@ namespace GmtTestTool.ViewModels
         private bool _isAutoYAxisEnabled = true;
 
         [ObservableProperty]
+        private bool _hasRightAxisSignals;
+
+        [ObservableProperty]
         private double _leftYAxisMax = 1.2;
 
         [ObservableProperty]
@@ -802,17 +805,23 @@ namespace GmtTestTool.ViewModels
             
             signal.PropertyChanged += OnSignalChanged;
             Signals.Add(signal);
-            
+
             // Link to ScottPlot if available
             SyncSignalToPlot(signal);
-            
+
             if (SelectedSignal == null)
             {
                 SelectedSignal = signal;
             }
-            
+
+            UpdateHasRightAxisSignals();
             UpdateLegend();
             _needsRefresh = true;
+        }
+
+        private void UpdateHasRightAxisSignals()
+        {
+            HasRightAxisSignals = Signals.Any(s => s.UseRightAxis);
         }
 
         private void SyncSignalToPlot(PlotSignal signal)
@@ -850,6 +859,7 @@ namespace GmtTestTool.ViewModels
                      signal.Scatter.Axes.YAxis = signal.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
                      _needsAutoScale = true;
                  }
+                 UpdateHasRightAxisSignals();
                  if (signal == SelectedSignal) UpdateAxisColors();
              }
              else if (e.PropertyName == nameof(PlotSignal.Color))
@@ -872,12 +882,13 @@ namespace GmtTestTool.ViewModels
                 
                 bool wasSelected = SelectedSignal == signal;
                 Signals.Remove(signal);
-                
+
                 if (wasSelected)
                 {
                     SelectedSignal = Signals.FirstOrDefault();
                 }
-                
+
+                UpdateHasRightAxisSignals();
                 _needsAutoScale = true;
                 RequestRefresh();
             }
@@ -895,6 +906,7 @@ namespace GmtTestTool.ViewModels
                 }
             }
             UpdateTotalPointCount();
+            UpdateHasRightAxisSignals();
             _needsAutoScale = true;
             _needsRefresh = true;
         }

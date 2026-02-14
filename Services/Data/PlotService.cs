@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Models;
 using GmtTestTool.Services.Interfaces;
 using ScottPlot;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -11,9 +12,19 @@ namespace GmtTestTool.Services.Data
     {
         private readonly IMessenger _messenger;
 
+        public event EventHandler? PlotWindowClosed;
+
         public PlotService(IMessenger messenger)
         {
             _messenger = messenger;
+        }
+
+        /// <summary>
+        /// 觸發 PlotWindowClosed 事件（由 MainViewModel 在視窗關閉時呼叫）
+        /// </summary>
+        public void RaisePlotWindowClosed()
+        {
+            PlotWindowClosed?.Invoke(this, EventArgs.Empty);
         }
 
         public Task AddSignalAsync(string name, bool useRightAxis = false, string? logFilePath = null)

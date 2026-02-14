@@ -14,6 +14,7 @@ using GmtTestTool.Helpers;
 using GmtTestTool.ViewModels.Families;
 using System.Linq;
 using GmtTestTool.Services.Data;
+using GmtTestTool.Services.Interfaces;
 using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.ViewModels;
@@ -1444,7 +1445,15 @@ public partial class MainViewModel : ObservableObject
     private void OpenPlotTest() => OpenWindow(_plotTestWindow, w => _plotTestWindow = w);
 
     [RelayCommand]
-    private void OpenRpmPlot() => OpenWindow(_rpmPlotWindow, w => _rpmPlotWindow = w);
+    private void OpenRpmPlot()
+    {
+        OpenWindow(_rpmPlotWindow, w => _rpmPlotWindow = w);
+        if (_rpmPlotWindow != null)
+        {
+            var plotService = _serviceProvider.GetRequiredService<IPlotService>();
+            _rpmPlotWindow.Closed += (s, e) => (plotService as PlotService)?.RaisePlotWindowClosed();
+        }
+    }
 
     // Generic Window Opener Helper
     private void OpenWindow<T>(T? windowInstance, Action<T?> setter, Func<T>? factory = null) where T : Window
