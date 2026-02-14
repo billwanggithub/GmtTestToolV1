@@ -41,28 +41,24 @@ namespace GmtTestTool.ViewModels
         // Cursor related fields
         public Marker? cursorMarker;
         CrosslineModel[] crosslines = new CrosslineModel[2];
-        // Annotation? crosslineCursorAnnotation; // Removed in favor of Toolbar status
 
-        private AxisLine? PlottableBeingDragged = null;
-        private VerticalLine? vLineBeingDragged = null;
+        private AxisLine? PlottableBeingDragged;
         private int crosslineIndex = -1;
 
         // Double click detection
         private DateTime lastClickTime = DateTime.MinValue;
-        private System.Windows.Input.MouseButton? lastClickButton = null;
-        
+        private System.Windows.Input.MouseButton? lastClickButton;
+
         // Panning variables
         private Pixel _mouseDownPixel;
         private Pixel panStartPixel;
         private Coordinates panStartCoords;
         private double origXmin, origXmax, origYmin, origYmax;
-        
+
         // Zoom rectangle variables
         private Pixel _zoomStartPixel;
         private Coordinates _zoomStartCoords;
         private ScottPlot.Plottables.Rectangle? _zoomRect;
-        
-
 
         [ObservableProperty]
         private string _cursorStatusText = "";
@@ -358,9 +354,7 @@ namespace GmtTestTool.ViewModels
             cursorMarker.Color = PlotConstants.CursorMarkerColor;
             cursorMarker.IsVisible = IsShowCursor;
 
-            // 2. Annotation removed (moved to Toolbar)
-
-            // 3. Create Crosslines
+            // 2. Create Crosslines
             for (int i = 0; i < 2; i++)
             {
                 crosslines[i] = new CrosslineModel();
@@ -386,10 +380,7 @@ namespace GmtTestTool.ViewModels
                 crossline.hLine.IsDraggable = false; // Only drag vertical for now, or both if needed
                 crossline.hLine.Text = "";
 
-                // Annotation Label removed
-
                 // Coordinate Text
-                // Use format string from constants or just a simple label
                 crossline.xText = _plot.Add.Text(string.Format(CursorFormatStrings.CrossLineLabelFormat, i), 0, 0);
                 crossline.xText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
                 crossline.xText.LabelBold = true;
@@ -1001,10 +992,8 @@ namespace GmtTestTool.ViewModels
                     crossline.vLine.IsVisible = isShow;
                     crossline.hLine.IsVisible = isShow;
                     if (crossline.xText != null) crossline.xText.IsVisible = isShow;
-                    // Annotation removed
                 }
             }
-            // Annotation removed
         }
 
         /// <summary>
@@ -1103,7 +1092,6 @@ namespace GmtTestTool.ViewModels
             if (lineUnderMouse is VerticalLine vLine)
             {
                 vLine.X = _plot!.GetCoordinates(mousePhysical, xAxis, _plot.Axes.Left).X;
-                vLineBeingDragged = vLine;
                 crosslineIndex = Array.FindIndex(crosslines, c => c.vLine == vLine);
                 RequestRefresh();
             }
@@ -1208,8 +1196,6 @@ namespace GmtTestTool.ViewModels
             }
         }
 
-
-
         public void OnChartMouseMove(object sender, System.Windows.Input.MouseEventArgs e, FrameworkElement plotControl)
         {
             if (_plot == null) return;
@@ -1300,7 +1286,6 @@ namespace GmtTestTool.ViewModels
 
             _interactionMode = PlotInteractionMode.None;
             PlottableBeingDragged = null;
-            vLineBeingDragged = null;
             crosslineIndex = -1;
 
             RequestRefresh();
