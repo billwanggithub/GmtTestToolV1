@@ -61,7 +61,43 @@
                 <localM8314aa:InputPinControl/>
             </TabItem>
 
-            <!-- Tab 5: Protection -->
+            <!-- Tab 5: Speed Curve -->
+            <TabItem Header="{DynamicResource M8314_Tab_SpeedCurve}" FontSize="14">
+                <DockPanel Background="#F0F0F0" LastChildFill="True">
+                    <!-- Header: Mode selector + Cursor -->
+                    <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
+                        <StackPanel Orientation="Horizontal">
+                            <ContentControl Content="{Binding Field0400}"
+                                            ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                            VerticalAlignment="Center" Margin="0,0,20,0"/>
+                            <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                       FontWeight="Bold" Foreground="Blue"/>
+                        </StackPanel>
+                    </Border>
+                    <!-- Mode-switched controls -->
+                    <Grid>
+                        <!-- 0: COO -->
+                        <localM8314aa:SpeedCurveCooControl
+                            Visibility="{Binding Field0400.Field.NumericValue,
+                                Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                ConverterParameter=0}" />
+                        <!-- 1: CCO -->
+                        <localM8314aa:SpeedCurveCcoControl
+                            Visibility="{Binding Field0400.Field.NumericValue,
+                                Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                ConverterParameter=1}" />
+                        <!-- 2: OOO -->
+                        <localM8314aa:SpeedCurveOooControl
+                            Visibility="{Binding Field0400.Field.NumericValue,
+                                Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                ConverterParameter=2}" />
+                        <!-- 3: CCC — user will add later -->
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Tab 6: Protection -->
             <TabItem Header="{DynamicResource M8314_Tab_Protection}" FontSize="14">
                 <localM8314aa:ProtectionControl/>
             </TabItem>

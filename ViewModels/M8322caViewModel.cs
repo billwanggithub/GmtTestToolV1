@@ -16,7 +16,7 @@ using GmtTestTool.Interfaces;
 
 namespace GmtTestTool.ViewModels;
 
-public partial class M8322caViewModel : M8322ViewModelBase, IDisposable
+public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel, IDisposable
 {
     public override string ChipName => "M8322CA";
 

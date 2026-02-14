@@ -1,4 +1,4 @@
-using GmtTestTool.ViewModels;
+using GmtTestTool.Interfaces;
 using ScottPlot;
 using ScottPlot.Plottables;
 using System;
@@ -14,7 +14,7 @@ namespace GmtTestTool.Helpers
     public class SpeedCurvePlotHelper
     {
         private readonly ScottPlot.WPF.WpfPlot _wpfPlot;
-        private M8322caViewModel? _viewModel;
+        private ISpeedCurveViewModel? _viewModel;
         private Scatter? _currentSignal;
         private Marker? _cursorMarker;
         private Text? _cursorText;
@@ -86,7 +86,7 @@ namespace GmtTestTool.Helpers
         /// <summary>
         /// 設定 ViewModel (用於資料綁定)
         /// </summary>
-        public void SetViewModel(M8322caViewModel? vm)
+        public void SetViewModel(ISpeedCurveViewModel? vm)
         {
             if (_viewModel != null)
             {
@@ -114,7 +114,7 @@ namespace GmtTestTool.Helpers
 
         private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(M8322caViewModel.IsShowCursor))
+            if (e.PropertyName == nameof(ISpeedCurveViewModel.IsShowCursor))
             {
                 UpdateVisibility();
                 _wpfPlot.Refresh();

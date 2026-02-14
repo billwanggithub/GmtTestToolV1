@@ -373,6 +373,7 @@
     <sys:String x:Key="M8314_Tab_OutputPin">輸出引腳</sys:String>
     <sys:String x:Key="M8314_Tab_InputPin">輸入引腳</sys:String>
     <sys:String x:Key="M8314_Tab_Protection">保護</sys:String>
+    <sys:String x:Key="M8314_Tab_SpeedCurve">速度曲線</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">暫存器</sys:String>
 
     <!-- ========================================

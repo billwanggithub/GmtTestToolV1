@@ -6,7 +6,9 @@ using GmtTestTool.Services;
 using GmtTestTool.ViewModels.Base;
 using GmtTestTool.Interfaces;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,7 +16,7 @@ using System.Windows;
 
 namespace GmtTestTool.ViewModels;
 
-public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
+public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel, IDisposable
 {
     public override string ChipName => "M8314AA";
 
@@ -68,6 +70,18 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
     [ObservableProperty] private RegisterItemViewModel? _field0505; // Start duty設定 (addr 0x05, bit 5)
     [ObservableProperty] private RegisterItemViewModel? _field0506; // option_start_duty (addr 0x05, bit 6)
     [ObservableProperty] private RegisterItemViewModel? _field0605; // 弦波启动周期次数 (addr 0x06, bit [7:5], 3-bit)
+
+    // Speed Curve fields
+    [ObservableProperty] private RegisterItemViewModel? _field0303; // XP1(%) (addr 0x03, bit 3, 5-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0400; // SpeedCurve Mode (addr 0x04, bit 0, 2-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0402; // XP2(%) (addr 0x04, bit 2, 4-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0406; // XP1 Shutdown/min (addr 0x04, bit 6)
+    [ObservableProperty] private RegisterItemViewModel? _field0500; // YP1(%) (addr 0x05, bit 0, 5-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0600; // YP2(%) (addr 0x06, bit 0, 5-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0700; // RP1(%) (addr 0x07, bit 0, 6-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0800; // RP2(%) (addr 0x08, bit 0, 6-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0806; // XP1 Shutdown mode (addr 0x08, bit 6, 2-bit)
+    [ObservableProperty] private RegisterItemViewModel? _field0900; // FG Ratio (addr 0x09, bit 0, 6-bit)
 
     #endregion
 
@@ -194,6 +208,34 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
 
         field.Refresh();
     }
+
+    #endregion
+
+    #region Speed Curve Properties
+
+    [ObservableProperty] private string? _rpm1Setting;
+    [ObservableProperty] private string? _rpm2Setting;
+    [ObservableProperty] private string? _xp1Setting;
+    [ObservableProperty] private string? _xp2Setting;
+    [ObservableProperty] private string? _yp1Setting;
+    [ObservableProperty] private string? _yp2Setting;
+    [ObservableProperty] private decimal? _runStartPoint;
+    [ObservableProperty] private decimal? _runStopPoint;
+    [ObservableProperty] private decimal? _close2OpenPoint;
+    [ObservableProperty] private decimal? _open2ClosePoint;
+    [ObservableProperty] private bool _isShowCursor;
+    [ObservableProperty] private string _cursorStatusText = "";
+    [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
+    [ObservableProperty] private int _rpmSettingCloseLoopSelectedIndex;
+
+    public event Action? RequestPlotUpdate;
+
+    private bool _isPlotUpdatePending;
+    private bool _isRpmUpdatePending;
+    private bool _isSpeedCurveUpdatePending;
+    private bool _isUpdatingSpeedCurveLists;
+    private bool _isUpdatingFgRatio;
+    private bool _isInitialLoading;
 
     #endregion
 
@@ -369,6 +411,18 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0505 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 5);
         Field0506 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 6);
         Field0605 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 5);
+
+        // Speed Curve
+        Field0303 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x03, 3);
+        Field0400 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 0);
+        Field0402 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 2);
+        Field0406 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x04, 6);
+        Field0500 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x05, 0);
+        Field0600 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x06, 0);
+        Field0700 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x07, 0);
+        Field0800 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 0);
+        Field0806 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x08, 6);
+        Field0900 = RegisterLookupHelper.FindFieldViewModelByAddressAndBitOffset(tree, 0x09, 0);
     }
 
     private async Task InitializeDynamicBindingsAsync()
@@ -413,6 +467,33 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
             };
         }
         UpdateStartupSpeedList();
+
+        // Speed Curve: 訂閱欄位變更事件
+        _isInitialLoading = true;
+        try
+        {
+            var speedCurveFields = new RegisterItemViewModel?[]
+            {
+                Field0303, Field0400, Field0402, Field0406,
+                Field0500, Field0600, Field0700, Field0800,
+                Field0806, Field0900, Field0300
+            };
+            foreach (var fieldVm in speedCurveFields)
+            {
+                if (fieldVm?.Field != null)
+                {
+                    fieldVm.Field.PropertyChanged += OnSpeedCurveFieldPropertyChanged;
+                }
+            }
+
+            UpdateSpeedCurveLists();
+            UpdateFgRatioList();
+
+            await Task.Delay(100);
+            UpdateSpeedCurvePoints();
+            UpdateRpmSettings();
+        }
+        finally { _isInitialLoading = false; }
     }
 
     private void ClearAllFields()
@@ -427,6 +508,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
         Field0906 = null; Field0107 = null; Field0106 = null;
         Field0200 = null; Field0203 = null; Field0206 = null;
         Field0505 = null; Field0506 = null; Field0605 = null;
+        // Speed Curve
+        Field0303 = null; Field0400 = null; Field0402 = null; Field0406 = null;
+        Field0500 = null; Field0600 = null; Field0700 = null;
+        Field0800 = null; Field0806 = null; Field0900 = null;
     }
 
     private int CountActiveFields()
@@ -439,6 +524,366 @@ public partial class M8314aaViewModel : M8314ViewModelBase, IDisposable
             if (p.GetValue(this) != null) count++;
         }
         return count;
+    }
+
+    #endregion
+
+    #region Speed Curve Methods
+
+    /// <summary>
+    /// 節流後的繪圖更新請求
+    /// </summary>
+    public void ThrottleRequestPlotUpdate()
+    {
+        if (_isDisposed || _isPlotUpdatePending) return;
+
+        _isPlotUpdatePending = true;
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            _isPlotUpdatePending = false;
+            if (!_isDisposed)
+            {
+                _logger.Debug("[M8314AA] 執行繪圖更新 Invoke");
+                RequestPlotUpdate?.Invoke();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
+    }
+
+    private void ThrottleUpdateRpmSettings()
+    {
+        if (_isDisposed || _isRpmUpdatePending) return;
+
+        _isRpmUpdatePending = true;
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            _isRpmUpdatePending = false;
+            if (!_isDisposed)
+            {
+                UpdateRpmSettings();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
+    }
+
+    private void UpdateRpmSettings()
+    {
+        if (_isInitialLoading || _isDisposed) return;
+        try
+        {
+            uint rp1 = Field0700?.Field?.NumericValue ?? 0;
+            uint rp2 = Field0800?.Field?.NumericValue ?? 0;
+
+            decimal closeLoopRpm = 0;
+            if (RpmSettingCloseLoop != null && Field0900?.Field?.NumericValue < (uint)RpmSettingCloseLoop.Count)
+            {
+                var item = RpmSettingCloseLoop[(int)(Field0900.Field.NumericValue)];
+                if (item?.Value != null)
+                {
+                    closeLoopRpm = Convert.ToDecimal(item.Value);
+                }
+            }
+
+            // RP1 Duty = rp1 * 0.782
+            decimal val1 = (rp1 * 0.782m * closeLoopRpm / 100m);
+            Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
+
+            // RP2 Duty = rp2 * 0.782 + 50.734
+            decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
+            Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
+
+            _logger.Debug($"[M8314AA] RPM Settings: RP1={Rpm1Setting}, RP2={Rpm2Setting}");
+        }
+        catch { }
+    }
+
+    private void ThrottleUpdateSpeedCurvePoints()
+    {
+        if (_isDisposed || _isSpeedCurveUpdatePending) return;
+
+        _isSpeedCurveUpdatePending = true;
+        Application.Current?.Dispatcher?.BeginInvoke(new Action(() =>
+        {
+            _isSpeedCurveUpdatePending = false;
+            if (!_isDisposed)
+            {
+                UpdateSpeedCurvePoints();
+            }
+        }), System.Windows.Threading.DispatcherPriority.DataBind);
+    }
+
+    private void UpdateSpeedCurvePoints()
+    {
+        if (_isInitialLoading || _isDisposed) return;
+
+        try
+        {
+            uint xp1 = Field0303?.Field?.NumericValue ?? 0;
+            uint xp2 = Field0402?.Field?.NumericValue ?? 0;
+            uint yp1 = Field0500?.Field?.NumericValue ?? 0;
+            uint yp2 = Field0600?.Field?.NumericValue ?? 0;
+
+            Xp1Setting = FormattableString.Invariant($"{xp1 * 1.564:F1}%");
+            Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F1}%");
+            Yp1Setting = FormattableString.Invariant($"{yp1 * 1.564:F1}%");
+            Yp2Setting = FormattableString.Invariant($"{yp2 * 1.564 + 51.516:F1}%");
+
+            UpdateSpeedCurveStartStopInfo();
+
+            _logger.Debug($"[M8314AA] Speed Curve Points: XP1={Xp1Setting}, XP2={Xp2Setting}, YP1={Yp1Setting}, YP2={Yp2Setting}");
+
+            ThrottleRequestPlotUpdate();
+        }
+        catch { }
+    }
+
+    private void UpdateSpeedCurveStartStopInfo()
+    {
+        try
+        {
+            double xp1 = 0, xp1Mode = 0, xp2 = 0;
+            if (!string.IsNullOrEmpty(Xp1Setting) && double.TryParse(Xp1Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx1)) xp1 = dx1;
+            if (!string.IsNullOrEmpty(Xp2Setting) && double.TryParse(Xp2Setting.Replace("%", ""), NumberStyles.Any, CultureInfo.InvariantCulture, out double dx2)) xp2 = dx2;
+
+            if (Field0806?.Field?.ItemList != null &&
+                Field0806.Field.NumericValue < Field0806.Field.ItemList.Count)
+            {
+                string? valStr = Field0806.Field.ItemList[(int)Field0806.Field.NumericValue]?.ToString();
+                if (!double.TryParse(valStr, NumberStyles.Any, CultureInfo.InvariantCulture, out xp1Mode))
+                {
+                    xp1Mode = (Field0806.Field.NumericValue) * 3.125;
+                }
+            }
+            else
+            {
+                xp1Mode = (Field0806?.Field?.NumericValue ?? 0) * 3.125;
+            }
+
+            bool isMinMode = Field0406?.Field?.NumericValue == 1;
+            uint fanCurveMode = Field0400?.Field?.NumericValue ?? 0;
+
+            RunStartPoint = 0;
+            RunStopPoint = null;
+            Close2OpenPoint = null;
+            Open2ClosePoint = null;
+
+            if (xp1 >= 0)
+            {
+                if (!isMinMode && xp1Mode >= 0)
+                {
+                    RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
+                    RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
+                }
+
+                switch (fanCurveMode)
+                {
+                    case 0: // COO
+                        Close2OpenPoint = (decimal?)(xp1 + 1.2);
+                        Open2ClosePoint = (decimal?)xp1;
+                        break;
+                    case 1: // CCO
+                        Close2OpenPoint = (decimal?)(xp2 + 1.2);
+                        Open2ClosePoint = (decimal?)xp2;
+                        break;
+                }
+            }
+            else
+            {
+                if (fanCurveMode == 1) // CCO
+                {
+                    Close2OpenPoint = (decimal?)(xp2 + 1.2);
+                    Open2ClosePoint = (decimal?)xp2;
+                }
+                else
+                {
+                    Close2OpenPoint = 0;
+                }
+            }
+        }
+        catch { }
+    }
+
+    private void UpdateSpeedCurveLists()
+    {
+        if (_isUpdatingSpeedCurveLists || Field0400?.Field == null) return;
+        _isUpdatingSpeedCurveLists = true;
+        try
+        {
+            // XP1 (Field0303): 5-bit, 0-31, val×1.564
+            if (Field0303?.Field != null && (Field0303.Field.ItemList == null || !Field0303.Field.ItemList.Any()))
+            {
+                Field0303.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}")).ToList();
+                Field0303.Field.Refresh();
+            }
+            // XP2 (Field0402): 4-bit, 0-15, val×3.128+53.08
+            if (Field0402?.Field != null && (Field0402.Field.ItemList == null || !Field0402.Field.ItemList.Any()))
+            {
+                Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
+                Field0402.Field.Refresh();
+            }
+            // YP1 (Field0500): 5-bit, 0-31, val×1.564
+            if (Field0500?.Field != null && (Field0500.Field.ItemList == null || !Field0500.Field.ItemList.Any()))
+            {
+                Field0500.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}")).ToList();
+                Field0500.Field.Refresh();
+            }
+
+            uint mode = Field0400.Field.NumericValue;
+            bool isOOO = (mode == 2);
+            bool isCooCop = (mode == 0);
+
+            if (isOOO)
+            {
+                _logger.Information("[M8314AA] Switching to OOO Mode: Updating XP3/YP3 labels and Inverted Formulas");
+
+                // RP1 → XP3(%): 6-bit, 0-63, 100-(63-i)×0.782
+                if (Field0700?.Field != null)
+                {
+                    Field0700.Field.Name = "XP3(%)";
+                    Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{100 - (63 - i) * 0.782:F3}")).ToList();
+                    Field0700.Field.Refresh();
+                }
+                // RP2 → YP3(%): 6-bit, 0-62, val×0.782+50.734
+                if (Field0800?.Field != null)
+                {
+                    Field0800.Field.Name = "YP3(%)";
+                    Field0800.Field.ItemList = Enumerable.Range(0, 63).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
+                    Field0800.Field.Refresh();
+                }
+
+                // YP2 formula change for OOO: 5-bit, 0-31, 75-(31-i)×1.564
+                if (Field0600?.Field != null)
+                {
+                    Field0600.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{75 - (31 - i) * 1.564:F3}")).ToList();
+                    Field0600.Field.Refresh();
+                }
+
+                // XP2 formula change for OOO: 4-bit, 0-15, 75-(15-i)×3.128
+                if (Field0402?.Field != null)
+                {
+                    Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{75 - (15 - i) * 3.128:F3}")).ToList();
+                    Field0402.Field.Refresh();
+                }
+
+                if (Field0500?.Field != null)
+                {
+                    Field0500.Field.Name = "YP1(%)";
+                }
+            }
+            else
+            {
+                // Restore Standard Mode
+                if (Field0700?.Field != null)
+                {
+                    Field0700.Field.Name = "RP1(%)";
+                    Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F3}")).ToList();
+                    Field0700.Field.Refresh();
+                }
+                if (Field0800?.Field != null)
+                {
+                    Field0800.Field.Name = "RP2(%)";
+                    Field0800.Field.ItemList = Enumerable.Range(0, 63).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
+                    Field0800.Field.Refresh();
+                }
+
+                // YP2 restore: 5-bit, 0-31, val×1.564+51.516
+                if (Field0600?.Field != null)
+                {
+                    Field0600.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564 + 51.516:F3}")).ToList();
+                    Field0600.Field.Refresh();
+                }
+
+                // XP2 restore: 4-bit, 0-15, val×3.128+53.08
+                if (Field0402?.Field != null)
+                {
+                    Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
+                    Field0402.Field.Refresh();
+                }
+
+                if (Field0500?.Field != null)
+                {
+                    Field0500.Field.Name = isCooCop ? "Min. Duty(%)" : "YP1(%)";
+                }
+            }
+        }
+        catch (Exception ex) { _logger.Error($"[M8314AA] UpdateSpeedCurveLists Error: {ex.Message}"); }
+        finally
+        {
+            _isUpdatingSpeedCurveLists = false;
+        }
+    }
+
+    private void UpdateFgRatioList()
+    {
+        if (_isUpdatingFgRatio || Field0300?.Field == null || Field0900?.Field == null) return;
+        _isUpdatingFgRatio = true;
+        try
+        {
+            // SO Type (REG03[2:0])
+            uint soIndex = Field0300.Field.NumericValue;
+            decimal soValue = 4; // Default for "FG"
+            if (soIndex >= 1 && soIndex <= 6)
+            {
+                soValue = 4 + (soIndex * 2);
+            }
+            else if (soIndex == 7)
+            {
+                soValue = 4;
+            }
+
+            var comboList = new List<ComboBoxDataModel>();
+            for (uint i = 0; i < 64; i++)
+            {
+                decimal val = Math.Round(30690m * i * 4 / 31m / soValue, 1);
+                comboList.Add(new ComboBoxDataModel(i, val));
+            }
+
+            Field0900.Field.ComboBoxList = comboList;
+            Field0900.Field.Refresh();
+
+            RpmSettingCloseLoop = new List<ComboBoxDataModel>(comboList);
+
+            _logger.Debug($"[M8314AA] FG Ratio List updated (soValue={soValue})");
+        }
+        catch (Exception ex) { _logger.Error($"[M8314AA] UpdateFgRatioList Error: {ex.Message}"); }
+        finally
+        {
+            _isUpdatingFgRatio = false;
+        }
+    }
+
+    /// <summary>
+    /// Speed Curve 欄位值變更事件處理
+    /// </summary>
+    private void OnSpeedCurveFieldPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(FieldModel.NumericValue) || _isDisposed) return;
+
+        // RPM 計算
+        if (sender == Field0700?.Field || sender == Field0800?.Field || sender == Field0900?.Field)
+        {
+            ThrottleUpdateRpmSettings();
+        }
+
+        // Speed Curve 座標計算
+        if (sender == Field0303?.Field || sender == Field0402?.Field ||
+            sender == Field0500?.Field || sender == Field0600?.Field ||
+            sender == Field0700?.Field || sender == Field0800?.Field ||
+            sender == Field0406?.Field || sender == Field0806?.Field)
+        {
+            ThrottleUpdateSpeedCurvePoints();
+        }
+
+        // Speed Curve 模式切換
+        if (!_isUpdatingSpeedCurveLists && sender == Field0400?.Field)
+        {
+            UpdateSpeedCurveLists();
+            ThrottleRequestPlotUpdate();
+        }
+
+        // FG Ratio 列表更新
+        if (!_isUpdatingFgRatio && sender == Field0300?.Field)
+        {
+            UpdateFgRatioList();
+        }
     }
 
     #endregion

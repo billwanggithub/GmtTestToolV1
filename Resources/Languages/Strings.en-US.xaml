@@ -373,6 +373,7 @@
     <sys:String x:Key="M8314_Tab_OutputPin">Output Pin</sys:String>
     <sys:String x:Key="M8314_Tab_InputPin">Input Pin</sys:String>
     <sys:String x:Key="M8314_Tab_Protection">Protection</sys:String>
+    <sys:String x:Key="M8314_Tab_SpeedCurve">Speed Curve</sys:String>
     <sys:String x:Key="M8314_Tab_Registers">Registers</sys:String>
 
     <!-- ========================================
