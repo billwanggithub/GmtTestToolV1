@@ -29,8 +29,12 @@ namespace GmtTestTool.Views.M8322ca
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
+            // 啟用右側 Y 軸顯示 RP(%)
+            SpeedCurvePlot.Plot.Axes.Right.Label.Text = "RP(%)";
+            SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
+
             SpeedCurvePlot.Plot.Title("Open Loop (COP)");
-            
+
             // Init Cursor Helper
             _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
             
@@ -154,6 +158,12 @@ namespace GmtTestTool.Views.M8322ca
                 sp.MarkerSize = 5;
 
                 _cursorHelper?.RegisterSignal(sp);
+
+                // 繪製 RPM Limit 水平線（橘色）
+                var limitLine = SpeedCurvePlot.Plot.Add.HorizontalLine(rp2);
+                limitLine.Color = System.Windows.Media.Colors.Orange.ToScottColor();
+                limitLine.LineWidth = 2;
+                limitLine.LinePattern = LinePattern.Solid;
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {

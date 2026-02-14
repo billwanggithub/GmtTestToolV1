@@ -145,7 +145,7 @@ namespace GmtTestTool.Views.M8314aa
                 var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
                 sp.LineWidth = 2;
                 sp.LinePattern = LinePattern.Dashed;
-                sp.Color = System.Windows.Media.Colors.Blue.ToScottColor();
+                sp.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 sp.MarkerSize = 5;
 
                 _cursorHelper?.RegisterSignal(sp);
