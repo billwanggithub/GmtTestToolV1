@@ -115,8 +115,6 @@ namespace GmtTestTool.Views
         private void SelectGridColor_Click(object sender, RoutedEventArgs e) => PickColor("Grid Color", _viewModel?.GridColorHex ?? "#000000", hex => _viewModel!.GridColorHex = hex);
         private void SelectOutlineColor_Click(object sender, RoutedEventArgs e) => PickColor("Outline Color", _viewModel?.OutlineColorHex ?? "#000000", hex => _viewModel!.OutlineColorHex = hex);
         private void SelectBackgroundColor_Click(object sender, RoutedEventArgs e) => PickColor("Background Color", _viewModel?.BackgroundColorHex ?? "#FFFFFF", hex => _viewModel!.BackgroundColorHex = hex);
-        private void SelectCrosshairColor_Click(object sender, RoutedEventArgs e) => PickColor("Crosshair Color", _viewModel?.CrosshairColorHex ?? "#000000", hex => _viewModel!.CrosshairColorHex = hex);
-
         private void SelectSignalLineColor_Click(object sender, RoutedEventArgs e)
         {
             if (_viewModel?.SelectedSignal == null) return;

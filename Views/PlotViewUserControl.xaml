@@ -292,14 +292,6 @@
                                         <TextBox Text="{Binding BackgroundColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
                                     </DockPanel>
 
-                                    <TextBlock Text="Crosshair Color:" Foreground="Black"/>
-                                    <DockPanel LastChildFill="True" Margin="0,2">
-                                        <Button Content="..." Click="SelectCrosshairColor_Click" DockPanel.Dock="Right" Width="30" Margin="5,0,0,0"/>
-                                        <TextBox Text="{Binding CrosshairColorHex, UpdateSourceTrigger=LostFocus}" behaviors:TextBoxBehavior.LoseFocusOnEnter="True"/>
-                                    </DockPanel>
-
-                                    <TextBlock Text="{Binding CrosshairLineWidth, StringFormat='Crosshair Line Width: {0:F1}'}" Foreground="Black" Margin="0,5,0,0"/>
-                                    <Slider Minimum="0.5" Maximum="5" Value="{Binding CrosshairLineWidth}" AutoToolTipPlacement="TopLeft"/>
                                 </StackPanel>
                             </Grid>
                         </MenuItem.Header>

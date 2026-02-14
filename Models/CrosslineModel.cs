@@ -19,16 +19,10 @@ namespace GmtTestTool.Models
             IsVisible = false,
         };
 
-        // 註解
-        // xAnnotation removed
-        public Annotation? yAnnotation;
-
-        // 資料點和座標
+        // 資料點
         public DataPoint? point = new();
-        public Coordinates? coordinates;
 
         // 文字標籤
         public Text? xText;
-        public Text? yText;
     }
 }

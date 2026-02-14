@@ -13,7 +13,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
 using System.Windows;
@@ -23,7 +22,6 @@ namespace GmtTestTool.ViewModels
     public partial class PlotViewModel : ObservableObject, IDisposable, IRecipient<PlotMessage>
     {
         private readonly ILogger _logger;
-        private readonly SemaphoreSlim _plotLock = new(1, 1);
         private readonly IDecimationService _decimationService;
         private ScottPlot.Plot? _plot;
         private Action? _refreshAction;
@@ -42,7 +40,6 @@ namespace GmtTestTool.ViewModels
 
         // Cursor related fields
         public Marker? cursorMarker;
-        Text? cursorText;
         CrosslineModel[] crosslines = new CrosslineModel[2];
         // Annotation? crosslineCursorAnnotation; // Removed in favor of Toolbar status
 
@@ -117,19 +114,15 @@ namespace GmtTestTool.ViewModels
         partial void OnCursorXDecimalPlacesChanged(int value) => UpdateTickFormat(value, ref _cursorXFormat);
         partial void OnCursorYDecimalPlacesChanged(int value) => UpdateTickFormat(value, ref _cursorYFormat);
 
-        partial void OnAxisXDecimalPlacesChanged(int value)
+        private void OnAxisDecimalPlacesChanged()
         {
             UpdateAxisTickFormat();
             _needsRefresh = true;
             RequestRefresh();
         }
 
-        partial void OnAxisYDecimalPlacesChanged(int value)
-        {
-            UpdateAxisTickFormat();
-            _needsRefresh = true;
-            RequestRefresh();
-        }
+        partial void OnAxisXDecimalPlacesChanged(int value) => OnAxisDecimalPlacesChanged();
+        partial void OnAxisYDecimalPlacesChanged(int value) => OnAxisDecimalPlacesChanged();
 
         // Event to notify View layer when cursor mode changes
         public event EventHandler<bool>? CursorModeChanged;
@@ -139,9 +132,13 @@ namespace GmtTestTool.ViewModels
             if (cursorMarker != null) cursorMarker.IsVisible = value;
             IsCursorTooltipVisible = value;
             ShowCrossLineCursor(value);
+
+            // 勾選游標時，重設 C0/C1 到資料邊緣
+            if (value) ResetCursorsToDataEdges();
+
             _needsRefresh = true;
             RequestRefresh();
-            
+
             // Notify View to update UserInputProcessor state
             CursorModeChanged?.Invoke(this, value);
         }
@@ -172,19 +169,13 @@ namespace GmtTestTool.ViewModels
         private double _rightYAxisMin = -1.2;
 
         [ObservableProperty]
-        private bool _isLegendVisible = true;
+        private bool _isLegendVisible = false;
 
         [ObservableProperty]
         private bool _isGridVisible = true;
 
         [ObservableProperty]
         private bool _isOutlineVisible = true;
-
-        [ObservableProperty]
-        private bool _areMarkersVisible = true;
-
-        [ObservableProperty]
-        private bool _areCrosshairsVisible = true;
 
         [ObservableProperty]
         private bool _isLiveRefreshEnabled = true;
@@ -220,15 +211,6 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private string _backgroundColorHex = "#FFFFFF";
 
-        [ObservableProperty]
-        private string _crosshairColorHex = "#000000";
-
-        [ObservableProperty]
-        private double _crosshairLineWidth = 1.0;
-
-        [ObservableProperty]
-        private double _cursorSize = 10;
-
         // Axis Labels
         [ObservableProperty]
         private string _xAxisLabel = "Time (s)";
@@ -254,12 +236,6 @@ namespace GmtTestTool.ViewModels
             if (newValue != null)
             {
                 newValue.LineWidth = 3.0f;
-                
-                // Sync UI Objects Axes
-                if (_plot != null)
-                {
-                    var yAxis = newValue.UseRightAxis ? _plot.Axes.Right : _plot.Axes.Left;
-                }
             }
             
             UpdateAxisColors();
@@ -381,13 +357,6 @@ namespace GmtTestTool.ViewModels
             cursorMarker = _plot.Add.Marker(0, 0, MarkerShape.OpenCircle, 10);
             cursorMarker.Color = PlotConstants.CursorMarkerColor;
             cursorMarker.IsVisible = IsShowCursor;
-
-            cursorText = _plot.Add.Text("", 0, 0);
-            cursorText.IsVisible = false; // Using WPF Tooltip instead
-            cursorText.LabelBackgroundColor = PlotConstants.CursorLabelBgColor;
-            cursorText.LabelBold = true;
-            cursorText.LabelBorderColor = ScottPlot.Colors.Black;
-            cursorText.Alignment = Alignment.LowerLeft;
 
             // 2. Annotation removed (moved to Toolbar)
 
@@ -658,8 +627,7 @@ namespace GmtTestTool.ViewModels
             _zoomRect.LineWidth = 2;
             _zoomRect.IsVisible = false;
 
-            UpdateCrosshairStyle();
-            UpdateCursorVisibility();
+            ShowCrossLineCursor(IsShowCursor);
             UpdateLegend(); // Ensure initial legend state
             
             // Style
@@ -674,8 +642,6 @@ namespace GmtTestTool.ViewModels
         partial void OnGridColorHexChanged(string value) => UpdateGrid();
         partial void OnOutlineColorHexChanged(string value) => UpdateAxisColors(); // Use UpdateAxisColors
         partial void OnBackgroundColorHexChanged(string value) => UpdateBackground();
-        partial void OnCrosshairColorHexChanged(string value) => UpdateCrosshairStyle();
-        partial void OnCrosshairLineWidthChanged(double value) => UpdateCrosshairStyle();
         partial void OnXAxisLabelChanged(string value) => UpdateAxisLabels();
 
         private void UpdateAxisTickFormat()
@@ -695,19 +661,9 @@ namespace GmtTestTool.ViewModels
                 rightTickGen.LabelFormatter = (value) => value.ToString(yFormat);
         }
 
-        private void UpdateCrosshairStyle()
-        {
-            // Removed cursor style updates
-        }
         partial void OnYAxisLabelChanged(string value) => UpdateAxisLabels();
         partial void OnYAxisRightLabelChanged(string value) => UpdateAxisLabels();
         
-        partial void OnCursorSizeChanged(double value)
-        {
-            // Removed marker size updates
-            RequestRefresh();
-        }
-
         private void UpdateGrid()
         {
             if (_plot == null) return;
@@ -723,11 +679,6 @@ namespace GmtTestTool.ViewModels
                 RequestRefresh();
             }
             catch { }
-        }
-
-        private void UpdateOutline()
-        {
-            UpdateAxisColors();
         }
 
         private void UpdateAxisColors()
@@ -915,13 +866,17 @@ namespace GmtTestTool.ViewModels
         public void ResetZoom()
         {
             if (_plot == null) return;
-            
+
             // Force enable auto-scaling for all axes when "Fit All" is clicked
             IsAutoYAxisEnabled = true;
-            
+
             _needsAutoScale = true;
             _needsRefresh = true;
-            
+
+            // 立即套用，避免 IsAutoYAxisEnabled 已為 true 時無屬性變更觸發
+            ApplyAxisLimits();
+            RequestRefresh();
+
             _logger.Information("Plot Reset Zoom (Fit All) triggered.");
         }
 
@@ -1031,31 +986,10 @@ namespace GmtTestTool.ViewModels
             UpdateGrid();
         }
 
-        partial void OnAreMarkersVisibleChanged(bool value)
-        {
-            UpdateCursorVisibility();
-            RequestRefresh();
-        }
-
-        partial void OnAreCrosshairsVisibleChanged(bool value)
-        {
-             if (_plot != null)
-             {
-                UpdateCursorVisibility(); 
-                RequestRefresh();
-             }
-        }
-
         [ObservableProperty]
         private bool _isDraggingCursor1;
         [ObservableProperty]
         private bool _isDraggingCursor2;
-
-        private void UpdateCursorVisibility()
-        {
-            if (_plot == null) return;
-            ShowCrossLineCursor(IsShowCursor);
-        }
 
         private void ShowCrossLineCursor(bool isShow)
         {
@@ -1071,6 +1005,47 @@ namespace GmtTestTool.ViewModels
                 }
             }
             // Annotation removed
+        }
+
+        /// <summary>
+        /// 勾選游標時，重設 C0 到最右側資料點、C1 到最左側資料點
+        /// </summary>
+        private void ResetCursorsToDataEdges()
+        {
+            if (_plot == null || crosslines[0]?.vLine == null || crosslines[1]?.vLine == null) return;
+
+            var signal = SelectedSignal ?? Signals.FirstOrDefault(s => s.IsVisible && s.DisplayData.Count > 0);
+            if (signal == null || signal.DisplayData.Count == 0) return;
+
+            double xMin, xMax;
+            lock (signal.SyncLock)
+            {
+                if (signal.DisplayData.Count == 0) return;
+                xMin = signal.DisplayData[0].X;
+                xMax = signal.DisplayData[signal.DisplayData.Count - 1].X;
+                if (xMin > xMax) (xMin, xMax) = (xMax, xMin);
+            }
+
+            // C0 → 最左側資料點 (xMin)，C1 → 最右側資料點 (xMax)
+            var nearestMin = GetNearestPoint(signal, new Coordinates(xMin, 0));
+            if (nearestMin.HasValue)
+                UpdateCrossLinesPosition(crosslines[0], nearestMin.Value);
+            else
+            {
+                crosslines[0].vLine.X = xMin;
+                crosslines[0].hLine.Y = 0;
+            }
+
+            var nearestMax = GetNearestPoint(signal, new Coordinates(xMax, 0));
+            if (nearestMax.HasValue)
+                UpdateCrossLinesPosition(crosslines[1], nearestMax.Value);
+            else
+            {
+                crosslines[1].vLine.X = xMax;
+                crosslines[1].hLine.Y = 0;
+            }
+
+            UpdateCrossLineText();
         }
 
         // =========================================================
@@ -1371,43 +1346,21 @@ namespace GmtTestTool.ViewModels
                 // CRITICAL: When auto Y-axis was enabled, axis.Min/Max don't reflect actual displayed ranges
                 // We need to calculate the actual ranges from visible signals
                 var visibleSignals = Signals.Where(s => s.IsVisible && s.Scatter != null && s.DisplayData.Count > 0).ToList();
-                
+
                 if (visibleSignals.Any())
                 {
-                    // Calculate actual left axis range
-                    var leftSignals = visibleSignals.Where(s => !s.UseRightAxis).ToList();
-                    if (leftSignals.Any())
+                    var leftRange = CalculateYRange(visibleSignals.Where(s => !s.UseRightAxis));
+                    if (leftRange != null)
                     {
-                        double leftMin = double.MaxValue;
-                        double leftMax = double.MinValue;
-                        foreach (var signal in leftSignals)
-                        {
-                            foreach (var coord in signal.DisplayData)
-                            {
-                                if (coord.Y < leftMin) leftMin = coord.Y;
-                                if (coord.Y > leftMax) leftMax = coord.Y;
-                            }
-                        }
-                        LeftYAxisMin = leftMin;
-                        LeftYAxisMax = leftMax;
+                        LeftYAxisMin = leftRange.Value.min;
+                        LeftYAxisMax = leftRange.Value.max;
                     }
-                    
-                    // Calculate actual right axis range
-                    var rightSignals = visibleSignals.Where(s => s.UseRightAxis).ToList();
-                    if (rightSignals.Any())
+
+                    var rightRange = CalculateYRange(visibleSignals.Where(s => s.UseRightAxis));
+                    if (rightRange != null)
                     {
-                        double rightMin = double.MaxValue;
-                        double rightMax = double.MinValue;
-                        foreach (var signal in rightSignals)
-                        {
-                            foreach (var coord in signal.DisplayData)
-                            {
-                                if (coord.Y < rightMin) rightMin = coord.Y;
-                                if (coord.Y > rightMax) rightMax = coord.Y;
-                            }
-                        }
-                        RightYAxisMin = rightMin;
-                        RightYAxisMax = rightMax;
+                        RightYAxisMin = rightRange.Value.min;
+                        RightYAxisMax = rightRange.Value.max;
                     }
                 }
             }
@@ -1655,47 +1608,43 @@ namespace GmtTestTool.ViewModels
             }
         }
 
+        private (double min, double max)? CalculateYRange(IEnumerable<PlotSignal> signals)
+        {
+            double min = double.MaxValue, max = double.MinValue;
+            bool hasData = false;
+            foreach (var signal in signals)
+            {
+                foreach (var coord in signal.DisplayData)
+                {
+                    if (coord.Y < min) min = coord.Y;
+                    if (coord.Y > max) max = coord.Y;
+                    hasData = true;
+                }
+            }
+            return hasData ? (min, max) : null;
+        }
+
         private void AutoFitY(ScottPlot.IYAxis axis, List<PlotSignal> signals)
         {
             if (_plot == null || axis == null || !signals.Any()) return;
 
-            double min = double.MaxValue;
-            double max = double.MinValue;
-            bool hasData = false;
+            var range = CalculateYRange(signals);
+            if (range == null) return;
 
-            foreach (var signal in signals)
-            {
-                // Use DisplayData to ensure we fit what is seen
-                foreach (var point in signal.DisplayData)
-                {
-                    if (point.Y < min) min = point.Y;
-                    if (point.Y > max) max = point.Y;
-                    hasData = true;
-                }
-            }
-
-            if (!hasData) return;
+            var (min, max) = range.Value;
 
             if (Math.Abs(max - min) < 1e-9)
             {
-                // Handle flat line or single point
                 max += 1.0;
                 min -= 1.0;
             }
 
-            double range = max - min;
-            // Add 5% margin on top and bottom
-            double margin = (range > 0) ? range * 0.05 : 1.0;
+            double span = max - min;
+            double margin = (span > 0) ? span * 0.05 : 1.0;
 
-            // axis 已在方法開頭進行 null 檢查,此處使用 null-forgiving 運算子
             _plot.Axes.SetLimitsY(min - margin, max + margin, axis!);
         }
 
-        private void UpdateDeltas()
-        {
-            // Removed
-        }
-        
         [RelayCommand]
         public async Task ExportCsvAsync(string filePath)
         {
