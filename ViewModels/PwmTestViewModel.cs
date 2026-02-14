@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -44,9 +45,11 @@ namespace GmtTestTool.ViewModels
         private readonly IPwmService? _pwmService;
         private readonly IOperationModeService _operationModeService;
         private readonly Services.Infrastructure.PwmConfigService _pwmConfigService;
-        private readonly IMcuService _mcuService;
+        private readonly GpioTestViewModel _gpioTestViewModel;
         private PwmConfig _pwmConfig;
         private bool _isInitializing = true; // 標記是否正在初始化（避免載入時觸發自動保存）
+        private readonly SemaphoreSlim _pwmApplyLock = new(1, 1); // 序列化 TRIGGER+PWM 命令對
+        private CancellationTokenSource? _applyDebounceCts; // 防彈跳：快速連續變更時只套用最後一次
 
         public PwmTestViewModel(
             UsbDeviceManager usbDeviceManager,
@@ -58,7 +61,7 @@ namespace GmtTestTool.ViewModels
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _pwmConfigService = pwmConfigService ?? throw new ArgumentNullException(nameof(pwmConfigService));
             _operationModeService = serviceProvider.GetRequiredService<IOperationModeService>();
-            _mcuService = serviceProvider.GetRequiredService<IMcuService>();
+            _gpioTestViewModel = serviceProvider.GetRequiredService<GpioTestViewModel>();
 
             // 訂閱操作模式變更
             _operationModeService.PropertyChanged += OnOperationModeChanged;
@@ -318,7 +321,7 @@ namespace GmtTestTool.ViewModels
         {
             _logger.Information($"PWM 頻率變更為 {value:N1} Hz");
             UpdateResolution();
-            _ = ApplyPwmSettingsAsync();
+            _ = DebouncedApplyPwmSettingsAsync();
 
             // 自動保存配置（初始化完成後）
             if (!_isInitializing)
@@ -336,7 +339,7 @@ namespace GmtTestTool.ViewModels
         partial void OnDutyChanged(double value)
         {
             _logger.Information($"PWM 占空比變更為 {value:N1}%");
-            _ = ApplyPwmSettingsAsync();
+            _ = DebouncedApplyPwmSettingsAsync();
 
             // 自動保存配置（初始化完成後）
             if (!_isInitializing)
@@ -354,7 +357,7 @@ namespace GmtTestTool.ViewModels
         partial void OnIsInvertedChanged(bool value)
         {
             _logger.Information($"PWM 反相設定為 {value}");
-            _ = ApplyPwmSettingsAsync();
+            _ = DebouncedApplyPwmSettingsAsync();
 
             // 自動保存配置（初始化完成後）
             if (!_isInitializing)
@@ -572,14 +575,16 @@ namespace GmtTestTool.ViewModels
         #region 輔助方法
 
         /// <summary>
-        /// 在 PWM 硬體寫入前發送 TRIGGER 脈衝 (Port=0, Pin=7, 1ms)
+        /// 在 PWM 硬體寫入前發送 TRIGGER 脈衝：PA7 → High → Low
+        /// 使用 GpioTestViewModel 的 SetPinValueByTagAsync 確保 GPIO 正確初始化
         /// </summary>
         private async Task SendTriggerPulseAsync()
         {
             if (!_usbDeviceManager.IsConnected) return;
             try
             {
-                await _mcuService.TriggerPulseAsync(0, 7, 1);
+                await _gpioTestViewModel.SetPinValueByTagAsync("TRIGGER", true);
+                await _gpioTestViewModel.SetPinValueByTagAsync("TRIGGER", false);
             }
             catch (Exception ex)
             {
@@ -588,12 +593,42 @@ namespace GmtTestTool.ViewModels
         }
 
         /// <summary>
+        /// 防彈跳包裝：快速連續變更時取消前一次，只執行最後一次
+        /// 確保每次 PWM 硬體寫入前都有完整的 TRIGGER 脈衝
+        /// </summary>
+        private async Task DebouncedApplyPwmSettingsAsync()
+        {
+            // 取消前一次尚未開始的套用
+            _applyDebounceCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _applyDebounceCts = cts;
+
+            try
+            {
+                // 等待 50ms，若期間有新的變更則被取消
+                await Task.Delay(50, cts.Token);
+                await ApplyPwmSettingsAsync();
+            }
+            catch (OperationCanceledException)
+            {
+                // 被後續變更取消，正常行為
+            }
+        }
+
+        /// <summary>
         /// 將當前 UI 設定套用到硬體
+        /// 使用 SemaphoreSlim 序列化，確保 TRIGGER + PWM:set 成對發送不被交錯
         /// </summary>
         private async Task ApplyPwmSettingsAsync()
         {
             // 只有在已連接時才發送指令
             if (!_usbDeviceManager.IsConnected) return;
+
+            if (!await _pwmApplyLock.WaitAsync(3000))
+            {
+                _logger.Warning("套用 PWM 設定逾時（鎖等待超過 3 秒）");
+                return;
+            }
 
             try
             {
@@ -607,6 +642,10 @@ namespace GmtTestTool.ViewModels
             catch (Exception ex)
             {
                 _logger.Error($"套用 PWM 設定失敗: {ex.Message}");
+            }
+            finally
+            {
+                _pwmApplyLock.Release();
             }
         }
 
@@ -734,6 +773,10 @@ namespace GmtTestTool.ViewModels
             {
                 _operationModeService.PropertyChanged -= OnOperationModeChanged;
             }
+
+            _applyDebounceCts?.Cancel();
+            _applyDebounceCts?.Dispose();
+            _pwmApplyLock.Dispose();
         }
 
         #endregion
