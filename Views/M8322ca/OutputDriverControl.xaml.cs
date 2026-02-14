@@ -112,25 +112,6 @@ public partial class OutputDriverControl : UserControl
         }
     }
 
-    public string ExportLayout()
-    {
-        var sb = new System.Text.StringBuilder();
-        sb.AppendLine("<!-- GmtTestTool Layout Export (Output Driver) -->");
-        foreach (var item in CanvasListBox.Items)
-        {
-            if (item is ListBoxItem lbi && !string.IsNullOrEmpty(lbi.Name))
-            {
-                double left = Canvas.GetLeft(lbi);
-                double top = Canvas.GetTop(lbi);
-                double width = lbi.Width;
-                double height = lbi.Height;
-                sb.AppendFormat("            <ListBoxItem x:Name=\"{0}\" Canvas.Left=\"{1:F1}\" Canvas.Top=\"{2:F1}\" Width=\"{3:F1}\" Height=\"{4:F1}\" />\n",
-                    lbi.Name, left, top, width, height);
-            }
-        }
-        return sb.ToString();
-    }
-
     private T? FindParent<T>(DependencyObject? child) where T : DependencyObject
     {
         while (child != null && child is not T)

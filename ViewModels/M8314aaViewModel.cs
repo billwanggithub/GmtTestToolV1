@@ -683,6 +683,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
                         Close2OpenPoint = (decimal?)(xp2 + 1.2);
                         Open2ClosePoint = (decimal?)xp2;
                         break;
+                    case 3: // CCC — 全閉環，無 Close/Open 切換
+                        Close2OpenPoint = null;
+                        Open2ClosePoint = null;
+                        break;
                 }
             }
             else
@@ -728,6 +732,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
             uint mode = Field0400.Field.NumericValue;
             bool isOOO = (mode == 2);
+            bool isCCC = (mode == 3);
             bool isCooCop = (mode == 0);
 
             if (isOOO)
@@ -787,6 +792,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
                 // YP2 restore: 5-bit, 0-31, val×1.564+51.516
                 if (Field0600?.Field != null)
                 {
+                    Field0600.Field.Name = isCCC ? "RP3(%)" : "YP2(%)";
                     Field0600.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564 + 51.516:F3}")).ToList();
                     Field0600.Field.Refresh();
                 }
@@ -800,7 +806,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
                 if (Field0500?.Field != null)
                 {
-                    Field0500.Field.Name = isCooCop ? "Min. Duty(%)" : "YP1(%)";
+                    Field0500.Field.Name = (isCooCop || isCCC) ? "Min. Duty(%)" : "YP1(%)";
                 }
             }
         }

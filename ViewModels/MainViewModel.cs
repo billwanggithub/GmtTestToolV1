@@ -1532,17 +1532,38 @@ public partial class MainViewModel : ObservableObject
 
     private T? FindControlInWindow<T>(DependencyObject parent, string name) where T : DependencyObject
     {
+        T? firstMatch = null;
+        FindControlInWindowCore(parent, name, ref firstMatch);
+        return firstMatch;
+    }
+
+    /// <summary>
+    /// 遞迴搜尋視覺樹，優先返回可見的控制項。
+    /// 當多個 Tab 各自包含同名控制項時（例如多個 CanvasListBox），
+    /// 確保返回目前可見的那一個。
+    /// </summary>
+    private void FindControlInWindowCore<T>(DependencyObject parent, string name, ref T? result) where T : DependencyObject
+    {
         int count = VisualTreeHelper.GetChildrenCount(parent);
         for (int i = 0; i < count; i++)
         {
             var child = VisualTreeHelper.GetChild(parent, i);
             if (child is T control && (child as FrameworkElement)?.Name == name)
-                return control;
+            {
+                // 優先選擇可見的控制項
+                if (result == null || (child as FrameworkElement)?.IsVisible == true)
+                {
+                    result = control;
+                    if ((child as FrameworkElement)?.IsVisible == true)
+                        return; // 找到可見的就直接返回
+                }
+            }
 
-            var result = FindControlInWindow<T>(child, name);
-            if (result != null) return result;
+            FindControlInWindowCore(child, name, ref result);
+            // 如果已找到可見的控制項就停止搜尋
+            if (result != null && (result as FrameworkElement)?.IsVisible == true)
+                return;
         }
-        return null;
     }
 
     private void UpdateWindowTitle()

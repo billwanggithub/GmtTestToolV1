@@ -92,7 +92,11 @@
                             Visibility="{Binding Field0400.Field.NumericValue,
                                 Converter={StaticResource NumericEqualityToVisibilityConverter},
                                 ConverterParameter=2}" />
-                        <!-- 3: CCC — user will add later -->
+                        <!-- 3: CCC -->
+                        <localM8314aa:SpeedCurveCccControl
+                            Visibility="{Binding Field0400.Field.NumericValue,
+                                Converter={StaticResource NumericEqualityToVisibilityConverter},
+                                ConverterParameter=3}" />
                     </Grid>
                 </DockPanel>
             </TabItem>

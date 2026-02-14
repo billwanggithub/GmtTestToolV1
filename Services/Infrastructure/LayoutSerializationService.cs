@@ -46,14 +46,21 @@ namespace GmtTestTool.Services.Infrastructure
                 sb.AppendFormat("        <{0} x:Name=\"{1}\">\n", container.GetType().Name, container.Name);
                 foreach (var item in itemsControl.Items)
                 {
-                    var containerItem = itemsControl.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
-                    // Use the container if available, otherwise fall back to the item itself
-                    var target = containerItem ?? item as FrameworkElement;
+                    FrameworkElement? target;
+                    if (item is FrameworkElement directElement)
+                    {
+                        // 直接加入 XAML 的 ListBoxItem — 不需要 ContainerFromItem
+                        target = directElement;
+                    }
+                    else
+                    {
+                        // 資料繫結項目 — 透過 ContainerFromItem 取得容器
+                        target = itemsControl.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
+                    }
+
                     if (target != null)
                     {
-                        // Check if either the item or container is collapsed (deleted)
-                        bool isDeleted = target.Visibility == Visibility.Collapsed
-                            || (item is FrameworkElement fe && fe.Visibility == Visibility.Collapsed);
+                        bool isDeleted = target.Visibility == Visibility.Collapsed;
                         AppendElementXaml(sb, target, "            ", isDeleted);
                     }
                 }
