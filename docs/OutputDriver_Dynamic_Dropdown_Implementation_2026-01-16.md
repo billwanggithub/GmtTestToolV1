@@ -150,7 +150,7 @@ Removed all hardcoded `<option>` tags from 7 Output Driver dropdowns:
 ## Related Documentation
 
 - `docs/WPF_HTML_SYNC_DESIGN_GUIDE.md` - Updated with Rule #5 (Field Watchers) and Rule #6 (Composite Properties)
-- `docs/M8322_Dynamic_Binding_Analysis.md` - Updated with WPF-HTML synchronization section
+- `docs/M8322CA_SPEED_CURVE_GUIDE.md` - Section 5: Dynamic Binding & Runtime Behavior (includes WPF-HTML synchronization)
 - Walkthrough: `C:\Users\billw\.gemini\antigravity\brain\d1602158-f5c0-40ba-9dd5-f1f80ea5caef\walkthrough.md`
 - Audit Report: `C:\Users\billw\.gemini\antigravity\brain\d1602158-f5c0-40ba-9dd5-f1f80ea5caef\code_audit_report.md`
 

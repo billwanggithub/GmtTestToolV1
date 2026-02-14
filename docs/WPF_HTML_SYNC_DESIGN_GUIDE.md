@@ -298,4 +298,4 @@ For a complete working example, see:
 - **HTML**: `wwwroot/m8322ca_interface_new.html` (Output Driver tab)
 
 **Key Files**:
-- `docs/M8322_Dynamic_Binding_Analysis.md` - Documents runtime behavior of all M8322 dynamic properties
+- `docs/M8322CA_SPEED_CURVE_GUIDE.md` - Section 5: Documents runtime behavior of all M8322 dynamic properties

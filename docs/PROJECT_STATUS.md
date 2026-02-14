@@ -799,7 +799,7 @@
 
 * [x] **Plot 模組功能增強** (2026-01-19):
   * **Rectangle Zoom**: 新增矩形框選縮放功能，支援精確區域放大。
-  * **互動設計指南**: 建立 `plot_interaction_design_guide.md`，文件化繪圖互動規範。
+  * **互動設計指南**: 建立 `PLOT_MODULE_GUIDE.md`，文件化繪圖互動規範。
 
 * [x] **UI 佈局與工具列優化** (2026-01-19):
   * **主介面佈局**: 優化主視窗佈局與韌體更新邏輯流程。
@@ -849,7 +849,7 @@
 ## 🚧 Current Obstacles / Known Issues (卡點)
 
 * **UsbCdcTransport** 目前尚未支援 `SendMixedDataAsync` (暫不影響目前 HID 主流操作)。
-* **HTML Web View 離線問題**: 部分環境下 SignalR 可能因 CDN 或防火牆導致鏡像頁面連線失敗 (詳見 `HANDOFF_SpeedCurve_Debug.md`)。
+* **HTML Web View 離線問題**: 部分環境下 SignalR 可能因 CDN 或防火牆導致鏡像頁面連線失敗 (詳見 `archive/HANDOFF_SpeedCurve_Debug.md`)。
 
 ## 📝 Handoff Notes (交接筆記)
 
@@ -919,7 +919,7 @@
 ### 技術文件
 
 * **WPF-HTML 同步**: 遵循 `docs/WPF_HTML_SYNC_DESIGN_GUIDE.md` 中的 Rule #5 & #6.
-* **M8322CA 優化**: 詳細歷程參見 `docs/M8322CA_SpeedCurve_UI_Update_Report.md`.
+* **M8322CA 優化**: 詳細歷程參見 `docs/M8322CA_SPEED_CURVE_GUIDE.md`.
 
 ---
 **Instruction for AI:**

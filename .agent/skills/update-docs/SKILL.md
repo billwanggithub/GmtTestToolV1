@@ -30,7 +30,7 @@ You must check for updates in the following files. If changes are found in the c
 - **Performance**: If performance optimizations were made, document them in the "Performance Optimization" section.
 
 ### 4. Other Related Documents
-- check `docs/` folder for other specific documents that might be conditioned by the recent changes (e.g., `docs/M8322CA_SpeedCurve_UI_Update_Report.md`, `CLAUDE.md`).
+- check `docs/` folder for other specific documents that might be conditioned by the recent changes (e.g., `docs/M8322CA_SPEED_CURVE_GUIDE.md`, `CLAUDE.md`).
 
 ## Execution Flow
 

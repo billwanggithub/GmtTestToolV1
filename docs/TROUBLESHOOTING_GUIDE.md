@@ -391,8 +391,7 @@ finally
 - 權衡：首次載入 +2秒，記憶體 +4-6MB
 
 **參考文件**：
-- `M8322CA_SpeedCurve_UI_Update_Report.md`（完整報告）
-- `SpeedCurve_Performance_Optimization_Summary.md`（快速摘要）
+- `M8322CA_SPEED_CURVE_GUIDE.md`（完整指南，含效能優化歷程）
 
 ---
 

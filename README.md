@@ -73,7 +73,7 @@ dotnet run
   - **游標關閉時**：恢復為傳統的左鍵平移與右鍵框選縮放
 - **數據一致性**：實施 `SyncLock` 保護，確保背景匯出與前端繪圖不會發生線程衝突
 - **速度曲線優化**：採用預先創建 + Visibility 切換策略，切換延遲從 2-5 秒降至 <100ms
-- **互動設計文件**：完整的繪圖互動設計指南（參見 `docs/plot_interaction_design_guide.md`）
+- **互動設計文件**：完整的繪圖互動設計指南（參見 `docs/PLOT_MODULE_GUIDE.md`）
 
 ### 5. 硬體通訊架構
 
@@ -222,7 +222,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 - CPU 使用率：80-100% → <5%（**95% 改善**）
 - 權衡：首次載入 +2秒，記憶體 +4-6MB
 
-詳見：`docs/SpeedCurve_Performance_Optimization_Summary.md`
+詳見：`docs/M8322CA_SPEED_CURVE_GUIDE.md`
 
 ### 日誌輸出優化（多晶片模式）
 
@@ -267,8 +267,8 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 - **標籤欄位監控**：`TaggedFields/TAGGED_FIELDS_DEMO.md`
 - **值變更高亮**：`REGISTER_COLOR_HIGHLIGHTING.md`
 - **設計時預覽**：`DESIGN_TIME_DATA.md`
-- **速度曲線優化**：`docs/M8322CA_SpeedCurve_UI_Update_Report.md`
-- **繪圖互動設計**：`docs/plot_interaction_design_guide.md`
+- **速度曲線優化**：`docs/M8322CA_SPEED_CURVE_GUIDE.md`
+- **繪圖互動設計**：`docs/PLOT_MODULE_GUIDE.md`
 - **新增晶片流程**：`docs/ADD_NEW_CHIP_INSTRUCTION.md`
 - **日誌自動加密**：`docs/spec_walkthrough/LOG_AUTO_ENCRYPTION_IMPLEMENTATION.md`
 - **主視窗 UI 結構**：`docs/spec_walkthrough/MAINWINDOW_UI_STRUCTURE.md`
@@ -311,7 +311,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 ```
 
 **Q: 視窗切換時卡頓怎麼辦？**
-參考 `docs/M8322CA_SpeedCurve_UI_Update_Report.md` 中的優化策略。
+參考 `docs/M8322CA_SPEED_CURVE_GUIDE.md` 中的優化策略。
 
 **Q: HID 通訊不穩定？**
 檢查 `HID_REPORT_PARSER_實作說明.md`，確保使用事件驅動模式而非輪詢。

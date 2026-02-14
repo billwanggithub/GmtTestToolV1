@@ -787,7 +787,7 @@ _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 
 **問題**：DataTrigger 動態創建 UserControl → 2-5 秒無回應
 **解決方案**：預先創建所有控制項 + Visibility 切換（切換時間 <100ms）
-**參考**：`docs/SpeedCurve_Performance_Optimization_Summary.md`
+**參考**：`docs/M8322CA_SPEED_CURVE_GUIDE.md`
 
 ### 非同步渲染三原則
 
@@ -828,7 +828,7 @@ _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 | 斷線時崩潰 | TOCTOU 錯誤 → 使用 Snapshot Pattern | [Thread Safety](docs/archive/THREAD_SAFETY_FIX_USBDEVICEMANAGER.md) |
 | AutoVerify 失敗 | 增加 10ms 延遲：`await Task.Delay(10, token)` | Line ~3150 |
 | 進度對話框重疊 | SemaphoreSlim 重複鎖定 → 使用 "Core" 模式 | [OPT-6 Fix](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
-| UI 卡頓 2-5秒 | DataTrigger 動態創建 → 預先創建 + Visibility | [Perf Fix](docs/SpeedCurve_Performance_Optimization_Summary.md) |
+| UI 卡頓 2-5秒 | DataTrigger 動態創建 → 預先創建 + Visibility | [Perf Fix](docs/M8322CA_SPEED_CURVE_GUIDE.md) |
 | I2C 位址不同步 | 未使用配置服務 → 注入 I2cConfigService | [OPT-6 Guide](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
 | GXXXX 多晶片顯示錯誤 I2C 位址 | `SyncSettingsToHardwareService()` 覆寫地址 → 獨立模式跳過 DeviceAddress 同步 | CHANGELOG.md 2026-02-04 |
 
@@ -865,7 +865,7 @@ _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 | 標籤欄位監控 | `Helpers/RegisterLookupHelper.cs` |
 | 值變更高亮 | `REGISTER_COLOR_HIGHLIGHTING.md` |
 | 設計時預覽 | `DESIGN_TIME_DATA.md` |
-| 速度曲線優化 | `docs/SpeedCurve_Performance_Optimization_Summary.md` |
+| 速度曲線優化 | `docs/M8322CA_SPEED_CURVE_GUIDE.md` |
 | 晶片定義指南 | `docs/CHIP_DEFINITION_GUIDE.md` |
 | **MXXXX 日誌隱私保護** | `docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md` |
 | **GXXXX 開發者指南** | `docs/spec_walkthrough/GXXXX_DEVELOPER_GUIDE.md` |
@@ -877,7 +877,7 @@ _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 | 問題 | 文件 |
 |-----|------|
 | 綜合問題排查 | `docs/TROUBLESHOOTING_GUIDE.md` |
-| 視窗切換卡頓 | `docs/M8322CA_SpeedCurve_UI_Update_Report.md` |
+| 視窗切換卡頓 | `docs/M8322CA_SPEED_CURVE_GUIDE.md` |
 | HID 讀取問題 | `HID_REPORT_PARSER_實作說明.md` |
 | DI 注入問題 | `WPF_DI_DataContext綁定機制.md` |
 
