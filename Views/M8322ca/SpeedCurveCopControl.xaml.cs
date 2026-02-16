@@ -165,8 +165,6 @@ namespace GmtTestTool.Views.M8322ca
                 closedLoop.LinePattern = LinePattern.Solid;
                 closedLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 closedLoop.MarkerSize = 5;
-                closedLoop.LegendText = "Close Loop";
-
                 _cursorHelper?.RegisterSignal(closedLoop);
 
                 // === Open Loop 段（虛線）：(XP1, YP1) → (XP2, YP2) → (100, 100) ===
@@ -177,18 +175,14 @@ namespace GmtTestTool.Views.M8322ca
                 openLoop.LinePattern = LinePattern.Dashed;
                 openLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 openLoop.MarkerSize = 5;
-                openLoop.LegendText = "Open Loop";
 
-                // === RPM Limit 水平線（橘色，使用 Scatter 以支援圖例） ===
+                // === RPM Limit 水平線（橘色） ===
                 var limitLine = SpeedCurvePlot.Plot.Add.Scatter(
                     new double[] { 0, 100 }, new double[] { rp2, rp2 });
                 limitLine.Color = System.Windows.Media.Colors.Orange.ToScottColor();
                 limitLine.LineWidth = 2;
                 limitLine.LinePattern = LinePattern.Solid;
                 limitLine.MarkerSize = 0;
-                limitLine.LegendText = "Protect Level";
-
-                SpeedCurvePlot.Plot.ShowLegend(ScottPlot.Alignment.UpperCenter);
 
                 // === 繪製各控制點到軸的虛線參考線（與 COO 相同樣式） ===
                 var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();

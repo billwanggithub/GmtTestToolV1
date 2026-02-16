@@ -281,7 +281,6 @@ Min 模式:
 ```
 
 **線型**：Close Loop = 綠色實線 (LineWidth=2)，Open Loop = 綠色虛線 (LineWidth=2)
-**Legend**：`ShowLegend(Alignment.UpperCenter)` with "Close Loop" and "Open Loop"
 **Reference Lines**：DeepSkyBlue dashed (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100. RP1 horizontal reference spans full width (0→100).
 
 > **Bug Fix (2026-02-17)**: Close Loop 點 `(xp1ModeVal, rp1)` 現在無條件包含在曲線中（不再以 `xp1ModeVal > 0` 為條件），修正了 Shutdown 模式中 `xp1ModeVal == 0` 時缺少該點的問題。
@@ -369,7 +368,7 @@ Open Loop（綠色虛線）：(XP1,YP1) → (XP2,YP2) → (100,100)
 
 RPM Limit（橘色 Scatter）：
   Y = RP2 水平線 (0→100)，繪製為 Scatter {0,100}/{rp2,rp2}
-  LegendText = "Protect Level"，MarkerSize=0
+  MarkerSize=0
 
 Reference Lines：DeepSkyBlue dashed (LineWidth=1.5)
   XP1/YP1, XP2/YP2, 100/100 水平+垂直 + RP1 全寬水平
@@ -377,8 +376,7 @@ Reference Lines：DeepSkyBlue dashed (LineWidth=1.5)
 Solid Overlays：見 § 4.6
 ```
 
-**線型**：Close Loop = 綠色實線 (LineWidth=2)，Open Loop = 綠色虛線 (LineWidth=2)，RPM Limit = 橘色實線 Scatter (LineWidth=2, MarkerSize=0, LegendText="Protect Level")
-**Legend**：`ShowLegend(Alignment.UpperCenter)` with "Close Loop", "Open Loop", "Protect Level"
+**線型**：Close Loop = 綠色實線 (LineWidth=2)，Open Loop = 綠色虛線 (LineWidth=2)，RPM Limit = 橘色實線 Scatter (LineWidth=2, MarkerSize=0)
 **Reference Lines**：DeepSkyBlue dashed (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100. RP1 horizontal reference spans full width (0→100).
 
 ### 4.5 Common Start Segment Logic
@@ -775,10 +773,10 @@ The system logs key events with the prefix `[M8322CA]`:
 
 ### 9.1 Validation Status
 
-*   **COO**: Layout verified against reference. RP2 hidden. Split into Close Loop (solid) + Open Loop (dashed) with legend. Min. Duty(%) shown as calculated read-only field (YP1×0.5), YP1(%) shown separately via CanvasFieldTemplate. DeepSkyBlue dashed reference lines added. RP1 horizontal reference spans full chart width. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Start/Stop/Close/Open logic fully implemented per spec (Shutdown ①②③ + Minimum). Open→Close panel hidden when Shutdown+xp1Mode=0+XP1=0. RPM calculation uses ComboBox-selected 閉環轉速 (`RpmSettingCloseLoopSelectedIndex`), recalculates on selection change.
+*   **COO**: Layout verified against reference. RP2 hidden. Split into Close Loop (solid) + Open Loop (dashed). Min. Duty(%) shown as calculated read-only field (YP1×0.5), YP1(%) shown separately via CanvasFieldTemplate. DeepSkyBlue dashed reference lines added. RP1 horizontal reference spans full chart width. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Start/Stop/Close/Open logic fully implemented per spec (Shutdown ①②③ + Minimum). Open→Close panel hidden when Shutdown+xp1Mode=0+XP1=0. RPM calculation uses ComboBox-selected 閉環轉速 (`RpmSettingCloseLoopSelectedIndex`), recalculates on selection change.
 *   **CCO**: Same bottom row horizontal layout as COO. XP1 Shutdown mode(%) disabled in Min mode.
 *   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bug fix: `(xp1ModeVal, yp1)` unconditionally included for correct vertical jump when `xp1ModeVal == 0`.
-*   **COP**: Fully overhauled to match COO/CCO architecture. Split into Close Loop (solid green) + Open Loop (dashed green) with legend. Protect Level shown as orange Scatter (`LegendText = "Protect Level"`, `MarkerSize=0`). DeepSkyBlue dashed reference lines for all Open Loop control points (XP1/YP1, XP2/YP2, 100/100) + RP1 full-width horizontal. Solid overlay lines for Close Loop segments (§ 4.6). Status Box with `RunStopPointPanel` and `Open2ClosePointPanel` visibility toggling. Min. Duty(%) as read-only TextBox (`YP1 × 0.5`), YP1(%) shown separately via `CanvasFieldTemplate`. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bottom row horizontal layout matching COO/CCO. Start/Stop/Close/Open logic same as COO.
+*   **COP**: Fully overhauled to match COO/CCO architecture. Split into Close Loop (solid green) + Open Loop (dashed green). RPM Limit shown as orange Scatter (`MarkerSize=0`). DeepSkyBlue dashed reference lines for all Open Loop control points (XP1/YP1, XP2/YP2, 100/100) + RP1 full-width horizontal. Solid overlay lines for Close Loop segments (§ 4.6). Status Box with `RunStopPointPanel` and `Open2ClosePointPanel` visibility toggling. Min. Duty(%) as read-only TextBox (`YP1 × 0.5`), YP1(%) shown separately via `CanvasFieldTemplate`. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bottom row horizontal layout matching COO/CCO. Start/Stop/Close/Open logic same as COO.
 *   **Interaction**: ComboBox selection working in Engineering Mode.
 
 ---
@@ -947,7 +945,7 @@ YP2 垂直線：(XP2, 0) │ (XP2, YP2)
 | **圖表實例** | 每次重建 `new WpfPlot()` | 清除後重繪（`Plot.Clear()`） |
 | **輔助線** | 黑色 Dot 投影線（5 條/模式） | DeepSkyBlue dashed 參考線 |
 | **座標軸** | 左 YP(%) + 右 RP(%)，1:1 刻度 | 左 Output Duty(%) + 右 RP(%)，1:1 刻度 |
-| **COP 限制線** | `plt.AddScatter` 橘色線寬 4 | `Plot.Add.Scatter` 橘色線寬 2 (LegendText="Protect Level") |
+| **COP 限制線** | `plt.AddScatter` 橘色線寬 4 | `Plot.Add.Scatter` 橘色線寬 2 |
 | **XP1 Shutdown 列表** | 動態依 XP1 計算 | 標準: 動態依 XP1；OOO: 固定 `{7.82, 4.695, 1.57, 0}` |
 
 ### B.7 V0 RP(%) and YP(%) Coexistence

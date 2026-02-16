@@ -81,7 +81,6 @@ Speed Curve Mode 由暫存器 `0x05[0:1]`（`Field0500`）控制：
 *   **Curve Structure**:
     *   **Close Loop (Solid green)**: Shutdown → `(0,0) → (xp1ModeVal,0) → (xp1ModeVal,RP1) → (XP1,RP1)` | Minimum → `(0,RP1) → (XP1,RP1)`
     *   **Open Loop (Dashed green)**: `(XP1,YP1) → (XP2,YP2) → (100,100)`
-*   **Legend**: Displayed at upper-center with "Close Loop" (solid) and "Open Loop" (dashed).
 *   **Min. Duty(%)**: Calculated as `YP1(%) * 0.5`, displayed as a read-only TextBox (not a ComboBox). YP1(%) is shown separately using `CanvasFieldTemplate`.
 *   **Reference Lines**: DeepSkyBlue dashed lines (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100 (horizontal from Y-axis to point, vertical from X-axis to point). RP1 horizontal reference line spans full chart width (0→100) connecting left and right Y-axes.
 *   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode (`Field0604 == 1`). The control remains visible but non-interactive.
@@ -97,8 +96,7 @@ Speed Curve Mode 由暫存器 `0x05[0:1]`（`Field0500`）控制：
 *   **Curve Structure**:
     *   **Close Loop (Solid green)**: Shutdown → `(0,0) → (xp1ModeVal,0) → (xp1ModeVal,RP1) → (XP1,RP1)` | Minimum → `(0,RP1) → (XP1,RP1)` — same as COO
     *   **Open Loop (Dashed green)**: `(XP1,YP1) → (XP2,YP2) → (100,100)` — same as COO
-*   **Legend**: Displayed at upper-center with "Close Loop" (solid), "Open Loop" (dashed), and "Protect Level" (orange).
-*   **RPM Limit (Protect Level)**: Orange Scatter line at `Y = RP2` spanning full width `{0,100}/{rp2,rp2}` with `LegendText = "Protect Level"` (changed from `Plot.Add.HorizontalLine` to Scatter to support legend display).
+*   **RPM Limit**: Orange Scatter line at `Y = RP2` spanning full width `{0,100}/{rp2,rp2}` (changed from `Plot.Add.HorizontalLine` to Scatter for consistency).
 *   **Min. Duty(%)**: Calculated as `YP1(%) * 0.5`, displayed as a read-only TextBox (not a ComboBox). YP1(%) is shown separately using `CanvasFieldTemplate` — same pattern as COO.
 *   **Reference Lines**: DeepSkyBlue dashed lines (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100 (horizontal from Y-axis to point, vertical from X-axis to point). RP1 horizontal reference line spans full chart width (0→100) — same as COO.
 *   **Status Box**: Has named panels (`RunStopPointPanel`, `Open2ClosePointPanel`) with code-behind visibility toggling — same logic as COO.
@@ -759,12 +757,12 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 *   **修復：** 將該點移到 `if` 塊外部，確保在所有 Shutdown 情境下都包含此點。
 *   **影響範圍：** COO、CCO、COP、OOO 四個模式的 code-behind 繪圖邏輯。
 
-### 8.8 COP Overhaul — Split Curve + Legend (2026-02-17)
+### 8.8 COP Overhaul — Split Curve (2026-02-17)
 
-*   **問題：** COP 模式原為單一實線曲線，無圖例，無參考線，RPM Limit 使用 `HorizontalLine`（無法顯示在圖例中）。
+*   **問題：** COP 模式原為單一實線曲線，無參考線，RPM Limit 使用 `HorizontalLine`。
 *   **修復：** 完全重寫 COP 繪圖邏輯，對齊 COO/CCO 架構：
     *   Close Loop（綠色實線）+ Open Loop（綠色虛線）分離繪製
-    *   RPM Limit 改用 Scatter 繪製（`LegendText = "Protect Level"`）
+    *   RPM Limit 改用 Scatter 繪製
     *   新增 DeepSkyBlue dashed 參考線（XP1/YP1, XP2/YP2, 100/100 + RP1 全寬）
     *   新增綠色實線 Overlay 段防止參考線遮蓋曲線
     *   Status Box 加入 `RunStopPointPanel`、`Open2ClosePointPanel` 可見性切換

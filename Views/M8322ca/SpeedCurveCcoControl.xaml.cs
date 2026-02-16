@@ -167,8 +167,6 @@ namespace GmtTestTool.Views.M8322ca
                 closedLoop.LinePattern = LinePattern.Solid;
                 closedLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 closedLoop.MarkerSize = 5;
-                closedLoop.LegendText = "Close Loop";
-
                 _cursorHelper?.RegisterSignal(closedLoop);
 
                 // === Close→Open 跳躍虛線：(XP2, RP2) → (XP2, YP2) ===
@@ -188,10 +186,6 @@ namespace GmtTestTool.Views.M8322ca
                 openLoop.LinePattern = LinePattern.Dashed;
                 openLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 openLoop.MarkerSize = 5;
-                openLoop.LegendText = "Open Loop";
-
-                SpeedCurvePlot.Plot.ShowLegend(ScottPlot.Alignment.UpperCenter);
-
                 // 繪製控制點參考線
                 var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();
 
