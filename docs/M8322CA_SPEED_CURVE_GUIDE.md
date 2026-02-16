@@ -308,6 +308,18 @@ private (double ScaleX, double ScaleY) GetScaleFactors()
 *   **Curve**: `Start -> (XP1, YP1) -> (XP2, YP2) -> (XP3, YP3) -> (100, 100)`
 *   **Register Remapping**: RP1 → XP3, RP2 → YP3
 *   **XP1 Shutdown List**: Uses custom descending list `{7.82, 4.695, 1.57, 0}`.
+*   **Reference Lines**: DeepSkyBlue dashed lines from each control point (XP1-3/YP1-3 and endpoint 100/100) to both axes:
+    *   Horizontal dashed line: `(0, YPi)` → `(XPi, YPi)` (from left Y-axis to point)
+    *   Vertical dashed line: `(XPi, 0)` → `(XPi, YPi)` (from bottom X-axis to point)
+*   **Status Box**: Only shows 起轉點(%) and 停轉點(%). Close loop → Open(%) and Open loop → Close(%) are permanently hidden (OOO is pure Open Loop, no Close/Open transitions).
+*   **XP1 Shutdown mode(%)**: Hidden when in Minimum mode (`Field0604 == 1`).
+*   **Start/Stop Logic (OOO)**:
+
+    | Mode | XP1 Shutdown mode(%) | 起轉點(%) | 停轉點(%) |
+    | :--- | :--- | :--- | :--- |
+    | **Shutdown** | > 0 | `xp1Mode + 1.2` | `xp1Mode` |
+    | **Shutdown** | = 0 | `0` | hidden |
+    | **Minimum** | N/A | `0` | hidden |
 
 ---
 
@@ -463,14 +475,25 @@ Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
 
 #### Speed Curve Points (Start/Stop/Loop)
 *   **Target**: `RunStartPoint`, `RunStopPoint`, `Close2OpenPoint`, `Open2ClosePoint`
-*   **Dependencies**: `Xp1`, `Xp2`, `FanCurveMode`
+*   **Dependencies**: `Xp1`, `Xp2`, `FanCurveMode`, `isMinMode`, `xp1Mode`
 
 ```csharp
-if (!isMinMode && xp1Mode >= 0)
+// Shutdown 模式
+if (!isMinMode)
 {
-    RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
-    RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
+    if (xp1Mode > 0)
+    {
+        RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
+        RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
+    }
+    else
+    {
+        // xp1Mode = 0：起轉點為 0，停轉點隱藏
+        RunStartPoint = 0;
+        RunStopPoint = null;
+    }
 }
+// Minimum 模式：起轉點 = 0，停轉點隱藏 (使用預設值)
 ```
 
 ### 5.4 WPF-HTML Web Synchronization
@@ -559,11 +582,13 @@ The system logs key events with the prefix `[M8322CA]`:
     2.  Calculate X/Y arrays based on current Register Values and Formulas (Mode-aware).
     3.  **Start Segment**: Logic handles `isMinMode` to draw either a flat line at YP1 or a step from 0.
     4.  **Segments**: Draws line segments connecting calculated points.
-    5.  `Plot.Refresh()`.
+    5.  **Reference Lines (OOO)**: For each control point (XP1/YP1, XP2/YP2, XP3/YP3, 100/100), draws DeepSkyBlue dashed horizontal and vertical guide lines to the axes using 2-point scatter segments (LineWidth=1.5, MarkerSize=0).
+    6.  **UI Visibility**: Toggles `XP1_Shutdown_mode_Container` (hidden in Min mode) and `RunStopPointPanel` (hidden when Min mode or Shutdown mode with xp1ModeVal=0).
+    7.  `Plot.Refresh()`.
 
 ### 7.2 Validation Status
 *   **COO**: Layout verified against reference. RP2 hidden. Min Duty added.
-*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied.
+*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) hidden in Min mode.
 *   **Interaction**: ComboBox selection working in Engineering Mode.
 
 ---
@@ -740,13 +765,15 @@ if (!_isInitialized || _isDrawing) return;
 | **高位 (YP2/YP3)** | `Top="25"` |
 | **中位 (RP2/YP2/RP1)** | `Top="180"` |
 | **低位 (YP1/RP1)** | `Top="380"` |
-| **XP1 Shutdown/Min (開關)** | `Top="482"` |
-| **XP1 Shutdown mode (%) (數值)** | `Top="525"` |
+| **XP1 Shutdown/Min (開關)** | `Top="482"` (OOO: `Left="17.1"`, `Top="440.8"`) |
+| **XP1 Shutdown mode (%) (數值)** | `Top="525"` (OOO: `Left="15.7"`, `Top="482.6"`) |
 | **XP1 (%)** | `Left="250"`, `Top="482"` |
 | **XP2 (%)** | `Left="485"`, `Top="482"` |
-| **狀態欄 (Status Box)** | 下方，CCO 模式寬度調整為 `518.0` 以容納橫向排列 |
+| **狀態欄 (Status Box)** | 下方 (OOO: `Left="12.8"`, `Top="534.8"`)，CCO 模式寬度調整為 `518.0` 以容納橫向排列 |
+
+> **OOO Canvas Size**: `960 x 620` (其他模式: `1000 x 700`)
 
 ---
 
-*Consolidated: 2026-02-14*
+*Consolidated: 2026-02-16*
 *Source files: M8322CA_SPEED_CURVE_DOCUMENTATION.md, M8322_RPM_Calculation_Logic.md, SpeedCurve_Performance_Optimization_Summary.md, M8322CA_SpeedCurve_UI_Update_Report.md, M8322CA_SPEED_CURVE_LAYOUT_GUIDE.md, DRAGGABLE_CANVAS_LAYOUT_GUIDE.md, M8322_Dynamic_Binding_Analysis.md, M8322CA_UI_CONVERSION_SUMMARY.md, M8322CA_UI_REFACTOR_REPORT_20260113.md*

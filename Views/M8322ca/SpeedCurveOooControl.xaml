@@ -83,8 +83,8 @@
     <Viewbox x:Name="MainViewbox" Stretch="Fill">
         <ListBox
             x:Name="CanvasListBox"
-            Width="1000"
-            Height="700"
+            Width="960"
+            Height="620"
             Padding="0"
             helpers:CanvasEditBehavior.EnableDeleteKey="True"
             Background="#F8F8F8"
@@ -99,8 +99,8 @@
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas
-                        Width="1000"
-                        Height="700"
+                        Width="960"
+                        Height="620"
                         Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
@@ -157,8 +157,8 @@
             <!--  XP1 Shutdown/Min Switch  -->
             <ListBoxItem
                 x:Name="XP1_Shutdown_Min_Container"
-                Canvas.Left="10"
-                Canvas.Top="482"
+                Canvas.Left="17.1"
+                Canvas.Top="440.8"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0604}"
@@ -167,8 +167,8 @@
             <!--  XP1 Shutdown Mode Value  -->
             <ListBoxItem
                 x:Name="XP1_Shutdown_mode_Container"
-                Canvas.Left="10"
-                Canvas.Top="525"
+                Canvas.Left="15.7"
+                Canvas.Top="482.6"
                 Width="220"
                 Height="40"
                 Content="{Binding Field0806}"
@@ -209,8 +209,8 @@
 
             <ListBoxItem
                 x:Name="border_Container"
-                Canvas.Left="10"
-                Canvas.Top="570"
+                Canvas.Left="12.8"
+                Canvas.Top="534.8"
                 Width="520"
                 Height="80">
                 <Viewbox Stretch="Fill">
@@ -228,7 +228,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding RunStartPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="100" Margin="2">
+                        <StackPanel x:Name="RunStopPointPanel" Width="100" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="停轉點(%)" />
                             <TextBox
                                 VerticalAlignment="Center"
@@ -238,7 +238,8 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding RunStopPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="150" Margin="2">
+                        <!--  OOO 為純 Open Loop，無 Close/Open 轉換點  -->
+                        <StackPanel Width="150" Margin="2" Visibility="Collapsed">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="Close loop -&gt; Open(%)" />
                             <TextBox
                                 VerticalAlignment="Center"
@@ -248,7 +249,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="150" Margin="2">
+                        <StackPanel Width="150" Margin="2" Visibility="Collapsed">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="Open loop -&gt; Close(%)" />
                             <TextBox
                                 VerticalAlignment="Center"

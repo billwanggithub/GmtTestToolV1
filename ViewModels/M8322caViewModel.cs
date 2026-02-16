@@ -907,10 +907,20 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
 
             if (xp1 >= 0)
             {
-                if (!isMinMode && xp1Mode >= 0)
+                if (!isMinMode)
                 {
-                    RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
-                    RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
+                    // Shutdown 模式：依 xp1Mode 值決定起轉點/停轉點
+                    if (xp1Mode > 0)
+                    {
+                        RunStartPoint = (decimal?)Math.Round(xp1Mode + 1.2, 3);
+                        RunStopPoint = (decimal?)Math.Round(xp1Mode, 3);
+                    }
+                    else
+                    {
+                        // xp1Mode = 0：起轉點為 0，停轉點隱藏
+                        RunStartPoint = 0;
+                        RunStopPoint = null;
+                    }
                 }
 
                 switch (fanCurveMode)

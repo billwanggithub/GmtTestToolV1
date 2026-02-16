@@ -109,6 +109,9 @@ namespace GmtTestTool.Views.M8314aa
 
                 bool isMinMode = (_viewModel.Field0406?.Field?.NumericValue ?? 0) == 1;
 
+                // Minimum 模式下隱藏 XP1 Shutdown mode(%)
+                XP1_Shutdown_mode_Container.Visibility = isMinMode ? Visibility.Collapsed : Visibility.Visible;
+
                 double xp1ModeVal = 0;
                 if (_viewModel.Field0806?.Field?.ItemList != null &&
                     _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
@@ -118,6 +121,10 @@ namespace GmtTestTool.Views.M8314aa
                 }
                 double startPoint = xp1ModeVal + 1.2;
                 if (startPoint > xp1) startPoint = xp1;
+
+                // Minimum 模式或 Shutdown 模式 xp1ModeVal=0 時隱藏停轉點
+                bool hideStopPoint = isMinMode || (!isMinMode && xp1ModeVal == 0);
+                RunStopPointPanel.Visibility = hideStopPoint ? Visibility.Collapsed : Visibility.Visible;
 
                 List<double> xs = new();
                 List<double> ys = new();
@@ -149,6 +156,32 @@ namespace GmtTestTool.Views.M8314aa
                 sp.MarkerSize = 5;
 
                 _cursorHelper?.RegisterSignal(sp);
+
+                // 繪製各 YP 到左側 Y 軸的水平虛線參考線，各 XP 到底部 X 軸的垂直虛線參考線
+                var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();
+                double[] ypValues = { yp1, yp2, yp3, 100 };
+                double[] xpValues = { xp1, xp2, xp3, 100 };
+
+                for (int i = 0; i < ypValues.Length; i++)
+                {
+                    // 水平虛線：從 (0, YPi) 到 (XPi, YPi)
+                    var hLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { 0, xpValues[i] },
+                        new double[] { ypValues[i], ypValues[i] });
+                    hLine.LineWidth = 1.5f;
+                    hLine.LinePattern = LinePattern.Dashed;
+                    hLine.Color = refColor;
+                    hLine.MarkerSize = 0;
+
+                    // 垂直虛線：從 (XPi, 0) 到 (XPi, YPi)
+                    var vLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xpValues[i], xpValues[i] },
+                        new double[] { 0, ypValues[i] });
+                    vLine.LineWidth = 1.5f;
+                    vLine.LinePattern = LinePattern.Dashed;
+                    vLine.Color = refColor;
+                    vLine.MarkerSize = 0;
+                }
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {
