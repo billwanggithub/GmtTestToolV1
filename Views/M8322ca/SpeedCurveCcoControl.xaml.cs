@@ -156,8 +156,8 @@ namespace GmtTestTool.Views.M8322ca
                     if (xp1ModeVal > 0)
                     {
                         clXs.Add(xp1ModeVal); clYs.Add(0);
-                        clXs.Add(xp1ModeVal); clYs.Add(rp1);
                     }
+                    clXs.Add(xp1ModeVal); clYs.Add(rp1);
                     clXs.Add(xp1); clYs.Add(rp1);
                 }
                 clXs.Add(xp2); clYs.Add(rp2);
@@ -230,6 +230,51 @@ namespace GmtTestTool.Views.M8322ca
                 hRp2.LinePattern = LinePattern.Dashed;
                 hRp2.Color = refColor;
                 hRp2.MarkerSize = 0;
+
+                // Close Loop 實線覆蓋層：繪製在所有參考線之上，避免被虛線覆蓋
+                if (!isMinMode)
+                {
+                    // 垂直跳躍：(xp1ModeVal, 0) → (xp1ModeVal, rp1)
+                    var jumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1ModeVal },
+                        new double[] { 0, rp1 });
+                    jumpLine.LineWidth = 2;
+                    jumpLine.LinePattern = LinePattern.Solid;
+                    jumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    jumpLine.MarkerSize = 0;
+
+                    // 水平段：(xp1ModeVal, rp1) → (xp1, rp1)
+                    var hJumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1 },
+                        new double[] { rp1, rp1 });
+                    hJumpLine.LineWidth = 2;
+                    hJumpLine.LinePattern = LinePattern.Solid;
+                    hJumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    hJumpLine.MarkerSize = 0;
+                }
+
+                // Close Loop (xp1, rp1) → (xp2, rp2) 對角段覆蓋：避免被 XP1 垂直參考線覆蓋
+                {
+                    var diagLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1, xp2 },
+                        new double[] { rp1, rp2 });
+                    diagLine.LineWidth = 2;
+                    diagLine.LinePattern = LinePattern.Solid;
+                    diagLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    diagLine.MarkerSize = 0;
+                }
+
+                // Open↔Close 轉換點垂直跳躍（實線）：(xp2, rp2) → (xp2, yp2)，避免被參考虛線覆蓋
+                if (Math.Abs(rp2 - yp2) > 0.01)
+                {
+                    var transitionLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp2, xp2 },
+                        new double[] { rp2, yp2 });
+                    transitionLine.LineWidth = 2;
+                    transitionLine.LinePattern = LinePattern.Solid;
+                    transitionLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    transitionLine.MarkerSize = 0;
+                }
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {

@@ -1,3 +1,7 @@
+> **ARCHIVED** (2026-02-16): This document's content has been consolidated into
+> [`docs/M8322CA_SPEED_CURVE_GUIDE.md`](../M8322CA_SPEED_CURVE_GUIDE.md) (frontend UI)
+> and [`docs/M8322CA_SPEED_CURVE_BACKEND.md`](../M8322CA_SPEED_CURVE_BACKEND.md) (backend logic).
+
 # M8322 GUI Speed Curve 統整規格書
 
 本文件為 M8322CA 馬達驅動 IC 速度曲線（Speed Curve）的完整規格，涵蓋四種模式（OOO、COO、CCO、COP）的暫存器對應、轉換公式、起轉行為、閉環/開環轉換點、繪圖演算法、欄位重新命名邏輯與 RPM 計算公式。

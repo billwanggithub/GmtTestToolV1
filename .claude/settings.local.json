@@ -79,7 +79,9 @@
       "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" remote -v)",
       "Bash(git -C \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\" diff --stat)",
       "Bash(cmd /c \"dir /b \"\"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1\\\\docs\\\\spec_walkthrough\\\\Register*\"\"\")",
-      "Bash(git mv:*)"
+      "Bash(git mv:*)",
+      "Bash(head:*)",
+      "Bash(git reset:*)"
     ],
     "deny": [],
     "ask": []

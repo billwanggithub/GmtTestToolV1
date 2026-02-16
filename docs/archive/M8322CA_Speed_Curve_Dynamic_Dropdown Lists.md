@@ -1,3 +1,7 @@
+> **ARCHIVED** (2026-02-16): This document's content has been consolidated into
+> [`docs/M8322CA_SPEED_CURVE_GUIDE.md`](../M8322CA_SPEED_CURVE_GUIDE.md) (Section 6: Dropdown Specifications)
+> and [`docs/M8322CA_SPEED_CURVE_BACKEND.md`](../M8322CA_SPEED_CURVE_BACKEND.md) (Appendix A: Initialization Order).
+
 # M8322CA Speed Curve Dynamic Dropdown Lists
 
 ## Overview

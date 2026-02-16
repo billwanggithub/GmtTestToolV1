@@ -105,17 +105,17 @@ namespace GmtTestTool.Views.M8322ca
 
                 double xp1 = (_viewModel.Field0502?.Field?.NumericValue ?? 0) * 1.564;
                 double xp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
-                
+
                 double rp1 = (_viewModel.Field0900?.Field?.NumericValue ?? 0) * 0.782;
                 double rp2 = (_viewModel.Field0A00?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
-                
-                double yp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782; 
+
+                double yp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782;
                 double yp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
 
                 bool isMinMode = (_viewModel.Field0604?.Field?.NumericValue ?? 0) == 1;
-                
+
                 double xp1ModeVal = 0;
-                if (_viewModel.Field0806?.Field?.ItemList != null && 
+                if (_viewModel.Field0806?.Field?.ItemList != null &&
                     _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
                 {
                     string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
@@ -131,40 +131,133 @@ namespace GmtTestTool.Views.M8322ca
                 double startPoint = xp1ModeVal + 1.2;
                 if (startPoint > xp1) startPoint = xp1;
 
-                List<double> xs = new();
-                List<double> ys = new();
+                // UI 可見性切換（與 COO 一致）
+                XP1_Shutdown_mode_Container.IsEnabled = !isMinMode;
+
+                bool hideStopPoint = isMinMode || (!isMinMode && xp1ModeVal == 0);
+                RunStopPointPanel.Visibility = hideStopPoint ? Visibility.Collapsed : Visibility.Visible;
+
+                bool hideOpen2Close = !isMinMode && xp1ModeVal == 0 && xp1 == 0;
+                Open2ClosePointPanel.Visibility = hideOpen2Close ? Visibility.Collapsed : Visibility.Visible;
+
+                // === Close Loop 段（實線）：Start → (XP1, RP1) ===
+                List<double> clXs = new();
+                List<double> clYs = new();
 
                 if (isMinMode)
                 {
-                    xs.Add(0); ys.Add(rp1);
-                    xs.Add(xp1); ys.Add(rp1);
+                    clXs.Add(0); clYs.Add(rp1);
+                    clXs.Add(xp1); clYs.Add(rp1);
                 }
                 else
                 {
-                    xs.Add(0); ys.Add(0);
+                    clXs.Add(0); clYs.Add(0);
                     if (xp1ModeVal > 0)
                     {
-                        xs.Add(xp1ModeVal); ys.Add(0);
-                        xs.Add(xp1ModeVal); ys.Add(rp1);
+                        clXs.Add(xp1ModeVal); clYs.Add(0);
                     }
-                    xs.Add(xp1); ys.Add(rp1);
+                    clXs.Add(xp1ModeVal); clYs.Add(rp1);
+                    clXs.Add(xp1); clYs.Add(rp1);
                 }
-                xs.Add(xp1); ys.Add(yp1);
-                xs.Add(xp2); ys.Add(yp2);
-                xs.Add(100); ys.Add(100);
 
-                var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
-                sp.LineWidth = 2;
-                sp.Color = System.Windows.Media.Colors.Green.ToScottColor();
-                sp.MarkerSize = 5;
+                var closedLoop = SpeedCurvePlot.Plot.Add.Scatter(clXs.ToArray(), clYs.ToArray());
+                closedLoop.LineWidth = 2;
+                closedLoop.LinePattern = LinePattern.Solid;
+                closedLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                closedLoop.MarkerSize = 5;
+                closedLoop.LegendText = "Close Loop";
 
-                _cursorHelper?.RegisterSignal(sp);
+                _cursorHelper?.RegisterSignal(closedLoop);
 
-                // 繪製 RPM Limit 水平線（橘色）
-                var limitLine = SpeedCurvePlot.Plot.Add.HorizontalLine(rp2);
+                // === Open Loop 段（虛線）：(XP1, YP1) → (XP2, YP2) → (100, 100) ===
+                var openLoop = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp1, xp2, 100 },
+                    new double[] { yp1, yp2, 100 });
+                openLoop.LineWidth = 2;
+                openLoop.LinePattern = LinePattern.Dashed;
+                openLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                openLoop.MarkerSize = 5;
+                openLoop.LegendText = "Open Loop";
+
+                // === RPM Limit 水平線（橘色，使用 Scatter 以支援圖例） ===
+                var limitLine = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { 0, 100 }, new double[] { rp2, rp2 });
                 limitLine.Color = System.Windows.Media.Colors.Orange.ToScottColor();
                 limitLine.LineWidth = 2;
                 limitLine.LinePattern = LinePattern.Solid;
+                limitLine.MarkerSize = 0;
+                limitLine.LegendText = "Protect Level";
+
+                SpeedCurvePlot.Plot.ShowLegend(ScottPlot.Alignment.UpperCenter);
+
+                // === 繪製各控制點到軸的虛線參考線（與 COO 相同樣式） ===
+                var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();
+                double[] refXp = { xp1, xp2, 100 };
+                double[] refYp = { yp1, yp2, 100 };
+
+                for (int i = 0; i < refXp.Length; i++)
+                {
+                    // 水平虛線：從 (0, YPi) 到 (XPi, YPi)
+                    var hLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { 0, refXp[i] },
+                        new double[] { refYp[i], refYp[i] });
+                    hLine.LineWidth = 1.5f;
+                    hLine.LinePattern = LinePattern.Dashed;
+                    hLine.Color = refColor;
+                    hLine.MarkerSize = 0;
+
+                    // 垂直虛線：從 (XPi, 0) 到 (XPi, YPi)
+                    var vLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { refXp[i], refXp[i] },
+                        new double[] { 0, refYp[i] });
+                    vLine.LineWidth = 1.5f;
+                    vLine.LinePattern = LinePattern.Dashed;
+                    vLine.Color = refColor;
+                    vLine.MarkerSize = 0;
+                }
+
+                // RP1 水平參考線：從左 Y 軸到右 Y 軸
+                var hRp1 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { 0, 100 },
+                    new double[] { rp1, rp1 });
+                hRp1.LineWidth = 1.5f;
+                hRp1.LinePattern = LinePattern.Dashed;
+                hRp1.Color = refColor;
+                hRp1.MarkerSize = 0;
+
+                // Close Loop 垂直跳躍段及水平段（實線）：繪製在所有參考線之上，避免被虛線覆蓋
+                if (!isMinMode)
+                {
+                    // 垂直跳躍：(xp1ModeVal, 0) → (xp1ModeVal, rp1)
+                    var jumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1ModeVal },
+                        new double[] { 0, rp1 });
+                    jumpLine.LineWidth = 2;
+                    jumpLine.LinePattern = LinePattern.Solid;
+                    jumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    jumpLine.MarkerSize = 0;
+
+                    // 水平段：(xp1ModeVal, rp1) → (xp1, rp1)
+                    var hJumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1 },
+                        new double[] { rp1, rp1 });
+                    hJumpLine.LineWidth = 2;
+                    hJumpLine.LinePattern = LinePattern.Solid;
+                    hJumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    hJumpLine.MarkerSize = 0;
+                }
+
+                // Open↔Close 轉換點垂直跳躍（實線）：(xp1, rp1) → (xp1, yp1)，避免被參考虛線覆蓋
+                if (Math.Abs(rp1 - yp1) > 0.01)
+                {
+                    var transitionLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1, xp1 },
+                        new double[] { rp1, yp1 });
+                    transitionLine.LineWidth = 2;
+                    transitionLine.LinePattern = LinePattern.Solid;
+                    transitionLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    transitionLine.MarkerSize = 0;
+                }
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {

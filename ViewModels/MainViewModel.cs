@@ -223,10 +223,12 @@ public partial class MainViewModel : ObservableObject
                 if (targetFamily.Equals("MXXXX", StringComparison.OrdinalIgnoreCase))
                 {
                     CurrentFamilyViewModel = _serviceProvider.GetRequiredService<Families.MxxxxViewModel>();
+                    CurrentFamilyViewModel.RegisterView.MainViewModel = this;
                 }
                 else if (targetFamily.Equals("GXXXX", StringComparison.OrdinalIgnoreCase))
                 {
                     CurrentFamilyViewModel = _serviceProvider.GetRequiredService<Families.GxxxxViewModel>();
+                    CurrentFamilyViewModel.RegisterView.MainViewModel = this;
                 }
                 else
                 {
@@ -452,11 +454,13 @@ public partial class MainViewModel : ObservableObject
             {
                 // Load MXXXX Family Controller
                 CurrentFamilyViewModel = _serviceProvider.GetRequiredService<MxxxxViewModel>();
+                CurrentFamilyViewModel.RegisterView.MainViewModel = this;
             }
             else if (string.Equals(chipFamily, "GXXXX", StringComparison.OrdinalIgnoreCase))
             {
                 // Load GXXXX Family Controller
                 CurrentFamilyViewModel = _serviceProvider.GetRequiredService<GxxxxViewModel>();
+                CurrentFamilyViewModel.RegisterView.MainViewModel = this;
             }
             else
             {

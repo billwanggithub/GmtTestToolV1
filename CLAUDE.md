@@ -865,7 +865,8 @@ _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 | 標籤欄位監控 | `Helpers/RegisterLookupHelper.cs` |
 | 值變更高亮 | `REGISTER_COLOR_HIGHLIGHTING.md` |
 | 設計時預覽 | `DESIGN_TIME_DATA.md` |
-| 速度曲線優化 | `docs/M8322CA_SPEED_CURVE_GUIDE.md` |
+| 速度曲線 (前端 UI) | `docs/M8322CA_SPEED_CURVE_GUIDE.md` |
+| 速度曲線 (後端邏輯) | `docs/M8322CA_SPEED_CURVE_BACKEND.md` |
 | 晶片定義指南 | `docs/CHIP_DEFINITION_GUIDE.md` |
 | **MXXXX 日誌隱私保護** | `docs/MXXXX_USER_MODE_LOGGING_PRIVACY.md` |
 | **GXXXX 開發者指南** | `docs/spec_walkthrough/GXXXX_DEVELOPER_GUIDE.md` |
