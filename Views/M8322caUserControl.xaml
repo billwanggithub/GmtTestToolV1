@@ -183,7 +183,7 @@
 
                             <!-- Open Loop Setting -->
                             <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
-                                <TextBox Text="Open Loop" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
+                                <TextBox Text="開環轉速" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
                                 <ComboBox ItemsSource="{Binding RpmSettingOpenLoop}"
                                           SelectedValue="{Binding RpmSettingOpenLoopSelectedIndex, Mode=TwoWay}"
                                           SelectedValuePath="Index"

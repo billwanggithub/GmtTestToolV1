@@ -331,7 +331,7 @@ Shutdown 模式（XP1Mode > 0）:
   (0, 0) → (XP1Mode, 0) → (XP1Mode, YP1) → (XP1, YP1) → (XP2, YP2) → (XP3, YP3) → (100, 100)
 
 Shutdown 模式（XP1Mode = 0）:
-  (0, 0) → (XP1, YP1) → (XP2, YP2) → (XP3, YP3) → (100, 100)
+  (0, 0) → (0, YP1) → (XP1, YP1) → (XP2, YP2) → (XP3, YP3) → (100, 100)
 
 Min 模式:
   (0, YP1) → (XP1, YP1) → (XP2, YP2) → (XP3, YP3) → (100, 100)
@@ -341,6 +341,8 @@ Min 模式:
 - 使用 **YP1**（非 RP1）作為起始 Y 值
 - 有 **3 個**曲線轉折點（XP1/YP1、XP2/YP2、XP3/YP3）
 - 無右側 Y 軸（RPM）
+
+> **Bug Fix (2026-02-17)**: 曲線點 `(xp1ModeVal, yp1)` 現在無條件包含在曲線中（不再以 `xp1ModeVal > 0` 為條件），修正了 Shutdown 模式中 `xp1ModeVal == 0` 時缺少垂直跳變的問題（同 COO/CCO/COP 修正）。
 
 **線型**：**綠色虛線（Dashed）**，寬度 2px，標記點 5px
 **Reference Lines**：DeepSkyBlue dashed for XP1-3/YP1-3 and 100/100 (horizontal + vertical to axes)
@@ -775,7 +777,7 @@ The system logs key events with the prefix `[M8322CA]`:
 
 *   **COO**: Layout verified against reference. RP2 hidden. Split into Close Loop (solid) + Open Loop (dashed) with legend. Min. Duty(%) shown as calculated read-only field (YP1×0.5), YP1(%) shown separately via CanvasFieldTemplate. DeepSkyBlue dashed reference lines added. RP1 horizontal reference spans full chart width. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Start/Stop/Close/Open logic fully implemented per spec (Shutdown ①②③ + Minimum). Open→Close panel hidden when Shutdown+xp1Mode=0+XP1=0. RPM calculation uses ComboBox-selected 閉環轉速 (`RpmSettingCloseLoopSelectedIndex`), recalculates on selection change.
 *   **CCO**: Same bottom row horizontal layout as COO. XP1 Shutdown mode(%) disabled in Min mode.
-*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) disabled (greyed out) in Min mode.
+*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bug fix: `(xp1ModeVal, yp1)` unconditionally included for correct vertical jump when `xp1ModeVal == 0`.
 *   **COP**: Fully overhauled to match COO/CCO architecture. Split into Close Loop (solid green) + Open Loop (dashed green) with legend. Protect Level shown as orange Scatter (`LegendText = "Protect Level"`, `MarkerSize=0`). DeepSkyBlue dashed reference lines for all Open Loop control points (XP1/YP1, XP2/YP2, 100/100) + RP1 full-width horizontal. Solid overlay lines for Close Loop segments (§ 4.6). Status Box with `RunStopPointPanel` and `Open2ClosePointPanel` visibility toggling. Min. Duty(%) as read-only TextBox (`YP1 × 0.5`), YP1(%) shown separately via `CanvasFieldTemplate`. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bottom row horizontal layout matching COO/CCO. Start/Stop/Close/Open logic same as COO.
 *   **Interaction**: ComboBox selection working in Engineering Mode.
 

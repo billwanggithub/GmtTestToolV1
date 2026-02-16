@@ -137,7 +137,7 @@ CCO additionally draws:
 *   **Header**: Contains global settings that persist across views:
     *   **Speed Curve Mode** (`Field0500`)
     *   **SO Type** (`Field0400`)
-    *   **Open Loop RPM** (`M8322RpmSettingOpenLoop`)
+    *   **開環轉速** (`M8322RpmSettingOpenLoop`)
 
 ### 3.2 Profile Views
 Located in `Views/M8322ca/`. Each view corresponds to a specific Speed Curve Mode.
@@ -754,10 +754,10 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 
 ### 8.7 Close Loop Point Bug Fix (2026-02-17)
 
-*   **問題：** 在 Shutdown 模式中，當 `xp1ModeVal == 0` 時，Close Loop 曲線缺少從 `(0,0)` 到 `(xp1ModeVal, rp1)` 的垂直跳變點。
-*   **根本原因：** `(xp1ModeVal, rp1)` 點被放置在 `if (xp1ModeVal > 0)` 條件塊內部，導致 `xp1ModeVal == 0` 時該點被跳過。
-*   **修復：** 將 `(xp1ModeVal, rp1)` 移到 `if` 塊外部，確保在所有 Shutdown 情境下都包含此點。
-*   **影響範圍：** COO、CCO、COP 三個模式的 code-behind 繪圖邏輯。
+*   **問題：** 在 Shutdown 模式中，當 `xp1ModeVal == 0` 時，曲線缺少從 `(0,0)` 到 `(xp1ModeVal, rp1/yp1)` 的垂直跳變點。
+*   **根本原因：** `(xp1ModeVal, rp1/yp1)` 點被放置在 `if (xp1ModeVal > 0)` 條件塊內部，導致 `xp1ModeVal == 0` 時該點被跳過。
+*   **修復：** 將該點移到 `if` 塊外部，確保在所有 Shutdown 情境下都包含此點。
+*   **影響範圍：** COO、CCO、COP、OOO 四個模式的 code-behind 繪圖邏輯。
 
 ### 8.8 COP Overhaul — Split Curve + Legend (2026-02-17)
 
