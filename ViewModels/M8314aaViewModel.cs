@@ -94,14 +94,29 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     /// </summary>
     [ObservableProperty] private int? _driveModeLowDuty;
 
-    partial void OnRpmSettingCloseLoopSelectedIndexChanged(int value)
+    partial void OnRpmSettingCloseLoopSelectedIndexChanged(uint? value)
     {
+        if (value == null) return;
         // 在 COO(0)/CCO(1) 模式下寫入 FG Ratio 暫存器
         uint mode = Field0400?.Field?.NumericValue ?? 0;
         if (value != 0 && (mode == 0 || mode == 1))
         {
             if (Field0900?.Field != null)
-                Field0900.Field.NumericValue = (uint)value;
+                Field0900.Field.NumericValue = value.Value;
+        }
+        ThrottleUpdateRpmSettings();
+        ThrottleUpdateSpeedCurvePoints();
+    }
+
+    partial void OnRpmSettingOpenLoopSelectedIndexChanged(uint? value)
+    {
+        if (value == null) return;
+        // 僅在 OOO(2) 模式下寫入 FG Ratio 暫存器
+        uint mode = Field0400?.Field?.NumericValue ?? 0;
+        if (value != 0 && mode == 2)
+        {
+            if (Field0900?.Field != null)
+                Field0900.Field.NumericValue = value.Value;
         }
         ThrottleUpdateRpmSettings();
         ThrottleUpdateSpeedCurvePoints();
@@ -240,7 +255,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     [ObservableProperty] private bool _isShowCursor;
     [ObservableProperty] private string _cursorStatusText = "";
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
-    [ObservableProperty] private int _rpmSettingCloseLoopSelectedIndex;
+    [ObservableProperty] private uint? _rpmSettingCloseLoopSelectedIndex;
+    [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
+    [ObservableProperty] private uint? _rpmSettingOpenLoopSelectedIndex;
 
     public event Action? RequestPlotUpdate;
 
@@ -588,8 +605,8 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
             // 透過暫存器值查詢對應的 RPM（已排序列表，不能用陣列索引）
             decimal closeLoopRpm = 0;
-            int closeLoopIdx = RpmSettingCloseLoopSelectedIndex;
-            var item = RpmSettingCloseLoop?.FirstOrDefault(x => x.Index == (uint)closeLoopIdx);
+            uint closeLoopIdx = RpmSettingCloseLoopSelectedIndex ?? 0;
+            var item = RpmSettingCloseLoop?.FirstOrDefault(x => x.Index == closeLoopIdx);
             if (item?.Value != null)
             {
                 closeLoopRpm = Convert.ToDecimal(item.Value);
@@ -867,9 +884,29 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
         if (RpmSettingCloseLoop == null || RpmSettingCloseLoop.Count == 0) return;
         uint lastIndex = RpmSettingCloseLoop.Last().Index;
 
-        // COO(0) 和 CCO(1) 使用 Close Loop
-        if ((mode == 0 || mode == 1) && RpmSettingCloseLoopSelectedIndex == 0)
-            RpmSettingCloseLoopSelectedIndex = (int)lastIndex;
+        switch (mode)
+        {
+            case 0: // COO
+                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
+                    RpmSettingCloseLoopSelectedIndex = lastIndex;
+                RpmSettingOpenLoopSelectedIndex = RpmSettingCloseLoopSelectedIndex;
+                break;
+            case 1: // CCO
+                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
+                    RpmSettingCloseLoopSelectedIndex = lastIndex;
+                if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
+                    RpmSettingOpenLoopSelectedIndex = lastIndex;
+                break;
+            case 2: // OOO
+                if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
+                    RpmSettingOpenLoopSelectedIndex = lastIndex;
+                break;
+            case 3: // CCC
+                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
+                    RpmSettingCloseLoopSelectedIndex = lastIndex;
+                RpmSettingOpenLoopSelectedIndex = RpmSettingCloseLoopSelectedIndex;
+                break;
+        }
     }
 
     private void UpdateFgRatioList()
@@ -912,6 +949,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             Field0900.Field.Refresh();
 
             RpmSettingCloseLoop = new List<ComboBoxDataModel>(sortedTable);
+            RpmSettingOpenLoop = new List<ComboBoxDataModel>(sortedTable);
 
             _logger.Debug($"[M8314AA] FG Ratio List updated (soValue={soValue}, entries={sortedTable.Count})");
         }

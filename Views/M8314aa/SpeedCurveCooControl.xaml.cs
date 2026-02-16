@@ -157,8 +157,8 @@ namespace GmtTestTool.Views.M8314aa
                     if (xp1ModeVal > 0)
                     {
                         clXs.Add(xp1ModeVal); clYs.Add(0);
-                        clXs.Add(xp1ModeVal); clYs.Add(rp1);
                     }
+                    clXs.Add(xp1ModeVal); clYs.Add(rp1);
                     clXs.Add(xp1); clYs.Add(rp1);
                 }
 
@@ -167,7 +167,6 @@ namespace GmtTestTool.Views.M8314aa
                 closedLoop.LinePattern = LinePattern.Solid;
                 closedLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 closedLoop.MarkerSize = 5;
-                closedLoop.LegendText = "Close Loop";
 
                 _cursorHelper?.RegisterSignal(closedLoop);
 
@@ -179,9 +178,6 @@ namespace GmtTestTool.Views.M8314aa
                 openLoop.LinePattern = LinePattern.Dashed;
                 openLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 openLoop.MarkerSize = 5;
-                openLoop.LegendText = "Open Loop";
-
-                SpeedCurvePlot.Plot.ShowLegend(ScottPlot.Alignment.UpperCenter);
 
                 // 繪製各控制點到軸的虛線參考線（與 OOO 相同樣式）
                 var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();
@@ -217,6 +213,38 @@ namespace GmtTestTool.Views.M8314aa
                 hRp1.LinePattern = LinePattern.Dashed;
                 hRp1.Color = refColor;
                 hRp1.MarkerSize = 0;
+
+                // Close Loop 垂直跳躍段及水平段（實線）
+                if (!isMinMode)
+                {
+                    var jumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1ModeVal },
+                        new double[] { 0, rp1 });
+                    jumpLine.LineWidth = 2;
+                    jumpLine.LinePattern = LinePattern.Solid;
+                    jumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    jumpLine.MarkerSize = 0;
+
+                    var hJumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1 },
+                        new double[] { rp1, rp1 });
+                    hJumpLine.LineWidth = 2;
+                    hJumpLine.LinePattern = LinePattern.Solid;
+                    hJumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    hJumpLine.MarkerSize = 0;
+                }
+
+                // Open↔Close 轉換點垂直跳躍
+                if (Math.Abs(rp1 - yp1) > 0.01)
+                {
+                    var transitionLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1, xp1 },
+                        new double[] { rp1, yp1 });
+                    transitionLine.LineWidth = 2;
+                    transitionLine.LinePattern = LinePattern.Solid;
+                    transitionLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    transitionLine.MarkerSize = 0;
+                }
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {

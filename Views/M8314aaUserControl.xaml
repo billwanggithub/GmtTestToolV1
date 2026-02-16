@@ -12,6 +12,19 @@
     d:DesignWidth="1000"
     mc:Ignorable="d">
 
+    <UserControl.Resources>
+        <Style x:Key="CurveLabelStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#A080D0"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="5,2"/>
+        </Style>
+    </UserControl.Resources>
+
     <DockPanel Background="#F5F5F5"
             LastChildFill="True">
 
@@ -64,15 +77,33 @@
             <!-- Tab 5: Speed Curve -->
             <TabItem Header="{DynamicResource M8314_Tab_SpeedCurve}" FontSize="14">
                 <DockPanel Background="#F0F0F0" LastChildFill="True">
-                    <!-- Header: Mode selector + Cursor -->
+                    <!-- Header: Mode selector + SO value + Close Loop RPM + Cursor -->
                     <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
                         <StackPanel Orientation="Horizontal">
                             <ContentControl Content="{Binding Field0400}"
                                             ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
                                             VerticalAlignment="Center" Margin="0,0,20,0"/>
-                            <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       FontWeight="Bold" Foreground="Blue"/>
+
+                            <ContentControl Content="{Binding Field0300}"
+                                            ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                            VerticalAlignment="Center"/>
+
+                            <!-- Open Loop RPM Setting -->
+                            <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
+                                <TextBox Text="開環轉速" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
+                                <ComboBox ItemsSource="{Binding RpmSettingOpenLoop}"
+                                          SelectedValue="{Binding RpmSettingOpenLoopSelectedIndex, Mode=TwoWay}"
+                                          SelectedValuePath="Index"
+                                          DisplayMemberPath="Value"
+                                          Width="80"
+                                          VerticalContentAlignment="Center"/>
+                            </StackPanel>
+
+                            <!-- Cursor Control -->
+                            <StackPanel Orientation="Horizontal" Margin="30,0,0,0" VerticalAlignment="Center">
+                                <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold" Foreground="Blue"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <!-- Mode-switched controls -->

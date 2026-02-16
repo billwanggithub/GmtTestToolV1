@@ -156,8 +156,8 @@ namespace GmtTestTool.Views.M8314aa
                     if (xp1ModeVal > 0)
                     {
                         clXs.Add(xp1ModeVal); clYs.Add(0);
-                        clXs.Add(xp1ModeVal); clYs.Add(rp1);
                     }
+                    clXs.Add(xp1ModeVal); clYs.Add(rp1);
                     clXs.Add(xp1); clYs.Add(rp1);
                 }
                 clXs.Add(xp2); clYs.Add(rp2);
@@ -167,7 +167,6 @@ namespace GmtTestTool.Views.M8314aa
                 closedLoop.LinePattern = LinePattern.Solid;
                 closedLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 closedLoop.MarkerSize = 5;
-                closedLoop.LegendText = "Close Loop";
 
                 _cursorHelper?.RegisterSignal(closedLoop);
 
@@ -188,9 +187,6 @@ namespace GmtTestTool.Views.M8314aa
                 openLoop.LinePattern = LinePattern.Dashed;
                 openLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 openLoop.MarkerSize = 5;
-                openLoop.LegendText = "Open Loop";
-
-                SpeedCurvePlot.Plot.ShowLegend(ScottPlot.Alignment.UpperCenter);
 
                 // 繪製控制點參考線
                 var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();
@@ -230,6 +226,47 @@ namespace GmtTestTool.Views.M8314aa
                 hRp2.LinePattern = LinePattern.Dashed;
                 hRp2.Color = refColor;
                 hRp2.MarkerSize = 0;
+
+                // Close Loop 垂直跳躍段及水平段（實線）
+                if (!isMinMode)
+                {
+                    var jumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1ModeVal },
+                        new double[] { 0, rp1 });
+                    jumpLine.LineWidth = 2;
+                    jumpLine.LinePattern = LinePattern.Solid;
+                    jumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    jumpLine.MarkerSize = 0;
+
+                    var hJumpLine = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp1ModeVal, xp1 },
+                        new double[] { rp1, rp1 });
+                    hJumpLine.LineWidth = 2;
+                    hJumpLine.LinePattern = LinePattern.Solid;
+                    hJumpLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    hJumpLine.MarkerSize = 0;
+                }
+
+                // CCO: Close Loop 對角線 (xp1, rp1) → (xp2, rp2)
+                var diagLine = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp1, xp2 },
+                    new double[] { rp1, rp2 });
+                diagLine.LineWidth = 2;
+                diagLine.LinePattern = LinePattern.Solid;
+                diagLine.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                diagLine.MarkerSize = 0;
+
+                // CCO: XP2 轉換點 (xp2, rp2) → (xp2, yp2)
+                if (Math.Abs(rp2 - yp2) > 0.01)
+                {
+                    var trans2 = SpeedCurvePlot.Plot.Add.Scatter(
+                        new double[] { xp2, xp2 },
+                        new double[] { rp2, yp2 });
+                    trans2.LineWidth = 2;
+                    trans2.LinePattern = LinePattern.Solid;
+                    trans2.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                    trans2.MarkerSize = 0;
+                }
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {

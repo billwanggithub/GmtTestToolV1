@@ -140,8 +140,8 @@ namespace GmtTestTool.Views.M8314aa
                     if (xp1ModeVal > 0)
                     {
                         xs.Add(xp1ModeVal); ys.Add(0);
-                        xs.Add(xp1ModeVal); ys.Add(yp1);
                     }
+                    xs.Add(xp1ModeVal); ys.Add(yp1);
                     xs.Add(xp1); ys.Add(yp1);
                 }
 
