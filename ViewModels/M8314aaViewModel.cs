@@ -94,6 +94,19 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     /// </summary>
     [ObservableProperty] private int? _driveModeLowDuty;
 
+    partial void OnRpmSettingCloseLoopSelectedIndexChanged(int value)
+    {
+        // 在 COO(0)/CCO(1) 模式下寫入 FG Ratio 暫存器
+        uint mode = Field0400?.Field?.NumericValue ?? 0;
+        if (value != 0 && (mode == 0 || mode == 1))
+        {
+            if (Field0900?.Field != null)
+                Field0900.Field.NumericValue = (uint)value;
+        }
+        ThrottleUpdateRpmSettings();
+        ThrottleUpdateSpeedCurvePoints();
+    }
+
     private bool _isUpdatingDriveMode = false;
 
     partial void OnDriveModeLowDutyChanged(int? value)
@@ -219,6 +232,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     [ObservableProperty] private string? _xp2Setting;
     [ObservableProperty] private string? _yp1Setting;
     [ObservableProperty] private string? _yp2Setting;
+    [ObservableProperty] private string? _minDutySetting;
     [ObservableProperty] private decimal? _runStartPoint;
     [ObservableProperty] private decimal? _runStopPoint;
     [ObservableProperty] private decimal? _close2OpenPoint;
@@ -572,21 +586,20 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             uint rp1 = Field0700?.Field?.NumericValue ?? 0;
             uint rp2 = Field0800?.Field?.NumericValue ?? 0;
 
+            // 透過暫存器值查詢對應的 RPM（已排序列表，不能用陣列索引）
             decimal closeLoopRpm = 0;
-            if (RpmSettingCloseLoop != null && Field0900?.Field?.NumericValue < (uint)RpmSettingCloseLoop.Count)
+            int closeLoopIdx = RpmSettingCloseLoopSelectedIndex;
+            var item = RpmSettingCloseLoop?.FirstOrDefault(x => x.Index == (uint)closeLoopIdx);
+            if (item?.Value != null)
             {
-                var item = RpmSettingCloseLoop[(int)(Field0900.Field.NumericValue)];
-                if (item?.Value != null)
-                {
-                    closeLoopRpm = Convert.ToDecimal(item.Value);
-                }
+                closeLoopRpm = Convert.ToDecimal(item.Value);
             }
 
-            // RP1 Duty = rp1 * 0.782
+            // RP1 = 閉環轉速 * RP1(%) / 100, where RP1(%) = rp1 * 0.782
             decimal val1 = (rp1 * 0.782m * closeLoopRpm / 100m);
             Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
 
-            // RP2 Duty = rp2 * 0.782 + 50.734
+            // RP2 = 閉環轉速 * RP2(%) / 100, where RP2(%) = rp2 * 0.782 + 50.734
             decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
             Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
 
@@ -625,6 +638,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F1}%");
             Yp1Setting = FormattableString.Invariant($"{yp1 * 1.564:F1}%");
             Yp2Setting = FormattableString.Invariant($"{yp2 * 1.564 + 51.516:F1}%");
+
+            // Min. Duty(%) = YP1(%) * 0.5 = yp1 * 1.564 * 0.5 = yp1 * 0.782
+            MinDutySetting = FormattableString.Invariant($"{yp1 * 0.782:F4}");
 
             UpdateSpeedCurveStartStopInfo();
 
@@ -686,8 +702,18 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
                 switch (fanCurveMode)
                 {
                     case 0: // COO
-                        Close2OpenPoint = (decimal?)(xp1 + 1.2);
-                        Open2ClosePoint = (decimal?)xp1;
+                        if (!isMinMode && xp1Mode == 0 && xp1 == 0)
+                        {
+                            // Shutdown ③：xp1Mode=0, XP1=0
+                            Close2OpenPoint = 0;
+                            Open2ClosePoint = null;
+                        }
+                        else
+                        {
+                            // Shutdown ①②、Minimum
+                            Close2OpenPoint = (decimal?)(xp1 + 1.2);
+                            Open2ClosePoint = (decimal?)xp1;
+                        }
                         break;
                     case 1: // CCO
                         Close2OpenPoint = (decimal?)(xp2 + 1.2);
@@ -697,18 +723,6 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
                         Close2OpenPoint = null;
                         Open2ClosePoint = null;
                         break;
-                }
-            }
-            else
-            {
-                if (fanCurveMode == 1) // CCO
-                {
-                    Close2OpenPoint = (decimal?)(xp2 + 1.2);
-                    Open2ClosePoint = (decimal?)xp2;
-                }
-                else
-                {
-                    Close2OpenPoint = 0;
                 }
             }
         }
@@ -816,9 +830,27 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
                 if (Field0500?.Field != null)
                 {
-                    Field0500.Field.Name = (isCooCop || isCCC) ? "Min. Duty(%)" : "YP1(%)";
+                    Field0500.Field.Name = "YP1(%)";
                 }
             }
+
+            // 動態計算 XP1 Shutdown Mode(%) 下拉選單（所有模式共用）
+            // 根據目前 XP1 值，計算四個選項：XP1, XP1-3.125, XP1-6.25, XP1-9.375（最小值為 0）
+            if (Field0806?.Field != null && Field0303?.Field != null)
+            {
+                double xp1Val = Field0303.Field.NumericValue * 1.564;
+                Field0806.Field.ItemList = new List<object?>
+                {
+                    FormattableString.Invariant($"{xp1Val:F3}"),
+                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 3.125, 3)):F3}"),
+                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 6.25, 3)):F3}"),
+                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 9.375, 3)):F3}")
+                };
+                Field0806.Field.Refresh();
+            }
+
+            // 模式切換時自動指派預設 RPM 選項
+            AutoAssignRpmSelections(mode);
         }
         catch (Exception ex) { _logger.Error($"[M8314AA] UpdateSpeedCurveLists Error: {ex.Message}"); }
         finally
@@ -827,37 +859,61 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
         }
     }
 
+    /// <summary>
+    /// 模式切換時自動指派預設 RPM 選項（選擇最高 RPM 值）
+    /// </summary>
+    private void AutoAssignRpmSelections(uint mode)
+    {
+        if (RpmSettingCloseLoop == null || RpmSettingCloseLoop.Count == 0) return;
+        uint lastIndex = RpmSettingCloseLoop.Last().Index;
+
+        // COO(0) 和 CCO(1) 使用 Close Loop
+        if ((mode == 0 || mode == 1) && RpmSettingCloseLoopSelectedIndex == 0)
+            RpmSettingCloseLoopSelectedIndex = (int)lastIndex;
+    }
+
     private void UpdateFgRatioList()
     {
-        if (_isUpdatingFgRatio || Field0300?.Field == null || Field0900?.Field == null) return;
+        if (_isUpdatingFgRatio || Field0900?.Field == null) return;
         _isUpdatingFgRatio = true;
         try
         {
-            // SO Type (REG03[2:0])
-            uint soIndex = Field0300.Field.NumericValue;
-            decimal soValue = 4; // Default for "FG"
-            if (soIndex >= 1 && soIndex <= 6)
-            {
-                soValue = 4 + (soIndex * 2);
-            }
-            else if (soIndex == 7)
-            {
-                soValue = 4;
-            }
+            // M8314AA 固定使用 soValue=4
+            decimal soValue = 4;
 
-            var comboList = new List<ComboBoxDataModel>();
+            // 建立原始表格（分段公式 + i==0/i==0x20 為 null）
+            var rawTable = new List<ComboBoxDataModel>();
             for (uint i = 0; i < 64; i++)
             {
-                decimal val = Math.Round(30690m * i * 4 / 31m / soValue, 1);
-                comboList.Add(new ComboBoxDataModel(i, val));
+                if (i == 0x00 || i == 0x20)
+                {
+                    rawTable.Add(new ComboBoxDataModel(i, null));
+                }
+                else if (i < 0x20)
+                {
+                    decimal val = Math.Round(30690m * i * 4 / 31m / soValue, 1);
+                    rawTable.Add(new ComboBoxDataModel(i, val));
+                }
+                else
+                {
+                    decimal val = Math.Round(30690m * 4 / (i - 0x20) / soValue, 1);
+                    rawTable.Add(new ComboBoxDataModel(i, val));
+                }
             }
 
-            Field0900.Field.ComboBoxList = comboList;
+            // 過濾 null 項目並依 RPM 值排序
+            var sortedTable = rawTable
+                .Where(x => x.Value != null)
+                .OrderBy(x => Convert.ToDecimal(x.Value))
+                .ToList();
+
+            // 更新 FG Ratio 暫存器下拉選單
+            Field0900.Field.ComboBoxList = sortedTable;
             Field0900.Field.Refresh();
 
-            RpmSettingCloseLoop = new List<ComboBoxDataModel>(comboList);
+            RpmSettingCloseLoop = new List<ComboBoxDataModel>(sortedTable);
 
-            _logger.Debug($"[M8314AA] FG Ratio List updated (soValue={soValue})");
+            _logger.Debug($"[M8314AA] FG Ratio List updated (soValue={soValue}, entries={sortedTable.Count})");
         }
         catch (Exception ex) { _logger.Error($"[M8314AA] UpdateFgRatioList Error: {ex.Message}"); }
         finally
@@ -888,8 +944,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             ThrottleUpdateSpeedCurvePoints();
         }
 
-        // Speed Curve 模式切換
-        if (!_isUpdatingSpeedCurveLists && sender == Field0400?.Field)
+        // Speed Curve 列表與標籤更新（模式切換或 XP1 值變更時觸發）
+        if (!_isUpdatingSpeedCurveLists &&
+            (sender == Field0400?.Field || sender == Field0303?.Field))
         {
             UpdateSpeedCurveLists();
             ThrottleRequestPlotUpdate();

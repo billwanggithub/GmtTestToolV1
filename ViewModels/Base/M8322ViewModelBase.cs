@@ -14,6 +14,26 @@ namespace GmtTestTool.ViewModels.Base
         [ObservableProperty] private uint? _rpmSettingOpenLoopSelectedIndex;
         [ObservableProperty] private uint? _rpmSettingCloseLoopSelectedIndex;
 
+        partial void OnRpmSettingCloseLoopSelectedIndexChanged(uint? value)
+        {
+            OnCloseLoopRpmSelectionChanged();
+        }
+
+        partial void OnRpmSettingOpenLoopSelectedIndexChanged(uint? value)
+        {
+            OnOpenLoopRpmSelectionChanged();
+        }
+
+        /// <summary>
+        /// 閉環轉速選項變更時觸發，子類別可覆寫以更新 RPM 計算和曲線
+        /// </summary>
+        protected virtual void OnCloseLoopRpmSelectionChanged() { }
+
+        /// <summary>
+        /// 開環轉速選項變更時觸發，子類別可覆寫以更新 FG Ratio 暫存器
+        /// </summary>
+        protected virtual void OnOpenLoopRpmSelectionChanged() { }
+
         public override IDictionary<string, string> GetExtendedAttributeDefinitions()
         {
             return new Dictionary<string, string>

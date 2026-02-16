@@ -27,14 +27,14 @@ namespace GmtTestTool.Views.M8314aa
             DataContextChanged += OnDataContextChanged;
 
             // Setup Plot
-            SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
+            SpeedCurvePlot.Plot.Axes.SetLimits(0, 100, 0, 100);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
 
             // Enable Right Y-Axis for RP(%)
             SpeedCurvePlot.Plot.Axes.Right.Label.Text = "RP(%)";
             SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
-            SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 105, SpeedCurvePlot.Plot.Axes.Right);
+            SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 100, SpeedCurvePlot.Plot.Axes.Right);
 
             SpeedCurvePlot.Plot.Title("Closed Loop (CCC)");
 

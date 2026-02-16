@@ -27,7 +27,7 @@ namespace GmtTestTool.Views.M8314aa
             DataContextChanged += OnDataContextChanged;
 
             // Setup Plot
-            SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
+            SpeedCurvePlot.Plot.Axes.SetLimits(0, 100, 0, 100);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
             SpeedCurvePlot.Plot.Title("Open Loop (OOO)");
@@ -109,8 +109,8 @@ namespace GmtTestTool.Views.M8314aa
 
                 bool isMinMode = (_viewModel.Field0406?.Field?.NumericValue ?? 0) == 1;
 
-                // Minimum 模式下隱藏 XP1 Shutdown mode(%)
-                XP1_Shutdown_mode_Container.Visibility = isMinMode ? Visibility.Collapsed : Visibility.Visible;
+                // Minimum 模式下停用 XP1 Shutdown mode(%)
+                XP1_Shutdown_mode_Container.IsEnabled = !isMinMode;
 
                 double xp1ModeVal = 0;
                 if (_viewModel.Field0806?.Field?.ItemList != null &&

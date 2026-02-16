@@ -8,7 +8,7 @@
     xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}"
-    d:DesignHeight="700"
+    d:DesignHeight="680"
     d:DesignWidth="1000"
     mc:Ignorable="d">
 
@@ -138,7 +138,7 @@
             <ListBoxItem
                 x:Name="RP2_Field_Container"
                 Canvas.Left="10.0"
-                Canvas.Top="180.0"
+                Canvas.Top="57.0"
                 Width="220.0"
                 Height="40.0"
                 Content="{Binding Field0800}"
@@ -147,7 +147,7 @@
             <ListBoxItem
                 x:Name="RP2_Rpm_Container"
                 Canvas.Left="10.0"
-                Canvas.Top="220.0"
+                Canvas.Top="89.0"
                 Width="220.0"
                 Height="40.0">
                 <Viewbox Stretch="Fill">
@@ -174,8 +174,8 @@
 
             <ListBoxItem
                 x:Name="CloseLoopSpeed_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="259.4"
+                Canvas.Left="12.4"
+                Canvas.Top="215.8"
                 Width="220.0"
                 Height="40.0">
                 <Viewbox Stretch="Fill">
@@ -199,11 +199,11 @@
                 </Viewbox>
             </ListBoxItem>
 
-            <!--  Min. Duty (%) / Field0500  -->
+            <!--  Min. Duty (%) = YP1 * 0.5  -->
             <ListBoxItem
                 x:Name="MinDuty_Field_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="340.0"
+                Canvas.Left="13.6"
+                Canvas.Top="300.3"
                 Width="220.0"
                 Height="40.0">
                 <Viewbox Stretch="Fill">
@@ -217,19 +217,32 @@
                             VerticalAlignment="Center"
                             Style="{StaticResource CurveLabelStyle}"
                             Text="Min. Duty(%)" />
-                        <ComboBox
+                        <TextBox
                             VerticalAlignment="Center"
-                            ItemsSource="{Binding Field0500.Field.ItemList}"
-                            SelectedIndex="{Binding Field0500.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SelectedIndexToUIntConverter}}" />
+                            Background="#FFF9C4"
+                            IsReadOnly="True"
+                            KeyDown="TextBox_KeyDown"
+                            Style="{StaticResource RegisterTextBoxStyle}"
+                            Text="{Binding MinDutySetting, UpdateSourceTrigger=LostFocus}" />
                     </DockPanel>
                 </Viewbox>
             </ListBoxItem>
 
+            <!--  YP1 (%) / Field0500  -->
+            <ListBoxItem
+                x:Name="YP1_Container"
+                Canvas.Left="12.4"
+                Canvas.Top="337.8"
+                Width="220.0"
+                Height="40.0"
+                Content="{Binding Field0500}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
             <!-- RP1 (%) / Field0700 -->
             <ListBoxItem
                 x:Name="RP1_Field_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="380.0"
+                Canvas.Left="14.7"
+                Canvas.Top="377.3"
                 Width="220.0"
                 Height="40.0"
                 Content="{Binding Field0700}"
@@ -237,8 +250,8 @@
 
             <ListBoxItem
                 x:Name="RP1_Rpm_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="420.0"
+                Canvas.Left="13.6"
+                Canvas.Top="411.5"
                 Width="220.0"
                 Height="40.0">
                 <Viewbox Stretch="Fill">
@@ -266,8 +279,8 @@
             <!-- XP1 Shutdown/Min / Field0406 -->
             <ListBoxItem
                 x:Name="XP1_Shutdown_Min_Container"
-                Canvas.Left="10.8"
-                Canvas.Top="451.5"
+                Canvas.Left="14.7"
+                Canvas.Top="466.3"
                 Width="220.0"
                 Height="40.0"
                 Content="{Binding Field0406}"
@@ -276,8 +289,8 @@
             <!-- XP1 Shutdown mode / Field0806 -->
             <ListBoxItem
                 x:Name="XP1_Shutdown_mode_Container"
-                Canvas.Left="10.8"
-                Canvas.Top="483.6"
+                Canvas.Left="257.8"
+                Canvas.Top="469.0"
                 Width="220.0"
                 Height="40.0"
                 Content="{Binding Field0806}"
@@ -287,8 +300,8 @@
             <!-- XP1 (%) / Field0303 -->
             <ListBoxItem
                 x:Name="XP1_Container"
-                Canvas.Left="250.0"
-                Canvas.Top="482.0"
+                Canvas.Left="481.2"
+                Canvas.Top="467.8"
                 Width="220.0"
                 Height="40.0"
                 Content="{Binding Field0303}"
@@ -297,8 +310,8 @@
             <!-- XP2 (%) / Field0402 -->
             <ListBoxItem
                 x:Name="XP2_Container"
-                Canvas.Left="485.0"
-                Canvas.Top="482.0"
+                Canvas.Left="707.9"
+                Canvas.Top="466.7"
                 Width="220.0"
                 Height="40.0"
                 Content="{Binding Field0402}"
@@ -308,7 +321,7 @@
             <ListBoxItem
                 x:Name="border_Container"
                 Canvas.Left="10.0"
-                Canvas.Top="550.0"
+                Canvas.Top="515.0"
                 Width="520.0"
                 Height="80.0">
                 <Viewbox Stretch="Fill">
@@ -326,7 +339,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding RunStartPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="100" Margin="2">
+                        <StackPanel x:Name="RunStopPointPanel" Width="100" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="停轉點(%)" />
                             <TextBox
                                 VerticalAlignment="Center"
@@ -346,7 +359,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="150" Margin="2">
+                        <StackPanel x:Name="Open2ClosePointPanel" Width="150" Margin="2">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="Open loop -> Close(%)" />
                             <TextBox
                                 VerticalAlignment="Center"

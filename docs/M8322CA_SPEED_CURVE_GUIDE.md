@@ -293,8 +293,29 @@ private (double ScaleX, double ScaleY) GetScaleFactors()
 ### 3.3 Mode Specifics
 
 #### A. COO (Close-Open-Open)
-*   **Curve**: `Start -> (XP1, YP1) -> (XP2, YP2) -> (100, 100)`
-*   **Registers Used**: `XP1`, `XP2`, `YP2`, `RP1` (displayed as Min. Duty).
+*   **Curve Structure**:
+    *   **Close Loop (Solid green)**: Shutdown → `(0,0) → (xp1ModeVal,0) → (xp1ModeVal,RP1) → (XP1,RP1)` | Minimum → `(0,RP1) → (XP1,RP1)`
+    *   **Open Loop (Dashed green)**: `(XP1,YP1) → (XP2,YP2) → (100,100)`
+*   **Legend**: Displayed at upper-center with "Close Loop" (solid) and "Open Loop" (dashed).
+*   **Registers Used**: `XP1` (`Field0502`), `XP2` (`Field0600`), `YP1` (`Field0700`), `YP2` (`Field0800`), `RP1` (`Field0900`).
+*   **Min. Duty(%)**: Calculated as `YP1(%) * 0.5`, displayed as a read-only TextBox (not a ComboBox). YP1(%) is shown separately using `CanvasFieldTemplate`.
+*   **Reference Lines**: DeepSkyBlue dashed lines (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100 (horizontal from Y-axis to point, vertical from X-axis to point). RP1 horizontal reference line spans full chart width (0→100) connecting left and right Y-axes.
+*   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode (`Field0604 == 1`). The control remains visible but non-interactive.
+*   **Start/Stop/Close/Open Logic (COO)**:
+
+    **(1) Shutdown**:
+
+    | Condition | 起轉點(%) | 停轉點(%) | Close→Open(%) | Open→Close(%) |
+    | :--- | :--- | :--- | :--- | :--- |
+    | ① xp1Mode ≠ 0 | `xp1Mode + 1.2` | `xp1Mode` | `XP1 + 1.2` | `XP1` |
+    | ② xp1Mode = 0, XP1 ≠ 0 | `0` | hidden | `XP1 + 1.2` | `XP1` |
+    | ③ xp1Mode = 0, XP1 = 0 | `0` | hidden | `0` | hidden |
+
+    **(2) Minimum**:
+
+    | 起轉點(%) | 停轉點(%) | Close→Open(%) | Open→Close(%) |
+    | :--- | :--- | :--- | :--- |
+    | `0` | hidden | `XP1 + 1.2` | `XP1` |
 
 #### B. CCO (Close-Close-Open)
 *   **Curve**: `Start -> (XP1, RP1) -> (XP2, RP2) -> Jump -> (XP2, YP2) -> (100, 100)`
@@ -312,7 +333,7 @@ private (double ScaleX, double ScaleY) GetScaleFactors()
     *   Horizontal dashed line: `(0, YPi)` → `(XPi, YPi)` (from left Y-axis to point)
     *   Vertical dashed line: `(XPi, 0)` → `(XPi, YPi)` (from bottom X-axis to point)
 *   **Status Box**: Only shows 起轉點(%) and 停轉點(%). Close loop → Open(%) and Open loop → Close(%) are permanently hidden (OOO is pure Open Loop, no Close/Open transitions).
-*   **XP1 Shutdown mode(%)**: Hidden when in Minimum mode (`Field0604 == 1`).
+*   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode (`Field0604 == 1`). The control remains visible but non-interactive.
 *   **Start/Stop Logic (OOO)**:
 
     | Mode | XP1 Shutdown mode(%) | 起轉點(%) | 停轉點(%) |
@@ -365,7 +386,7 @@ $$Rpm2Setting = (RP2_{raw} \times 0.782 + 50.734) \times \frac{CloseLoopSetting\
 | :--- | :--- | :--- |
 | `RP1_raw` | `Field0900.Field.NumericValue` | RP1 暫存器的原始數值 (Integer) |
 | `RP2_raw` | `Field0A00.Field.NumericValue` | RP2 暫存器的原始數值 (Integer) |
-| `CloseLoopSetting%` | `closeLoopRpm` | 來自 `RpmSettingCloseLoop` 下拉選單所選擇的數值 |
+| `CloseLoopSetting%` | `closeLoopRpm` | 來自 `RpmSettingCloseLoop` 下拉選單（閉環轉速）所選擇的數值，由 `RpmSettingCloseLoopSelectedIndex` 索引 |
 
 #### 關鍵常數
 *   **0.782**: 暫存器數值轉換為 RPM 的比例係數
@@ -477,6 +498,7 @@ Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
 *   **Target**: `RunStartPoint`, `RunStopPoint`, `Close2OpenPoint`, `Open2ClosePoint`
 *   **Dependencies**: `Xp1`, `Xp2`, `FanCurveMode`, `isMinMode`, `xp1Mode`
 
+**起轉點/停轉點** (共用邏輯，適用所有模式):
 ```csharp
 // Shutdown 模式
 if (!isMinMode)
@@ -488,13 +510,36 @@ if (!isMinMode)
     }
     else
     {
-        // xp1Mode = 0：起轉點為 0，停轉點隱藏
         RunStartPoint = 0;
         RunStopPoint = null;
     }
 }
 // Minimum 模式：起轉點 = 0，停轉點隱藏 (使用預設值)
 ```
+
+**Close/Open 切換點** (COO/COP):
+```csharp
+case 0: // COO
+case 3: // COP
+    if (!isMinMode && xp1Mode == 0 && xp1 == 0)
+    {
+        // Shutdown ③：xp1Mode=0, XP1=0
+        Close2OpenPoint = 0;
+        Open2ClosePoint = null; // hidden
+    }
+    else
+    {
+        // Shutdown ①②、Minimum
+        Close2OpenPoint = (decimal?)(xp1 + 1.2);
+        Open2ClosePoint = (decimal?)xp1;
+    }
+    break;
+```
+
+#### Min. Duty Setting
+*   **Target**: `MinDutySetting`
+*   **Formula**: `YP1(%) * 0.5 = Field0700.NumericValue * 0.782 * 0.5`
+*   **Display**: Read-only TextBox, separate from YP1(%) field
 
 ### 5.4 WPF-HTML Web Synchronization
 
@@ -577,18 +622,29 @@ The system logs key events with the prefix `[M8322CA]`:
 ### 7.1 Plotting Logic
 *   **Library**: ScottPlot 5.
 *   **Trigger**: `RequestPlotUpdate` action in ViewModel.
-*   **Logic**:
+*   **Common Logic**:
     1.  Clear Plot.
     2.  Calculate X/Y arrays based on current Register Values and Formulas (Mode-aware).
-    3.  **Start Segment**: Logic handles `isMinMode` to draw either a flat line at YP1 or a step from 0.
+    3.  **Start Segment**: Logic handles `isMinMode` to draw either a flat line at YP1/RP1 or a step from 0.
     4.  **Segments**: Draws line segments connecting calculated points.
-    5.  **Reference Lines (OOO)**: For each control point (XP1/YP1, XP2/YP2, XP3/YP3, 100/100), draws DeepSkyBlue dashed horizontal and vertical guide lines to the axes using 2-point scatter segments (LineWidth=1.5, MarkerSize=0).
-    6.  **UI Visibility**: Toggles `XP1_Shutdown_mode_Container` (hidden in Min mode) and `RunStopPointPanel` (hidden when Min mode or Shutdown mode with xp1ModeVal=0).
-    7.  `Plot.Refresh()`.
+    5.  **UI State**: Disables `XP1_Shutdown_mode_Container` (`IsEnabled = false`, greyed out in Min mode), hides `RunStopPointPanel` (hidden when Min mode or Shutdown mode with xp1ModeVal=0).
+    6.  `Plot.Refresh()` via `DispatcherPriority.Background`.
+
+*   **COO Plotting**:
+    1.  **Close Loop (Solid green, LineWidth=2)**: Shutdown → `(0,0)→(xp1ModeVal,0)→(xp1ModeVal,RP1)→(XP1,RP1)` | Minimum → `(0,RP1)→(XP1,RP1)`.
+    2.  **Open Loop (Dashed green, LineWidth=2)**: `(XP1,YP1)→(XP2,YP2)→(100,100)`.
+    3.  **Legend**: `ShowLegend(Alignment.UpperCenter)` with "Close Loop" and "Open Loop".
+    4.  **Reference Lines**: DeepSkyBlue dashed (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100 (horizontal + vertical). RP1 horizontal reference spans full width (0→100).
+    5.  **Open2ClosePointPanel**: Hidden when Shutdown + xp1ModeVal=0 + XP1=0.
+
+*   **OOO Plotting**:
+    1.  **Reference Lines**: DeepSkyBlue dashed for XP1-3/YP1-3 and 100/100 (horizontal + vertical to axes, LineWidth=1.5, MarkerSize=0).
+    2.  **Status Box**: Close/Open transition fields permanently hidden.
 
 ### 7.2 Validation Status
-*   **COO**: Layout verified against reference. RP2 hidden. Min Duty added.
-*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) hidden in Min mode.
+*   **COO**: Layout verified against reference. RP2 hidden. Split into Close Loop (solid) + Open Loop (dashed) with legend. Min. Duty(%) shown as calculated read-only field (YP1×0.5), YP1(%) shown separately via CanvasFieldTemplate. DeepSkyBlue dashed reference lines added. RP1 horizontal reference spans full chart width. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Start/Stop/Close/Open logic fully implemented per spec (Shutdown ①②③ + Minimum). Open→Close panel hidden when Shutdown+xp1Mode=0+XP1=0. RPM calculation uses ComboBox-selected 閉環轉速 (`RpmSettingCloseLoopSelectedIndex`), recalculates on selection change. Bottom row layout: XP1 Shutdown/Min → XP1 Shutdown mode(%) → XP1(%) → XP2(%) horizontally.
+*   **CCO**: Same bottom row horizontal layout as COO. XP1 Shutdown mode(%) disabled in Min mode.
+*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) disabled (greyed out) in Min mode.
 *   **Interaction**: ComboBox selection working in Engineering Mode.
 
 ---
@@ -757,23 +813,35 @@ if (!_isInitialized || _isDrawing) return;
 
 ## Appendix B: Four-Mode Unified Coordinate Reference
 
-統一四大模式佈局座標以確保模式切換時的視覺一致性 (2026-01-13)：
+統一四大模式佈局座標以確保模式切換時的視覺一致性：
 
-| 元件 | 座標 |
-| :--- | :--- |
-| **圖表 (Plot)** | `Canvas.Left="250"`, `Canvas.Top="15"` |
-| **高位 (YP2/YP3)** | `Top="25"` |
-| **中位 (RP2/YP2/RP1)** | `Top="180"` |
-| **低位 (YP1/RP1)** | `Top="380"` |
-| **XP1 Shutdown/Min (開關)** | `Top="482"` (OOO: `Left="17.1"`, `Top="440.8"`) |
-| **XP1 Shutdown mode (%) (數值)** | `Top="525"` (OOO: `Left="15.7"`, `Top="482.6"`) |
-| **XP1 (%)** | `Left="250"`, `Top="482"` |
-| **XP2 (%)** | `Left="485"`, `Top="482"` |
-| **狀態欄 (Status Box)** | 下方 (OOO: `Left="12.8"`, `Top="534.8"`)，CCO 模式寬度調整為 `518.0` 以容納橫向排列 |
+### COO / CCO / COP 共用底部橫排佈局
 
-> **OOO Canvas Size**: `960 x 620` (其他模式: `1000 x 700`)
+COO 和 CCO 模式採用底部四欄橫排佈局（XP1 Shutdown/Min → XP1 Shutdown mode → XP1 → XP2），COP 保留原有左側堆疊佈局。
+
+| 元件 | COO | CCO | COP | OOO |
+| :--- | :--- | :--- | :--- | :--- |
+| **圖表 (Plot)** | `250, 15` (680×450) | `250, 15` (680×450) | `250, 15` (680×450) | `250, 15` (680×450) |
+| **高位 (YP2/YP3)** | `10, 25` | `10, 25` | `10, 25` | `10, 25` |
+| **RP2 Field** | — | `10, 57` | `10, 180` | — |
+| **RP2 RPM** | — | `10, 89` | `10, 220` | — |
+| **閉環轉速** | `11.4, 191.5` | `12.4, 215.8` | `10, 255` | — |
+| **Min. Duty(%)** | `10, 300` | `13.6, 300.3` | `10, 340` | — |
+| **YP1 (%)** | `10, 340` | `12.4, 337.8` | — | `10, 380` |
+| **RP1 Field** | `10, 380` | `14.7, 377.3` | `10, 380` | — |
+| **RP1 RPM** | `10, 420` | `13.6, 411.5` | `10, 420` | — |
+| **XP1 Shutdown/Min** | `10, 479.6` | `14.7, 466.3` | `10, 482` | `17.1, 440.8` |
+| **XP1 Shutdown mode(%)** | `242, 481.3` | `257.8, 469` | `10, 525` | `15.7, 482.6` |
+| **XP1 (%)** | `474.9, 483.2` | `481.2, 467.8` | `250, 482` | `250, 482` |
+| **XP2 (%)** | `705.7, 482` | `707.9, 466.7` | `485, 482` | `485, 482` |
+| **XP3 (%)** | — | — | — | `720, 482` |
+| **狀態欄 (Status Box)** | `10, 550` (520×80) | `10, 515` (520×80) | `10, 550` (520×80) | `12.8, 534.8` (520×80) |
+
+> **Canvas Size**: COO `1000×700`, CCO `1000×610`, COP `1000×700`, OOO `960×620`
+>
+> **XP1 Shutdown mode(%) 行為**: 在 Minimum 模式下使用 `IsEnabled = false`（停用/灰顯），不再隱藏（`Visibility.Collapsed`）。適用於所有四種模式。
 
 ---
 
-*Consolidated: 2026-02-16*
+*Consolidated: 2026-02-16 | Updated: 2026-02-16 (COO/CCO bottom row horizontal layout, XP1 Shutdown mode disabled instead of hidden, updated coordinate reference table)*
 *Source files: M8322CA_SPEED_CURVE_DOCUMENTATION.md, M8322_RPM_Calculation_Logic.md, SpeedCurve_Performance_Optimization_Summary.md, M8322CA_SpeedCurve_UI_Update_Report.md, M8322CA_SPEED_CURVE_LAYOUT_GUIDE.md, DRAGGABLE_CANVAS_LAYOUT_GUIDE.md, M8322_Dynamic_Binding_Analysis.md, M8322CA_UI_CONVERSION_SUMMARY.md, M8322CA_UI_REFACTOR_REPORT_20260113.md*

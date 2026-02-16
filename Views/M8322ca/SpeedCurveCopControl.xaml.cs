@@ -26,13 +26,13 @@ namespace GmtTestTool.Views.M8322ca
             DataContextChanged += OnDataContextChanged;
             
             // Setup Plot
-            SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
+            SpeedCurvePlot.Plot.Axes.SetLimits(0, 100, 0, 100);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
             // 啟用右側 Y 軸顯示 RP(%)
             SpeedCurvePlot.Plot.Axes.Right.Label.Text = "RP(%)";
             SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
-            SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 105, SpeedCurvePlot.Plot.Axes.Right);
+            SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 100, SpeedCurvePlot.Plot.Axes.Right);
 
             SpeedCurvePlot.Plot.Title("Open Loop (COP)");
 

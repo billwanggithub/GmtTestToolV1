@@ -27,14 +27,14 @@ namespace GmtTestTool.Views.M8314aa
             DataContextChanged += OnDataContextChanged;
 
             // Setup Plot
-            SpeedCurvePlot.Plot.Axes.SetLimits(0, 105, 0, 105);
+            SpeedCurvePlot.Plot.Axes.SetLimits(0, 100, 0, 100);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
 
             // Enable Right Y-Axis for RP(%)
             SpeedCurvePlot.Plot.Axes.Right.Label.Text = "RP(%)";
             SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
-            SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 105, SpeedCurvePlot.Plot.Axes.Right);
+            SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 100, SpeedCurvePlot.Plot.Axes.Right);
 
             SpeedCurvePlot.Plot.Title("Open Loop");
 
@@ -130,36 +130,106 @@ namespace GmtTestTool.Views.M8314aa
                     xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
                 }
 
-                List<double> xs = new();
-                List<double> ys = new();
+                // Minimum 模式下停用 XP1 Shutdown mode(%)
+                XP1_Shutdown_mode_Container.IsEnabled = !isMinMode;
 
-                // 1. Start Segment (to XP1, RP1)
+                // Minimum 模式或 Shutdown 模式 xp1ModeVal=0 時隱藏停轉點
+                bool hideStopPoint = isMinMode || (!isMinMode && xp1ModeVal == 0);
+                RunStopPointPanel.Visibility = hideStopPoint ? Visibility.Collapsed : Visibility.Visible;
+
+                // Shutdown 模式 xp1ModeVal=0 且 XP1=0 時隱藏 Open loop -> Close(%)
+                bool hideOpen2Close = !isMinMode && xp1ModeVal == 0 && xp1 == 0;
+                Open2ClosePointPanel.Visibility = hideOpen2Close ? Visibility.Collapsed : Visibility.Visible;
+
+                // === Close Loop 段（實線）：Start → (XP1, RP1) → (XP2, RP2) ===
+                List<double> clXs = new();
+                List<double> clYs = new();
+
                 if (isMinMode)
                 {
-                    xs.Add(0); ys.Add(rp1);
-                    xs.Add(xp1); ys.Add(rp1);
+                    clXs.Add(0); clYs.Add(rp1);
+                    clXs.Add(xp1); clYs.Add(rp1);
                 }
                 else
                 {
-                    xs.Add(0); ys.Add(0);
+                    clXs.Add(0); clYs.Add(0);
                     if (xp1ModeVal > 0)
                     {
-                        xs.Add(xp1ModeVal); ys.Add(0);
-                        xs.Add(xp1ModeVal); ys.Add(rp1);
+                        clXs.Add(xp1ModeVal); clYs.Add(0);
+                        clXs.Add(xp1ModeVal); clYs.Add(rp1);
                     }
-                    xs.Add(xp1); ys.Add(rp1);
+                    clXs.Add(xp1); clYs.Add(rp1);
                 }
+                clXs.Add(xp2); clYs.Add(rp2);
 
-                xs.Add(xp2); ys.Add(rp2);
-                xs.Add(xp2); ys.Add(yp2);
-                xs.Add(100); ys.Add(100);
+                var closedLoop = SpeedCurvePlot.Plot.Add.Scatter(clXs.ToArray(), clYs.ToArray());
+                closedLoop.LineWidth = 2;
+                closedLoop.LinePattern = LinePattern.Solid;
+                closedLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                closedLoop.MarkerSize = 5;
+                closedLoop.LegendText = "Close Loop";
 
-                var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
-                sp.LineWidth = 2;
-                sp.Color = System.Windows.Media.Colors.Green.ToScottColor();
-                sp.MarkerSize = 5;
+                _cursorHelper?.RegisterSignal(closedLoop);
 
-                _cursorHelper?.RegisterSignal(sp);
+                // === Close→Open 跳躍虛線：(XP2, RP2) → (XP2, YP2) ===
+                var jump = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp2, xp2 },
+                    new double[] { rp2, yp2 });
+                jump.LineWidth = 2;
+                jump.LinePattern = LinePattern.Dashed;
+                jump.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                jump.MarkerSize = 0;
+
+                // === Open Loop 段（虛線）：(XP2, YP2) → (100, 100) ===
+                var openLoop = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp2, 100 },
+                    new double[] { yp2, 100 });
+                openLoop.LineWidth = 2;
+                openLoop.LinePattern = LinePattern.Dashed;
+                openLoop.Color = System.Windows.Media.Colors.Green.ToScottColor();
+                openLoop.MarkerSize = 5;
+                openLoop.LegendText = "Open Loop";
+
+                SpeedCurvePlot.Plot.ShowLegend(ScottPlot.Alignment.UpperCenter);
+
+                // 繪製控制點參考線
+                var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();
+
+                // XP1 垂直參考線
+                var vXp1 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp1, xp1 },
+                    new double[] { 0, rp1 });
+                vXp1.LineWidth = 1.5f;
+                vXp1.LinePattern = LinePattern.Dashed;
+                vXp1.Color = refColor;
+                vXp1.MarkerSize = 0;
+
+                // XP2 垂直參考線
+                var vXp2 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp2, xp2 },
+                    new double[] { 0, rp2 });
+                vXp2.LineWidth = 1.5f;
+                vXp2.LinePattern = LinePattern.Dashed;
+                vXp2.Color = refColor;
+                vXp2.MarkerSize = 0;
+
+                // RP1 水平參考線（全寬）
+                var hRp1 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { 0, 100 },
+                    new double[] { rp1, rp1 });
+                hRp1.LineWidth = 1.5f;
+                hRp1.LinePattern = LinePattern.Dashed;
+                hRp1.Color = refColor;
+                hRp1.MarkerSize = 0;
+
+                // RP2 水平參考線（全寬）
+                var hRp2 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { 0, 100 },
+                    new double[] { rp2, rp2 });
+                hRp2.LineWidth = 1.5f;
+                hRp2.LinePattern = LinePattern.Dashed;
+                hRp2.Color = refColor;
+                hRp2.MarkerSize = 0;
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {
