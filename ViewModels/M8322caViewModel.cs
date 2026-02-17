@@ -1139,23 +1139,18 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
         if (sortedList == null || sortedList.Count == 0) return;
         uint lastIndex = sortedList.Last().Index;
 
+        // 確保兩個下拉選單都有預設值（最大 RPM）
+        if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
+            RpmSettingCloseLoopSelectedIndex = lastIndex;
+        if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
+            RpmSettingOpenLoopSelectedIndex = lastIndex;
+
+        // 模式特定邏輯：COO/COP 模式下開環跟隨閉環
         switch (mode)
         {
             case 0: // COO
             case 3: // COP
-                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
-                    RpmSettingCloseLoopSelectedIndex = lastIndex;
                 RpmSettingOpenLoopSelectedIndex = RpmSettingCloseLoopSelectedIndex;
-                break;
-            case 1: // CCO
-                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
-                    RpmSettingCloseLoopSelectedIndex = lastIndex;
-                if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
-                    RpmSettingOpenLoopSelectedIndex = lastIndex;
-                break;
-            case 2: // OOO
-                if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
-                    RpmSettingOpenLoopSelectedIndex = lastIndex;
                 break;
         }
     }

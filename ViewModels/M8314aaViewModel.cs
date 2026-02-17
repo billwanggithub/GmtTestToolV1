@@ -517,8 +517,8 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
                 }
             }
 
-            UpdateSpeedCurveLists();
-            UpdateFgRatioList();
+            UpdateFgRatioList();          // 先建立已排序的 RPM 列表
+            UpdateSpeedCurveLists();      // 模式相關標籤 + 自動指派 RPM（列表已就緒）
 
             await Task.Delay(100);
             UpdateSpeedCurvePoints();
@@ -884,26 +884,17 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
         if (RpmSettingCloseLoop == null || RpmSettingCloseLoop.Count == 0) return;
         uint lastIndex = RpmSettingCloseLoop.Last().Index;
 
+        // 確保兩個下拉選單都有預設值（最大 RPM）
+        if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
+            RpmSettingCloseLoopSelectedIndex = lastIndex;
+        if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
+            RpmSettingOpenLoopSelectedIndex = lastIndex;
+
+        // 模式特定邏輯：COO/CCC 模式下開環跟隨閉環
         switch (mode)
         {
             case 0: // COO
-                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
-                    RpmSettingCloseLoopSelectedIndex = lastIndex;
-                RpmSettingOpenLoopSelectedIndex = RpmSettingCloseLoopSelectedIndex;
-                break;
-            case 1: // CCO
-                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
-                    RpmSettingCloseLoopSelectedIndex = lastIndex;
-                if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
-                    RpmSettingOpenLoopSelectedIndex = lastIndex;
-                break;
-            case 2: // OOO
-                if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
-                    RpmSettingOpenLoopSelectedIndex = lastIndex;
-                break;
             case 3: // CCC
-                if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
-                    RpmSettingCloseLoopSelectedIndex = lastIndex;
                 RpmSettingOpenLoopSelectedIndex = RpmSettingCloseLoopSelectedIndex;
                 break;
         }
