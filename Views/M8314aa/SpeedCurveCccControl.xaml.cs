@@ -112,43 +112,17 @@ namespace GmtTestTool.Views.M8314aa
                 double rp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
                 double rp3 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 51.516;
 
-                // Start Logic
-                bool isMinMode = (_viewModel.Field0406?.Field?.NumericValue ?? 0) == 1;
-
-                double xp1ModeVal = 0;
-                if (_viewModel.Field0806?.Field?.ItemList != null &&
-                    _viewModel.Field0806.Field.NumericValue < _viewModel.Field0806.Field.ItemList.Count)
-                {
-                    string? valStr = _viewModel.Field0806.Field.ItemList[(int)_viewModel.Field0806.Field.NumericValue]?.ToString();
-                    if (!double.TryParse(valStr, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out xp1ModeVal))
-                    {
-                        xp1ModeVal = (_viewModel.Field0806.Field.NumericValue) * 3.125;
-                    }
-                }
-                else
-                {
-                    xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
-                }
-
                 List<double> xs = new();
                 List<double> ys = new();
 
-                // 1. Start Segment (to XP1, RP1)
-                if (isMinMode)
-                {
-                    xs.Add(0); ys.Add(rp1);
-                    xs.Add(xp1); ys.Add(rp1);
-                }
-                else
-                {
-                    xs.Add(0); ys.Add(0);
-                    if (xp1ModeVal > 0)
-                    {
-                        xs.Add(xp1ModeVal); ys.Add(0);
-                        xs.Add(xp1ModeVal); ys.Add(rp1);
-                    }
-                    xs.Add(xp1); ys.Add(rp1);
-                }
+                // CCC 固定 SD Duty = 6.3%
+                const double sdDuty = 6.3;
+
+                // 1. Start Segment: (0,0) → (SD duty, 0) → (SD duty, rp1) → (xp1, rp1)
+                xs.Add(0); ys.Add(0);
+                xs.Add(sdDuty); ys.Add(0);
+                xs.Add(sdDuty); ys.Add(rp1);
+                xs.Add(xp1); ys.Add(rp1);
 
                 // 2. Vertical step: (xp1, rp1) → (xp1, rp2)
                 xs.Add(xp1); ys.Add(rp2);

@@ -81,11 +81,11 @@
                     <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
                         <Viewbox Stretch="Uniform" HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal">
-                                <ContentControl Content="{Binding Field0400}"
+                                <ContentControl Content="{Binding Field0400}" Width="160"
                                                 ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
                                                 VerticalAlignment="Center" Margin="0,0,20,0"/>
 
-                                <ContentControl Content="{Binding Field0300}"
+                                <ContentControl Content="{Binding Field0300}" Width="120"
                                                 ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
                                                 VerticalAlignment="Center"/>
 

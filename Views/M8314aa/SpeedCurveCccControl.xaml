@@ -108,10 +108,10 @@
             <!--  Plot  -->
             <ListBoxItem
                 x:Name="SpeedCurvePlot_Container"
-                Canvas.Left="250.0"
-                Canvas.Top="15.0"
-                Width="680.0"
-                Height="450.0">
+                Canvas.Left="250"
+                Canvas.Top="15"
+                Width="680"
+                Height="450">
                 <Border
                     Background="White"
                     BorderBrush="#CCC"
@@ -127,77 +127,81 @@
             <!-- YP3: RP2 (%) / Field0800 -->
             <ListBoxItem
                 x:Name="YP3_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="25.0"
-                Width="220.0"
-                Height="40.0"
+                Canvas.Left="10"
+                Canvas.Top="195"
+                Width="220"
+                Height="40"
                 Content="{Binding Field0800}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!-- YP2: RP3 (%) / Field0600 -->
             <ListBoxItem
                 x:Name="YP2_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="180.0"
-                Width="220.0"
-                Height="40.0"
+                Canvas.Left="10"
+                Canvas.Top="25"
+                Width="220"
+                Height="40"
                 Content="{Binding Field0600}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
-            <!-- YP1: Min. Duty (%) / Field0500 -->
+            <!-- RP1 (%) / Field0700 -->
             <ListBoxItem
                 x:Name="YP1_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="380.0"
-                Width="220.0"
-                Height="40.0">
-                <Viewbox Stretch="Fill">
-                    <DockPanel
-                        Width="220"
-                        Height="40"
-                        LastChildFill="True">
-                        <TextBox
-                            Width="100"
-                            Padding="0,5"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource CurveLabelStyle}"
-                            Text="Min. Duty(%)" />
-                        <ComboBox
-                            VerticalAlignment="Center"
-                            ItemsSource="{Binding Field0500.Field.ItemList}"
-                            SelectedIndex="{Binding Field0500.Field.NumericValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SelectedIndexToUIntConverter}}" />
-                    </DockPanel>
-                </Viewbox>
-            </ListBoxItem>
+                Canvas.Left="10"
+                Canvas.Top="380"
+                Width="220"
+                Height="40"
+                Content="{Binding Field0700}"
+                ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  Bottom Controls  -->
+            <!-- SD Duty (fixed 6.3%) -->
+            <ListBoxItem
+                x:Name="SdDuty_Container"
+                Canvas.Left="260"
+                Canvas.Top="480"
+                Width="170"
+                Height="30">
+                <Border
+                    Background="#A080D0"
+                    CornerRadius="3"
+                    Padding="5,2">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontWeight="SemiBold"
+                        Foreground="White"
+                        Text="SD Duty(6.3%)" />
+                </Border>
+            </ListBoxItem>
+
             <!-- XP1 (%) / Field0303 -->
             <ListBoxItem
                 x:Name="XP1_Container"
-                Canvas.Left="467.9"
-                Canvas.Top="478.8"
-                Width="220.0"
-                Height="40.0"
+                Canvas.Left="468"
+                Canvas.Top="478"
+                Width="220"
+                Height="40"
                 Content="{Binding Field0303}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!-- XP2 (%) / Field0402 -->
             <ListBoxItem
                 x:Name="XP2_Container"
-                Canvas.Left="705.7"
-                Canvas.Top="478.8"
-                Width="220.0"
-                Height="40.0"
+                Canvas.Left="706"
+                Canvas.Top="478"
+                Width="220"
+                Height="40"
                 Content="{Binding Field0402}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  STATUS BOX (Bottom Left)  -->
             <ListBoxItem
                 x:Name="border_Container"
-                Canvas.Left="10.0"
-                Canvas.Top="570.0"
-                Width="520.0"
-                Height="80.0">
+                Canvas.Left="10"
+                Canvas.Top="570"
+                Width="520"
+                Height="80">
                 <Viewbox Stretch="Fill">
                     <StackPanel
                         Width="520"
