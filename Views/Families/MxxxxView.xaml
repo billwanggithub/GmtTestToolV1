@@ -183,6 +183,48 @@
                     </StackPanel>
                 </StackPanel>
 
+                <!--  Snapshot Load/Save Buttons  -->
+                <StackPanel
+                    Margin="15,0,0,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Orientation="Horizontal">
+                    <Button
+                        Margin="2,0"
+                        Padding="10,3"
+                        Command="{Binding LoadSnapshotCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                Margin="0,0,5,0"
+                                VerticalAlignment="Center"
+                                FontFamily="Segoe MDL2 Assets"
+                                FontSize="12"
+                                Foreground="#9B59B6"
+                                Text="&#xE838;" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource MXXXX_Nav_LoadSnapshot}" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Margin="2,0"
+                        Padding="10,3"
+                        Command="{Binding SaveSnapshotCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                Margin="0,0,5,0"
+                                VerticalAlignment="Center"
+                                FontFamily="Segoe MDL2 Assets"
+                                FontSize="12"
+                                Foreground="#3498DB"
+                                Text="&#xE74E;" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{DynamicResource MXXXX_Nav_SaveSnapshot}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
                 <!--  Bank Status (Right Side) - Only visible in Offline mode  -->
                 <StackPanel
                     VerticalAlignment="Center"
