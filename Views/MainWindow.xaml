@@ -105,6 +105,12 @@
                                 IsEnabled="{Binding IsChipSelectionEnabled}"
                                 ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
                                 SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock FontWeight="Medium" Text="{Binding Name}" />
@@ -347,6 +353,12 @@
                             HorizontalContentAlignment="Center"
                             SelectedIndex="{Binding CurrentLanguageIndex}"
                             ToolTip="Switch Language / 切換語言 / 切换语言">
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
                             <ComboBoxItem>
                                 <TextBlock Text="EN" FontSize="16" VerticalAlignment="Center"/>
                             </ComboBoxItem>
