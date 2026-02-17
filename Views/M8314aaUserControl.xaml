@@ -79,32 +79,40 @@
                 <DockPanel Background="#F0F0F0" LastChildFill="True">
                     <!-- Header: Mode selector + SO value + Close Loop RPM + Cursor -->
                     <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
-                        <StackPanel Orientation="Horizontal">
-                            <ContentControl Content="{Binding Field0400}"
-                                            ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
-                                            VerticalAlignment="Center" Margin="0,0,20,0"/>
+                        <Viewbox Stretch="Uniform" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <ContentControl Content="{Binding Field0400}"
+                                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                                VerticalAlignment="Center" Margin="0,0,20,0"/>
 
-                            <ContentControl Content="{Binding Field0300}"
-                                            ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
-                                            VerticalAlignment="Center"/>
+                                <ContentControl Content="{Binding Field0300}"
+                                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                                VerticalAlignment="Center"/>
 
-                            <!-- Open Loop RPM Setting -->
-                            <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
-                                <TextBox Text="開環轉速" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
-                                <ComboBox ItemsSource="{Binding RpmSettingOpenLoop}"
-                                          SelectedValue="{Binding RpmSettingOpenLoopSelectedIndex, Mode=TwoWay}"
-                                          SelectedValuePath="Index"
-                                          DisplayMemberPath="Value"
-                                          Width="80"
-                                          VerticalContentAlignment="Center"/>
+                                <!-- Open Loop RPM Setting -->
+                                <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
+                                    <TextBox Text="開環轉速" Style="{StaticResource CurveLabelStyle}" Margin="0,0,5,0"/>
+                                    <ComboBox ItemsSource="{Binding RpmSettingOpenLoop}"
+                                              SelectedValue="{Binding RpmSettingOpenLoopSelectedIndex, Mode=TwoWay}"
+                                              SelectedValuePath="Index"
+                                              DisplayMemberPath="Value"
+                                              Width="80"
+                                              VerticalContentAlignment="Center"/>
+                                </StackPanel>
+
+                                <!-- FG Ratio (BackDoor/Engineering Mode only) -->
+                                <ContentControl Content="{Binding Field0900}" Width="160"
+                                                ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
+                                                VerticalAlignment="Center" Margin="20,0,0,0"
+                                                Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                                <!-- Cursor Control -->
+                                <StackPanel Orientation="Horizontal" Margin="30,0,0,0" VerticalAlignment="Center">
+                                    <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold" Foreground="Blue"/>
+                                </StackPanel>
                             </StackPanel>
-
-                            <!-- Cursor Control -->
-                            <StackPanel Orientation="Horizontal" Margin="30,0,0,0" VerticalAlignment="Center">
-                                <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold" Foreground="Blue"/>
-                            </StackPanel>
-                        </StackPanel>
+                        </Viewbox>
                     </Border>
                     <!-- Mode-switched controls -->
                     <Grid>

@@ -132,10 +132,12 @@ CCO additionally draws:
 ### 3.1 Parent Container
 *   **File**: `Views/M8322caUserControl.xaml`
 *   **Role**: Orchestrator. Switches content based on `Field0500` (Speed Curve Mode).
-*   **Header**: Contains global settings that persist across views:
+*   **Header**: Contains global settings that persist across views, wrapped in `<Viewbox Stretch="Uniform" HorizontalAlignment="Left">` for responsive scaling:
     *   **Speed Curve Mode** (`Field0500`)
     *   **SO Type** (`Field0400`)
     *   **開環轉速** (`M8322RpmSettingOpenLoop`)
+    *   **FG Ratio** (`Field0B02`) — visible in BackDoor/Engineering Mode only
+    *   **Cursor** — toggle + status text
 
 ### 3.2 Profile Views
 Located in `Views/M8322ca/`. Each view corresponds to a specific Speed Curve Mode.
@@ -757,7 +759,14 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 *   **修復：** 將該點移到 `if` 塊外部，確保在所有 Shutdown 情境下都包含此點。
 *   **影響範圍：** COO、CCO、COP、OOO 四個模式的 code-behind 繪圖邏輯。
 
-### 8.8 COP Overhaul — Split Curve (2026-02-17)
+### 8.8 Header Bar Overflow — Viewbox Wrapping (2026-02-17)
+
+*   **問題：** Speed Curve tab 的 header bar（Speed Curve、SO Type、開環轉速、FG Ratio、Cursor）在視窗寬度較窄時會溢出並被裁剪，尤其在 BackDoor/Engineering Mode 下 FG Ratio 可見時。
+*   **解決方案：** 將 header `StackPanel` 包裹在 `<Viewbox Stretch="Uniform" HorizontalAlignment="Left">` 中，使 header 內容隨可用寬度等比縮放。
+*   **影響範圍：** `M8322caUserControl.xaml` 和 `M8314aaUserControl.xaml` 的 Speed Curve tab header。
+*   **行為：** 視窗變窄時 header 等比縮小，變寬時等比放大，`HorizontalAlignment="Left"` 確保左對齊。
+
+### 8.9 COP Overhaul — Split Curve (2026-02-17)
 
 *   **問題：** COP 模式原為單一實線曲線，無參考線，RPM Limit 使用 `HorizontalLine`。
 *   **修復：** 完全重寫 COP 繪圖邏輯，對齊 COO/CCO 架構：
@@ -928,5 +937,5 @@ COO、CCO、COP 模式均採用底部四欄橫排佈局（XP1 Shutdown/Min → X
 
 ---
 
-*Consolidated: 2026-02-16 | Updated: 2026-02-17*
+*Consolidated: 2026-02-16 | Updated: 2026-02-17 (header Viewbox wrapping)*
 *See also: [M8322CA_SPEED_CURVE_BACKEND.md](M8322CA_SPEED_CURVE_BACKEND.md) for register logic, formulas, and plotting algorithms*
