@@ -400,6 +400,8 @@
     <sys:String x:Key="MXXXX_Nav_ByteCount">Byte Count</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnOneByte">Burn 1 Byte</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnBytes">Burn Bytes</sys:String>
+    <sys:String x:Key="MXXXX_Nav_SaveSnapshot">Save Snapshot</sys:String>
+    <sys:String x:Key="MXXXX_Nav_LoadSnapshot">Load Snapshot</sys:String>
     <sys:String x:Key="MXXXX_Mode_Online">Online</sys:String>
     <sys:String x:Key="MXXXX_Mode_Programming">Programming</sys:String>
     <sys:String x:Key="MXXXX_Mode_Offline">Offline</sys:String>
@@ -413,5 +415,10 @@
     <sys:String x:Key="MXXXX_Placeholder_NoChip">No Chip Selected</sys:String>
     <sys:String x:Key="MXXXX_Placeholder_Prompt">Please select a model from the toolbar, or click Verify Chip to identify hardware.</sys:String>
     <sys:String x:Key="MXXXX_Placeholder_SelectChip">Select Chip Model</sys:String>
+
+    <!-- ========================================
+         Speed Curve
+         ======================================== -->
+    <sys:String x:Key="SpeedCurve_OooOrderRule">Required order: XP3 > XP2 > XP1, YP3 > YP2 > YP1</sys:String>
 
 </ResourceDictionary>

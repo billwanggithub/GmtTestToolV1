@@ -346,6 +346,32 @@ Min 模式:
 **線型**：**綠色虛線（Dashed）**，寬度 2px，標記點 5px
 **Reference Lines**：DeepSkyBlue dashed for XP1-3/YP1-3 and 100/100 (horizontal + vertical to axes)
 
+#### 4.3.1 OOO Point Order Validation
+
+OOO 模式要求曲線控制點必須遵循**嚴格遞增順序**，否則曲線形狀異常：
+
+| 規則 | 條件 |
+|:---|:---|
+| XP 遞增 | XP3 > XP2 > XP1 |
+| YP 遞增 | YP3 > YP2 > YP1 |
+
+在 `DrawSpeedCurve()` 計算 XP/YP 值後立即驗證，違規時設定 `OooSpeedCurveWarning` 屬性：
+
+```csharp
+var violations = new List<string>();
+if (xp2 <= xp1) violations.Add($"XP2({xp2:F1}) ≤ XP1({xp1:F1})");
+if (xp3 <= xp2) violations.Add($"XP3({xp3:F1}) ≤ XP2({xp2:F1})");
+if (yp2 <= yp1) violations.Add($"YP2({yp2:F1}) ≤ YP1({yp1:F1})");
+if (yp3 <= yp2) violations.Add($"YP3({yp3:F1}) ≤ YP2({yp2:F1})");
+
+if (violations.Count > 0)
+    _viewModel.OooSpeedCurveWarning = $"⚠ {rule}\n   {string.Join(", ", violations)}";
+else
+    _viewModel.OooSpeedCurveWarning = null;
+```
+
+警告在非 OOO 模式下由 `UpdateSpeedCurveLists()` 清除。同時適用於 M8322CA 和 M8314AA。
+
 ### 4.4 COP Mode
 
 **檔案**：`Views/M8322ca/SpeedCurveCopControl.xaml.cs`
@@ -775,7 +801,7 @@ The system logs key events with the prefix `[M8322CA]`:
 
 *   **COO**: Layout verified against reference. RP2 hidden. Split into Close Loop (solid) + Open Loop (dashed). Min. Duty(%) shown as calculated read-only field (YP1×0.5), YP1(%) shown separately via CanvasFieldTemplate. DeepSkyBlue dashed reference lines added. RP1 horizontal reference spans full chart width. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Start/Stop/Close/Open logic fully implemented per spec (Shutdown ①②③ + Minimum). Open→Close panel hidden when Shutdown+xp1Mode=0+XP1=0. RPM calculation uses ComboBox-selected 閉環轉速 (`RpmSettingCloseLoopSelectedIndex`), recalculates on selection change.
 *   **CCO**: Same bottom row horizontal layout as COO. XP1 Shutdown mode(%) disabled in Min mode.
-*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bug fix: `(xp1ModeVal, yp1)` unconditionally included for correct vertical jump when `xp1ModeVal == 0`.
+*   **OOO**: Custom list verified. Start logic verified. Dashed line style applied. Reference guide lines (DeepSkyBlue dashed) added for all control points + endpoint. Close/Open transition fields hidden. Start/Stop logic updated for Shutdown/Min modes. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bug fix: `(xp1ModeVal, yp1)` unconditionally included for correct vertical jump when `xp1ModeVal == 0`. **Point order validation** added: warns user when XP3>XP2>XP1 or YP3>YP2>YP1 ordering is violated (orange banner, localized, auto-cleared on mode switch).
 *   **COP**: Fully overhauled to match COO/CCO architecture. Split into Close Loop (solid green) + Open Loop (dashed green). RPM Limit shown as orange Scatter (`MarkerSize=0`). DeepSkyBlue dashed reference lines for all Open Loop control points (XP1/YP1, XP2/YP2, 100/100) + RP1 full-width horizontal. Solid overlay lines for Close Loop segments (§ 4.6). Status Box with `RunStopPointPanel` and `Open2ClosePointPanel` visibility toggling. Min. Duty(%) as read-only TextBox (`YP1 × 0.5`), YP1(%) shown separately via `CanvasFieldTemplate`. XP1 Shutdown mode(%) disabled (greyed out) in Min mode. Bottom row horizontal layout matching COO/CCO. Start/Stop/Close/Open logic same as COO.
 *   **Interaction**: ComboBox selection working in Engineering Mode.
 
@@ -978,7 +1004,7 @@ Y 座標空間 (0-100%)
 
 ---
 
-*Consolidated: 2026-02-16 | Updated: 2026-02-17 (RPM dropdown default fix, M8314AA init order)*
+*Consolidated: 2026-02-16 | Updated: 2026-02-17 (RPM dropdown default fix, M8314AA init order, OOO point order validation)*
 *See also: [M8322CA_SPEED_CURVE_GUIDE.md](M8322CA_SPEED_CURVE_GUIDE.md) for frontend UI architecture, XAML layout, and dropdown specifications*
 *V0 source: `GmtTestToolV0/MXXXX/ViewModels/M8322/MxxxxViewModel.M8322.cs` Line 1845-2054*
 *V1 source: `ViewModels/M8322caViewModel.cs`, `Views/M8322ca/SpeedCurve*Control.xaml.cs`*

@@ -124,6 +124,7 @@ CCO additionally draws:
 *   **Reference Lines**: DeepSkyBlue dashed lines from each control point (XP1-3/YP1-3 and endpoint 100/100) to both axes.
 *   **Status Box**: Only shows 起轉點(%) and 停轉點(%). Close loop → Open(%) and Open loop → Close(%) are permanently hidden (OOO is pure Open Loop, no Close/Open transitions).
 *   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode.
+*   **Order Validation Warning**: An orange warning banner (`OooWarning_Container`, Canvas.Left=540, Canvas.Top=534.8, 400×80) appears in the bottom-right when XP/YP values violate the required ordering: **XP3 > XP2 > XP1** and **YP3 > YP2 > YP1**. The warning shows specific violations (e.g., "XP2(28.1) ≤ XP1(31.3)") and is driven by the `OooSpeedCurveWarning` ViewModel property. Uses `NotNullToVisibilityConverter` for auto-show/hide. Warning text is localized via `SpeedCurve_OooOrderRule` resource key. Also applies to M8314AA OOO control.
 
 ---
 
@@ -956,6 +957,7 @@ COO、CCO、COP 模式均採用底部四欄橫排佈局（XP1 Shutdown/Min → X
 | **XP1 (%)** | `474.9, 483.2` | `481.2, 467.8` | `477.8, 469.9` | `250, 482` |
 | **XP2 (%)** | `705.7, 482` | `707.9, 466.7` | `709.9, 471.1` | `485, 482` |
 | **XP3 (%)** | — | — | — | `720, 482` |
+| **順序警告 (Order Warning)** | — | — | — | `540, 534.8` (400x80) |
 | **狀態欄 (Status Box)** | `10, 550` (520x80) | `10, 515` (520x80) | `8.6, 527` (520x80) | `12.8, 534.8` (520x80) |
 
 > **Canvas Size**: COO `1000x700`, CCO `1000x610`, COP `1000x700`, OOO `960x620`
@@ -964,5 +966,19 @@ COO、CCO、COP 模式均採用底部四欄橫排佈局（XP1 Shutdown/Min → X
 
 ---
 
-*Consolidated: 2026-02-16 | Updated: 2026-02-17 (header Viewbox wrapping, RPM dropdown default fix)*
+### 8.11 OOO Speed Curve Point Order Validation (2026-02-17)
+
+*   **需求：** OOO 模式的 XP/YP 值必須遵循遞增順序：XP3 > XP2 > XP1，YP3 > YP2 > YP1。若違反此規則，應通知使用者。
+*   **實作：**
+    1.  在 `M8322caViewModel` 和 `M8314aaViewModel` 新增 `OooSpeedCurveWarning` 屬性（`[ObservableProperty]`）
+    2.  在兩個 `SpeedCurveOooControl.xaml.cs` 的 `DrawSpeedCurve()` 中，計算 XP/YP 後驗證順序
+    3.  違規時設定警告訊息（含具體違規值），合規時清除
+    4.  非 OOO 模式切換時在 `UpdateSpeedCurveLists()` 清除警告
+*   **UI 元素：** 橘色 TextBlock（`#FFF3E0` 背景、`#E65100` 文字），Canvas 右下角 (540, 534.8)，400×80
+*   **多語系支援：** `SpeedCurve_OooOrderRule` 資源鍵（en-US / zh-TW / zh-CN）
+*   **影響範圍：** M8322CA 和 M8314AA 的 OOO 速度曲線控制項
+
+---
+
+*Consolidated: 2026-02-16 | Updated: 2026-02-17 (header Viewbox wrapping, RPM dropdown default fix, OOO order validation)*
 *See also: [M8322CA_SPEED_CURVE_BACKEND.md](M8322CA_SPEED_CURVE_BACKEND.md) for register logic, formulas, and plotting algorithms*

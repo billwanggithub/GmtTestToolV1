@@ -205,6 +205,23 @@
                 Content="{Binding Field0900}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
+            <!--  OOO Speed Curve Order Warning  -->
+            <ListBoxItem
+                x:Name="OooWarning_Container"
+                Canvas.Left="540"
+                Canvas.Top="534.8"
+                Width="400"
+                Height="80">
+                <TextBlock
+                    Padding="6,4"
+                    Background="#FFF3E0"
+                    FontSize="12"
+                    Foreground="#E65100"
+                    Text="{Binding OooSpeedCurveWarning}"
+                    TextWrapping="Wrap"
+                    Visibility="{Binding OooSpeedCurveWarning, Converter={StaticResource NotNullToVisibilityConverter}}" />
+            </ListBoxItem>
+
             <!--  4. STATUS BOX (Bottom Left)  -->
 
             <ListBoxItem

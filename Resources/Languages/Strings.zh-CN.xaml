@@ -400,6 +400,8 @@
     <sys:String x:Key="MXXXX_Nav_ByteCount">字节数量</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnOneByte">烧录 1 Byte</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnBytes">烧录 Bytes</sys:String>
+    <sys:String x:Key="MXXXX_Nav_SaveSnapshot">保存快照</sys:String>
+    <sys:String x:Key="MXXXX_Nav_LoadSnapshot">加载快照</sys:String>
     <sys:String x:Key="MXXXX_Mode_Online">调机</sys:String>
     <sys:String x:Key="MXXXX_Mode_Programming">编程</sys:String>
     <sys:String x:Key="MXXXX_Mode_Offline">离线</sys:String>
@@ -413,5 +415,10 @@
     <sys:String x:Key="MXXXX_Placeholder_NoChip">尚未选择芯片</sys:String>
     <sys:String x:Key="MXXXX_Placeholder_Prompt">请从工具栏选择型号，或点击"验证芯片"识别硬件。</sys:String>
     <sys:String x:Key="MXXXX_Placeholder_SelectChip">选择芯片型号</sys:String>
+
+    <!-- ========================================
+         速度曲线
+         ======================================== -->
+    <sys:String x:Key="SpeedCurve_OooOrderRule">必须符合顺序：XP3 > XP2 > XP1，YP3 > YP2 > YP1</sys:String>
 
 </ResourceDictionary>

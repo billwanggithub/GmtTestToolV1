@@ -267,6 +267,11 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
     /// </summary>
     [ObservableProperty] private string _cursorStatusText = "";
 
+    /// <summary>
+    /// OOO 速度曲線的 XP/YP 順序警告訊息（XP3>XP2>XP1, YP3>YP2>YP1）
+    /// </summary>
+    [ObservableProperty] private string? _oooSpeedCurveWarning;
+
     public override async Task OnPostLoadActionAsync()
     {
         _logger.Information("[M8322CA] Snapshot loaded, performing post-load actions...");
@@ -1019,6 +1024,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
             }
             else
             {
+                // 非 OOO 模式，清除警告
+                OooSpeedCurveWarning = null;
+
                 // Restore Standard Mode
                 if (Field0900?.Field != null)
                 {

@@ -254,6 +254,11 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     [ObservableProperty] private decimal? _open2ClosePoint;
     [ObservableProperty] private bool _isShowCursor;
     [ObservableProperty] private string _cursorStatusText = "";
+
+    /// <summary>
+    /// OOO 速度曲線的 XP/YP 順序警告訊息（XP3>XP2>XP1, YP3>YP2>YP1）
+    /// </summary>
+    [ObservableProperty] private string? _oooSpeedCurveWarning;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
     [ObservableProperty] private uint? _rpmSettingCloseLoopSelectedIndex;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
@@ -816,6 +821,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             }
             else
             {
+                // 非 OOO 模式，清除警告
+                OooSpeedCurveWarning = null;
+
                 // Restore Standard Mode
                 if (Field0700?.Field != null)
                 {

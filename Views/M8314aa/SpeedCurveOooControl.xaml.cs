@@ -107,6 +107,23 @@ namespace GmtTestTool.Views.M8314aa
                 double yp2 = 75.0 - (31.0 - (_viewModel.Field0600?.Field?.NumericValue ?? 0)) * 1.564;
                 double yp3 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
 
+                // 驗證 XP/YP 順序：XP3 > XP2 > XP1, YP3 > YP2 > YP1
+                var violations = new List<string>();
+                if (xp2 <= xp1) violations.Add($"XP2({xp2:F1}) ≤ XP1({xp1:F1})");
+                if (xp3 <= xp2) violations.Add($"XP3({xp3:F1}) ≤ XP2({xp2:F1})");
+                if (yp2 <= yp1) violations.Add($"YP2({yp2:F1}) ≤ YP1({yp1:F1})");
+                if (yp3 <= yp2) violations.Add($"YP3({yp3:F1}) ≤ YP2({yp2:F1})");
+
+                if (violations.Count > 0)
+                {
+                    string rule = (string)Application.Current.FindResource("SpeedCurve_OooOrderRule");
+                    _viewModel.OooSpeedCurveWarning = $"⚠ {rule}\n   {string.Join(", ", violations)}";
+                }
+                else
+                {
+                    _viewModel.OooSpeedCurveWarning = null;
+                }
+
                 bool isMinMode = (_viewModel.Field0406?.Field?.NumericValue ?? 0) == 1;
 
                 // Minimum 模式下停用 XP1 Shutdown mode(%)
