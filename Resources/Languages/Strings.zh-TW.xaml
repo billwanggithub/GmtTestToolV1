@@ -400,8 +400,8 @@
     <sys:String x:Key="MXXXX_Nav_ByteCount">位元組數量</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnOneByte">燒錄 1 Byte</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnBytes">燒錄 Bytes</sys:String>
-    <sys:String x:Key="MXXXX_Nav_SaveSnapshot">儲存快照</sys:String>
-    <sys:String x:Key="MXXXX_Nav_LoadSnapshot">載入快照</sys:String>
+    <sys:String x:Key="MXXXX_Nav_SaveSnapshot">儲存</sys:String>
+    <sys:String x:Key="MXXXX_Nav_LoadSnapshot">載入</sys:String>
     <sys:String x:Key="MXXXX_Mode_Online">調機</sys:String>
     <sys:String x:Key="MXXXX_Mode_Programming">編程</sys:String>
     <sys:String x:Key="MXXXX_Mode_Offline">離線</sys:String>

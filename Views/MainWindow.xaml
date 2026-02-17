@@ -77,274 +77,288 @@
                 Background="#F8F8F8"
                 DockPanel.Dock="Top"
                 LastChildFill="False">
-                
-                <!--  Right Side: Logo  -->
-                <Image
-                    Height="36"
-                    Margin="12,6"
-                    DockPanel.Dock="Right"
-                    Source="/Assets/gmt_horizonaltal_logo.png"
-                    Stretch="Uniform" />
 
-                <!--  Right Side: CRC Displays (hidden when MXXXX Online mode)  -->
-                <StackPanel
-                    Margin="8,6"
-                    VerticalAlignment="Center"
+                <!--  Right Group: Logo + CRC + Registers + Chip (responsive scaling)  -->
+                <Viewbox
                     DockPanel.Dock="Right"
-                    Orientation="Horizontal"
-                    Visibility="{Binding ShowCrcDisplay, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <Border
-                        Margin="0,0,6,0"
-                        Padding="10,5"
-                        Background="#888"
-                        CornerRadius="3"
-                        Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                        <TextBlock
+                    HorizontalAlignment="Right"
+                    Stretch="Uniform"
+                    StretchDirection="DownOnly">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <!--  Chip Selection  -->
+                        <StackPanel
+                            Margin="8,6"
                             VerticalAlignment="Center"
-                            FontSize="11"
-                            FontWeight="Bold"
-                            Foreground="White"
-                            Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
-                    </Border>
-                    <Border
-                        Padding="10,5"
-                        Background="{StaticResource PrimaryBrush}"
-                        CornerRadius="3"
-                        Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="11"
-                            FontWeight="Bold"
-                            Foreground="White"
-                            Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
-                    </Border>
-                </StackPanel>
+                            Orientation="Horizontal"
+                            Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                Foreground="#555"
+                                Text="{DynamicResource StatusBar_Chip}" />
+                            <ComboBox
+                                Width="150"
+                                Height="32"
+                                Padding="8,0"
+                                VerticalContentAlignment="Center"
+                                IsEnabled="{Binding IsChipSelectionEnabled}"
+                                ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
+                                SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock FontWeight="Medium" Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
 
-                <!--  Right Side: Registers Button (Blue, Prominent)  -->
-                <Button
-                    Height="32"
-                    Margin="8,6"
-                    Padding="14,0"
-                    VerticalAlignment="Center"
-                    Background="{StaticResource PrimaryBrush}"
-                    BorderThickness="0"
-                    Command="{Binding OpenRegisterViewCommand}"
-                    DockPanel.Dock="Right"
-                    Foreground="White"
-                    ToolTip="Open Register View"
-                    Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock
-                            Margin="0,0,6,0"
+                        <!--  Registers Button (Blue, Prominent)  -->
+                        <Button
+                            Height="32"
+                            Margin="8,6"
+                            Padding="14,0"
                             VerticalAlignment="Center"
-                            FontFamily="Segoe MDL2 Assets"
-                            FontSize="15"
-                            Text="&#xE8A7;" />
-                        <TextBlock
+                            Background="{StaticResource PrimaryBrush}"
+                            BorderThickness="0"
+                            Command="{Binding OpenRegisterViewCommand}"
+                            Foreground="White"
+                            ToolTip="Open Register View"
+                            Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Segoe MDL2 Assets"
+                                    FontSize="15"
+                                    Text="&#xE8A7;" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Text="{DynamicResource StatusBar_Registers}" />
+                            </StackPanel>
+                        </Button>
+
+                        <!--  CRC Displays (hidden when MXXXX Online mode)  -->
+                        <StackPanel
+                            Margin="8,6"
                             VerticalAlignment="Center"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Text="{DynamicResource StatusBar_Registers}" />
+                            Orientation="Horizontal"
+                            Visibility="{Binding ShowCrcDisplay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Border
+                                Margin="0,0,6,0"
+                                Padding="10,5"
+                                Background="#888"
+                                CornerRadius="3"
+                                Visibility="{Binding CurrentFamilyViewModel.RegisterView.FileCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    FontWeight="Bold"
+                                    Foreground="White"
+                                    Text="{Binding CurrentFamilyViewModel.RegisterView.FileCrc}" />
+                            </Border>
+                            <Border
+                                Padding="10,5"
+                                Background="{StaticResource PrimaryBrush}"
+                                CornerRadius="3"
+                                Visibility="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc, Converter={StaticResource NotNullToVisibilityConverter}}">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    FontWeight="Bold"
+                                    Foreground="White"
+                                    Text="{Binding CurrentFamilyViewModel.RegisterView.ChipCrc}" />
+                            </Border>
+                        </StackPanel>
+
+                        <!--  Logo  -->
+                        <Image
+                            Height="36"
+                            Margin="12,6"
+                            Source="/Assets/gmt_horizonaltal_logo.png"
+                            Stretch="Uniform" />
                     </StackPanel>
-                </Button>
+                </Viewbox>
 
-                <!--  Right Side: Chip Selection  -->
-                <StackPanel
-                    Margin="8,6"
-                    VerticalAlignment="Center"
-                    DockPanel.Dock="Right"
-                    Orientation="Horizontal"
-                    Visibility="{Binding IsChipSelectionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <TextBlock
-                        Margin="0,0,8,0"
-                        VerticalAlignment="Center"
-                        FontSize="13"
-                        Foreground="#555"
-                        Text="{DynamicResource StatusBar_Chip}" />
-                    <ComboBox
-                        Width="150"
-                        Height="32"
-                        Padding="8,0"
-                        VerticalContentAlignment="Center"
-                        IsEnabled="{Binding IsChipSelectionEnabled}"
-                        ItemsSource="{Binding CurrentFamilyViewModel.AvailableChips}"
-                        SelectedItem="{Binding CurrentFamilyViewModel.SelectedChip}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock FontWeight="Medium" Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-
-                <!--  Left Side: Main Menu  -->
-                <Menu
-                    Margin="4,0"
-                    VerticalAlignment="Center"
-                    Background="Transparent">
-                    <MenuItem Header="{DynamicResource Menu_File}">
-                        <MenuItem
-                            Command="{Binding LoadFileCommand}"
-                            Header="{DynamicResource Menu_LoadRegisterDefinition}"
-                            Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="{DynamicResource Menu_SecurityTools}" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem Command="{Binding EncryptFileCommand}" Header="{DynamicResource Menu_EncryptFile}" />
-                            <MenuItem Command="{Binding DecryptFileCommand}" Header="{DynamicResource Menu_DecryptFile}" />
-                            <Separator />
-                            <MenuItem Header="{DynamicResource Menu_EncryptionMode}">
+                <!--  Left Group: Menu + Update + Language (responsive scaling)  -->
+                <Viewbox
+                    DockPanel.Dock="Left"
+                    HorizontalAlignment="Left"
+                    Stretch="Uniform"
+                    StretchDirection="DownOnly">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <!--  Main Menu  -->
+                        <Menu
+                            Margin="4,0"
+                            VerticalAlignment="Center"
+                            Background="Transparent">
+                            <MenuItem Header="{DynamicResource Menu_File}">
                                 <MenuItem
-                                    Header="{DynamicResource Menu_AesMode}"
-                                    IsCheckable="True"
-                                    IsChecked="{Binding IsAesMethodSelected}" />
-                                <MenuItem
-                                    Header="{DynamicResource Menu_XorMode}"
-                                    IsCheckable="True"
-                                    IsChecked="{Binding IsXorMethodSelected}" />
-                            </MenuItem>
-                        </MenuItem>
-                        <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Command="{Binding CurrentFamilyViewModel.SaveSnapshotCommand}" Header="{DynamicResource Menu_SaveConfig}"
-                                Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem.Icon>
-                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Command="{Binding CurrentFamilyViewModel.LoadSnapshotCommand}" Header="{DynamicResource Menu_LoadConfig}"
-                                Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem.Icon>
-                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </MenuItem>
-
-                    <MenuItem Header="{DynamicResource Menu_Tools}">
-                        <MenuItem Header="{DynamicResource Menu_ViewAndEdit}" Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="{DynamicResource Menu_RegisterView}" />
-                            <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="{DynamicResource Menu_ChipsEditor}" />
-                        </MenuItem>
-                        <Separator Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="{DynamicResource Menu_Communication}">
-                            <MenuItem
-                                Command="{Binding OpenUsbConnectionCommand}"
-                                Header="{DynamicResource Menu_UsbConnection}"
-                                Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem Command="{Binding OpenI2cTestCommand}" Header="{DynamicResource Menu_I2cTest}"
-                                Visibility="{Binding ShowI2cTest, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem Command="{Binding OpenUartTestCommand}" Header="{DynamicResource Menu_UartTestHid}"
-                                Visibility="{Binding ShowUartTests, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem Command="{Binding OpenUartCdcCommand}" Header="{DynamicResource Menu_UartTestCdc}"
-                                Visibility="{Binding ShowUartTests, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem
-                                Command="{Binding OpenHidTestCommand}"
-                                Header="{DynamicResource Menu_HidTest}"
-                                Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        </MenuItem>
-                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="{DynamicResource Menu_Peripheral}">
-                            <MenuItem Command="{Binding OpenPwmTestCommand}" Header="{DynamicResource Menu_PwmTest}"
-                                Visibility="{Binding ShowPwmTest, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem Command="{Binding OpenCaptureTestCommand}" Header="Capture Test"
-                                Visibility="{Binding ShowCaptureTest, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem Command="{Binding OpenGpioTestCommand}" Header="{DynamicResource Menu_GpioTest}"
-                                Visibility="{Binding ShowGpioTest, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        </MenuItem>
-                        <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="{DynamicResource Menu_Test}" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem Command="{Binding OpenPlotTestCommand}" Header="{DynamicResource Menu_PlotTest}" />
-                            <MenuItem
-                                Command="{Binding OpenM8322caTestCommand}"
-                                Header="{DynamicResource Menu_M8322caTest}"
-                                Visibility="Collapsed" />
-                            <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <MenuItem Header="{DynamicResource Menu_ApiTest}" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <MenuItem Command="{Binding OpenUartHidApiTestCommand}" Header="{DynamicResource Menu_UartHidApiTest}" />
-                                <MenuItem Command="{Binding OpenMxxxxApiTestCommand}" Header="{DynamicResource Menu_MxxxxApiTest}" />
-                            </MenuItem>
-                        </MenuItem>
-                        <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
-                        <MenuItem Header="{DynamicResource Menu_System}">
-                            <MenuItem Header="{DynamicResource Menu_Settings}" IsCheckable="False">
-                                <MenuItem.Icon>
-                                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" />
-                                </MenuItem.Icon>
-                                <MenuItem
-                                    Header="{DynamicResource Menu_PreventSleepMode}"
-                                    IsCheckable="True"
-                                    IsChecked="{Binding PreventSleepMode}">
+                                    Command="{Binding LoadFileCommand}"
+                                    Header="{DynamicResource Menu_LoadRegisterDefinition}"
+                                    Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <MenuItem Header="{DynamicResource Menu_SecurityTools}" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <MenuItem Command="{Binding EncryptFileCommand}" Header="{DynamicResource Menu_EncryptFile}" />
+                                    <MenuItem Command="{Binding DecryptFileCommand}" Header="{DynamicResource Menu_DecryptFile}" />
+                                    <Separator />
+                                    <MenuItem Header="{DynamicResource Menu_EncryptionMode}">
+                                        <MenuItem
+                                            Header="{DynamicResource Menu_AesMode}"
+                                            IsCheckable="True"
+                                            IsChecked="{Binding IsAesMethodSelected}" />
+                                        <MenuItem
+                                            Header="{DynamicResource Menu_XorMode}"
+                                            IsCheckable="True"
+                                            IsChecked="{Binding IsXorMethodSelected}" />
+                                    </MenuItem>
+                                </MenuItem>
+                                <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <MenuItem Command="{Binding CurrentFamilyViewModel.SaveSnapshotCommand}" Header="{DynamicResource Menu_SaveConfig}"
+                                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <MenuItem.Icon>
-                                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE945;" />
+                                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74E;" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Command="{Binding CurrentFamilyViewModel.LoadSnapshotCommand}" Header="{DynamicResource Menu_LoadConfig}"
+                                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <MenuItem.Icon>
+                                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8B5;" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                             </MenuItem>
-                            <Separator />
-                            <MenuItem Command="{Binding OpenScriptsTerminalCommand}" Header="Scripts Terminal"
-                                    Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <MenuItem.Icon>
-                                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE756;" />
-                                </MenuItem.Icon>
+
+                            <MenuItem Header="{DynamicResource Menu_Tools}">
+                                <MenuItem Header="{DynamicResource Menu_ViewAndEdit}" Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <MenuItem Command="{Binding OpenRegisterViewCommand}" Header="{DynamicResource Menu_RegisterView}" />
+                                    <MenuItem Command="{Binding OpenChipsEditorCommand}" Header="{DynamicResource Menu_ChipsEditor}" />
+                                </MenuItem>
+                                <Separator Visibility="{Binding ShowModeSensitiveMenu, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <MenuItem Header="{DynamicResource Menu_Communication}">
+                                    <MenuItem
+                                        Command="{Binding OpenUsbConnectionCommand}"
+                                        Header="{DynamicResource Menu_UsbConnection}"
+                                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <MenuItem Command="{Binding OpenI2cTestCommand}" Header="{DynamicResource Menu_I2cTest}"
+                                        Visibility="{Binding ShowI2cTest, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <MenuItem Command="{Binding OpenUartTestCommand}" Header="{DynamicResource Menu_UartTestHid}"
+                                        Visibility="{Binding ShowUartTests, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <MenuItem Command="{Binding OpenUartCdcCommand}" Header="{DynamicResource Menu_UartTestCdc}"
+                                        Visibility="{Binding ShowUartTests, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <MenuItem
+                                        Command="{Binding OpenHidTestCommand}"
+                                        Header="{DynamicResource Menu_HidTest}"
+                                        Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                </MenuItem>
+                                <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <MenuItem Header="{DynamicResource Menu_Peripheral}">
+                                    <MenuItem Command="{Binding OpenPwmTestCommand}" Header="{DynamicResource Menu_PwmTest}"
+                                        Visibility="{Binding ShowPwmTest, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <MenuItem Command="{Binding OpenCaptureTestCommand}" Header="Capture Test"
+                                        Visibility="{Binding ShowCaptureTest, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <MenuItem Command="{Binding OpenGpioTestCommand}" Header="{DynamicResource Menu_GpioTest}"
+                                        Visibility="{Binding ShowGpioTest, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                </MenuItem>
+                                <Separator Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <MenuItem Header="{DynamicResource Menu_Test}" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <MenuItem Command="{Binding OpenPlotTestCommand}" Header="{DynamicResource Menu_PlotTest}" />
+                                    <MenuItem
+                                        Command="{Binding OpenM8322caTestCommand}"
+                                        Header="{DynamicResource Menu_M8322caTest}"
+                                        Visibility="Collapsed" />
+                                    <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <MenuItem Header="{DynamicResource Menu_ApiTest}" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <MenuItem Command="{Binding OpenUartHidApiTestCommand}" Header="{DynamicResource Menu_UartHidApiTest}" />
+                                        <MenuItem Command="{Binding OpenMxxxxApiTestCommand}" Header="{DynamicResource Menu_MxxxxApiTest}" />
+                                    </MenuItem>
+                                </MenuItem>
+                                <Separator Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <MenuItem Header="{DynamicResource Menu_System}">
+                                    <MenuItem Header="{DynamicResource Menu_Settings}" IsCheckable="False">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" />
+                                        </MenuItem.Icon>
+                                        <MenuItem
+                                            Header="{DynamicResource Menu_PreventSleepMode}"
+                                            IsCheckable="True"
+                                            IsChecked="{Binding PreventSleepMode}">
+                                            <MenuItem.Icon>
+                                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE945;" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Command="{Binding OpenScriptsTerminalCommand}" Header="Scripts Terminal"
+                                            Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE756;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Command="{Binding OpenConsoleCommand}" Header="{DynamicResource Menu_Console}" />
+                                </MenuItem>
                             </MenuItem>
-                            <MenuItem Command="{Binding OpenConsoleCommand}" Header="{DynamicResource Menu_Console}" />
-                        </MenuItem>
-                    </MenuItem>
 
 
-                    <MenuItem Header="{DynamicResource Menu_Help}">
-                        <MenuItem Command="{Binding ShowAboutCommand}" Header="{DynamicResource Menu_About}">
-                            <MenuItem.Icon>
-                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </MenuItem>
-                </Menu>
+                            <MenuItem Header="{DynamicResource Menu_Help}">
+                                <MenuItem Command="{Binding ShowAboutCommand}" Header="{DynamicResource Menu_About}">
+                                    <MenuItem.Icon>
+                                        <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE946;" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                            </MenuItem>
+                        </Menu>
 
-                <!--  Left Side: Firmware Button (Orange, Prominent)  -->
-                <Button
-                    Height="32"
-                    Margin="8,6"
-                    Padding="14,0"
-                    VerticalAlignment="Center"
-                    Background="#FF9800"
-                    BorderThickness="0"
-                    Command="{Binding OpenFirmwareUpdateCommand}"
-                    Foreground="White"
-                    ToolTip="Firmware Update">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock
-                            Margin="0,0,6,0"
+                        <!--  Firmware Button (Orange, Prominent)  -->
+                        <Button
+                            Height="32"
+                            Margin="8,6"
+                            Padding="14,0"
                             VerticalAlignment="Center"
-                            FontFamily="Segoe MDL2 Assets"
-                            FontSize="16"
-                            Text="&#xE895;" />
-                        <TextBlock
+                            Background="#FF9800"
+                            BorderThickness="0"
+                            Command="{Binding OpenFirmwareUpdateCommand}"
+                            Foreground="White"
+                            ToolTip="Firmware Update">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,6,0"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Segoe MDL2 Assets"
+                                    FontSize="16"
+                                    Text="&#xE895;" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Text="{DynamicResource Firmware_Update}" />
+                            </StackPanel>
+                        </Button>
+
+                        <!--  Language Selector  -->
+                        <ComboBox
+                            Width="60"
+                            Height="32"
+                            Margin="8,6"
+                            Padding="8,0"
                             VerticalAlignment="Center"
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Text="{DynamicResource Firmware_Update}" />
+                            VerticalContentAlignment="Center"
+                            HorizontalContentAlignment="Center"
+                            SelectedIndex="{Binding CurrentLanguageIndex}"
+                            ToolTip="Switch Language / 切換語言 / 切换语言">
+                            <ComboBoxItem>
+                                <TextBlock Text="EN" FontSize="16" VerticalAlignment="Center"/>
+                            </ComboBoxItem>
+                            <ComboBoxItem>
+                                <TextBlock Text="繁" FontSize="16" VerticalAlignment="Center"/>
+                            </ComboBoxItem>
+                            <ComboBoxItem>
+                                <TextBlock Text="简" FontSize="16" VerticalAlignment="Center"/>
+                            </ComboBoxItem>
+                        </ComboBox>
                     </StackPanel>
-                </Button>
-
-                <!--  Language Selector  -->
-                <ComboBox
-                    Width="60"
-                    Height="32"
-                    Margin="8,6"
-                    Padding="8,0"
-                    VerticalAlignment="Center"
-                    VerticalContentAlignment="Center"
-                    HorizontalContentAlignment="Center"
-                    SelectedIndex="{Binding CurrentLanguageIndex}"
-                    ToolTip="Switch Language / 切換語言 / 切换语言">
-                    <ComboBoxItem>
-                        <TextBlock Text="EN" FontSize="16" VerticalAlignment="Center"/>
-                    </ComboBoxItem>
-                    <ComboBoxItem>
-                        <TextBlock Text="繁" FontSize="16" VerticalAlignment="Center"/>
-                    </ComboBoxItem>
-                    <ComboBoxItem>
-                        <TextBlock Text="简" FontSize="16" VerticalAlignment="Center"/>
-                    </ComboBoxItem>
-                </ComboBox>
+                </Viewbox>
             </DockPanel>
 
             <!--  Bottom Area: Status Bar  -->

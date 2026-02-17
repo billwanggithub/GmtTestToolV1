@@ -400,8 +400,8 @@
     <sys:String x:Key="MXXXX_Nav_ByteCount">字节数量</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnOneByte">烧录 1 Byte</sys:String>
     <sys:String x:Key="MXXXX_Nav_BurnBytes">烧录 Bytes</sys:String>
-    <sys:String x:Key="MXXXX_Nav_SaveSnapshot">保存快照</sys:String>
-    <sys:String x:Key="MXXXX_Nav_LoadSnapshot">加载快照</sys:String>
+    <sys:String x:Key="MXXXX_Nav_SaveSnapshot">保存</sys:String>
+    <sys:String x:Key="MXXXX_Nav_LoadSnapshot">加载</sys:String>
     <sys:String x:Key="MXXXX_Mode_Online">调机</sys:String>
     <sys:String x:Key="MXXXX_Mode_Programming">编程</sys:String>
     <sys:String x:Key="MXXXX_Mode_Offline">离线</sys:String>
