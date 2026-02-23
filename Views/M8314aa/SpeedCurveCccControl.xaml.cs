@@ -105,8 +105,8 @@ namespace GmtTestTool.Views.M8314aa
                 double xp2 = (_viewModel.Field0402?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
 
                 double rp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782;
-                double rp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
-                double rp3 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 51.516;
+                double rp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 25.71;
+                double rp3 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 51.52;
 
                 // 驗證 XP/RP 順序：XP2 >= XP1, RP3 >= RP2 >= RP1
                 var violations = new List<string>();

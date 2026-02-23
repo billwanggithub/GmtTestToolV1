@@ -8,8 +8,8 @@
     xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}"
-    d:DesignHeight="700"
-    d:DesignWidth="1000"
+    d:DesignHeight="660"
+    d:DesignWidth="940"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -83,8 +83,8 @@
     <Viewbox x:Name="MainViewbox" Stretch="Fill">
         <ListBox
             x:Name="CanvasListBox"
-            Width="1000"
-            Height="700"
+            Width="940"
+            Height="660"
             Padding="0"
             helpers:CanvasEditBehavior.EnableDeleteKey="True"
             Background="#F8F8F8"
@@ -99,14 +99,14 @@
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas
-                        Width="1000"
-                        Height="700"
+                        Width="940"
+                        Height="660"
                         Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
 
             <!-- Close Loop 圖例（左上方 Y 軸上方） -->
-            <ListBoxItem Canvas.Left="260" Canvas.Top="5" IsHitTestVisible="False">
+            <ListBoxItem Canvas.Left="250" Canvas.Top="5" IsHitTestVisible="False">
                 <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
                     Close Loop <Run FontFamily="Consolas">────</Run>
                 </TextBlock>
@@ -115,9 +115,9 @@
             <!--  Plot  -->
             <ListBoxItem
                 x:Name="SpeedCurvePlot_Container"
-                Canvas.Left="250"
+                Canvas.Left="240"
                 Canvas.Top="25"
-                Width="680"
+                Width="690"
                 Height="440">
                 <Border
                     Background="White"
@@ -165,7 +165,7 @@
             <!-- SD Duty (fixed 6.3%) -->
             <ListBoxItem
                 x:Name="SdDuty_Container"
-                Canvas.Left="260"
+                Canvas.Left="250"
                 Canvas.Top="480"
                 Width="170"
                 Height="30">
@@ -185,7 +185,7 @@
             <!-- XP1 (%) / Field0303 -->
             <ListBoxItem
                 x:Name="XP1_Container"
-                Canvas.Left="468"
+                Canvas.Left="458"
                 Canvas.Top="478"
                 Width="220"
                 Height="40"
@@ -195,7 +195,7 @@
             <!-- XP2 (%) / Field0402 -->
             <ListBoxItem
                 x:Name="XP2_Container"
-                Canvas.Left="706"
+                Canvas.Left="696"
                 Canvas.Top="478"
                 Width="220"
                 Height="40"
@@ -205,7 +205,7 @@
             <!--  CCC Speed Curve Order Warning  -->
             <ListBoxItem
                 x:Name="CccWarning_Container"
-                Canvas.Left="540"
+                Canvas.Left="530"
                 Canvas.Top="534"
                 Width="400"
                 Height="80">

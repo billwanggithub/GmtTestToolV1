@@ -650,11 +650,15 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
             // RP1 = 閉環轉速 * RP1(%) / 100, where RP1(%) = rp1 * 0.782
             decimal val1 = (rp1 * 0.782m * closeLoopRpm / 100m);
-            Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
+            Rpm1Setting = Math.Round(val1, 2).ToString("F2", CultureInfo.InvariantCulture);
 
-            // RP2 = 閉環轉速 * RP2(%) / 100, where RP2(%) = rp2 * 0.782 + 50.734
-            decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
-            Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
+            // RP2 = 閉環轉速 * RP2(%) / 100, where RP2(%) = rp2 * 0.782 + offset
+            // CCC 模式偏移量為 25.71；COO/CCO 模式為 50.73
+            uint fanCurveMode = Field0400?.Field?.NumericValue ?? 0;
+            bool isCccMode = (fanCurveMode == 3);
+            decimal rp2Offset = isCccMode ? 25.71m : 50.73m;
+            decimal val2 = ((rp2 * 0.782m + rp2Offset) * closeLoopRpm / 100m);
+            Rpm2Setting = Math.Round(val2, 2).ToString("F2", CultureInfo.InvariantCulture);
 
             _logger.Debug($"[M8314AA] RPM Settings: RP1={Rpm1Setting}, RP2={Rpm2Setting}");
         }
@@ -687,13 +691,13 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             uint yp1 = Field0500?.Field?.NumericValue ?? 0;
             uint yp2 = Field0600?.Field?.NumericValue ?? 0;
 
-            Xp1Setting = FormattableString.Invariant($"{xp1 * 1.564:F1}%");
-            Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F1}%");
-            Yp1Setting = FormattableString.Invariant($"{yp1 * 1.564:F1}%");
-            Yp2Setting = FormattableString.Invariant($"{yp2 * 1.564 + 51.516:F1}%");
+            Xp1Setting = FormattableString.Invariant($"{xp1 * 1.564:F2}%");
+            Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F2}%");
+            Yp1Setting = FormattableString.Invariant($"{yp1 * 1.564:F2}%");
+            Yp2Setting = FormattableString.Invariant($"{yp2 * 1.564 + 51.52:F2}%");
 
             // Min. Duty(%) = YP1(%) * 0.5 = yp1 * 1.564 * 0.5 = yp1 * 0.782
-            MinDutySetting = FormattableString.Invariant($"{yp1 * 0.782:F4}");
+            MinDutySetting = FormattableString.Invariant($"{yp1 * 0.782:F2}");
 
             UpdateSpeedCurveStartStopInfo();
 
@@ -791,19 +795,19 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             // XP1 (Field0303): 5-bit, 0-31, val×1.564
             if (Field0303?.Field != null && (Field0303.Field.ItemList == null || !Field0303.Field.ItemList.Any()))
             {
-                Field0303.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}")).ToList();
+                Field0303.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F2}")).ToList();
                 Field0303.Field.Refresh();
             }
             // XP2 (Field0402): 4-bit, 0-15, val×3.128+53.08
             if (Field0402?.Field != null && (Field0402.Field.ItemList == null || !Field0402.Field.ItemList.Any()))
             {
-                Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
+                Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F2}")).ToList();
                 Field0402.Field.Refresh();
             }
             // YP1 (Field0500): 5-bit, 0-31, val×1.564
             if (Field0500?.Field != null && (Field0500.Field.ItemList == null || !Field0500.Field.ItemList.Any()))
             {
-                Field0500.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}")).ToList();
+                Field0500.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F2}")).ToList();
                 Field0500.Field.Refresh();
             }
 
@@ -823,34 +827,34 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
             if (isOOO)
             {
-                _logger.Information("[M8314AA] Switching to OOO Mode: Updating XP3/YP3 labels and Inverted Formulas");
+                _logger.Information("[M8314AA] Switching to OOO Mode: Updating XP3/YP3 labels and formulas");
 
-                // RP1 → XP3(%): 6-bit, 0-63, 100-(63-i)×0.782
+                // RP1 → XP3(%): 6-bit, 0-63, val×0.782+50.73
                 if (Field0700?.Field != null)
                 {
                     Field0700.Field.Name = "XP3(%)";
-                    Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{100 - (63 - i) * 0.782:F3}")).ToList();
+                    Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.73:F2}")).ToList();
                     Field0700.Field.Refresh();
                 }
-                // RP2 → YP3(%): 6-bit, 0-62, val×0.782+50.734
+                // RP2 → YP3(%): 6-bit, 0-62, val×0.782+50.73
                 if (Field0800?.Field != null)
                 {
                     Field0800.Field.Name = "YP3(%)";
-                    Field0800.Field.ItemList = Enumerable.Range(0, 63).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
+                    Field0800.Field.ItemList = Enumerable.Range(0, 63).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.73:F2}")).ToList();
                     Field0800.Field.Refresh();
                 }
 
-                // YP2 formula change for OOO: 5-bit, 0-31, 75-(31-i)×1.564
+                // YP2 formula change for OOO: 5-bit, 0-31, val×1.564+26.49
                 if (Field0600?.Field != null)
                 {
-                    Field0600.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{75 - (31 - i) * 1.564:F3}")).ToList();
+                    Field0600.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564 + 26.49:F2}")).ToList();
                     Field0600.Field.Refresh();
                 }
 
-                // XP2 formula change for OOO: 4-bit, 0-15, 75-(15-i)×3.128
+                // XP2 formula change for OOO: 4-bit, 0-15, val×3.128+28.05
                 if (Field0402?.Field != null)
                 {
-                    Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{75 - (15 - i) * 3.128:F3}")).ToList();
+                    Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 28.05:F2}")).ToList();
                     Field0402.Field.Refresh();
                 }
 
@@ -866,28 +870,30 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
                 if (Field0700?.Field != null)
                 {
                     Field0700.Field.Name = "RP1(%)";
-                    Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F3}")).ToList();
+                    Field0700.Field.ItemList = Enumerable.Range(0, 64).Select(i => (object?)FormattableString.Invariant($"{i * 0.782:F2}")).ToList();
                     Field0700.Field.Refresh();
                 }
                 if (Field0800?.Field != null)
                 {
                     Field0800.Field.Name = "RP2(%)";
-                    Field0800.Field.ItemList = Enumerable.Range(0, 63).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + 50.734:F3}")).ToList();
+                    // CCC 模式使用不同偏移量：25.71；COO/CCO 模式使用 50.73
+                    double rp2Offset = isCCC ? 25.71 : 50.73;
+                    Field0800.Field.ItemList = Enumerable.Range(0, 63).Select(i => (object?)FormattableString.Invariant($"{i * 0.782 + rp2Offset:F2}")).ToList();
                     Field0800.Field.Refresh();
                 }
 
-                // YP2 restore: 5-bit, 0-31, val×1.564+51.516
+                // YP2/RP3 restore: 5-bit, 0-31, val×1.564+51.52
                 if (Field0600?.Field != null)
                 {
                     Field0600.Field.Name = isCCC ? "RP3(%)" : "YP2(%)";
-                    Field0600.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564 + 51.516:F3}")).ToList();
+                    Field0600.Field.ItemList = Enumerable.Range(0, 32).Select(i => (object?)FormattableString.Invariant($"{i * 1.564 + 51.52:F2}")).ToList();
                     Field0600.Field.Refresh();
                 }
 
                 // XP2 restore: 4-bit, 0-15, val×3.128+53.08
                 if (Field0402?.Field != null)
                 {
-                    Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F3}")).ToList();
+                    Field0402.Field.ItemList = Enumerable.Range(0, 16).Select(i => (object?)FormattableString.Invariant($"{i * 3.128 + 53.08:F2}")).ToList();
                     Field0402.Field.Refresh();
                 }
 
@@ -904,10 +910,10 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
                 double xp1Val = Field0303.Field.NumericValue * 1.564;
                 Field0806.Field.ItemList = new List<object?>
                 {
-                    FormattableString.Invariant($"{xp1Val:F3}"),
-                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 3.125, 3)):F3}"),
-                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 6.25, 3)):F3}"),
-                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 9.375, 3)):F3}")
+                    FormattableString.Invariant($"{xp1Val:F2}"),
+                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 3.125, 2)):F2}"),
+                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 6.25, 2)):F2}"),
+                    FormattableString.Invariant($"{Math.Max(0, Math.Round(xp1Val - 9.375, 2)):F2}")
                 };
                 Field0806.Field.Refresh();
             }

@@ -8,8 +8,8 @@
     xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}"
-    d:DesignHeight="700"
-    d:DesignWidth="1000"
+    d:DesignHeight="640"
+    d:DesignWidth="940"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -80,7 +80,7 @@
 
     <Viewbox x:Name="MainViewbox" Stretch="Fill">
         <ListBox x:Name="CanvasListBox"
-                 Background="#F8F8F8" Width="1000" Height="700"
+                 Background="#F8F8F8" Width="940" Height="640"
                  BorderThickness="0"
                  Padding="0"
                  ItemContainerStyle="{StaticResource DraggableItemStyle}"
@@ -94,27 +94,27 @@
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Canvas
-                            Width="1000"
-                            Height="700"
+                            Width="940"
+                            Height="640"
                             Background="Transparent" />
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
 
                 <!-- Open Loop 圖例 -->
-                <ListBoxItem Canvas.Left="260" Canvas.Top="0" IsHitTestVisible="False">
+                <ListBoxItem Canvas.Left="250" Canvas.Top="0" IsHitTestVisible="False">
                     <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
                         Open Loop <Run FontFamily="Consolas">─ ─ ─ ─</Run>
                     </TextBlock>
                 </ListBoxItem>
                 <!-- Close Loop 圖例 -->
-                <ListBoxItem Canvas.Left="750" Canvas.Top="0" IsHitTestVisible="False">
+                <ListBoxItem Canvas.Left="700" Canvas.Top="0" IsHitTestVisible="False">
                     <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
                         Close Loop <Run FontFamily="Consolas">────</Run>
                     </TextBlock>
                 </ListBoxItem>
 
                 <!-- Plot -->
-                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="250" Canvas.Top="25" Width="680" Height="440">
+                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="240" Canvas.Top="25" Width="690" Height="440">
                     <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
                         <scott:WpfPlot x:Name="SpeedCurvePlot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                     </Border>
@@ -181,22 +181,22 @@
                              Content="{Binding Field0406}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- XP1 Shutdown Mode Value / Field0806 -->
-                <ListBoxItem x:Name="XP1_Shutdown_mode_Container" Canvas.Left="242" Canvas.Top="481.3" Width="220" Height="40"
+                <ListBoxItem x:Name="XP1_Shutdown_mode_Container" Canvas.Left="232" Canvas.Top="481.3" Width="220" Height="40"
                              Content="{Binding Field0806}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- BOTTOM ROW Controls (X-Axis) -->
                 <!-- XP1 (%) / Field0303 -->
-                <ListBoxItem x:Name="XP1_Container" Canvas.Left="474.9" Canvas.Top="483.2" Width="220" Height="40"
+                <ListBoxItem x:Name="XP1_Container" Canvas.Left="465" Canvas.Top="483.2" Width="220" Height="40"
                              Content="{Binding Field0303}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- XP2 (%) / Field0402 -->
-                <ListBoxItem x:Name="XP2_Container" Canvas.Left="705.7" Canvas.Top="482" Width="220" Height="40"
+                <ListBoxItem x:Name="XP2_Container" Canvas.Left="696" Canvas.Top="482" Width="220" Height="40"
                              Content="{Binding Field0402}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!--  COO Speed Curve Order Warning  -->
                 <ListBoxItem
                     x:Name="CooWarning_Container"
-                    Canvas.Left="540"
+                    Canvas.Left="530"
                     Canvas.Top="534.8"
                     Width="400"
                     Height="80">

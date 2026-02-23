@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>2.0.9550.976</AssemblyVersion>
-    <FileVersion>2.0.9550.975</FileVersion>
+    <AssemblyVersion>2.0.9550.982</AssemblyVersion>
+    <FileVersion>2.0.9550.981</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Allow custom configurations (Debug-MXXXX, etc.) without warnings -->

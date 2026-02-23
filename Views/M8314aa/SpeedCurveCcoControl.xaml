@@ -8,8 +8,8 @@
     xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
     xmlns:viewModels="clr-namespace:GmtTestTool.ViewModels"
     d:DataContext="{d:DesignInstance viewModels:M8314aaViewModel}"
-    d:DesignHeight="680"
-    d:DesignWidth="1000"
+    d:DesignHeight="600"
+    d:DesignWidth="940"
     mc:Ignorable="d">
 
     <UserControl.Resources>
@@ -83,8 +83,8 @@
     <Viewbox x:Name="MainViewbox" Stretch="Fill">
         <ListBox
             x:Name="CanvasListBox"
-            Width="1000"
-            Height="700"
+            Width="940"
+            Height="600"
             Padding="0"
             helpers:CanvasEditBehavior.EnableDeleteKey="True"
             Background="#F8F8F8"
@@ -99,20 +99,20 @@
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <Canvas
-                        Width="1000"
-                        Height="700"
+                        Width="940"
+                        Height="600"
                         Background="Transparent" />
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
 
             <!-- Open Loop 圖例 -->
-            <ListBoxItem Canvas.Left="260" Canvas.Top="0" IsHitTestVisible="False">
+            <ListBoxItem Canvas.Left="250" Canvas.Top="0" IsHitTestVisible="False">
                 <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
                     Open Loop <Run FontFamily="Consolas">─ ─ ─ ─</Run>
                 </TextBlock>
             </ListBoxItem>
             <!-- Close Loop 圖例 -->
-            <ListBoxItem Canvas.Left="750" Canvas.Top="0" IsHitTestVisible="False">
+            <ListBoxItem Canvas.Left="700" Canvas.Top="0" IsHitTestVisible="False">
                 <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
                     Close Loop <Run FontFamily="Consolas">────</Run>
                 </TextBlock>
@@ -121,10 +121,10 @@
             <!--  Plot  -->
             <ListBoxItem
                 x:Name="SpeedCurvePlot_Container"
-                Canvas.Left="250.0"
-                Canvas.Top="25.0"
-                Width="680.0"
-                Height="440.0">
+                Canvas.Left="240"
+                Canvas.Top="25"
+                Width="690"
+                Height="440">
                 <Border
                     Background="White"
                     BorderBrush="#CCC"
@@ -302,10 +302,10 @@
             <!-- XP1 Shutdown mode / Field0806 -->
             <ListBoxItem
                 x:Name="XP1_Shutdown_mode_Container"
-                Canvas.Left="257.8"
-                Canvas.Top="469.0"
-                Width="220.0"
-                Height="40.0"
+                Canvas.Left="248"
+                Canvas.Top="469"
+                Width="220"
+                Height="40"
                 Content="{Binding Field0806}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
@@ -313,28 +313,28 @@
             <!-- XP1 (%) / Field0303 -->
             <ListBoxItem
                 x:Name="XP1_Container"
-                Canvas.Left="481.2"
-                Canvas.Top="467.8"
-                Width="220.0"
-                Height="40.0"
+                Canvas.Left="471"
+                Canvas.Top="468"
+                Width="220"
+                Height="40"
                 Content="{Binding Field0303}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!-- XP2 (%) / Field0402 -->
             <ListBoxItem
                 x:Name="XP2_Container"
-                Canvas.Left="707.9"
-                Canvas.Top="466.7"
-                Width="220.0"
-                Height="40.0"
+                Canvas.Left="698"
+                Canvas.Top="467"
+                Width="220"
+                Height="40"
                 Content="{Binding Field0402}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
             <!--  CCO Speed Curve Order Warning  -->
             <ListBoxItem
                 x:Name="CcoWarning_Container"
-                Canvas.Left="540"
-                Canvas.Top="515.0"
+                Canvas.Left="530"
+                Canvas.Top="515"
                 Width="400"
                 Height="80">
                 <TextBlock

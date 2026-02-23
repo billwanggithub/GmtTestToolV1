@@ -151,19 +151,19 @@ M8314AA shares the same XP1, XP2, RP1, RP2 formulas as M8322CA but differs in YP
 | XP1 | val × 1.564 | val × 1.564 | Same |
 | XP2 | val × 3.128 + 53.08 | val × 3.128 + 53.08 | Same |
 | **YP1** | val × 0.782 (64 items) | **val × 1.564** (32 items) | **Step doubled** |
-| **YP2** | val × 0.782 + 50.734 (64 items) | **val × 1.564 + 51.516** (32 items) | **Step and offset differ** |
+| **YP2** | val × 0.782 + 50.734 (64 items) | **val × 1.564 + 51.52** (32 items) | **Step and offset differ** |
 | RP1 | val × 0.782 | val × 0.782 | Same |
-| RP2 | val × 0.782 + 50.734 (64 items) | val × 0.782 + 50.734 (**63 items**) | **Item count differs** |
+| **RP2** | val × 0.782 + 50.734 (64 items) | **val × 0.782 + offset** (63 items) | **CCC: offset=25.71; COO/CCO: offset=50.73** |
 | **Min Duty** | yp1 × 0.782 × 0.5 | **yp1 × 1.564 × 0.5 = yp1 × 0.782** | **Input step differs** |
 
 ### 2.4 M8314AA OOO Mode Differences
 
 | Parameter | M8322CA OOO | M8314AA OOO |
 |:---|:---|:---|
-| XP2 | 75 - (15 - val) × 3.128 | Same |
-| **YP2** | 75 - (63 - val) × 0.782 | **75 - (31 - val) × 1.564** |
-| XP3 | 100 - (63 - val) × 0.782 | Same |
-| YP3 | val × 0.782 + 50.734 | Same |
+| **XP2** | 75 - (15 - val) × 3.128 | **val × 3.128 + 28.05** |
+| **YP2** | 75 - (63 - val) × 0.782 | **val × 1.564 + 26.49** |
+| **XP3** | 100 - (63 - val) × 0.782 | **val × 0.782 + 50.73** |
+| **YP3** | val × 0.782 + 50.734 | **val × 0.782 + 50.73** |
 | **XP1 Shutdown** | Fixed list {7.82, 4.695, 1.57, 0} | **Same dynamic XP1-based list as standard modes** |
 
 ### 2.5 M8314AA ItemList Generation
@@ -173,15 +173,16 @@ M8314AA shares the same XP1, XP2, RP1, RP2 formulas as M8322CA but differs in YP
   XP1:  [0..31] → [i × 1.564]           = {0.000, 1.564, ..., 48.484}      (same as M8322CA)
   XP2:  [0..15] → [i × 3.128 + 53.08]   = {53.080, 56.208, ..., 99.992}    (same)
   YP1:  [0..31] → [i × 1.564]           = {0.000, 1.564, ..., 48.484}      ← 32 items (vs 64)
-  YP2:  [0..31] → [i × 1.564 + 51.516]  = {51.516, 53.080, ..., 100.000}   ← different step+offset
+  YP2:  [0..31] → [i × 1.564 + 51.52]   = {51.520, 53.084, ..., 100.000}   ← different step+offset
   RP1:  [0..63] → [i × 0.782]           = {0.000, 0.782, ..., 49.266}      (same)
-  RP2:  [0..62] → [i × 0.782 + 50.734]  = {50.734, 51.516, ..., 99.218}    ← 63 items (vs 64)
+  RP2 (COO/CCO): [0..62] → [i × 0.782 + 50.73]  = {50.730, 51.512, ..., 99.206}  ← 63 items
+  RP2 (CCC):     [0..62] → [i × 0.782 + 25.71]  = {25.710, 26.492, ..., 74.194}  ← CCC 特殊偏移
 
 OOO 模式：
-  XP2:  [0..15] → [75 - (15 - i) × 3.128]   = {28.080, ..., 75.000}        (same)
-  XP3:  [0..63] → [100 - (63 - i) × 0.782]  = {50.734, ..., 100.000}       (same)
-  YP2:  [0..31] → [75 - (31 - i) × 1.564]   = {26.516, ..., 75.000}        ← different step
-  YP3:  [0..62] → [i × 0.782 + 50.734]       = {50.734, ..., 99.218}        ← 63 items
+  XP2:  [0..15] → [i × 3.128 + 28.05]        = {28.050, ..., 74.970}        ← 線性（非反轉）
+  XP3:  [0..63] → [i × 0.782 + 50.73]        = {50.730, ..., 99.876}        ← 線性（非反轉）
+  YP2:  [0..31] → [i × 1.564 + 26.49]        = {26.490, ..., 75.474}        ← 線性（非反轉）
+  YP3:  [0..62] → [i × 0.782 + 50.73]        = {50.730, ..., 99.208}        ← 63 items
 ```
 
 ### 2.6 Derived Display Values
@@ -198,7 +199,7 @@ MinDutySetting = FormattableString.Invariant($"{yp1 * 0.782 * 0.5:F4}");
 Xp1Setting = FormattableString.Invariant($"{xp1 * 1.564:F1}%");
 Xp2Setting = FormattableString.Invariant($"{xp2 * 3.128 + 53.08:F1}%");
 Yp1Setting = FormattableString.Invariant($"{yp1 * 1.564:F1}%");          // ← step 1.564
-Yp2Setting = FormattableString.Invariant($"{yp2 * 1.564 + 51.516:F1}%"); // ← step+offset differ
+Yp2Setting = FormattableString.Invariant($"{yp2 * 1.564 + 51.52:F1}%"); // ← step+offset differ
 MinDutySetting = FormattableString.Invariant($"{yp1 * 0.782:F4}");       // ← yp1 × 1.564 × 0.5
 ```
 
@@ -332,7 +333,7 @@ Min 模式:
 
 > **M8314AA:** Same curve structure, but uses different field bindings and YP1/YP2 formulas:
 > - `xp1 = Field0303 × 1.564`, `xp2 = Field0402 × 3.128 + 53.08`
-> - `rp1 = Field0700 × 0.782`, `yp1 = Field0500 × 1.564`, `yp2 = Field0600 × 1.564 + 51.516`
+> - `rp1 = Field0700 × 0.782`, `yp1 = Field0500 × 1.564`, `yp2 = Field0600 × 1.564 + 51.52`
 
 **線型**：Close Loop = 綠色實線 (LineWidth=2)，Open Loop = 綠色虛線 (LineWidth=2)
 **Reference Lines**：DeepSkyBlue dashed (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100. RP1 horizontal reference spans full width (0→100).
@@ -364,8 +365,8 @@ Min 模式:
 
 > **M8314AA:** Same curve structure, different field bindings:
 > - `xp1 = Field0303 × 1.564`, `xp2 = Field0402 × 3.128 + 53.08`
-> - `rp1 = Field0700 × 0.782`, `rp2 = Field0800 × 0.782 + 50.734`
-> - `yp2 = Field0600 × 1.564 + 51.516` (step and offset differ)
+> - `rp1 = Field0700 × 0.782`, `rp2 = Field0800 × 0.782 + 50.73`
+> - `yp2 = Field0600 × 1.564 + 51.52` (step and offset differ)
 
 **關鍵差異**：XP2 處存在 **垂直跳變**（RP2 → YP2），代表從閉環到開環的切換。
 **線型**：綠色實線，寬度 2px，標記點 5px
@@ -385,13 +386,13 @@ M8322CA 公式（反轉）：
   yp2 = 75 - (63 - Field0800) × 0.782
   yp3 = Field0A00 × 0.782 + 50.734
 
-M8314AA 公式（反轉）：
+M8314AA 公式（線性 + 偏移）：
   xp1 = Field0303 × 1.564
-  xp2 = 75 - (15 - Field0402) × 3.128
-  xp3 = 100 - (63 - Field0700) × 0.782
+  xp2 = Field0402 × 3.128 + 28.05                ← 線性偏移（非反轉）
+  xp3 = Field0700 × 0.782 + 50.73                ← 線性偏移（非反轉）
   yp1 = Field0500 × 1.564                        ← step 1.564 (vs 0.782)
-  yp2 = 75 - (31 - Field0600) × 1.564            ← max 31, step 1.564 (vs max 63, step 0.782)
-  yp3 = Field0800 × 0.782 + 50.734
+  yp2 = Field0600 × 1.564 + 26.49                ← 線性偏移（非反轉）
+  yp3 = Field0800 × 0.782 + 50.73
 
 Shutdown 模式（XP1Mode > 0）:
   (0, 0) → (XP1Mode, 0) → (XP1Mode, YP1) → (XP1, YP1) → (XP2, YP2) → (XP3, YP3) → (100, 100)
@@ -481,8 +482,8 @@ Solid Overlays：見 § 4.6
   xp1 = Field0303 × 1.564
   xp2 = Field0402 × 3.128 + 53.08
   rp1 = Field0700 × 0.782
-  rp2 = Field0800 × 0.782 + 50.734
-  rp3 = Field0600 × 1.564 + 51.516
+  rp2 = Field0800 × 0.782 + 25.71
+  rp3 = Field0600 × 1.564 + 51.52
   sdDuty = 6.3 (constant, hardcoded)
 
 Point array:
@@ -596,7 +597,7 @@ Rpm1Setting 和 Rpm2Setting **不會繪製在速度曲線圖上**。它們是 UI
                    綠色 TextBox（唯讀，不繪製在圖表上）
 ```
 
-> Both M8322CA and M8314AA use the same RPM formula. The RP1/RP2 register formulas are identical across chips.
+> M8322CA uses fixed offset 50.734 for RP2. M8314AA is mode-aware: CCC mode uses offset 25.71, COO/CCO use 50.73.
 
 ### 5.3 Formulas
 
@@ -628,7 +629,11 @@ decimal val1 = (rp1 * 0.782m * closeLoopRpm / 100m);
 Rpm1Setting = Math.Round(val1, 1).ToString("F1", CultureInfo.InvariantCulture);
 
 // RPM2 = (RP2 register value * step + offset) * closeLoopRpm / 100
-decimal val2 = ((rp2 * 0.782m + 50.734m) * closeLoopRpm / 100m);
+// M8314AA: CCC mode offset = 25.71, others = 50.73; M8322CA: always 50.734
+uint fanCurveMode = Field0400?.Field?.NumericValue ?? 0;
+bool isCccMode = (fanCurveMode == 3);
+decimal rp2Offset = isCccMode ? 25.71m : 50.73m;
+decimal val2 = ((rp2 * 0.782m + rp2Offset) * closeLoopRpm / 100m);
 Rpm2Setting = Math.Round(val2, 1).ToString("F1", CultureInfo.InvariantCulture);
 ```
 
@@ -874,17 +879,17 @@ Rpm2 = (30 × 0.782 + 50.734) × 6000 / 100 = 74.19 × 60 = 4451.6
 | XP1 | 10 × 1.564 | **15.64%** |
 | XP2 | 8 × 3.128 + 53.08 | **78.10%** |
 | RP1 | 15 × 0.782 | **11.73%** |
-| RP2 | 30 × 0.782 + 50.734 | **74.19%** |
-| RP3 | 20 × 1.564 + 51.516 | **82.80%** |
+| RP2 | 30 × 0.782 + 25.71 | **49.17%** |
+| RP3 | 20 × 1.564 + 51.52 | **82.80%** |
 | SD Duty | (constant) | **6.30%** |
 
 **繪圖點陣列**：
 
 ```
-(0, 0) → (6.3, 0) → (6.3, 11.73) → (15.64, 11.73) → (15.64, 74.19) → (78.10, 74.19) → (78.10, 82.80) → (100, 82.80)
+(0, 0) → (6.3, 0) → (6.3, 11.73) → (15.64, 11.73) → (15.64, 49.17) → (78.10, 49.17) → (78.10, 82.80) → (100, 82.80)
 ```
 
-**驗證**：XP2 (78.10) ≥ XP1 (15.64) ✓, RP3 (82.80) ≥ RP2 (74.19) ≥ RP1 (11.73) ✓
+**驗證**：XP2 (78.10) ≥ XP1 (15.64) ✓, RP3 (82.80) ≥ RP2 (49.17) ≥ RP1 (11.73) ✓
 
 ### RPM Calculation Example
 
@@ -896,7 +901,7 @@ Rpm2 = (30 × 0.782 + 50.734) × 6000 / 100 = 74.19 × 60 = 4451.6
 
 Step 1 — 轉換為百分比（圖表右 Y 軸的值）：
   RP1(%) = 30 × 0.782        = 23.46%
-  RP2(%) = 50 × 0.782 + 50.734 = 89.83%
+  RP2(%) = 50 × 0.782 + 50.734 = 89.83%   (M8322CA; M8314AA COO/CCO: +50.73, CCC: +25.71)
 
 Step 2 — 換算為實際 RPM（綠色文字欄位的值）：
   Rpm1 = 23.46 × 3960 / 100 = 929.0 RPM
@@ -981,10 +986,10 @@ Step 2 — 換算為實際 RPM（綠色文字欄位的值）：
 
 | 原始欄位 | 原始名稱 | OOO 名稱 | 公式變更 |
 |:---|:---|:---|:---|
-| `Field0700` | RP1(%) | **XP3(%)** | `i × 0.782` → `100 - (63 - i) × 0.782` |
-| `Field0800` | RP2(%) | **YP3(%)** | 不變 |
-| `Field0600` | YP2(%) | YP2(%) | `i × 1.564 + 51.516` → `75 - (31 - i) × 1.564` |
-| `Field0402` | XP2(%) | XP2(%) | `i × 3.128 + 53.08` → `75 - (15 - i) × 3.128` |
+| `Field0700` | RP1(%) | **XP3(%)** | `i × 0.782` → `i × 0.782 + 50.73` |
+| `Field0800` | RP2(%) | **YP3(%)** | `i × 0.782 + 50.73` → `i × 0.782 + 50.73`（不變） |
+| `Field0600` | YP2(%) | YP2(%) | `i × 1.564 + 51.52` → `i × 1.564 + 26.49` |
+| `Field0402` | XP2(%) | XP2(%) | `i × 3.128 + 53.08` → `i × 3.128 + 28.05` |
 | `Field0500` | YP1(%) | **YP1(%)** | 不變 (always "YP1(%)") |
 
 #### CCC Mode (Mode = 3)

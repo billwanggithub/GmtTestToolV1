@@ -111,7 +111,7 @@ namespace GmtTestTool.Views.M8314aa
                 double xp2 = (_viewModel.Field0402?.Field?.NumericValue ?? 0) * 3.128 + 53.08;
                 double rp1 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782;
                 double yp1 = (_viewModel.Field0500?.Field?.NumericValue ?? 0) * 1.564;
-                double yp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 51.516;
+                double yp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 51.52;
 
                 // 驗證 COO 順序：YP2 >= YP1 >= RP1
                 var violations = new List<string>();

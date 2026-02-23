@@ -101,12 +101,12 @@ namespace GmtTestTool.Views.M8314aa
 
                 // M8314AA OOO Formulas
                 double xp1 = (_viewModel.Field0303?.Field?.NumericValue ?? 0) * 1.564;
-                double xp2 = 75.0 - (15.0 - (_viewModel.Field0402?.Field?.NumericValue ?? 0)) * 3.128;
-                double xp3 = 100.0 - (63.0 - (_viewModel.Field0700?.Field?.NumericValue ?? 0)) * 0.782;
+                double xp2 = (_viewModel.Field0402?.Field?.NumericValue ?? 0) * 3.128 + 28.05;
+                double xp3 = (_viewModel.Field0700?.Field?.NumericValue ?? 0) * 0.782 + 50.73;
 
                 double yp1 = (_viewModel.Field0500?.Field?.NumericValue ?? 0) * 1.564;
-                double yp2 = 75.0 - (31.0 - (_viewModel.Field0600?.Field?.NumericValue ?? 0)) * 1.564;
-                double yp3 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
+                double yp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 26.49;
+                double yp3 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.73;
 
                 // 驗證 OOO 順序：YP3 >= YP2 >= YP1
                 var violations = new List<string>();
