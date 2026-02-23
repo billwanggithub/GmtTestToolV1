@@ -109,6 +109,27 @@ Speed Curve Mode 由暫存器 `0x04[1:0]`（`Field0400`）控制：
 | XP1 Shutdown 列表 (M8314AA) | 標準 | 標準 | 標準 | — | — |
 | Chip Applicability | Both | Both | Both | M8322CA only | M8314AA only |
 
+### FG Ratio 行為（各模式 × 各場景）
+
+> **詳細公式與 RP 計算基準**：參見 [Backend Guide § 5.8](M8322CA_SPEED_CURVE_BACKEND.md#58-online-即時轉速公式硬體讀取)
+> **完整 FG Ratio 對照表**：參見 [M83XX_FG_Ratio_Reference.md](M83XX_FG_Ratio_Reference.md)
+
+各模式在不同場景下寫入 FG Ratio 暫存器的來源：
+
+| | COO | CCO | COP | CCC | OOO |
+|--|-----|-----|-----|-----|-----|
+| **Online Ratio 來源** | 由 `0x89[6]` 決定 | 由 `0x89[6]` 決定 | 固定寫入**閉環** | 固定寫入**閉環** | 固定寫入**開環** |
+| **`0x89[6]=0` 時** | 寫入開環轉速 | 寫入開環轉速 | — | — | — |
+| **`0x89[6]=1` 時** | 寫入閉環轉速 | 寫入閉環轉速 | — | — | — |
+| **Offline / PGM FG Ratio** | 閉環轉速 | 閉環轉速 | 閉環轉速 | 閉環轉速 | **開環轉速** |
+| **RP1 計算基準** | 閉環轉速 × RP1% | 閉環轉速 × RP1% | 閉環轉速 × RP1% | 閉環轉速 × RP1% | — |
+| **RP2 計算基準** | — | 閉環轉速 × RP2% | 閉環轉速 × RP2% | 閉環轉速 × RP2% | — |
+
+> [!NOTE]
+> - RP1 / RP2 計算不論 `0x89[6]` 為何，**一律以閉環轉速乘上百分比**。
+> - **Offline / PGM 規則**：COO、CCO、COP、CCC 寫入**閉環轉速**設定值；OOO 寫入**開環轉速**設定值。
+> - Save File 時亦遵循上述 Offline / PGM 規則。
+
 ### Common Logic
 *   **Plotting**: All curves theoretically start at `(0,0)`.
 *   **Axes**:
@@ -646,6 +667,8 @@ Each option subtracts a progressively larger offset from the current XP1 value: 
 
 ### 7.3 RPM Setting Dropdowns
 
+> **FG Ratio 完整參考**（SO Type 對照表、Online 轉速公式、各模式 Ratio 來源、Save File 規則）：參見 [M83XX_FG_Ratio_Reference.md](M83XX_FG_Ratio_Reference.md)
+
 RPM dropdowns use `List<ComboBoxDataModel>` with `SelectedValue`/`SelectedValuePath` binding instead of `ItemList`.
 
 #### FG Ratio
@@ -1052,5 +1075,6 @@ CCC mode uses a simplified layout with no XP1 Shutdown/Min controls. The fixed S
 
 ---
 
-*Consolidated: 2026-02-16 | Updated: 2026-02-23 (added M8314AA chip, CCC mode, chip comparison)*
+*Consolidated: 2026-02-16 | Updated: 2026-02-23 (added Online Test Ratio behavior table from FG Ratio Reference)*
 *See also: [M8322CA_SPEED_CURVE_BACKEND.md](M8322CA_SPEED_CURVE_BACKEND.md) for register logic, formulas, and plotting algorithms*
+*See also: [M83XX_FG_Ratio_Reference.md](M83XX_FG_Ratio_Reference.md) for FG Ratio tables, SO Type mapping, and Online RPM formulas*

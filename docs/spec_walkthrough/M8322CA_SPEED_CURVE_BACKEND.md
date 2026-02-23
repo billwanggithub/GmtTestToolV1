@@ -1,4 +1,4 @@
-# Speed Curve — Backend / Code-Behind Guide (M8322CA & M8314AA)
+﻿# Speed Curve — Backend / Code-Behind Guide (M8322CA & M8314AA)
 
 本文件為速度曲線模組的**後端邏輯開發者指南**，涵蓋 M8322CA 和 M8314AA 兩款晶片的暫存器對應、轉換公式、繪圖演算法、起停轉邏輯、RPM 計算、動態綁定、欄位重新命名與 V0 參考實作。
 
@@ -221,9 +221,9 @@ MinDutySetting = FormattableString.Invariant($"{yp1 * 0.782:F4}");       // ← 
 
 | 條件 | 起轉點 | 停轉點 | Close→Open | Open→Close |
 |:---|:---|:---|:---|:---|
-| ① XP1Mode ≠ 0 | XP1Mode + 1.2 | XP1Mode | XP1 + 1.2 | XP1 |
-| ② XP1Mode = 0, XP1 ≠ 0 | 0 | hidden | XP1 + 1.2 | XP1 |
-| ③ XP1Mode = 0, XP1 = 0 | 0 | hidden | 0 | hidden |
+| XP1Mode ≠ 0 | XP1Mode + 1.2 | XP1Mode | XP1 + 1.2 | XP1 |
+| XP1Mode = 0, XP1 ≠ 0 | 0 | hidden | XP1 + 1.2 | XP1 |
+| XP1Mode = 0, XP1 = 0 | 0 | hidden | 0 | hidden |
 
 ### 3.3 COO — Min 模式
 
@@ -303,8 +303,8 @@ case 3: // COP (M8322CA) or CCC (M8314AA)
 ## 4. Plotting Algorithms
 
 所有模式共用以下座標系：
-- **X 軸**：Input Duty Cycle (%)，範圍 0-105
-- **Y 軸（左）**：Output Duty Cycle (%)，範圍 0-105
+- **X 軸**：Input Duty Cycle (%)，範圍 0-100
+- **Y 軸（左）**：Output Duty Cycle (%)，範圍 0-100
 - **Y 軸（右）**：RP (%) — 僅 COO/CCO/COP 啟用（OOO 和 CCC 不啟用）
 
 ### 4.1 COO Mode
@@ -570,9 +570,14 @@ All Close-loop modes (COO, CCO, COP) draw green solid overlay segments **after**
 
 ## 5. RPM Calculation
 
+> **延伸閱讀**：FG Ratio 完整對照表、Online 轉速公式、SO Type 對照表請參閱 [M83XX_FG_Ratio_Reference.md](M83XX_FG_Ratio_Reference.md)
+
 ### 5.1 Purpose & Display
 
 Rpm1Setting 和 Rpm2Setting **不會繪製在速度曲線圖上**。它們是 UI 側邊面板的**綠色唯讀文字欄位**，用途為：將圖表上 RP(%) 軸的抽象百分比換算成使用者可理解的**實際馬達轉速（RPM）**。僅 COO/CCO/COP 模式使用（OOO 和 CCC 模式無閉環 RPM 概念）。
+
+> [!NOTE]
+> 本節的 RPM 計算為 **UI 顯示用途**（將 RP(%) 換算為實際 RPM）。硬體端的 **Online 即時轉速讀取**使用不同公式，詳見 [§ 5.8](#58-online-即時轉速公式硬體讀取)。
 
 ### 5.2 Data Flow
 
@@ -668,6 +673,68 @@ FG Ratio 表（index i = 0..63）：
 | **COO / CCC** | 寫入 | 同步為 CloseLoop 的值 |
 | **CCO** | 寫入（獨立） | 寫入（獨立） |
 | **OOO** | 不寫入 | 寫入 |
+
+#### Offline / PGM 模式的 FG Ratio 寫入規則
+
+上表描述的是 **Online test 時使用者選擇 RPM 下拉選單** 的寫回行為。在 **Offline**（離線）或 **PGM**（Programming）模式下，FG Ratio 暫存器的寫入規則如下：
+
+| 模式 | FG Ratio 寫入來源 |
+|:---|:---|
+| **COO** | **閉環轉速**設定值 |
+| **CCO** | **閉環轉速**設定值 |
+| **COP** | **閉環轉速**設定值 |
+| **CCC** | **閉環轉速**設定值 |
+| **OOO** | **開環轉速**設定值 |
+
+> [!NOTE]
+> OOO 模式無閉環概念，因此 Offline / PGM 時 FG Ratio 固定由**開環轉速**決定。其餘模式（COO、CCO、COP、CCC）一律使用**閉環轉速**。
+
+### 5.8 Online 即時轉速公式（硬體讀取）
+
+> **來源**：[M83XX_FG_Ratio_Reference.md](M83XX_FG_Ratio_Reference.md)
+
+Online test 時，硬體透過 `0x89[1:0]` << 8 | `0x88[7:0]` 回傳即時轉速值（10-bit, 0–1023）。顯示轉速公式如下：
+
+| 晶片 | 公式 | 備註 |
+|------|------|------|
+| M8322CA / M8314AA | 顯示轉速 = Ratio × 轉速 / 1023 | 固定 SoValue = 4，不受 SO Type 影響 |
+| M8322BX | 顯示轉速 = Ratio × 轉速 / 1023 × 4 / P | P = `0x04[2:0]` 對應的 SoValue |
+
+> [!WARNING]
+> 轉速最低會卡在 Ratio 的 **6%**。
+
+#### Ratio 來源（依模式）
+
+Online test 時寫入的 Ratio 值依模式而異，在 COO / CCO 模式下會根據 `0x89[6]` 的值動態切換：
+
+| | COO | CCO | COP | CCC | OOO |
+|--|-----|-----|-----|-----|-----|
+| **Ratio 來源** | 由 `0x89[6]` 決定 | 由 `0x89[6]` 決定 | 固定寫入**閉環** | 固定寫入**閉環** | 固定寫入**開環** |
+| **`0x89[6]=0` 時** | 寫入開環轉速 | 寫入開環轉速 | — | — | — |
+| **`0x89[6]=1` 時** | 寫入閉環轉速 | 寫入閉環轉速 | — | — | — |
+
+#### RP1 / RP2 計算基準
+
+不論 Online test 或 PGM，不論 `0x89[6]` 為何，**RP1 / RP2 一律以閉環轉速乘上百分比計算**。
+
+| 項目 | 公式 |
+|------|------|
+| RP1 RPM | 閉環轉速 × RP1(%) |
+| RP2 RPM | 閉環轉速 × RP2(%) |
+
+> [!IMPORTANT]
+> Online test 每次計算轉速前，須先確認目前 Ratio 設定值，再決定公式套用方式。
+
+#### Save File 規則
+
+使用者儲存設定檔時，FG Ratio 暫存器寫入的值依模式而異：
+
+| 晶片 | Ratio 暫存器 | COO / CCO / COP / CCC | OOO |
+|------|-------------|----------------------|-----|
+| M8322 系列 | `0x0B[7:2]` | 寫入**閉環轉速**設定值 | 寫入**開環轉速**設定值 |
+| M8314AA | `0x09[5:0]` | 寫入**閉環轉速**設定值 | 寫入**開環轉速**設定值 |
+
+**閉環轉速**和**開環轉速**需另外紀錄（非暫存器欄位）。OOO 模式無閉環概念，FG Ratio 固定由開環轉速決定。
 
 ---
 
@@ -1040,7 +1107,8 @@ UpdateM8322SpeedCurvePlot()
 
 ---
 
-*Consolidated: 2026-02-16 | Updated: 2026-02-23 (added M8314AA chip, CCC mode, formula comparison, register mapping)*
+*Consolidated: 2026-02-16 | Updated: 2026-02-23 (added Online RPM formula, Ratio source by mode, Save File rules from FG Ratio Reference)*
 *See also: [M8322CA_SPEED_CURVE_GUIDE.md](M8322CA_SPEED_CURVE_GUIDE.md) for frontend UI architecture, XAML layout, and dropdown specifications*
+*See also: [M83XX_FG_Ratio_Reference.md](M83XX_FG_Ratio_Reference.md) for FG Ratio tables, SO Type mapping, and Online RPM formulas*
 *V0 source: `GmtTestToolV0/MXXXX/ViewModels/M8322/MxxxxViewModel.M8322.cs` Line 1845-2054*
 *V1 source: `ViewModels/M8322caViewModel.cs`, `ViewModels/M8314aaViewModel.cs`, `Views/M8322ca/SpeedCurve*Control.xaml.cs`, `Views/M8314aa/SpeedCurve*Control.xaml.cs`*
