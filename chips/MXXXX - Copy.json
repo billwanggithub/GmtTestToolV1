@@ -419,8 +419,8 @@
                   "resetValue": 63,
                   "fields": [
                     {
-                      "name": "XP1 Shutdown mode(%)",
-                      "tag": "XP1 Shutdown mode(%)",
+                      "name": "XP1 Shutdown(%)",
+                      "tag": "XP1 Shutdown(%)",
                       "description": "",
                       "bitOffset": 6,
                       "bitWidth": 2,
@@ -1528,8 +1528,8 @@
                   "resetValue": 63,
                   "fields": [
                     {
-                      "name": "XP1 Shutdown mode(%)",
-                      "tag": "XP1 Shutdown mode(%)",
+                      "name": "XP1 Shutdown(%)",
+                      "tag": "XP1 Shutdown(%)",
                       "description": "",
                       "bitOffset": 6,
                       "bitWidth": 2,
@@ -2723,8 +2723,8 @@
                   "resetValue": 63,
                   "fields": [
                     {
-                      "name": "XP1 Shutdown mode(%)",
-                      "tag": "XP1 Shutdown mode(%)",
+                      "name": "XP1 Shutdown(%)",
+                      "tag": "XP1 Shutdown(%)",
                       "description": "",
                       "bitOffset": 6,
                       "bitWidth": 2,
@@ -5921,7 +5921,7 @@
                     },
                     {
                       "name": "XP2(%)",
-                      "tag": "XP2",
+                      "tag": "XP2(%)",
                       "description": "XP2(0~15) => = value*3.128+53.08%",
                       "bitOffset": 2,
                       "bitWidth": 4,
@@ -5930,14 +5930,14 @@
                       }
                     },
                     {
-                      "name": "XP1 Shutdown / min fan curve",
-                      "tag": "XP1 Shutdown",
+                      "name": "XP1 Shutdown/Min",
+                      "tag": "XP1 Shutdown/Min",
                       "description": "",
                       "bitOffset": 6,
                       "bitWidth": 1,
                       "options": [
-                        "shutdown",
-                        "min fan curve"
+                        "Shutdown",
+                        "Minimum"
                       ]
                     },
                     {
@@ -6104,8 +6104,8 @@
                       }
                     },
                     {
-                      "name": "XP1 Shutdown mode 平台0%/3.125%/6.25%/9.375%",
-                      "tag": "XP1 Shutdown mode",
+                      "name": "XP1 Shutdown(%)",
+                      "tag": "XP1 Shutdown(%)",
                       "description": "",
                       "bitOffset": 6,
                       "bitWidth": 2,
@@ -6739,7 +6739,7 @@
                       ]
                     },
                     {
-                      "name": "xp1",
+                      "name": "xp1(%)",
                       "tag": "xp1",
                       "description": "0 ~ 50% (1.5625%/step, 32step)",
                       "bitOffset": 0,
@@ -6780,8 +6780,8 @@
                       "bitWidth": 1
                     },
                     {
-                      "name": "xp2",
-                      "tag": "xp2",
+                      "name": "xp2(%)",
+                      "tag": "xp2(%)",
                       "description": "50%~100% (1.5625%/step, 32step)",
                       "bitOffset": 0,
                       "bitWidth": 5,

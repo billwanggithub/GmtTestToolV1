@@ -36,7 +36,8 @@ namespace GmtTestTool.Views.M8314aa
             SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
             SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 100, SpeedCurvePlot.Plot.Axes.Right);
 
-            SpeedCurvePlot.Plot.Title("Open Loop");
+            // 停用縮放/平移互動
+            SpeedCurvePlot.UserInputProcessor.Disable();
 
             // Init Cursor Helper
             _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
@@ -112,6 +113,14 @@ namespace GmtTestTool.Views.M8314aa
                 double rp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
                 double yp2 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 51.516;
 
+                double yp1 = (_viewModel.Field0500?.Field?.NumericValue ?? 0) * 1.564;
+
+                // 驗證 CCO 順序：YP2 >= RP2 >= YP1 >= RP1
+                var violations = new List<string>();
+                if (yp1 < rp1) violations.Add($"YP1({yp1:F1}) < RP1({rp1:F1})");
+                if (rp2 < yp1) violations.Add($"RP2({rp2:F1}) < YP1({yp1:F1})");
+                if (yp2 < rp2) violations.Add($"YP2({yp2:F1}) < RP2({rp2:F1})");
+
                 // Start Logic
                 bool isMinMode = (_viewModel.Field0406?.Field?.NumericValue ?? 0) == 1;
 
@@ -128,6 +137,27 @@ namespace GmtTestTool.Views.M8314aa
                 else
                 {
                     xp1ModeVal = (_viewModel.Field0806?.Field?.NumericValue ?? 0) * 3.125;
+                }
+
+                // XP 順序驗證（依模式而定）
+                if (isMinMode)
+                {
+                    if (xp2 < xp1) violations.Add($"XP2({xp2:F1}) < XP1({xp1:F1})");
+                }
+                else
+                {
+                    if (xp1 < xp1ModeVal) violations.Add($"XP1({xp1:F1}) < XP1 Shutdown({xp1ModeVal:F1})");
+                    if (xp2 < xp1) violations.Add($"XP2({xp2:F1}) < XP1({xp1:F1})");
+                }
+
+                if (violations.Count > 0)
+                {
+                    string rule = (string)Application.Current.FindResource("SpeedCurve_CcoOrderRule");
+                    _viewModel.CcoSpeedCurveWarning = $"⚠ {rule}\n   {string.Join(", ", violations)}";
+                }
+                else
+                {
+                    _viewModel.CcoSpeedCurveWarning = null;
                 }
 
                 // Minimum 模式下停用 XP1 Shutdown mode(%)

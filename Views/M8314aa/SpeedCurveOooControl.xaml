@@ -103,13 +103,20 @@
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
 
+            <!-- Open Loop 圖例 -->
+            <ListBoxItem Canvas.Left="260" Canvas.Top="0" IsHitTestVisible="False">
+                <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
+                    Open Loop <Run FontFamily="Consolas">─ ─ ─ ─</Run>
+                </TextBlock>
+            </ListBoxItem>
+
             <!--  Plot  -->
             <ListBoxItem
                 x:Name="SpeedCurvePlot_Container"
                 Canvas.Left="250"
-                Canvas.Top="15"
+                Canvas.Top="25"
                 Width="680"
-                Height="450">
+                Height="440">
                 <Border
                     Background="White"
                     BorderBrush="#CCC"

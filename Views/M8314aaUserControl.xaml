@@ -79,7 +79,7 @@
                 <DockPanel Background="#F0F0F0" LastChildFill="True">
                     <!-- Header: Mode selector + SO value + Close Loop RPM + Cursor -->
                     <Border DockPanel.Dock="Top" Background="White" BorderBrush="#CCC" BorderThickness="0,0,0,1" Padding="10">
-                        <Viewbox Stretch="Uniform" HorizontalAlignment="Left">
+                        <Viewbox Stretch="Uniform" HorizontalAlignment="Left" MaxHeight="36">
                             <StackPanel Orientation="Horizontal">
                                 <ContentControl Content="{Binding Field0400}" Width="160"
                                                 ContentTemplate="{StaticResource SimpleFieldNodeTemplate}"
@@ -106,11 +106,6 @@
                                                 VerticalAlignment="Center" Margin="20,0,0,0"
                                                 Visibility="{Binding IsBackDoorOrEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
 
-                                <!-- Cursor Control -->
-                                <StackPanel Orientation="Horizontal" Margin="30,0,0,0" VerticalAlignment="Center">
-                                    <CheckBox Content="Cursor" IsChecked="{Binding IsShowCursor}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding CursorStatusText}" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold" Foreground="Blue"/>
-                                </StackPanel>
                             </StackPanel>
                         </Viewbox>
                     </Border>

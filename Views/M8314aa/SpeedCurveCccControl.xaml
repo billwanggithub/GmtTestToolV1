@@ -105,13 +105,20 @@
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
 
+            <!-- Close Loop 圖例（左上方 Y 軸上方） -->
+            <ListBoxItem Canvas.Left="260" Canvas.Top="5" IsHitTestVisible="False">
+                <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
+                    Close Loop <Run FontFamily="Consolas">────</Run>
+                </TextBlock>
+            </ListBoxItem>
+
             <!--  Plot  -->
             <ListBoxItem
                 x:Name="SpeedCurvePlot_Container"
                 Canvas.Left="250"
-                Canvas.Top="15"
+                Canvas.Top="25"
                 Width="680"
-                Height="450">
+                Height="440">
                 <Border
                     Background="White"
                     BorderBrush="#CCC"
@@ -195,6 +202,23 @@
                 Content="{Binding Field0402}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
 
+            <!--  CCC Speed Curve Order Warning  -->
+            <ListBoxItem
+                x:Name="CccWarning_Container"
+                Canvas.Left="540"
+                Canvas.Top="534"
+                Width="400"
+                Height="80">
+                <TextBlock
+                    Padding="6,4"
+                    Background="#FFF3E0"
+                    FontSize="12"
+                    Foreground="#E65100"
+                    Text="{Binding CccSpeedCurveWarning}"
+                    TextWrapping="Wrap"
+                    Visibility="{Binding CccSpeedCurveWarning, Converter={StaticResource NotNullToVisibilityConverter}}" />
+            </ListBoxItem>
+
             <!--  STATUS BOX (Bottom Left)  -->
             <ListBoxItem
                 x:Name="border_Container"
@@ -217,7 +241,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding RunStartPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="100" Margin="2">
+                        <StackPanel Width="100" Margin="2" Visibility="Collapsed">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="停轉點(%)" />
                             <TextBox
                                 VerticalAlignment="Center"
@@ -227,7 +251,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding RunStopPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="150" Margin="2">
+                        <StackPanel Width="150" Margin="2" Visibility="Collapsed">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="Close loop -&gt; Open(%)" />
                             <TextBox
                                 VerticalAlignment="Center"
@@ -237,7 +261,7 @@
                                 Style="{StaticResource RegisterTextBoxStyle}"
                                 Text="{Binding Close2OpenPoint, UpdateSourceTrigger=LostFocus}" />
                         </StackPanel>
-                        <StackPanel Width="150" Margin="2">
+                        <StackPanel Width="150" Margin="2" Visibility="Collapsed">
                             <TextBox Style="{StaticResource CurveLabelStyle}" Text="Open loop -&gt; Close(%)" />
                             <TextBox
                                 VerticalAlignment="Center"

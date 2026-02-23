@@ -105,13 +105,26 @@
                 </ItemsPanelTemplate>
             </ListBox.ItemsPanel>
 
+            <!-- Open Loop 圖例 -->
+            <ListBoxItem Canvas.Left="260" Canvas.Top="0" IsHitTestVisible="False">
+                <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
+                    Open Loop <Run FontFamily="Consolas">─ ─ ─ ─</Run>
+                </TextBlock>
+            </ListBoxItem>
+            <!-- Close Loop 圖例 -->
+            <ListBoxItem Canvas.Left="750" Canvas.Top="0" IsHitTestVisible="False">
+                <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
+                    Close Loop <Run FontFamily="Consolas">────</Run>
+                </TextBlock>
+            </ListBoxItem>
+
             <!--  Plot  -->
             <ListBoxItem
                 x:Name="SpeedCurvePlot_Container"
                 Canvas.Left="250.0"
-                Canvas.Top="15.0"
+                Canvas.Top="25.0"
                 Width="680.0"
-                Height="450.0">
+                Height="440.0">
                 <Border
                     Background="White"
                     BorderBrush="#CCC"
@@ -201,7 +214,7 @@
             <ListBoxItem
                 x:Name="MinDuty_Field_Container"
                 Canvas.Left="13.6"
-                Canvas.Top="300.3"
+                Canvas.Top="337.8"
                 Width="220.0"
                 Height="40.0">
                 <Viewbox Stretch="Fill">
@@ -230,7 +243,7 @@
             <ListBoxItem
                 x:Name="YP1_Container"
                 Canvas.Left="12.4"
-                Canvas.Top="337.8"
+                Canvas.Top="300.3"
                 Width="220.0"
                 Height="40.0"
                 Content="{Binding Field0700}"
@@ -309,6 +322,23 @@
                 Height="40.0"
                 Content="{Binding Field0600}"
                 ContentTemplate="{StaticResource CanvasFieldTemplate}" />
+
+            <!--  CCO Speed Curve Order Warning  -->
+            <ListBoxItem
+                x:Name="CcoWarning_Container"
+                Canvas.Left="540"
+                Canvas.Top="515.0"
+                Width="400"
+                Height="80">
+                <TextBlock
+                    Padding="6,4"
+                    Background="#FFF3E0"
+                    FontSize="12"
+                    Foreground="#E65100"
+                    Text="{Binding CcoSpeedCurveWarning}"
+                    TextWrapping="Wrap"
+                    Visibility="{Binding CcoSpeedCurveWarning, Converter={StaticResource NotNullToVisibilityConverter}}" />
+            </ListBoxItem>
 
             <!--  4. STATUS BOX (Bottom Left)  -->
             <ListBoxItem

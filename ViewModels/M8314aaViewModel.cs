@@ -259,6 +259,21 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     /// OOO 速度曲線的 XP/YP 順序警告訊息（XP3>XP2>XP1, YP3>YP2>YP1）
     /// </summary>
     [ObservableProperty] private string? _oooSpeedCurveWarning;
+
+    /// <summary>
+    /// CCC 速度曲線的順序警告訊息（XP2>=XP1, RP3>=RP2>=RP1）
+    /// </summary>
+    [ObservableProperty] private string? _cccSpeedCurveWarning;
+
+    /// <summary>
+    /// COO 速度曲線的順序警告訊息（YP2>=YP1>=RP1, XP 順序依模式而定）
+    /// </summary>
+    [ObservableProperty] private string? _cooSpeedCurveWarning;
+
+    /// <summary>
+    /// CCO 速度曲線的順序警告訊息（YP2>=RP2>=YP1>=RP1, XP 順序依模式而定）
+    /// </summary>
+    [ObservableProperty] private string? _ccoSpeedCurveWarning;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
     [ObservableProperty] private uint? _rpmSettingCloseLoopSelectedIndex;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
@@ -781,6 +796,12 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             bool isCCC = (mode == 3);
             bool isCooCop = (mode == 0);
 
+            // 清除非當前模式的速度曲線警告
+            if (mode != 0) CooSpeedCurveWarning = null; // COO = 0
+            if (mode != 1) CcoSpeedCurveWarning = null; // CCO = 1
+            if (!isOOO) OooSpeedCurveWarning = null;     // OOO = 2
+            if (!isCCC) CccSpeedCurveWarning = null;     // CCC = 3
+
             if (isOOO)
             {
                 _logger.Information("[M8314AA] Switching to OOO Mode: Updating XP3/YP3 labels and Inverted Formulas");
@@ -821,8 +842,6 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             }
             else
             {
-                // 非 OOO 模式，清除警告
-                OooSpeedCurveWarning = null;
 
                 // Restore Standard Mode
                 if (Field0700?.Field != null)

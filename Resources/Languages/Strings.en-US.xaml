@@ -419,6 +419,10 @@
     <!-- ========================================
          Speed Curve
          ======================================== -->
-    <sys:String x:Key="SpeedCurve_OooOrderRule">Required order: XP3 > XP2 > XP1, YP3 > YP2 > YP1</sys:String>
+    <sys:String x:Key="SpeedCurve_OooOrderRule">Required order: YP3 ≥ YP2 ≥ YP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CccOrderRule">Required order: XP2 ≥ XP1, RP3 ≥ RP2 ≥ RP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CooOrderRule">Required order: YP2 ≥ YP1 ≥ RP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CcoOrderRule">Required order: YP2 ≥ RP2 ≥ YP1 ≥ RP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CopOrderRule">Required order: YP2 ≥ RP2 ≥ YP1 ≥ RP1</sys:String>
 
 </ResourceDictionary>

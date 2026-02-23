@@ -419,6 +419,10 @@
     <!-- ========================================
          速度曲线
          ======================================== -->
-    <sys:String x:Key="SpeedCurve_OooOrderRule">必须符合顺序：XP3 > XP2 > XP1，YP3 > YP2 > YP1</sys:String>
+    <sys:String x:Key="SpeedCurve_OooOrderRule">必须符合顺序：YP3 ≥ YP2 ≥ YP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CccOrderRule">必须符合顺序：XP2 ≥ XP1，RP3 ≥ RP2 ≥ RP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CooOrderRule">必须符合顺序：YP2 ≥ YP1 ≥ RP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CcoOrderRule">必须符合顺序：YP2 ≥ RP2 ≥ YP1 ≥ RP1</sys:String>
+    <sys:String x:Key="SpeedCurve_CopOrderRule">必须符合顺序：YP2 ≥ RP2 ≥ YP1 ≥ RP1</sys:String>
 
 </ResourceDictionary>

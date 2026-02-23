@@ -130,8 +130,21 @@
                 <!--  COO Layout Items  -->
                 <!--  =============================================  -->
 
+                <!-- Open Loop 圖例 -->
+                <ListBoxItem Canvas.Left="260" Canvas.Top="0" IsHitTestVisible="False">
+                    <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
+                        Open Loop <Run FontFamily="Consolas">─ ─ ─ ─</Run>
+                    </TextBlock>
+                </ListBoxItem>
+                <!-- Close Loop 圖例 -->
+                <ListBoxItem Canvas.Left="750" Canvas.Top="0" IsHitTestVisible="False">
+                    <TextBlock FontSize="16" FontWeight="Bold" Foreground="Green">
+                        Close Loop <Run FontFamily="Consolas">────</Run>
+                    </TextBlock>
+                </ListBoxItem>
+
                 <!-- Plot -->
-                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="250" Canvas.Top="15" Width="680" Height="450">
+                <ListBoxItem x:Name="SpeedCurvePlot_Container" Canvas.Left="250" Canvas.Top="25" Width="680" Height="440">
                     <Border BorderBrush="#CCC" BorderThickness="1" Background="White">
                         <scott:WpfPlot x:Name="SpeedCurvePlot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                     </Border>
@@ -157,7 +170,7 @@
                 </ListBoxItem>
 
                 <!-- Min. Duty (%) = YP1 * 0.5 -->
-                <ListBoxItem x:Name="MinDuty_Container" Canvas.Left="10" Canvas.Top="300" Width="220" Height="40">
+                <ListBoxItem x:Name="MinDuty_Container" Canvas.Left="10" Canvas.Top="340" Width="220" Height="40">
                     <Viewbox Stretch="Fill">
                         <DockPanel LastChildFill="True" Width="220" Height="40">
                             <TextBox Text="Min. Duty(%)" Style="{StaticResource CurveLabelStyle}"
@@ -172,7 +185,7 @@
                 </ListBoxItem>
 
                 <!-- YP1 (%) / Field0700 -->
-                <ListBoxItem x:Name="YP1_Container" Canvas.Left="10" Canvas.Top="340" Width="220" Height="40"
+                <ListBoxItem x:Name="YP1_Container" Canvas.Left="10" Canvas.Top="300" Width="220" Height="40"
                              Content="{Binding Field0700}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
 
                 <!-- RP1 (%) / Field0900 -->
@@ -210,6 +223,23 @@
                 <!-- XP2 (%) -->
                 <ListBoxItem x:Name="XP2_Container" Canvas.Left="705.7" Canvas.Top="482" Width="220" Height="40"
                              Content="{Binding Field0600}" ContentTemplate="{StaticResource CanvasFieldTemplate}"/>
+
+                <!--  COO Speed Curve Order Warning  -->
+                <ListBoxItem
+                    x:Name="CooWarning_Container"
+                    Canvas.Left="540"
+                    Canvas.Top="534.8"
+                    Width="400"
+                    Height="80">
+                    <TextBlock
+                        Padding="6,4"
+                        Background="#FFF3E0"
+                        FontSize="12"
+                        Foreground="#E65100"
+                        Text="{Binding CooSpeedCurveWarning}"
+                        TextWrapping="Wrap"
+                        Visibility="{Binding CooSpeedCurveWarning, Converter={StaticResource NotNullToVisibilityConverter}}" />
+                </ListBoxItem>
 
                 <!--  4. STATUS BOX (Bottom Left)  -->
                 <ListBoxItem

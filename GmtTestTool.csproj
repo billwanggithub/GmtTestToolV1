@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>2.0.9544.948</AssemblyVersion>
-    <FileVersion>2.0.9544.947</FileVersion>
+    <AssemblyVersion>2.0.9550.975</AssemblyVersion>
+    <FileVersion>2.0.9550.974</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Allow custom configurations (Debug-MXXXX, etc.) without warnings -->
@@ -133,6 +133,9 @@
     <None Update="scripts\test_map.py">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="GuiTestSetting\" />
   </ItemGroup>
   <!-- Chip family config switching: always copies appsettings_<family>.json to output as appsettings.json -->
   <!-- Edit appsettings_mxxxx.json / appsettings_gxxxx.json in project root to change settings -->

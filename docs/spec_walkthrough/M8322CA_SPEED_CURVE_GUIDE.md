@@ -1,6 +1,6 @@
-# M8322CA Speed Curve — Frontend / GUI Guide
+# Speed Curve — Frontend / GUI Guide (M8322CA & M8314AA)
 
-本文件為 M8322CA 速度曲線模組的**前端 UI 開發者指南**，涵蓋 UI 架構、XAML 佈局規則、Canvas 拖曳系統、下拉選單規格、座標參考與效能優化。
+本文件為速度曲線模組的**前端 UI 開發者指南**，涵蓋 M8322CA 和 M8314AA 兩款晶片的 UI 架構、XAML 佈局規則、Canvas 拖曳系統、下拉選單規格、座標參考與效能優化。
 
 > **後端邏輯**（暫存器、公式、繪圖演算法、RPM 計算）請參閱 [M8322CA_SPEED_CURVE_BACKEND.md](M8322CA_SPEED_CURVE_BACKEND.md)
 
@@ -14,39 +14,66 @@
 - `SpeedCurve_Performance_Optimization_Summary.md`
 - `M8322CA_Speed_Curve_Dynamic_Dropdown Lists.md` (dropdown specs)
 - `M8322_GUI_Speed_Curve_統整.md` (mode comparison)
+- `GuiTestSetting/M8314_Speed_Curve_WalkThrough.md` (M8314AA walkthrough)
 
 ---
 
 ## Table of Contents
 
 1. [Overview](#1-overview)
-2. [Four-Mode Overview & Comparison](#2-four-mode-overview--comparison)
-3. [UI Architecture (Draggable Canvas)](#3-ui-architecture-draggable-canvas)
-4. [XAML Layout Rules](#4-xaml-layout-rules)
-5. [Drag & Resize Interaction](#5-drag--resize-interaction)
-6. [Dropdown Specifications](#6-dropdown-specifications)
-7. [Startup Behavior Visualization](#7-startup-behavior-visualization)
-8. [Troubleshooting & Resolved Issues](#8-troubleshooting--resolved-issues)
-9. [Appendix A: Performance Optimization History](#appendix-a-performance-optimization-history)
-10. [Appendix B: Four-Mode Unified Coordinate Reference](#appendix-b-four-mode-unified-coordinate-reference)
+2. [Chip Comparison Summary](#2-chip-comparison-summary)
+3. [Five-Mode Overview & Comparison](#3-five-mode-overview--comparison)
+4. [UI Architecture (Draggable Canvas)](#4-ui-architecture-draggable-canvas)
+5. [XAML Layout Rules](#5-xaml-layout-rules)
+6. [Drag & Resize Interaction](#6-drag--resize-interaction)
+7. [Dropdown Specifications](#7-dropdown-specifications)
+8. [Startup Behavior Visualization](#8-startup-behavior-visualization)
+9. [Troubleshooting & Resolved Issues](#9-troubleshooting--resolved-issues)
+10. [Appendix A: Performance Optimization History](#appendix-a-performance-optimization-history)
+11. [Appendix B: Unified Coordinate Reference](#appendix-b-unified-coordinate-reference)
 
 ---
 
 ## 1. Overview
 
-This document serves as the definitive frontend reference for the **M8322CA Speed Curve** module. It covers the UI implementation using the "Draggable Canvas" pattern, dropdown specifications, and performance optimization.
+This document serves as the definitive frontend reference for the **Speed Curve** module, covering both **M8322CA** and **M8314AA** chips. It covers the UI implementation using the "Draggable Canvas" pattern, dropdown specifications, and performance optimization.
 
 ### Core Goals
-1.  **Exact UI Fidelity**: Replicate reference design layouts for 4 speed profiles (COO, CCO, COP, OOO).
+1.  **Exact UI Fidelity**: Replicate reference design layouts for speed profiles (COO, CCO, OOO, COP/CCC).
 2.  **Runtime Flexibility**: Allow UI elements to be repositioned via drag-and-drop.
 3.  **Complex Logic**: Handle intricate dependencies between registers (e.g., OOO mode remapping RP1 to XP3).
 4.  **Real-time Visualization**: Plot the speed curve dynamically using ScottPlot 5.
 
 ---
 
-## 2. Four-Mode Overview & Comparison
+## 2. Chip Comparison Summary
 
-Speed Curve Mode 由暫存器 `0x05[0:1]`（`Field0500`）控制：
+M8322CA and M8314AA share the same speed curve architecture but differ in register addresses, bit widths, formulas, and their exclusive fourth mode.
+
+| Aspect | M8322CA | M8314AA |
+|:---|:---|:---|
+| **Modes** | COO(0), CCO(1), OOO(2), COP(3) | COO(0), CCO(1), OOO(2), CCC(3) |
+| **Mode register** | `Field0500` (0x05[1:0]) | `Field0400` (0x04[1:0]) |
+| **Exclusive mode** | COP (Close-Open-Protection) | CCC (Close-Close-Close) |
+| **YP1 bit width** | 6-bit (64 items, step 0.782) | 5-bit (32 items, step 1.564) |
+| **YP2 bit width** | 6-bit (64 items) | 5-bit (32 items) |
+| **RP2/YP3 items** | 64 | 63 |
+| **OOO XP1 Shutdown** | Custom fixed list `{7.82, 4.695, 1.57, 0}` | Same XP1-based dynamic list as standard modes |
+| **YP1 label rename** | "Min. Duty(%)" in COO/COP | Always "YP1(%)" (MinDuty shown separately) |
+| **Header RPM label** | 閉環轉速 (Close Loop RPM) | 開環轉速 (Open Loop RPM) |
+| **FG Ratio field** | `Field0B02` (0x0B[7:2]) | `Field0900` (0x09[5:0]) |
+| **View files** | `Views/M8322ca/` | `Views/M8314aa/` |
+| **ViewModel** | `M8322caViewModel.cs` | `M8314aaViewModel.cs` |
+| **Base class** | `M8322ViewModelBase` | `M8314ViewModelBase` |
+| **Parent control** | `M8322caUserControl.xaml` | `M8314aaUserControl.xaml` |
+
+---
+
+## 3. Five-Mode Overview & Comparison
+
+### M8322CA
+
+Speed Curve Mode 由暫存器 `0x05[1:0]`（`Field0500`）控制：
 
 | 模式值 | 名稱 | 全稱 | 曲線特徵 | 繪圖線型 |
 |:---:|:---:|:---|:---|:---:|
@@ -55,25 +82,39 @@ Speed Curve Mode 由暫存器 `0x05[0:1]`（`Field0500`）控制：
 | 2 | **OOO** | Open-Open-Open | 4 點曲線，RP1→XP3 / RP2→YP3 重新映射 | **虛線** |
 | 3 | **COP** | Close-Open-Protection | 同 COO 架構 + 橘色 RPM Limit 線 (Protect Level) | 實線+虛線+橘線 |
 
+### M8314AA
+
+Speed Curve Mode 由暫存器 `0x04[1:0]`（`Field0400`）控制：
+
+| 模式值 | 名稱 | 全稱 | 曲線特徵 | 繪圖線型 |
+|:---:|:---:|:---|:---|:---:|
+| 0 | **COO** | Close-Open-Open | 3 點曲線（XP1, XP2），RP1 為起始閉環值 | 實線+虛線 |
+| 1 | **CCO** | Close-Close-Open | 含 RP2 中間轉換點，XP2 處垂直跳變 | 實線+虛線 |
+| 2 | **OOO** | Open-Open-Open | 4 點曲線，RP1→XP3 / RP2→YP3 重新映射 | **虛線** |
+| 3 | **CCC** | Close-Close-Close | 全閉環階梯函數，SD Duty 固定 6.3% | **實線** |
+
 ### Mode Differences Quick Comparison
 
-| 特性 | COO | CCO | OOO | COP |
-|:---|:---:|:---:|:---:|:---:|
-| 曲線控制點數 | 2 (XP1, XP2) | 2 (XP1, XP2) | 3 (XP1, XP2, XP3) | 2 (XP1, XP2) |
-| RP1 用途 | Min Duty | Start Level | → XP3（重映射） | Min Duty |
-| RP2 用途 | RPM 計算 | 中間 Level | → YP3（重映射） | RPM Limit 線 |
-| YP1 標籤 | Min. Duty(%) | YP1(%) | YP1(%) | Min. Duty(%) |
-| 右側 Y 軸（RPM） | 有 | 有 | 無 | 有 |
-| XP2 公式 | 標準 | 標準 | **反轉（Base 75）** | 標準 |
-| YP2 公式 | 標準 | 標準 | **反轉（Base 75）** | 標準 |
-| XP1 Shutdown 列表 | 標準 | 標準 | **自訂遞減** | 標準 |
+| 特性 | COO | CCO | OOO | COP (M8322CA) | CCC (M8314AA) |
+|:---|:---:|:---:|:---:|:---:|:---:|
+| 曲線控制點數 | 2 (XP1, XP2) | 2 (XP1, XP2) | 3 (XP1, XP2, XP3) | 2 (XP1, XP2) | 2 (XP1, XP2) |
+| RP1 用途 | Min Duty | Start Level | → XP3（重映射） | Min Duty | 第 1 閉環速度 |
+| RP2 用途 | RPM 計算 | 中間 Level | → YP3（重映射） | RPM Limit 線 | 第 2 閉環速度 |
+| YP1 標籤 (M8322CA) | Min. Duty(%) | YP1(%) | YP1(%) | Min. Duty(%) | — |
+| YP1 標籤 (M8314AA) | YP1(%) | YP1(%) | YP1(%) | — | — |
+| 右側 Y 軸（RPM） | 有 | 有 | 無 | 有 | 無 |
+| XP2 公式 | 標準 | 標準 | **反轉（Base 75）** | 標準 | 標準 |
+| YP2 公式 | 標準 | 標準 | **反轉（Base 75）** | 標準 | — (YP2→RP3) |
+| XP1 Shutdown 列表 (M8322CA) | 標準 | 標準 | **自訂遞減** | 標準 | — |
+| XP1 Shutdown 列表 (M8314AA) | 標準 | 標準 | 標準 | — | — |
+| Chip Applicability | Both | Both | Both | M8322CA only | M8314AA only |
 
 ### Common Logic
 *   **Plotting**: All curves theoretically start at `(0,0)`.
 *   **Axes**:
     *   **X-Axis**: Input Duty Cycle (%).
     *   **Y-Axis (Left)**: Output Duty Cycle (%).
-    *   **Y-Axis (Right)**: Output RPM (%) — Enabled for COO/CCO/COP only.
+    *   **Y-Axis (Right)**: Output RPM (%) — Enabled for COO/CCO/COP only (not OOO or CCC).
 
 ### Mode Specifics (UI Perspective)
 
@@ -81,9 +122,10 @@ Speed Curve Mode 由暫存器 `0x05[0:1]`（`Field0500`）控制：
 *   **Curve Structure**:
     *   **Close Loop (Solid green)**: Shutdown → `(0,0) → (xp1ModeVal,0) → (xp1ModeVal,RP1) → (XP1,RP1)` | Minimum → `(0,RP1) → (XP1,RP1)`
     *   **Open Loop (Dashed green)**: `(XP1,YP1) → (XP2,YP2) → (100,100)`
-*   **Min. Duty(%)**: Calculated as `YP1(%) * 0.5`, displayed as a read-only TextBox (not a ComboBox). YP1(%) is shown separately using `CanvasFieldTemplate`.
+*   **Min. Duty(%)** (M8322CA): Calculated as `YP1(%) * 0.5`, displayed as a read-only TextBox (not a ComboBox). YP1(%) is shown separately using `CanvasFieldTemplate`.
+*   **M8314AA**: YP1 is always labelled "YP1(%)" (never renamed to "Min. Duty(%)"). MinDuty is shown as a separate read-only field.
 *   **Reference Lines**: DeepSkyBlue dashed lines (LineWidth=1.5) for XP1/YP1, XP2/YP2, 100/100 (horizontal from Y-axis to point, vertical from X-axis to point). RP1 horizontal reference line spans full chart width (0→100) connecting left and right Y-axes.
-*   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode (`Field0604 == 1`). The control remains visible but non-interactive.
+*   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode (`Field0604 == 1` for M8322CA, `Field0406 == 1` for M8314AA). The control remains visible but non-interactive.
 *   **Bottom Row Layout**: XP1 Shutdown/Min → XP1 Shutdown mode(%) → XP1(%) → XP2(%) horizontally.
 
 #### B. CCO (Close-Close-Open)
@@ -92,7 +134,7 @@ Speed Curve Mode 由暫存器 `0x05[0:1]`（`Field0500`）控制：
 *   **Registers Used**: Adds `RP2` for intermediate close-loop control.
 *   **Same bottom row horizontal layout as COO. XP1 Shutdown mode(%) disabled in Min mode.**
 
-#### C. COP (Close-Open-Protection)
+#### C. COP (Close-Open-Protection) — M8322CA Only
 *   **Curve Structure**:
     *   **Close Loop (Solid green)**: Shutdown → `(0,0) → (xp1ModeVal,0) → (xp1ModeVal,RP1) → (XP1,RP1)` | Minimum → `(0,RP1) → (XP1,RP1)` — same as COO
     *   **Open Loop (Dashed green)**: `(XP1,YP1) → (XP2,YP2) → (100,100)` — same as COO
@@ -102,6 +144,17 @@ Speed Curve Mode 由暫存器 `0x05[0:1]`（`Field0500`）控制：
 *   **Status Box**: Has named panels (`RunStopPointPanel`, `Open2ClosePointPanel`) with code-behind visibility toggling — same logic as COO.
 *   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode (`Field0604 == 1`).
 *   **Bottom Row Layout**: XP1 Shutdown/Min → XP1 Shutdown mode(%) → XP1(%) → XP2(%) horizontally — same as COO/CCO.
+
+#### D. CCC (Close-Close-Close) — M8314AA Only
+*   **Curve Structure**: Full closed-loop step function. No Close→Open transition. Motor is always in closed loop.
+    *   `(0,0) → (6.3,0) → (6.3,RP1) → (XP1,RP1) → (XP1,RP2) → (XP2,RP2) → (XP2,RP3) → (100,RP3)`
+*   **SD Duty**: Fixed at 6.3% (hardcoded first point). Not a user-adjustable parameter.
+*   **Y-axis label**: "RP(%)" (not "YP(%)") — reflects that all segments are closed-loop.
+*   **Field0600 renamed**: Shows as "RP3(%)" in CCC mode (standard modes show "YP2(%)").
+*   **No right Y-axis** (no RPM display — no open-loop segment exists).
+*   **Reference Lines**: DeepSkyBlue dashed for XP1/XP2 vertical + RP1/RP2/RP3 horizontal (all full-width 0→100).
+*   **Validation**: XP2 ≥ XP1, RP3 ≥ RP2 ≥ RP1. Orange warning banner when violated (`CccSpeedCurveWarning`).
+*   **No XP1 Shutdown/Min controls** — the start segment is always the fixed SD Duty step.
 
 #### Solid Overlay Lines (COO, CCO, COP)
 
@@ -117,31 +170,44 @@ CCO additionally draws:
 
 > See [Backend Guide § 4.6](M8322CA_SPEED_CURVE_BACKEND.md#46-solid-overlay-technique) for full implementation details.
 
-#### D. OOO (Open-Open-Open)
+#### E. OOO (Open-Open-Open)
 *   **Curve**: `Start -> (XP1, YP1) -> (XP2, YP2) -> (XP3, YP3) -> (100, 100)`
 *   **Register Remapping**: RP1 → XP3, RP2 → YP3
-*   **XP1 Shutdown List**: Uses custom descending list `{7.82, 4.695, 1.57, 0}`.
+*   **XP1 Shutdown List**:
+    *   **M8322CA**: Uses custom descending list `{7.82, 4.695, 1.57, 0}`.
+    *   **M8314AA**: Uses the same dynamic XP1-based list as standard modes (no special OOO list).
 *   **Reference Lines**: DeepSkyBlue dashed lines from each control point (XP1-3/YP1-3 and endpoint 100/100) to both axes.
 *   **Status Box**: Only shows 起轉點(%) and 停轉點(%). Close loop → Open(%) and Open loop → Close(%) are permanently hidden (OOO is pure Open Loop, no Close/Open transitions).
 *   **XP1 Shutdown mode(%)**: Disabled (greyed out) when in Minimum mode.
-*   **Order Validation Warning**: An orange warning banner (`OooWarning_Container`, Canvas.Left=540, Canvas.Top=534.8, 400×80) appears in the bottom-right when XP/YP values violate the required ordering: **XP3 > XP2 > XP1** and **YP3 > YP2 > YP1**. The warning shows specific violations (e.g., "XP2(28.1) ≤ XP1(31.3)") and is driven by the `OooSpeedCurveWarning` ViewModel property. Uses `NotNullToVisibilityConverter` for auto-show/hide. Warning text is localized via `SpeedCurve_OooOrderRule` resource key. Also applies to M8314AA OOO control.
+*   **Order Validation Warning**: An orange warning banner (`OooWarning_Container`, Canvas.Left=540, Canvas.Top=534.8, 400×80) appears in the bottom-right when XP/YP values violate the required ordering: **XP3 > XP2 > XP1** and **YP3 > YP2 > YP1**. The warning shows specific violations (e.g., "XP2(28.1) ≤ XP1(31.3)") and is driven by the `OooSpeedCurveWarning` ViewModel property. Uses `NotNullToVisibilityConverter` for auto-show/hide. Warning text is localized via `SpeedCurve_OooOrderRule` resource key. Applies to both M8322CA and M8314AA OOO controls.
 
 ---
 
-## 3. UI Architecture (Draggable Canvas)
+## 4. UI Architecture (Draggable Canvas)
 
-### 3.1 Parent Container
+### 4.1 M8322CA Parent Container
 *   **File**: `Views/M8322caUserControl.xaml`
 *   **Role**: Orchestrator. Switches content based on `Field0500` (Speed Curve Mode).
 *   **Header**: Contains global settings that persist across views, wrapped in `<Viewbox Stretch="Uniform" HorizontalAlignment="Left">` for responsive scaling:
     *   **Speed Curve Mode** (`Field0500`)
     *   **SO Type** (`Field0400`)
-    *   **開環轉速** (`M8322RpmSettingOpenLoop`)
+    *   **閉環轉速** (Close Loop RPM, `M8322RpmSettingCloseLoop`)
     *   **FG Ratio** (`Field0B02`) — visible in BackDoor/Engineering Mode only
     *   **Cursor** — toggle + status text
 
-### 3.2 Profile Views
-Located in `Views/M8322ca/`. Each view corresponds to a specific Speed Curve Mode.
+### 4.2 M8314AA Parent Container
+*   **File**: `Views/M8314aaUserControl.xaml`
+*   **Role**: Orchestrator. Switches content based on `Field0400` (Speed Curve Mode).
+*   **Header**: Contains global settings, wrapped in `<Viewbox Stretch="Uniform" HorizontalAlignment="Left">`:
+    *   **Speed Curve Mode** (`Field0400`)
+    *   **SO Type** (`Field0300`)
+    *   **開環轉速** (Open Loop RPM, `RpmSettingOpenLoop`)
+    *   **FG Ratio** (`Field0900`) — visible in BackDoor/Engineering Mode only
+*   **Note**: M8314AA header shows **Open Loop RPM**; M8322CA shows **Close Loop RPM**.
+
+### 4.3 Profile Views
+
+#### M8322CA — `Views/M8322ca/`
 
 | View | Mode | Description |
 | :--- | :--- | :--- |
@@ -150,12 +216,21 @@ Located in `Views/M8322ca/`. Each view corresponds to a specific Speed Curve Mod
 | `SpeedCurveCopControl.xaml` | **COP** (Close-Open-Protection) | Adds `RPM Limit` line and settings. |
 | `SpeedCurveOooControl.xaml` | **OOO** (Open-Open-Open) | Uses unique `XP3`/`YP3` logic. Includes specific `XP1 Shutdown/Min` switch. |
 
-### 3.3 Interaction Logic (Draggable vs Clickable)
+#### M8314AA — `Views/M8314aa/`
+
+| View | Mode | Description |
+| :--- | :--- | :--- |
+| `SpeedCurveCooControl.xaml` | **COO** (Close-Open-Open) | Standard 3-point curve with M8314AA formulas. |
+| `SpeedCurveCcoControl.xaml` | **CCO** (Close-Close-Open) | Adds `RP2` for Close-Close transition. |
+| `SpeedCurveOooControl.xaml` | **OOO** (Open-Open-Open) | Uses `XP3`/`YP3` with M8314AA formulas. |
+| `SpeedCurveCccControl.xaml` | **CCC** (Close-Close-Close) | M8314AA-only. Full closed-loop step function. |
+
+### 4.4 Interaction Logic (Draggable vs Clickable)
 *   **Container**: `ListBox` with `ItemsPanel` set to `Canvas`.
 *   **Dragging**: Enabled in code-behind when `IsUserMode == false`.
 *   **Conflict Resolution**: A helper method `IsInteractive(source)` prevents drag initiation when clicking on interactive controls like `ComboBox`, `TextBox`, `Button`, or `CheckBox`.
 
-### 3.4 Canvas Layout Pattern
+### 4.5 Canvas Layout Pattern
 
 The Draggable Canvas combines `ListBox` state management (selection, styling) with `Canvas` absolute positioning.
 
@@ -215,9 +290,9 @@ A: 是的。拖曳僅供執行時調整以找尋最佳座標。調整後需手�
 
 ---
 
-## 4. XAML Layout Rules
+## 5. XAML Layout Rules
 
-### 4.1 高度與尺寸規範
+### 5.1 高度與尺寸規範
 *   **統一高度**: 所有暫存器欄位物件 (Field) 與自定義顯示物件的容器初始高度均為 **40px**。
 *   **例外項目**:
     *   **繪圖區 (WpfPlot)**: 尺寸由 XAML 獨立定義 (通常為 680x450)。
@@ -225,7 +300,7 @@ A: 是的。拖曳僅供執行時調整以找尋最佳座標。調整後需手�
 *   **參考寬度**: 側邊欄位通常設定為 **220px**。
 *   所有內部的 `TextBlock` 與 `TextBox` 必須設定 **`VerticalAlignment="Center"`**。
 
-### 4.2 CanvasFieldTemplate (欄位物件範本)
+### 5.2 CanvasFieldTemplate (欄位物件範本)
 
 為讓暫存器欄位在縮放時保持比例且高度一致，範本中須明確設定 `Width` 與 `Height`：
 
@@ -243,11 +318,11 @@ A: 是的。拖曳僅供執行時調整以找尋最佳座標。調整後需手�
 
 > **為什麼要設 Width/Height?** `SimpleFieldNodeTemplate` 內含長度不一的文字，若不固定寬高，`Viewbox` 會根據文字長度產生不同的縮放比例，導致視覺上的高度不一。
 
-### 4.3 RegisterTextBoxStyle
+### 5.3 RegisterTextBoxStyle
 
 所有文字框應套用 **`RegisterTextBoxStyle`** 以消除 Padding 導致的微小高度偏差。
 
-### 4.4 Implementation Patterns
+### 5.4 Implementation Patterns
 
 **直接欄位綁定**：
 ```xml
@@ -292,15 +367,15 @@ A: 是的。拖曳僅供執行時調整以找尋最佳座標。調整後需手�
 
 ---
 
-## 5. Drag & Resize Interaction
+## 6. Drag & Resize Interaction
 
-### 5.1 Edit Mode
+### 6.1 Edit Mode
 當 ViewModel 的 `IsEditMode` 為 True 時，`DraggableItemStyle` 觸發：
 1.  顯示 **Orange 框線**與**背景色**。
 2.  顯示右下角的 **ResizeThumb**。
 3.  允許在畫布上拖拽 `ListBoxItem` 調整 `Canvas.Left/Top`。
 
-### 5.2 Drag Logic (Code-Behind)
+### 6.2 Drag Logic (Code-Behind)
 
 ```csharp
 private void ListBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -335,7 +410,7 @@ private void ListBox_PreviewMouseMove(object sender, MouseEventArgs e)
 }
 ```
 
-### 5.3 Scale Compensation
+### 6.3 Scale Compensation
 
 由於物件包裹在 `Viewbox Stretch="Fill"` 中，縮放時必須修正位移量：
 
@@ -361,13 +436,13 @@ private (double ScaleX, double ScaleY) GetScaleFactors()
 }
 ```
 
-### 5.4 Layout Export
+### 6.4 Layout Export
 
 視圖應實作 `ExportLayout()` 方法，遍歷 `CanvasListBox.Items`，讀取每個項目的 `Canvas.Left`, `Canvas.Top`, `Width`, `Height`，產生對應的 XAML 標籤字串供開發者貼回 XAML 檔案。
 
 ---
 
-## 6. Dropdown Specifications
+## 7. Dropdown Specifications
 
 All speed curve dropdowns share a common data flow pattern:
 
@@ -384,7 +459,7 @@ ItemList / ComboBoxList (dynamically calculated options)
 ComboBox (SelectedIndex = register value)
 ```
 
-### 6.1 Common Patterns
+### 7.1 Common Patterns
 
 #### FieldModel Structure
 
@@ -404,139 +479,149 @@ field.ItemList = newList;
 field.Refresh();   // triggers PropertyChanged for all display properties
 ```
 
-### 6.2 Speed Curve Dropdowns
+### 7.2 Speed Curve Dropdowns
 
 All of the following dropdowns are rebuilt together inside `UpdateSpeedCurveLists()`, which is guarded by a `_isUpdatingSpeedCurveLists` re-entry flag to prevent recursion.
 
 #### Xp1Var — XP1(%)
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0502` |
-| Register | REG 0x05, bits [7:2] |
-| Bit width | 6 bits (64 options) |
-| ItemList type | Dynamic |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0502` | `Field0303` |
+| Register | REG 0x05, bits [7:2] | REG 0x03, bits [7:3] |
+| Bit width | 6 bits | 5 bits |
+| Items | 32 | 32 |
 
 ```csharp
-// Initialized only if ItemList is null/empty
-Field0502.Field.ItemList = Enumerable.Range(0, 32)
+// Both chips: 32 items, same formula
+Field.ItemList = Enumerable.Range(0, 32)
     .Select(i => (object?)FormattableString.Invariant($"{i * 1.564:F3}"))
     .ToList();
 ```
-
-> Note: Despite 6 bits in the register, the current implementation generates 32 items (5-bit range).
 
 **Example (32 items):** `0.000, 1.564, 3.128, 4.692, ... , 48.484`
 
 #### Xp2Var — XP2(%)
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0600` |
-| Register | REG 0x06, bits [3:0] |
-| Bit width | 4 bits (16 options) |
-| ItemList type | Dynamic, mode-dependent |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0600` | `Field0402` |
+| Register | REG 0x06, bits [3:0] | REG 0x04, bits [5:2] |
+| Bit width | 4 bits (16 options) | 4 bits (16 options) |
+| ItemList type | Dynamic, mode-dependent | Dynamic, mode-dependent |
 
 ```csharp
-if (isOOO)  // mode == 2 && chip contains "m8322c"
+if (isOOO)
     ItemList[i] = format(75 - (15 - i) * 3.128, 3 decimals)   // Base 75
 else
     ItemList[i] = format(i * 3.128 + 53.08, 3 decimals)       // Base 53.08
 ```
 
 **Example (default, 16 items):** `53.080, 56.208, 59.336, ... , 100.000`
-**Example (OOO + M8322C, 16 items):** `28.080, 31.208, 34.336, ... , 75.000`
+**Example (OOO, 16 items):** `28.080, 31.208, 34.336, ... , 75.000`
 
 #### Yp1Var — YP1(%)
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0700` |
-| Register | REG 0x07, bits [5:0] |
-| Bit width | 6 bits (64 options) |
-| ItemList type | Dynamic |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0700` | `Field0500` |
+| Register | REG 0x07, bits [5:0] | REG 0x05, bits [4:0] |
+| Bit width | 6 bits (64 options) | **5 bits (32 options)** |
+| Step | **0.782** | **1.564** |
 
 ```csharp
-ItemList[i] = format(i * 0.782, 3 decimals)   // 64 items
+// M8322CA: 64 items
+ItemList[i] = format(i * 0.782, 3 decimals)
+
+// M8314AA: 32 items
+ItemList[i] = format(i * 1.564, 3 decimals)
 ```
 
-**Example (64 items):** `0.000, 0.782, 1.564, 2.346, ... , 49.266`
+**Example (M8322CA, 64 items):** `0.000, 0.782, 1.564, 2.346, ... , 49.266`
+**Example (M8314AA, 32 items):** `0.000, 1.564, 3.128, 4.692, ... , 48.484`
 
-#### Yp2Var — YP2(%)
+#### Yp2Var — YP2(%) / RP3(%)
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0800` |
-| Register | REG 0x08, bits [5:0] |
-| Bit width | 6 bits (64 options) |
-| ItemList type | Dynamic, mode-dependent |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0800` | `Field0600` |
+| Register | REG 0x08, bits [5:0] | REG 0x06, bits [4:0] |
+| Bit width | 6 bits (64 options) | **5 bits (32 options)** |
+| Step | **0.782** | **1.564** |
+| Offset | **50.734** | **51.516** |
 
 ```csharp
-if (isOOO)  // mode == 2 && chip contains "m8322c"
-    ItemList[i] = format(75 - (63 - i) * 0.782, 3 decimals)   // Descending from 75
-else
-    ItemList[i] = format(i * 0.782 + 50.734, 3 decimals)      // Ascending from 50.734
+// M8322CA (standard):
+ItemList[i] = format(i * 0.782 + 50.734, 3 decimals)        // 64 items
+// M8322CA (OOO):
+ItemList[i] = format(75 - (63 - i) * 0.782, 3 decimals)     // Descending from 75
+
+// M8314AA (standard):
+ItemList[i] = format(i * 1.564 + 51.516, 3 decimals)        // 32 items
+// M8314AA (OOO):
+ItemList[i] = format(75 - (31 - i) * 1.564, 3 decimals)     // Descending from 75
+// M8314AA (CCC): Same formula as standard, but field renamed to "RP3(%)"
 ```
 
-**Example (default, 64 items):** `50.734, 51.516, 52.298, ... , 100.000`
-**Example (OOO + M8322C, 64 items):** `25.734, 26.516, 27.298, ... , 75.000`
+**Example (M8322CA default, 64 items):** `50.734, 51.516, 52.298, ... , 100.000`
+**Example (M8314AA default, 32 items):** `51.516, 53.080, 54.644, ... , 100.000`
 
 #### Rp1Var — RP1(%) / XP3(%)
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0900` |
-| Register | REG 0x09, bits [5:0] |
-| Bit width | 6 bits (64 options) |
-| ItemList type | Dynamic, mode-dependent |
-| Name changes | "RP1(%)" or "XP3(%)" depending on mode |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0900` | `Field0700` |
+| Register | REG 0x09, bits [5:0] | REG 0x07, bits [5:0] |
+| Bit width | 6 bits (64 options) | 6 bits (64 options) |
+| Name changes | "RP1(%)" or "XP3(%)" | "RP1(%)" or "XP3(%)" |
 
 ```csharp
-if (isOOO)  // mode == 2 && chip contains "m8322c"
-    Field0900.Field.Name = "XP3(%)";
+if (isOOO)
+    Field.Name = "XP3(%)";
     ItemList[i] = format(100 - (63 - i) * 0.782, 3 decimals)
 else
-    Field0900.Field.Name = "RP1(%)";
+    Field.Name = "RP1(%)";
     ItemList[i] = format(i * 0.782, 3 decimals)
 ```
 
 **Example (default, 64 items):** `0.000, 0.782, 1.564, ... , 49.266`
-**Example (OOO + M8322C, 64 items):** `50.734, 51.516, 52.298, ... , 100.000`
+**Example (OOO, 64 items):** `50.734, 51.516, 52.298, ... , 100.000`
 
 #### Rp2Var — RP2(%) / YP3(%)
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0A00` |
-| Register | REG 0x0A, bits [5:0] |
-| Bit width | 6 bits (64 options) |
-| ItemList type | Dynamic |
-| Name changes | "RP2(%)" or "YP3(%)" depending on mode |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0A00` | `Field0800` |
+| Register | REG 0x0A, bits [5:0] | REG 0x08, bits [5:0] |
+| Bit width | 6 bits (64 options) | 6 bits (**63 options**) |
+| Name changes | "RP2(%)" or "YP3(%)" | "RP2(%)" or "YP3(%)" |
 
 ```csharp
-// Formula same for all modes
-ItemList[i] = format(i * 0.782 + 50.734, 3 decimals)   // 64 items
+// Both chips: same formula
+ItemList[i] = format(i * 0.782 + 50.734, 3 decimals)
 
-// Name change only
-if (isOOO) Field0A00.Field.Name = "YP3(%)";
-else        Field0A00.Field.Name = "RP2(%)";
+// Name change
+if (isOOO) Field.Name = "YP3(%)";
+else        Field.Name = "RP2(%)";
 ```
 
-**Example (64 items):** `50.734, 51.516, 52.298, ... , 100.000`
+> **M8314AA**: RP2 uses 63 items (0-62) instead of 64 (0-63).
+
+**Example (M8322CA, 64 items):** `50.734, 51.516, 52.298, ... , 100.000`
+**Example (M8314AA, 63 items):** `50.734, 51.516, 52.298, ... , 99.218`
 
 #### Xp1ModeVar — XP1 Shutdown Mode(%)
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0806` |
-| Register | REG 0x08, bits [7:6] |
-| Bit width | 2 bits (4 options) |
-| ItemList type | Dynamic, depends on XP1 value |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0806` | `Field0806` |
+| Register | REG 0x08, bits [7:6] | REG 0x08, bits [7:6] |
+| Bit width | 2 bits (4 options) | 2 bits (4 options) |
 
-**Standard modes (COO/CCO/COP):**
+**Standard modes (COO/CCO/COP/CCC):**
 
 ```csharp
-double xp1Val = Field0502.Field.NumericValue * 1.564;
+double xp1Val = XP1_Field.NumericValue * 1.564;
 Field0806.Field.ItemList = new List<object?>
 {
     $"{xp1Val:F3}",                                        // Option 0: XP1 as-is
@@ -548,7 +633,7 @@ Field0806.Field.ItemList = new List<object?>
 
 Each option subtracts a progressively larger offset from the current XP1 value: **0, 3.125, 6.25, 9.375**. Values are clamped to a minimum of 0.
 
-**OOO mode** uses a fixed custom descending list:
+**OOO mode — M8322CA only** uses a fixed custom descending list:
 
 | 暫存器值 | 百分比 (%) |
 |:---:|:---:|
@@ -557,23 +642,24 @@ Each option subtracts a progressively larger offset from the current XP1 value: 
 | 2 | 1.57 |
 | 3 | 0 |
 
-### 6.3 RPM Setting Dropdowns
+> **M8314AA**: OOO mode uses the **same dynamic XP1-based list** as standard modes (no special fixed list).
+
+### 7.3 RPM Setting Dropdowns
 
 RPM dropdowns use `List<ComboBoxDataModel>` with `SelectedValue`/`SelectedValuePath` binding instead of `ItemList`.
 
-#### FG Ratio — Field0B02
+#### FG Ratio
 
-| Property | Detail |
-|---|---|
-| ViewModel field | `Field0B02` |
-| Register | REG 0x0B, bits [7:2] |
-| Bit width | 6 bits (64 entries) |
-| List type | ComboBoxList (computed from FG Ratio table) |
+| Property | M8322CA | M8314AA |
+|---|---|---|
+| ViewModel field | `Field0B02` | `Field0900` |
+| Register | REG 0x0B, bits [7:2] | REG 0x09, bits [5:0] |
+| Bit width | 6 bits (64 entries) | 6 bits (64 entries) |
 
-M8322CA always uses `soValue = 4` (only M8322BA uses dynamic SO Type lookup).
+Both chips always use `soValue = 4` (fixed).
 
 ```csharp
-decimal soValue = 4;   // M8322CA: fixed
+decimal soValue = 4;
 var rawTable = new List<ComboBoxDataModel>();
 for (uint i = 0; i < 64; i++)
 {
@@ -587,7 +673,6 @@ for (uint i = 0; i < 64; i++)
             Math.Round(30690m * 4 / (i - 0x20) / soValue, 1)));   // inverse formula
 }
 
-// Filtered and sorted for display
 var sortedTable = rawTable
     .Where(x => x.Value != null)
     .OrderBy(x => Convert.ToDecimal(x.Value))
@@ -600,7 +685,7 @@ Key points:
 - For `i >= 0x20` (excluding `0x20`): RPM is inversely proportional
 - Final list has **62 entries** (64 - 2 nulls), sorted by RPM value ascending
 
-#### Close Loop RPM (閉環轉速)
+#### Close Loop RPM (閉環轉速) — M8322CA
 
 | Property | Detail |
 |---|---|
@@ -609,49 +694,31 @@ Key points:
 | Data source | `sortedTable` (from `UpdateFgRatioList()`) |
 | Visibility | Hidden when mode is OOO (index 2) |
 
-FG Ratio Register Write-back: When the user selects a Close Loop RPM value, `Field0B02.Field.NumericValue = selectedIdx.Value` (only when mode is not OOO).
-
-#### Open Loop RPM (開環轉速)
+#### Open Loop RPM (開環轉速) — M8314AA
 
 | Property | Detail |
 |---|---|
 | ViewModel property | `RpmSettingOpenLoop` |
-| Selection property | `RpmSettingOpenLoopSelectedIndex` (type: `uint?`, defined in `M8322ViewModelBase`) |
+| Selection property | `RpmSettingOpenLoopSelectedIndex` (type: `uint?`) |
 | Data source | `sortedTable` (from `UpdateFgRatioList()`) |
-| Visibility | Currently commented out in XAML |
 
-FG Ratio Register Write-back: When the user selects an Open Loop RPM value, `Field0B02.Field.NumericValue = selectedIdx.Value` (only when mode is OOO).
+FG Ratio Register Write-back: When the user selects an RPM value, the selected index writes to the FG Ratio register.
 
 #### RPM Setting Auto-Assignment by Mode
 
-When the speed profile changes, `AutoAssignRpmSelections(mode)` validates and auto-assigns selections. Both dropdowns are **always** defaulted to the max RPM (last item in sorted list) when unselected (`null` or `0`), regardless of mode. Mode-specific logic then applies afterward:
+When the speed profile changes, `AutoAssignRpmSelections(mode)` validates and auto-assigns selections. Both dropdowns are **always** defaulted to the max RPM (last item in sorted list) when unselected (`null` or `0`), regardless of mode.
 
-| Mode | Close Loop | Open Loop |
+| Mode | M8322CA | M8314AA |
 |:---|:---|:---|
-| COO / COP | Defaults to highest RPM | Synced to Close Loop value |
-| CCO | Defaults to highest RPM | Defaults to highest RPM (independent) |
-| OOO | Defaults to highest RPM | Defaults to highest RPM (independent) |
+| COO | CloseLoop defaults to max; OpenLoop synced to CloseLoop | CloseLoop defaults to max; OpenLoop synced to CloseLoop |
+| CCO | Both default to max (independent) | Both default to max (independent) |
+| COP | CloseLoop defaults to max; OpenLoop synced to CloseLoop | — |
+| CCC | — | CloseLoop defaults to max; OpenLoop synced to CloseLoop |
+| OOO | Both default to max (independent) | Both default to max (independent) |
 
-```csharp
-// 確保兩個下拉選單都有預設值（最大 RPM）
-if (RpmSettingCloseLoopSelectedIndex == null || RpmSettingCloseLoopSelectedIndex == 0)
-    RpmSettingCloseLoopSelectedIndex = lastIndex;
-if (RpmSettingOpenLoopSelectedIndex == null || RpmSettingOpenLoopSelectedIndex == 0)
-    RpmSettingOpenLoopSelectedIndex = lastIndex;
+### 7.4 Update Triggers
 
-// 模式特定邏輯：COO/COP 模式下開環跟隨閉環
-switch (mode)
-{
-    case 0: // COO
-    case 3: // COP
-        RpmSettingOpenLoopSelectedIndex = RpmSettingCloseLoopSelectedIndex;
-        break;
-}
-```
-
-### 6.4 Update Triggers
-
-Managed by `OnFieldPropertyChanged()` in `M8322caViewModel`:
+#### M8322CA — Managed by `OnFieldPropertyChanged()` in `M8322caViewModel`:
 
 | Trigger Field(s) | Action | Guard Flag |
 |---|---|---|
@@ -660,15 +727,24 @@ Managed by `OnFieldPropertyChanged()` in `M8322caViewModel`:
 | `Field0502`/`Field0600`/`Field0700`/`Field0800`/`Field0900`/`Field0A00`/`Field0604`/`Field0806` | `ThrottleUpdateSpeedCurvePoints()` | `_isSpeedCurveUpdatePending` |
 | `Field0400` (SO Type, REG 0x04) | `UpdateFgRatioList()` | `_isUpdatingFgRatio` |
 
+#### M8314AA — Managed by `OnSpeedCurveFieldPropertyChanged()` in `M8314aaViewModel`:
+
+| Trigger Field(s) | Action | Guard Flag |
+|---|---|---|
+| `Field0400` (mode) or `Field0303` (XP1) | `UpdateSpeedCurveLists()` + `ThrottleRequestPlotUpdate()` | `_isUpdatingSpeedCurveLists` |
+| `Field0700` (RP1) or `Field0800` (RP2) or `Field0900` (FG Ratio) | `ThrottleUpdateRpmSettings()` | `_isRpmUpdatePending` |
+| `Field0303`/`Field0402`/`Field0500`/`Field0600`/`Field0700`/`Field0800`/`Field0406`/`Field0806` | `ThrottleUpdateSpeedCurvePoints()` | `_isSpeedCurveUpdatePending` |
+| `Field0300` (SO Type, REG 0x03) | `UpdateFgRatioList()` | `_isUpdatingFgRatio` |
+
 All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBind` to merge multiple changes in the same cycle.
 
 ---
 
-## 7. Startup Behavior Visualization
+## 8. Startup Behavior Visualization
 
-起轉行為由 `Field0604`（XP1 Min Mode，0x06[4]）控制。
+起轉行為由 XP1 Min Mode 控制（M8322CA: `Field0604` 0x06[4]；M8314AA: `Field0406` 0x04[6]）。
 
-### 7.1 Shutdown 模式（Field0604 = 0）
+### 8.1 Shutdown 模式（Min Mode = 0）
 
 輸出 Duty 從 0% 開始，達到閾值後跳變。
 
@@ -712,7 +788,7 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 - **起轉點** = 0
 - **Close loop → Open loop** = 0
 
-### 7.2 Min 模式（Field0604 = 1）
+### 8.2 Min 模式（Min Mode = 1）
 
 輸出 Duty 從最低轉速（RP1 或 YP1）開始，保持水平至 XP1。
 
@@ -733,58 +809,58 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 
 ---
 
-## 8. Troubleshooting & Resolved Issues
+## 9. Troubleshooting & Resolved Issues
 
-### 8.1 UI Scaling / Auto-Fit Fix (2026-01-13)
+### 9.1 UI Scaling / Auto-Fit Fix (2026-01-13)
 
 *   **問題：** 在 `GenericChipFamilyView` 中，M8322ca 的子頁面出現內部捲軸，內容無法隨視窗大小自動縮放。
 *   **解決方案：** 在所有 M8322ca 子控制項中將 `ListBox` 的 `Padding` 設為 0，並禁用捲軸：`ScrollViewer.HorizontalScrollBarVisibility="Disabled"` 與 `VerticalScrollBarVisibility="Disabled"`。
 *   **結果：** 外層 `Viewbox` 正確接管縮放，UI 完美適應容器空間。
 
-### 8.2 Field Resizing — CanvasFieldTemplate Viewbox Removal
+### 9.2 Field Resizing — CanvasFieldTemplate Viewbox Removal
 
 *   **問題：** XP1, XP2, XP3, YP1, YP2, YP3 等欄位在 UI 上比其他物件大很多。
 *   **根本原因：** `CanvasFieldTemplate` 內部的 `<Viewbox Stretch="Fill">` 強制拉伸至 220x40 容器。
 *   **解決方案：** 移除 `CanvasFieldTemplate` 中的 `Viewbox`，讓欄位控制項恢復自然尺寸。
 
-### 8.3 Layout Structure Optimization — Grid Removal
+### 9.3 Layout Structure Optimization — Grid Removal
 
 *   **動作：** 移除所有速度曲線 XAML 中的 `<Grid x:Name="MainGrid" ...>` 包裹層。
 *   **優化：** 將尺寸 (`Width=1000`, `Height=700`) 與背景色直接移至 `CanvasListBox`，減少視覺樹深度。
 *   **後端同步：** 更新 `.xaml.cs` 中的 `ExportLayout()` 方法，改為引用 `CanvasListBox`。
 
-### 8.4 RPM Limit ItemList Missing — JSON Options Fix
+### 9.4 RPM Limit ItemList Missing — JSON Options Fix
 
 *   **問題：** `RPM Limit` (REG0B[0]) 與 `RPM Limit Latch` (REG01[4]) 在 COP 模式顯示為 CheckBox 而非 ComboBox。
 *   **根本原因 (2026-01-14)：** M8322CA 的 JSON 中 REG0B[0] 欄位缺少 `options` 屬性。
 *   **修復：** 在 `chips/MXXXX.json` 中補齊 `options` 定義，移除 ViewModel 和 XAML 中的臨時修補代碼。
 
-### 8.5 Layout Alignment — Unified Coordinates
+### 9.5 Layout Alignment — Unified Coordinates
 
-統一四大模式的座標以確保切換時視覺一致。詳見 [Appendix B](#appendix-b-four-mode-unified-coordinate-reference)。
+統一四大模式的座標以確保切換時視覺一致。詳見 [Appendix B](#appendix-b-unified-coordinate-reference)。
 
-### 8.6 COO/OOO/Interaction Fixes (2026-01-09)
+### 9.6 COO/OOO/Interaction Fixes (2026-01-09)
 
 *   **COO Mode**: 隱藏 RP2，將 YP1 重命名為 'Min. Duty(%)'，啟用右側 RPM Y 軸。
 *   **OOO Mode**: 修正 XP2 反轉公式 (Base 75%)，實作 XP1 Shutdown 自訂列表 `{7.82, 4.695, 1.57, 0}`，變更線型為 Dashed。
 *   **ComboBox Bug**: 解決 Engineering Mode 下 ComboBox 無法點擊問題（拖曳層攔截事件），新增 `IsInteractive` 判定。
 *   **RPM Sync**: 修正 Close Loop Speed ComboBox 未觸發 RPM 顯示更新的問題。
 
-### 8.7 Close Loop Point Bug Fix (2026-02-17)
+### 9.7 Close Loop Point Bug Fix (2026-02-17)
 
 *   **問題：** 在 Shutdown 模式中，當 `xp1ModeVal == 0` 時，曲線缺少從 `(0,0)` 到 `(xp1ModeVal, rp1/yp1)` 的垂直跳變點。
 *   **根本原因：** `(xp1ModeVal, rp1/yp1)` 點被放置在 `if (xp1ModeVal > 0)` 條件塊內部，導致 `xp1ModeVal == 0` 時該點被跳過。
 *   **修復：** 將該點移到 `if` 塊外部，確保在所有 Shutdown 情境下都包含此點。
-*   **影響範圍：** COO、CCO、COP、OOO 四個模式的 code-behind 繪圖邏輯。
+*   **影響範圍：** M8322CA 和 M8314AA 的 COO、CCO、COP/CCC、OOO 四個模式的 code-behind 繪圖邏輯。
 
-### 8.8 Header Bar Overflow — Viewbox Wrapping (2026-02-17)
+### 9.8 Header Bar Overflow — Viewbox Wrapping (2026-02-17)
 
 *   **問題：** Speed Curve tab 的 header bar（Speed Curve、SO Type、開環轉速、FG Ratio、Cursor）在視窗寬度較窄時會溢出並被裁剪，尤其在 BackDoor/Engineering Mode 下 FG Ratio 可見時。
 *   **解決方案：** 將 header `StackPanel` 包裹在 `<Viewbox Stretch="Uniform" HorizontalAlignment="Left">` 中，使 header 內容隨可用寬度等比縮放。
 *   **影響範圍：** `M8322caUserControl.xaml` 和 `M8314aaUserControl.xaml` 的 Speed Curve tab header。
 *   **行為：** 視窗變窄時 header 等比縮小，變寬時等比放大，`HorizontalAlignment="Left"` 確保左對齊。
 
-### 8.9 RPM Dropdown Empty on Initial Load (2026-02-17)
+### 9.9 RPM Dropdown Empty on Initial Load (2026-02-17)
 
 *   **問題：** M8314AA 和 M8322CA 的速度曲線 RPM 下拉選單（開環轉速/閉環轉速）在初始載入時顯示為空白，使用者必須手動選擇。
 *   **根本原因（M8314AA）：** `InitializeDynamicBindingsAsync()` 中的初始化順序錯誤 — `UpdateSpeedCurveLists()` 在 `UpdateFgRatioList()` **之前**被呼叫，導致 `AutoAssignRpmSelections()` 執行時 RPM 列表尚未建立。
@@ -794,7 +870,7 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
     2.  M8314AA + M8322CA：簡化 `AutoAssignRpmSelections()`，在模式判斷前先統一為兩個下拉選單設定預設值（最大 RPM）
 *   **影響範圍：** `ViewModels/M8314aaViewModel.cs`、`ViewModels/M8322caViewModel.cs`
 
-### 8.10 COP Overhaul — Split Curve (2026-02-17)
+### 9.10 COP Overhaul — Split Curve (2026-02-17)
 
 *   **問題：** COP 模式原為單一實線曲線，無參考線，RPM Limit 使用 `HorizontalLine`。
 *   **修復：** 完全重寫 COP 繪圖邏輯，對齊 COO/CCO 架構：
@@ -806,6 +882,26 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
     *   Min. Duty(%) 改為唯讀 TextBox，YP1(%) 獨立顯示
     *   底部橫排佈局對齊 COO/CCO
 *   **XAML 變更：** 所有控制項重新定位，座標已更新至 Appendix B。
+
+### 9.11 OOO Speed Curve Point Order Validation (2026-02-17)
+
+*   **需求：** OOO 模式的 XP/YP 值必須遵循遞增順序：XP3 > XP2 > XP1，YP3 > YP2 > YP1。若違反此規則，應通知使用者。
+*   **實作：**
+    1.  在 `M8322caViewModel` 和 `M8314aaViewModel` 新增 `OooSpeedCurveWarning` 屬性（`[ObservableProperty]`）
+    2.  在兩個 `SpeedCurveOooControl.xaml.cs` 的 `DrawSpeedCurve()` 中，計算 XP/YP 後驗證順序
+    3.  違規時設定警告訊息（含具體違規值），合規時清除
+    4.  非 OOO 模式切換時在 `UpdateSpeedCurveLists()` 清除警告
+*   **UI 元素：** 橘色 TextBlock（`#FFF3E0` 背景、`#E65100` 文字），Canvas 右下角 (540, 534.8)，400×80
+*   **多語系支援：** `SpeedCurve_OooOrderRule` 資源鍵（en-US / zh-TW / zh-CN）
+*   **影響範圍：** M8322CA 和 M8314AA 的 OOO 速度曲線控制項
+
+### 9.12 M8314AA CCC/COO/CCO Order Validation (2026-02-23)
+
+*   **需求：** M8314AA 的 CCC、COO、CCO 模式各自有 XP/RP/YP 順序驗證，與 OOO 類似的橘色警告機制。
+*   **CCC**: 驗證 XP2 ≥ XP1, RP3 ≥ RP2 ≥ RP1（`CccSpeedCurveWarning`）
+*   **COO**: 驗證 YP2 ≥ YP1 ≥ RP1 及 XP 順序（`CooSpeedCurveWarning`）
+*   **CCO**: 驗證 YP2 ≥ RP2 ≥ YP1 ≥ RP1 及 XP 順序（`CcoSpeedCurveWarning`）
+*   **影響範圍：** `M8314aaViewModel.cs` 及對應的 `Views/M8314aa/SpeedCurve*Control.xaml.cs`
 
 ---
 
@@ -830,7 +926,7 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 
 - `OnDataContextChanged` 中的 `DrawSpeedCurve()` 仍為同步執行
 - 改為 `Dispatcher.BeginInvoke(..., DispatcherPriority.Loaded)` 延遲執行
-- 影響所有四個速度曲線控制項
+- 影響所有速度曲線控制項（M8322CA 和 M8314AA）
 - **結果**: 仍有長時間無回應，因控制項創建本身是同步的
 
 #### Phase 3: Pre-create + Visibility Switching (Final Solution)
@@ -859,6 +955,8 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 </Grid>
 ```
 
+> Both `M8322caUserControl.xaml` and `M8314aaUserControl.xaml` use this same pre-create + Visibility pattern.
+
 ### A.3 Performance Metrics
 
 | 指標 | 修改前 (動態創建) | 修改後 (Visibility 切換) | 改善幅度 |
@@ -869,27 +967,7 @@ All throttled methods use `Dispatcher.BeginInvoke` at `DispatcherPriority.DataBi
 | 切換時 CPU | 80-100% | < 5% | **95%** |
 | 記憶體使用 | 基準 | +4-6 MB | 增加 (可接受) |
 
-### A.4 Bottleneck Analysis
-
-```
-修改前的時間消耗 (單次切換):
-├─ 銷毀舊控制項: ~50ms
-├─ 創建新 UserControl: ~200ms
-├─ InitializeComponent (XAML 解析): ~300ms
-├─ ScottPlot 初始化: ~800-1500ms  ⚠️ 最重的操作
-├─ OnLoaded 事件處理: ~100ms
-├─ DataContextChanged + 繪圖: ~500ms
-└─ 總計: ~2-3.5 秒 (UI 阻塞)
-
-修改後的時間消耗 (單次切換):
-├─ Visibility 屬性變更: ~5ms
-├─ WPF 佈局更新: ~20ms
-├─ DataContextChanged 觸發: ~10ms (已預先創建，無初始化)
-├─ 非同步繪圖刷新: ~50ms (背景執行)
-└─ 總計: < 100ms (UI 完全不阻塞)
-```
-
-### A.5 Async Rendering Principles
+### A.4 Async Rendering Principles
 
 ```csharp
 // 原則 1: Refresh() 使用 Background 優先級
@@ -902,17 +980,9 @@ Dispatcher.BeginInvoke(() => DrawSpeedCurve(), DispatcherPriority.Loaded);
 if (!_isInitialized || _isDrawing) return;
 ```
 
-### A.6 Decision Guidelines
+### A.5 Modified Files
 
-| 場景 | 建議方案 | 理由 |
-|-----|---------|------|
-| 輕量級控制項 | 動態創建 | 創建成本低，記憶體優先 |
-| 重量級控制項 (如 ScottPlot) | 預先創建 | 初始化成本高，體驗優先 |
-| 頻繁切換 (> 10次/分鐘) | 預先創建 | 避免重複初始化開銷 |
-| 不常切換 (< 1次/分鐘) | 動態創建 | 節省記憶體 |
-
-### A.7 Modified Files
-
+**M8322CA:**
 1. **Converters/VisibilityConverters.cs** — 新增 `NumericEqualityToVisibilityConverter`
 2. **Resources/Converters.xaml** — 註冊 Converter
 3. **Views/M8322caUserControl.xaml** — 核心架構變更
@@ -921,21 +991,20 @@ if (!_isInitialized || _isDrawing) return;
 6. **Views/M8322ca/SpeedCurveCopControl.xaml.cs** — OnDataContextChanged 優化
 7. **Views/M8322ca/SpeedCurveOooControl.xaml.cs** — OnDataContextChanged 優化
 
-### A.8 Lessons Learned
-
-1. **WPF 動態創建的隱藏成本**：DataTrigger 創建控制項看似優雅，但包含重量級控制項（如 ScottPlot）時會導致嚴重性能問題。
-2. **分階段優化的重要性**：本次修復經歷三個階段，每階段都發現了更深層的問題。逐步深入才能找到真正的根本原因。
-3. **效能測量的必要性**：僅靠「感覺」無法準確定位問題。需要通過 CPU 使用率、執行時間等具體指標來驗證優化效果。
-4. **Visibility vs Dynamic Creation**：對於需要頻繁切換的 UI 元素，預先創建並使用 Visibility 切換通常比動態創建更高效。
-5. **非同步執行的層次性**：即使繪圖操作是非同步的，如果控制項創建本身是同步的，仍然會阻塞 UI。需要從源頭解決問題。
+**M8314AA:**
+8. **Views/M8314aaUserControl.xaml** — Same pre-create + Visibility pattern
+9. **Views/M8314aa/SpeedCurveCooControl.xaml.cs** — OnDataContextChanged 優化
+10. **Views/M8314aa/SpeedCurveCcoControl.xaml.cs** — OnDataContextChanged 優化
+11. **Views/M8314aa/SpeedCurveCccControl.xaml.cs** — OnDataContextChanged 優化
+12. **Views/M8314aa/SpeedCurveOooControl.xaml.cs** — OnDataContextChanged 優化
 
 ---
 
-## Appendix B: Four-Mode Unified Coordinate Reference
+## Appendix B: Unified Coordinate Reference
 
-統一四大模式佈局座標以確保模式切換時的視覺一致性：
+統一各模式佈局座標以確保模式切換時的視覺一致性。
 
-### COO / CCO / COP 共用底部橫排佈局
+### M8322CA — COO / CCO / COP / OOO
 
 COO、CCO、COP 模式均採用底部四欄橫排佈局（XP1 Shutdown/Min → XP1 Shutdown mode → XP1 → XP2）。
 
@@ -962,23 +1031,26 @@ COO、CCO、COP 模式均採用底部四欄橫排佈局（XP1 Shutdown/Min → X
 
 > **Canvas Size**: COO `1000x700`, CCO `1000x610`, COP `1000x700`, OOO `960x620`
 >
-> **XP1 Shutdown mode(%) 行為**: 在 Minimum 模式下使用 `IsEnabled = false`（停用/灰顯），不再隱藏（`Visibility.Collapsed`）。適用於所有四種模式。
+> **XP1 Shutdown mode(%) 行為**: 在 Minimum 模式下使用 `IsEnabled = false`（停用/灰顯），不再隱藏（`Visibility.Collapsed`）。適用於所有模式。
+
+### M8314AA — CCC Layout
+
+CCC mode uses a simplified layout with no XP1 Shutdown/Min controls. The fixed SD Duty = 6.3% start segment is hardcoded.
+
+| 元件 | CCC |
+| :--- | :--- |
+| **圖表 (Plot)** | Similar to COO layout (680x450) |
+| **RP3(%) (Field0600)** | Left sidebar |
+| **RP2(%) (Field0800)** | Left sidebar |
+| **RP1(%) (Field0700)** | Left sidebar |
+| **XP1(%) (Field0303)** | Bottom row |
+| **XP2(%) (Field0402)** | Bottom row |
+| **順序警告 (CCC Order Warning)** | Bottom-right (similar to OOO warning) |
+| **狀態欄 (Status Box)** | Bottom-left |
+
+> M8314AA COO/CCO/OOO layouts follow the same general pattern as M8322CA but with M8314AA-specific field bindings (Field0303 for XP1, Field0402 for XP2, etc.).
 
 ---
 
-### 8.11 OOO Speed Curve Point Order Validation (2026-02-17)
-
-*   **需求：** OOO 模式的 XP/YP 值必須遵循遞增順序：XP3 > XP2 > XP1，YP3 > YP2 > YP1。若違反此規則，應通知使用者。
-*   **實作：**
-    1.  在 `M8322caViewModel` 和 `M8314aaViewModel` 新增 `OooSpeedCurveWarning` 屬性（`[ObservableProperty]`）
-    2.  在兩個 `SpeedCurveOooControl.xaml.cs` 的 `DrawSpeedCurve()` 中，計算 XP/YP 後驗證順序
-    3.  違規時設定警告訊息（含具體違規值），合規時清除
-    4.  非 OOO 模式切換時在 `UpdateSpeedCurveLists()` 清除警告
-*   **UI 元素：** 橘色 TextBlock（`#FFF3E0` 背景、`#E65100` 文字），Canvas 右下角 (540, 534.8)，400×80
-*   **多語系支援：** `SpeedCurve_OooOrderRule` 資源鍵（en-US / zh-TW / zh-CN）
-*   **影響範圍：** M8322CA 和 M8314AA 的 OOO 速度曲線控制項
-
----
-
-*Consolidated: 2026-02-16 | Updated: 2026-02-17 (header Viewbox wrapping, RPM dropdown default fix, OOO order validation)*
+*Consolidated: 2026-02-16 | Updated: 2026-02-23 (added M8314AA chip, CCC mode, chip comparison)*
 *See also: [M8322CA_SPEED_CURVE_BACKEND.md](M8322CA_SPEED_CURVE_BACKEND.md) for register logic, formulas, and plotting algorithms*

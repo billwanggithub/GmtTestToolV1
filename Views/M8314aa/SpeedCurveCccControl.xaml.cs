@@ -29,14 +29,10 @@ namespace GmtTestTool.Views.M8314aa
             // Setup Plot
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 100, 0, 100);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
-            SpeedCurvePlot.Plot.YLabel("YP(%)");
+            SpeedCurvePlot.Plot.YLabel("RP(%)");
 
-            // Enable Right Y-Axis for RP(%)
-            SpeedCurvePlot.Plot.Axes.Right.Label.Text = "RP(%)";
-            SpeedCurvePlot.Plot.Axes.Right.IsVisible = true;
-            SpeedCurvePlot.Plot.Axes.SetLimitsY(0, 100, SpeedCurvePlot.Plot.Axes.Right);
-
-            SpeedCurvePlot.Plot.Title("Closed Loop (CCC)");
+            // 停用縮放/平移互動
+            SpeedCurvePlot.UserInputProcessor.Disable();
 
             // Init Cursor Helper
             _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
@@ -112,6 +108,22 @@ namespace GmtTestTool.Views.M8314aa
                 double rp2 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
                 double rp3 = (_viewModel.Field0600?.Field?.NumericValue ?? 0) * 1.564 + 51.516;
 
+                // 驗證 XP/RP 順序：XP2 >= XP1, RP3 >= RP2 >= RP1
+                var violations = new List<string>();
+                if (xp2 < xp1) violations.Add($"XP2({xp2:F1}) < XP1({xp1:F1})");
+                if (rp2 < rp1) violations.Add($"RP2({rp2:F1}) < RP1({rp1:F1})");
+                if (rp3 < rp2) violations.Add($"RP3({rp3:F1}) < RP2({rp2:F1})");
+
+                if (violations.Count > 0)
+                {
+                    string rule = (string)Application.Current.FindResource("SpeedCurve_CccOrderRule");
+                    _viewModel.CccSpeedCurveWarning = $"⚠ {rule}\n   {string.Join(", ", violations)}";
+                }
+                else
+                {
+                    _viewModel.CccSpeedCurveWarning = null;
+                }
+
                 List<double> xs = new();
                 List<double> ys = new();
 
@@ -138,10 +150,59 @@ namespace GmtTestTool.Views.M8314aa
 
                 var sp = SpeedCurvePlot.Plot.Add.Scatter(xs.ToArray(), ys.ToArray());
                 sp.LineWidth = 2;
-                sp.Color = System.Windows.Media.Colors.Red.ToScottColor();
+                sp.LinePattern = LinePattern.Solid;
+                sp.Color = System.Windows.Media.Colors.Green.ToScottColor();
                 sp.MarkerSize = 5;
 
                 _cursorHelper?.RegisterSignal(sp);
+
+                // 繪製控制點參考線
+                var refColor = System.Windows.Media.Colors.DeepSkyBlue.ToScottColor();
+
+                // XP1 垂直參考線
+                var vXp1 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp1, xp1 },
+                    new double[] { 0, rp1 });
+                vXp1.LineWidth = 1.5f;
+                vXp1.LinePattern = LinePattern.Dashed;
+                vXp1.Color = refColor;
+                vXp1.MarkerSize = 0;
+
+                // XP2 垂直參考線
+                var vXp2 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { xp2, xp2 },
+                    new double[] { 0, rp2 });
+                vXp2.LineWidth = 1.5f;
+                vXp2.LinePattern = LinePattern.Dashed;
+                vXp2.Color = refColor;
+                vXp2.MarkerSize = 0;
+
+                // RP1 水平參考線（全寬）
+                var hRp1 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { 0, 100 },
+                    new double[] { rp1, rp1 });
+                hRp1.LineWidth = 1.5f;
+                hRp1.LinePattern = LinePattern.Dashed;
+                hRp1.Color = refColor;
+                hRp1.MarkerSize = 0;
+
+                // RP2 水平參考線（全寬）
+                var hRp2 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { 0, 100 },
+                    new double[] { rp2, rp2 });
+                hRp2.LineWidth = 1.5f;
+                hRp2.LinePattern = LinePattern.Dashed;
+                hRp2.Color = refColor;
+                hRp2.MarkerSize = 0;
+
+                // RP3 水平參考線（全寬）
+                var hRp3 = SpeedCurvePlot.Plot.Add.Scatter(
+                    new double[] { 0, 100 },
+                    new double[] { rp3, rp3 });
+                hRp3.LineWidth = 1.5f;
+                hRp3.LinePattern = LinePattern.Dashed;
+                hRp3.Color = refColor;
+                hRp3.MarkerSize = 0;
 
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {

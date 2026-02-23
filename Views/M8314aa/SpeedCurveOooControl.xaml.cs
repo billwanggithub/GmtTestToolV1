@@ -30,7 +30,8 @@ namespace GmtTestTool.Views.M8314aa
             SpeedCurvePlot.Plot.Axes.SetLimits(0, 100, 0, 100);
             SpeedCurvePlot.Plot.XLabel("XP(%)");
             SpeedCurvePlot.Plot.YLabel("YP(%)");
-            SpeedCurvePlot.Plot.Title("Open Loop (OOO)");
+            // 停用縮放/平移互動
+            SpeedCurvePlot.UserInputProcessor.Disable();
 
             // Init Cursor Helper
             _cursorHelper = new SpeedCurvePlotHelper(SpeedCurvePlot);
@@ -107,22 +108,10 @@ namespace GmtTestTool.Views.M8314aa
                 double yp2 = 75.0 - (31.0 - (_viewModel.Field0600?.Field?.NumericValue ?? 0)) * 1.564;
                 double yp3 = (_viewModel.Field0800?.Field?.NumericValue ?? 0) * 0.782 + 50.734;
 
-                // 驗證 XP/YP 順序：XP3 > XP2 > XP1, YP3 > YP2 > YP1
+                // 驗證 OOO 順序：YP3 >= YP2 >= YP1
                 var violations = new List<string>();
-                if (xp2 <= xp1) violations.Add($"XP2({xp2:F1}) ≤ XP1({xp1:F1})");
-                if (xp3 <= xp2) violations.Add($"XP3({xp3:F1}) ≤ XP2({xp2:F1})");
-                if (yp2 <= yp1) violations.Add($"YP2({yp2:F1}) ≤ YP1({yp1:F1})");
-                if (yp3 <= yp2) violations.Add($"YP3({yp3:F1}) ≤ YP2({yp2:F1})");
-
-                if (violations.Count > 0)
-                {
-                    string rule = (string)Application.Current.FindResource("SpeedCurve_OooOrderRule");
-                    _viewModel.OooSpeedCurveWarning = $"⚠ {rule}\n   {string.Join(", ", violations)}";
-                }
-                else
-                {
-                    _viewModel.OooSpeedCurveWarning = null;
-                }
+                if (yp2 < yp1) violations.Add($"YP2({yp2:F1}) < YP1({yp1:F1})");
+                if (yp3 < yp2) violations.Add($"YP3({yp3:F1}) < YP2({yp2:F1})");
 
                 bool isMinMode = (_viewModel.Field0406?.Field?.NumericValue ?? 0) == 1;
 
@@ -138,6 +127,29 @@ namespace GmtTestTool.Views.M8314aa
                 }
                 double startPoint = xp1ModeVal + 1.2;
                 if (startPoint > xp1) startPoint = xp1;
+
+                // XP 順序驗證（依模式而定）
+                if (isMinMode)
+                {
+                    if (xp2 < xp1) violations.Add($"XP2({xp2:F1}) < XP1({xp1:F1})");
+                    if (xp3 < xp2) violations.Add($"XP3({xp3:F1}) < XP2({xp2:F1})");
+                }
+                else
+                {
+                    if (xp1 < xp1ModeVal) violations.Add($"XP1({xp1:F1}) < XP1 Shutdown({xp1ModeVal:F1})");
+                    if (xp2 < xp1) violations.Add($"XP2({xp2:F1}) < XP1({xp1:F1})");
+                    if (xp3 < xp2) violations.Add($"XP3({xp3:F1}) < XP2({xp2:F1})");
+                }
+
+                if (violations.Count > 0)
+                {
+                    string rule = (string)Application.Current.FindResource("SpeedCurve_OooOrderRule");
+                    _viewModel.OooSpeedCurveWarning = $"⚠ {rule}\n   {string.Join(", ", violations)}";
+                }
+                else
+                {
+                    _viewModel.OooSpeedCurveWarning = null;
+                }
 
                 // Minimum 模式或 Shutdown 模式 xp1ModeVal=0 時隱藏停轉點
                 bool hideStopPoint = isMinMode || (!isMinMode && xp1ModeVal == 0);
