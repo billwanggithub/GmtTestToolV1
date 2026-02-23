@@ -17,18 +17,20 @@ namespace GmtTestTool.Services
             await Task.Delay(100);
         }
 
-        public Task<ushort?> ReadRpmRawDataAsync()
+        public Task<RpmRawData?> ReadRpmRawDataAsync()
         {
             // 模擬正常回傳數據
             _time += 0.1;
-            double sineValue = Math.Sin(_time) * 1000 + 3000;
-            return Task.FromResult<ushort?>((ushort)sineValue);
+            double sineValue = Math.Sin(_time) * 500 + 512;
+            ushort speed = (ushort)Math.Clamp(sineValue, 0, 1023);
+            ushort fullRaw = (ushort)(speed | 0x0040); // 模擬 0x89[6]=1 (close loop)
+            return Task.FromResult<RpmRawData?>(new RpmRawData(speed, true, 0x40, fullRaw));
         }
 
-        public double CalculateRpm(ushort rawData)
+        public double CalculateRpm(RpmRawData rawData)
         {
-            // 模擬簡單的 1:1 轉換
-            return rawData;
+            // 模擬簡單的 1:1 轉換（使用 FullRaw 保持向後相容）
+            return rawData.FullRaw;
         }
     }
 }

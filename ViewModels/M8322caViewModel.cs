@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Helpers;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
+using GmtTestTool.Services.Infrastructure;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -22,6 +23,7 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
 
     private readonly ILogger _logger;
     private readonly IOperationModeService _operationModeService;
+    private readonly IMxxxxConfigService _mxxxxConfigService;
     private readonly IMessenger _messenger;
     private bool _isDisposed = false;
     private bool _isInitialLoading = false;
@@ -329,12 +331,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
     public M8322caViewModel(ILogger logger,
                            IRegisterViewViewModel registerViewViewModel,
                            IMessenger messenger,
-                           IOperationModeService operationModeService)
+                           IOperationModeService operationModeService,
+                           IMxxxxConfigService mxxxxConfigService)
     {
         _logger = logger;
         RegisterView = registerViewViewModel;
         _messenger = messenger;
         _operationModeService = operationModeService;
+        _mxxxxConfigService = mxxxxConfigService;
 
         _operationModeService.PropertyChanged += OnOperationModeServicePropertyChanged;
 
@@ -999,6 +1003,9 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
             bool isOOO = (mode == 2) && isM8322C;
             bool isCooCop = (mode == 0 || mode == 3);
 
+            // 推送 Speed Curve 模式到配置服務（供 Online RPM 公式使用）
+            _mxxxxConfigService.CurrentConfig.SpeedCurveMode = (int)mode;
+
             // 清除非當前模式的速度曲線警告
             if (mode != 0) CooSpeedCurveWarning = null; // COO = 0
             if (mode != 1) CcoSpeedCurveWarning = null; // CCO = 1
@@ -1197,6 +1204,15 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
             if (Field0B02?.Field != null)
                 Field0B02.Field.NumericValue = selectedIdx.Value;
         }
+
+        // 推送閉環轉速到配置服務（供 Online RPM 公式使用）
+        if (selectedIdx != null)
+        {
+            var item = RpmSettingCloseLoop?.FirstOrDefault(x => x.Index == selectedIdx.Value);
+            if (item?.Value != null)
+                _mxxxxConfigService.CurrentConfig.CloseLoopRpm = Convert.ToDouble(item.Value);
+        }
+
         ThrottleUpdateRpmSettings();
         ThrottleUpdateSpeedCurvePoints();
     }
@@ -1210,6 +1226,14 @@ public partial class M8322caViewModel : M8322ViewModelBase, ISpeedCurveViewModel
         {
             if (Field0B02?.Field != null)
                 Field0B02.Field.NumericValue = selectedIdx.Value;
+        }
+
+        // 推送開環轉速到配置服務（供 Online RPM 公式使用）
+        if (selectedIdx != null)
+        {
+            var item = RpmSettingOpenLoop?.FirstOrDefault(x => x.Index == selectedIdx.Value);
+            if (item?.Value != null)
+                _mxxxxConfigService.CurrentConfig.OpenLoopRpm = Convert.ToDouble(item.Value);
         }
     }
 

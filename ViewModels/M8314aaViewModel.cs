@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using GmtTestTool.Helpers;
 using GmtTestTool.Models;
 using GmtTestTool.Services;
+using GmtTestTool.Services.Infrastructure;
 using GmtTestTool.ViewModels.Base;
 using GmtTestTool.Interfaces;
 using System;
@@ -22,6 +23,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
     private readonly ILogger _logger;
     private readonly IOperationModeService _operationModeService;
+    private readonly IMxxxxConfigService _mxxxxConfigService;
     private readonly IMessenger _messenger;
     private bool _isDisposed = false;
     private string? _lastBoundChip = null;
@@ -97,13 +99,19 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     partial void OnRpmSettingCloseLoopSelectedIndexChanged(uint? value)
     {
         if (value == null) return;
-        // 在 COO(0)/CCO(1) 模式下寫入 FG Ratio 暫存器
+        // 在 COO(0)/CCO(1)/CCC(3) 模式下寫入 FG Ratio 暫存器（OOO(2) 除外）
         uint mode = Field0400?.Field?.NumericValue ?? 0;
-        if (value != 0 && (mode == 0 || mode == 1))
+        if (value != 0 && mode != 2)
         {
             if (Field0900?.Field != null)
                 Field0900.Field.NumericValue = value.Value;
         }
+
+        // 推送閉環轉速到配置服務（供 Online RPM 公式使用）
+        var item = RpmSettingCloseLoop?.FirstOrDefault(x => x.Index == value.Value);
+        if (item?.Value != null)
+            _mxxxxConfigService.CurrentConfig.CloseLoopRpm = Convert.ToDouble(item.Value);
+
         ThrottleUpdateRpmSettings();
         ThrottleUpdateSpeedCurvePoints();
     }
@@ -118,6 +126,12 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             if (Field0900?.Field != null)
                 Field0900.Field.NumericValue = value.Value;
         }
+
+        // 推送開環轉速到配置服務（供 Online RPM 公式使用）
+        var item = RpmSettingOpenLoop?.FirstOrDefault(x => x.Index == value.Value);
+        if (item?.Value != null)
+            _mxxxxConfigService.CurrentConfig.OpenLoopRpm = Convert.ToDouble(item.Value);
+
         ThrottleUpdateRpmSettings();
         ThrottleUpdateSpeedCurvePoints();
     }
@@ -296,11 +310,13 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
 
     public M8314aaViewModel(ILogger logger,
                            IMessenger messenger,
-                           IOperationModeService operationModeService)
+                           IOperationModeService operationModeService,
+                           IMxxxxConfigService mxxxxConfigService)
     {
         _logger = logger;
         _messenger = messenger;
         _operationModeService = operationModeService;
+        _mxxxxConfigService = mxxxxConfigService;
 
         _operationModeService.PropertyChanged += OnOperationModeServicePropertyChanged;
 
@@ -795,6 +811,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
             bool isOOO = (mode == 2);
             bool isCCC = (mode == 3);
             bool isCooCop = (mode == 0);
+
+            // 推送 Speed Curve 模式到配置服務（供 Online RPM 公式使用）
+            _mxxxxConfigService.CurrentConfig.SpeedCurveMode = (int)mode;
 
             // 清除非當前模式的速度曲線警告
             if (mode != 0) CooSpeedCurveWarning = null; // COO = 0

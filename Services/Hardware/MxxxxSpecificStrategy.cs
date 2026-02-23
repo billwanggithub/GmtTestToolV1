@@ -59,17 +59,26 @@ namespace GmtTestTool.Services
             }
         }
 
-        public async Task<ushort?> ReadRpmRawDataAsync()
+        public async Task<RpmRawData?> ReadRpmRawDataAsync()
         {
-            // 預設讀取 0x88, 0x89 (Big-Endian)
-            // 實際上大多數 MXXXX 晶片的 RPM 都在這兩個暫存器
             try
             {
                 var data = await _protocol.ReadMultipleBytesAsync(0x88, 2);
                 if (data == null || data.Length < 2) return null;
 
-                // 組合 16-bit 數據 (Big-Endian)
-                return (ushort)((data[0] << 8) | data[1]);
+                byte reg88 = data[0];
+                byte reg89 = data[1];
+
+                // 10-bit Speed 值: 0x89[1:0] << 8 | 0x88[7:0]
+                ushort speed = (ushort)(((reg89 & 0x03) << 8) | reg88);
+
+                // 0x89[6] 閉環/開環模式指示
+                bool isCloseLoop = (reg89 & 0x40) != 0;
+
+                // 保留原始 16-bit 值供非 M83xx 晶片回退使用
+                ushort fullRaw = (ushort)((reg88 << 8) | reg89);
+
+                return new RpmRawData(speed, isCloseLoop, reg89, fullRaw);
             }
             catch (Exception ex)
             {
@@ -79,7 +88,7 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
-        /// 設置 RPM 比例係數
+        /// 設置 RPM 比例係數（供非 M83xx 晶片使用）
         /// </summary>
         public void SetRpmRatio(double ratio)
         {
@@ -87,11 +96,60 @@ namespace GmtTestTool.Services
             _logger.Information($"[MxxxxSpecificStrategy] RPM Ratio set to: {ratio}");
         }
 
-        public double CalculateRpm(ushort rawData)
+        public double CalculateRpm(RpmRawData rawData)
         {
-            // 應用 RPM 比例係數
-            double scaledRpm = rawData * _rpmRatio;
-            return scaledRpm;
+            string chipName = _chipData.Name;
+
+            // M8322/M8314 系列使用參考文件公式
+            if (chipName.StartsWith("M8322", StringComparison.OrdinalIgnoreCase) ||
+                chipName.StartsWith("M8314", StringComparison.OrdinalIgnoreCase))
+            {
+                return CalculateRpmByReferenceFormula(rawData);
+            }
+
+            // 其他晶片沿用原始公式
+            return rawData.FullRaw * _rpmRatio;
+        }
+
+        /// <summary>
+        /// M8322/M8314 系列的 Online RPM 公式
+        /// DisplayRPM = Ratio × (Speed / 1023)
+        /// 其中 Ratio 依 Speed Curve 模式和 0x89[6] 動態決定
+        /// </summary>
+        private double CalculateRpmByReferenceFormula(RpmRawData rawData)
+        {
+            var config = _configService.CurrentConfig;
+            int mode = config.SpeedCurveMode;
+
+            // 依 Speed Curve 模式決定 Ratio RPM 值
+            double ratioRpm;
+            switch (mode)
+            {
+                case 0: // COO — 由 0x89[6] 動態決定
+                case 1: // CCO — 由 0x89[6] 動態決定
+                    ratioRpm = rawData.IsCloseLoop
+                        ? config.CloseLoopRpm
+                        : config.OpenLoopRpm;
+                    break;
+                case 3: // COP (M8322) / CCC (M8314AA) — 固定閉環
+                    ratioRpm = config.CloseLoopRpm;
+                    break;
+                case 2: // OOO — 固定開環
+                default:
+                    ratioRpm = config.OpenLoopRpm;
+                    break;
+            }
+
+            if (ratioRpm <= 0) return 0;
+
+            // Online 轉速公式: DisplayRPM = Ratio × (Speed / 1023)
+            double rpm = ratioRpm * rawData.Speed / 1023.0;
+
+            // 轉速最低卡在 Ratio 的 6%
+            double minRpm = ratioRpm * 0.06;
+            if (rpm > 0 && rpm < minRpm) rpm = minRpm;
+
+            return rpm;
         }
     }
 }

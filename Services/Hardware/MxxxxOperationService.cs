@@ -725,7 +725,7 @@ namespace GmtTestTool.Services
                         }
 
                         _failureCount = 0; // 重置失敗計數
-                        double rpm = _strategy.CalculateRpm(raw.Value);
+                        double rpm = _strategy.CalculateRpm(raw);
                         long timestamp = _onlineStopwatch.ElapsedMilliseconds;
 
                         // 第一筆強制度為 0
@@ -738,7 +738,7 @@ namespace GmtTestTool.Services
                         RpmUpdated?.Invoke(this, rpm);
 
                         // 儲存數據至檔案
-                        await SaveDataToLogAsync(timestamp, raw.Value, rpm);
+                        await SaveDataToLogAsync(timestamp, raw.FullRaw, rpm);
 
                         await Task.Delay(ReadInterval, token);
                     }

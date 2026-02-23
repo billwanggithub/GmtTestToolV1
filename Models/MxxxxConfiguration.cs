@@ -79,5 +79,22 @@ namespace GmtTestTool.Models
         /// 暫存器輪詢間隔 (毫秒, 用於 CRC 計算)
         /// </summary>
         public int RegisterPollingIntervalMs { get; set; } = 1000;
+
+        // ==================== Online RPM 參數 ====================
+
+        /// <summary>
+        /// 閉環轉速 RPM（從 FG Ratio 表查詢，供 Online RPM 公式使用）
+        /// </summary>
+        public double CloseLoopRpm { get; set; }
+
+        /// <summary>
+        /// 開環轉速 RPM（從 FG Ratio 表查詢，供 Online RPM 公式使用）
+        /// </summary>
+        public double OpenLoopRpm { get; set; }
+
+        /// <summary>
+        /// Speed Curve 模式 (0=COO, 1=CCO, 2=OOO, 3=COP/CCC)
+        /// </summary>
+        public int SpeedCurveMode { get; set; }
     }
 }
