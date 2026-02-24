@@ -30,6 +30,32 @@ dotnet run
 | **硬體通訊** | HidSharp, System.IO.Ports | 2.1.0, 9.0.0 |
 | **繪圖** | ScottPlot.WPF | 5.0.53 |
 | **腳本引擎** | Microsoft.CodeAnalysis.CSharp.Scripting | 4.12.0 |
+| **Python** | IronPython | 3.4.2 |
+
+### 專案結構
+
+```
+GmtTestTool/
+├── Models/              # 資料模型（繼承 ObservableObject）
+├── ViewModels/          # MVVM ViewModel（使用 Source Generators）
+│   ├── Base/            # ViewModel 基底類別（M8322ViewModelBase 等）
+│   ├── Families/        # 晶片家族 ViewModel（MxxxxViewModel, GxxxxViewModel）
+│   └── Chips/           # 晶片特定 ViewModel
+├── Views/               # WPF 視圖（Windows + UserControls）
+│   ├── Families/        # 家族特定視圖
+│   └── Chips/           # 晶片特定視圖
+├── Services/            # 硬體通訊、日誌、工具服務
+│   ├── Hardware/        # I2C, UART, USB, Capture, GPIO 服務
+│   ├── Infrastructure/  # Logger, DI, Config, Cache 核心基礎設施
+│   ├── Data/            # Snapshot, Plot, Decimation 資料服務
+│   └── Interfaces/      # 服務介面定義
+├── Converters/          # WPF 值轉換器
+├── Helpers/             # 工具類別
+├── Resources/           # XAML 資源字典
+├── chips/               # 晶片定義 JSON（嵌入式資源）
+├── configuration/       # 設定檔（usbconfig.json, i2cconfig.json 等）
+└── docs/                # 技術文件
+```
 
 ## 📋 核心功能
 
