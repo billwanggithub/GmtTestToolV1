@@ -138,5 +138,7 @@
 | M8322XX | `0x0B[7:2]` | 寫入**閉環轉速**設定值 | 寫入**開環轉速**設定值 |
 | M8314XX | `0x09[5:0]` | 寫入**閉環轉速**設定值 | 寫入**開環轉速**設定值 |
 
-- **閉環轉速** 和 **開環轉速** 需另外紀錄（非暫存器）
+- **閉環轉速** 和 **開環轉速** 為 UI 下拉選單的選擇索引（非暫存器值），透過 `IChipSnapshotExtender.GetExtendedAttributes()` 儲存至快照 JSON 的 `extendedAttributes` 區段
+- 載入快照時，`OnPostLoadActionAsync()` 先重建 RPM 下拉選單，再由 `ApplyExtendedAttributes()` 還原選擇索引
 - OOO 模式無閉環概念，FG Ratio 固定由開環轉速決定
+- 詳見 [M83XX_SPEED_CURVE_BACKEND_ZH.md § 10](M83XX_SPEED_CURVE_BACKEND_ZH.md#10-快照儲存載入-rpm-設定)

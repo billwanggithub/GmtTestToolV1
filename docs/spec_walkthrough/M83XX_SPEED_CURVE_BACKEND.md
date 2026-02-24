@@ -24,8 +24,9 @@
 7. [Dynamic Binding & Runtime Behavior](#7-dynamic-binding--runtime-behavior)
 8. [Field Renaming Logic](#8-field-renaming-logic)
 9. [Implementation Details & Validation](#9-implementation-details--validation)
-10. [Appendix A: Initialization Order & Triggers](#appendix-a-initialization-order--triggers)
-11. [Appendix B: V0 Reference Implementation](#appendix-b-v0-reference-implementation)
+10. [Snapshot Save/Load for RPM Settings](#10-snapshot-saveload-for-rpm-settings)
+11. [Appendix A: Initialization Order & Triggers](#appendix-a-initialization-order--triggers)
+12. [Appendix B: V0 Reference Implementation](#appendix-b-v0-reference-implementation)
 
 ---
 
@@ -1027,6 +1028,94 @@ Step 2 — 換算為實際 RPM（綠色文字欄位的值）：
 
 ---
 
+## 10. Snapshot Save/Load for RPM Settings
+
+All M83XX chips save and restore Open Loop / Close Loop RPM selection indices in register snapshots via the `IChipSnapshotExtender` interface. This ensures RPM dropdown selections survive Save Config / Load Config round-trips.
+
+### 10.1 Architecture
+
+RPM snapshot support is implemented in the **base classes** (`M8322ViewModelBase`, `M8314ViewModelBase`), not in the chip-specific ViewModels. Both base classes override three methods from `SpecificChipViewModelBase`:
+
+| Method | Purpose |
+|---|---|
+| `GetExtendedAttributeDefinitions()` | Declares the two RPM keys and their descriptions |
+| `GetExtendedAttributes()` | Saves `RpmSettingOpenLoopSelectedIndex` and `RpmSettingCloseLoopSelectedIndex` to snapshot |
+| `ApplyExtendedAttributes()` | Restores both indices from snapshot, triggering property change handlers |
+
+All chips inheriting from these base classes automatically get save/load support. Chips with speed curve UI (`M8322caViewModel`, `M8314aaViewModel`) additionally override `OnPostLoadActionAsync()` to rebuild RPM dropdown lists before the indices are restored.
+
+### 10.2 Chip Coverage
+
+| Chip | Base Class | Save/Load | `OnPostLoadActionAsync()` | RPM Handlers | Notes |
+|---|---|---|---|---|---|
+| **M8322CA** | `M8322ViewModelBase` | Inherited | Overrides → `InitializeDynamicBindingsAsync()` | Overrides both | Full speed curve UI |
+| **M8322BB** | `M8322ViewModelBase` | Inherited | No override (base no-op) | No override (base no-op) | No speed curve UI; indices saved as `null` |
+| **M8322BC** | `M8322ViewModelBase` (via BB) | Inherited | No override (base no-op) | No override (base no-op) | Inherits from M8322BB |
+| **M8314AA** | `M8314ViewModelBase` | Inherited | Overrides → `InitializeDynamicBindingsAsync()` | Overrides both | Full speed curve UI |
+
+**M8322BB/BC behavior:** These chips have no speed curve UI, so `RpmSettingOpenLoopSelectedIndex` and `RpmSettingCloseLoopSelectedIndex` remain `null`. On save, `GetExtendedAttributes()` writes `null` values. On load, `ApplyExtendedAttributes()` skips `null` values (guarded by null check). The base class `OnPostLoadActionAsync()` is a no-op, and the base virtual handlers `OnCloseLoopRpmSelectionChanged()` / `OnOpenLoopRpmSelectionChanged()` are also no-ops. No errors or side effects occur.
+
+### 10.3 Snapshot JSON Format
+
+The RPM indices are stored in the `extendedAttributes` section of the snapshot JSON:
+
+```json
+{
+  "chipTag": "M8322CA",
+  "registerCrc": "...",
+  "extendedAttributes": {
+    "RpmSettingOpenLoopSelectedIndex": 31,
+    "RpmSettingCloseLoopSelectedIndex": 31
+  },
+  "registers": [...]
+}
+```
+
+The index values correspond to `ComboBoxDataModel.Index` (the raw FG Ratio register value), **not** the array position in the sorted RPM list.
+
+For chips without speed curve UI (M8322BB/BC), the `extendedAttributes` section contains `null` values or may be absent entirely.
+
+### 10.4 Load Execution Flow (M8322CA / M8314AA)
+
+```
+LoadRegisterConfigAsync()
+  → ApplySnapshotData()                    // Registers restored (including FG Ratio)
+  → extender.OnPostLoadActionAsync()
+      → InitializeDynamicBindingsAsync()
+          → UpdateFgRatioList()            // Rebuilds sorted RPM dropdown lists
+          → UpdateSpeedCurveLists()        // Rebuilds curve labels + AutoAssignRpmSelections()
+          → UpdateSpeedCurvePoints()       // Recalculates XP/YP display values
+          → UpdateRpmSettings()            // Recalculates RP1/RP2 RPM values
+  → extender.ApplyExtendedAttributes()
+      → RpmSettingOpenLoopSelectedIndex = savedValue
+          → OnOpenLoopRpmSelectionChanged()
+              → Write to FG Ratio register (if OOO mode)
+              → Push to MxxxxConfigService.OpenLoopRpm
+      → RpmSettingCloseLoopSelectedIndex = savedValue
+          → OnCloseLoopRpmSelectionChanged()
+              → Write to FG Ratio register (if non-OOO mode)
+              → Push to MxxxxConfigService.CloseLoopRpm
+```
+
+For M8322BB/BC, `OnPostLoadActionAsync()` is a no-op and `ApplyExtendedAttributes()` skips null values, so the flow completes without side effects.
+
+**Why `OnPostLoadActionAsync()` must run before `ApplyExtendedAttributes()`:**
+- `ApplyExtendedAttributes()` sets `RpmSettingOpenLoopSelectedIndex` / `RpmSettingCloseLoopSelectedIndex`
+- The property change handlers look up RPM values from `RpmSettingCloseLoop` / `RpmSettingOpenLoop` lists
+- These lists are built by `UpdateFgRatioList()` inside `InitializeDynamicBindingsAsync()`
+- If the lists don't exist yet, the lookup silently fails and RPM values are not propagated
+
+### 10.5 File Reference
+
+| Layer | M8322 Family | M8314 Family |
+|---|---|---|
+| Base class (RPM properties + snapshot) | `ViewModels/Base/M8322ViewModelBase.cs` | `ViewModels/Base/M8314ViewModelBase.cs` |
+| ViewModel with speed curve (handlers + post-load) | `ViewModels/M8322caViewModel.cs` | `ViewModels/M8314aaViewModel.cs` |
+| ViewModel without speed curve | `ViewModels/M8322bbViewModel.cs`, `ViewModels/M8322bcViewModel.cs` | — |
+| Snapshot interface | `Interfaces/IChipSnapshotExtender.cs` | `Interfaces/IChipSnapshotExtender.cs` |
+
+---
+
 ## Appendix A: Initialization Order & Triggers
 
 ### Initialization Order
@@ -1112,7 +1201,7 @@ UpdateM8322SpeedCurvePlot()
 
 ---
 
-*Consolidated: 2026-02-16 | Updated: 2026-02-23 (added Online RPM formula, Ratio source by mode, Save File rules from FG Ratio Reference)*
+*Consolidated: 2026-02-16 | Updated: 2026-02-24 (added Section 10: Snapshot Save/Load for RPM Settings — M8314AA now saves/restores RPM indices via IChipSnapshotExtender)*
 *See also: [M8322CA_SPEED_CURVE_GUIDE.md](M8322CA_SPEED_CURVE_GUIDE.md) for frontend UI architecture, XAML layout, and dropdown specifications*
 *See also: [M83XX_FG_Ratio_Reference.md](M83XX_FG_Ratio_Reference.md) for FG Ratio tables, SO Type mapping, and Online RPM formulas*
 *V0 source: `GmtTestToolV0/MXXXX/ViewModels/M8322/MxxxxViewModel.M8322.cs` Line 1845-2054*
