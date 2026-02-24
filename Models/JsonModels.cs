@@ -68,6 +68,11 @@ public class ChipData
 
     public PgmOptions? PgmOptions { get; set; }
 
+    /// <summary>
+    /// Trim 遮罩定義（用於 CRC 計算時遮蔽出廠校準位元）
+    /// </summary>
+    public List<TrimMaskData>? TrimMasks { get; set; }
+
     public List<PeripheralData> Peripherals { get; set; } = new();
 }
 
@@ -104,6 +109,22 @@ public class PgmOptions
     public PgmPattern Pattern { get; set; } = PgmPattern.Legacy;
 
     public bool Cascadable { get; set; } = false;
+}
+
+/// <summary>
+/// Trim 遮罩資料（定義 CRC 計算時需遮蔽的出廠校準位元）
+/// </summary>
+public class TrimMaskData
+{
+    /// <summary>
+    /// 暫存器位址偏移（十六進位字串，例如 "0x00"）
+    /// </summary>
+    public string AddressOffset { get; set; } = "0x00";
+
+    /// <summary>
+    /// 遮罩值（十六進位字串，例如 "0x3F"）
+    /// </summary>
+    public string Mask { get; set; } = "0x00";
 }
 
 /// <summary>

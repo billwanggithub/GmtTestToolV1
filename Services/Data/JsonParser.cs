@@ -275,6 +275,15 @@ public class JsonParser
                         // 注意：不在這裡設定 Value，等所有 Field 添加完成後再設定
                     };
 
+                    // 套用 Trim 遮罩（用於 CRC 計算時遮蔽出廠校準位元）
+                    if (targetChipData.TrimMasks != null)
+                    {
+                        var trimEntry = targetChipData.TrimMasks
+                            .FirstOrDefault(t => Convert.ToUInt32(t.AddressOffset.Replace("0x", ""), 16) == rData.AddressOffset);
+                        if (trimEntry != null)
+                            register.TrimMask = Convert.ToUInt32(trimEntry.Mask.Replace("0x", ""), 16);
+                    }
+
                     foreach (var fData in rData.Fields)
                     {
                         var field = new FieldModel

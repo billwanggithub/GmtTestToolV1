@@ -91,7 +91,11 @@ public class ChipSnapshotService : IChipSnapshotService
 
         foreach (var item in sortedRegs)
         {
-            CrcHelper.AppendValueBytes(dataToHash, item.Reg.Value, item.Reg.Size);
+            // 套用 Trim 遮罩：清除出廠校準位元後再計算 CRC
+            var value = item.Reg.TrimMask.HasValue
+                ? item.Reg.Value & ~item.Reg.TrimMask.Value
+                : item.Reg.Value;
+            CrcHelper.AppendValueBytes(dataToHash, value, item.Reg.Size);
         }
 
         // 使用 CrcHelper 計算
@@ -110,7 +114,11 @@ public class ChipSnapshotService : IChipSnapshotService
 
         foreach (var entry in sortedEntries)
         {
-            CrcHelper.AppendValueBytes(dataToHash, entry.Value, entry.Size);
+            // 套用 Trim 遮罩：清除出廠校準位元後再計算 CRC
+            var value = entry.TrimMask.HasValue
+                ? entry.Value & ~entry.TrimMask.Value
+                : entry.Value;
+            CrcHelper.AppendValueBytes(dataToHash, value, entry.Size);
         }
 
         ushort crc = CrcHelper.CalculateCrc16(dataToHash.ToArray());
@@ -132,7 +140,8 @@ public class ChipSnapshotService : IChipSnapshotService
                     Name = r.DisplayName,
                     Address = GetRegisterAddress(r),
                     Value = r.Register!.Value,
-                    Size = r.Register!.Size
+                    Size = r.Register!.Size,
+                    TrimMask = r.Register!.TrimMask
                 })
                 .ToList();
 

@@ -1790,7 +1790,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                     {
                         Name = registerNode.DisplayName,
                         Address = registerNode.Register.AddressOffset + (peripheralNode.Peripheral?.BaseAddress ?? 0),
-                        Value = registerNode.Register.Value
+                        Value = registerNode.Register.Value,
+                        TrimMask = registerNode.Register.TrimMask
                     });
                 }
             }

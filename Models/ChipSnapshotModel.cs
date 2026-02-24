@@ -48,5 +48,8 @@ namespace GmtTestTool.Models
         public uint Address { get; set; }
         public uint Value { get; set; }
         public uint Size { get; set; } = 8; // Default to 8 bits
+
+        /// <summary>Trim 遮罩（用於 CRC 計算時遮蔽出廠校準位元，null 表示不遮罩）</summary>
+        public uint? TrimMask { get; set; }
     }
 }

@@ -240,6 +240,9 @@ public partial class RegisterModel : ObservableObject
     /// <summary>重置值</summary>
     public uint ResetValue { get; set; }
 
+    /// <summary>Trim 遮罩（用於 CRC 計算時遮蔽出廠校準位元，null 表示不遮罩）</summary>
+    public uint? TrimMask { get; set; }
+
     /// <summary>父級 Peripheral（反向引用，用於 CRC 更新）</summary>
     public PeripheralModel? ParentPeripheral { get; set; }
 

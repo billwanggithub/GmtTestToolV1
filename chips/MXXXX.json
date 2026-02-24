@@ -19,6 +19,11 @@
             "pattern": "legacy",
             "cascadable": false
           },
+          "trimMasks": [
+            { "addressOffset": "0x00", "mask": "0x3F" },
+            { "addressOffset": "0x01", "mask": "0x0F" },
+            { "addressOffset": "0x0E", "mask": "0xFF" }
+          ],
           "peripherals": [
             {
               "name": "General",
@@ -1128,6 +1133,11 @@
             "pattern": "legacy",
             "cascadable": false
           },
+          "trimMasks": [
+            { "addressOffset": "0x00", "mask": "0x3F" },
+            { "addressOffset": "0x01", "mask": "0x0F" },
+            { "addressOffset": "0x0E", "mask": "0xFF" }
+          ],
           "peripherals": [
             {
               "name": "General",
@@ -2237,6 +2247,11 @@
             "pattern": "legacy",
             "cascadable": false
           },
+          "trimMasks": [
+            { "addressOffset": "0x00", "mask": "0x3F" },
+            { "addressOffset": "0x01", "mask": "0x0F" },
+            { "addressOffset": "0x0E", "mask": "0xFF" }
+          ],
           "peripherals": [
             {
               "name": "General",
@@ -3345,6 +3360,9 @@
             "pattern": "legacy",
             "cascadable": false
           },
+          "trimMasks": [
+            { "addressOffset": "0x0D", "mask": "0x3F" }
+          ],
           "peripherals": [
             {
               "name": "General",
@@ -4515,6 +4533,9 @@
             "pattern": "legacy",
             "cascadable": false
           },
+          "trimMasks": [
+            { "addressOffset": "0x0D", "mask": "0x3F" }
+          ],
           "peripherals": [
             {
               "name": "General",
@@ -7336,7 +7357,16 @@
                       "bitWidth": 1
                     }
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "name": "Backdoor",
+              "tag": "backdoor",
+              "description": "Backdoor registers",
+              "groupName": "Backdoor",
+              "baseAddress": 0,
+              "registers": [
                 {
                   "name": "REG7E",
                   "tag": "REG7E",
@@ -7393,16 +7423,7 @@
                       "bitWidth": 1
                     }
                   ]
-                }
-              ]
-            },
-            {
-              "name": "Backdoor",
-              "tag": "backdoor",
-              "description": "Backdoor registers",
-              "groupName": "Backdoor",
-              "baseAddress": 0,
-              "registers": [
+                },
                 {
                   "name": "REG80",
                   "tag": "REG80",
