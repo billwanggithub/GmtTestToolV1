@@ -91,7 +91,8 @@
       "Bash(sleep 2 && echo '{\"cwd\":\"D:/github/markdown_preview/MarkdownPreview\",\"session_id\":\"abc123\",\"model\":{\"display_name\":\"Opus 4.6\"},\"context_window\":{\"used_percentage\":16},\"cost\":{\"total_duration_ms\":300000,\"total_lines_added\":50,\"total_lines_removed\":10}}' | bash ~/.claude/scripts/statusline.sh 2>&1)",
       "Bash(echo '{\"cwd\":\"D:/github/markdown_preview/MarkdownPreview\",\"session_id\":\"test\",\"model\":{\"display_name\":\"Opus 4.6\"},\"context_window\":{\"used_percentage\":17},\"cost\":{\"total_duration_ms\":300000,\"total_lines_added\":50,\"total_lines_removed\":10}}' | bash ~/.claude/scripts/statusline.sh 2>&1)",
       "Bash(# Test with a realistic cost value\necho '{\"cwd\":\"D:/github/GmtTestToolWrokspace/GmtTestToolV1\",\"session_id\":\"test123\",\"model\":{\"display_name\":\"Opus 4.6\"},\"context_window\":{\"used_percentage\":35},\"cost\":{\"total_cost_usd\":0.85,\"total_duration_ms\":1350000,\"total_lines_added\":42,\"total_lines_removed\":8}}' | bash ~/.claude/scripts/statusline.sh 2>&1)",
-      "Bash(echo:*)"
+      "Bash(echo:*)",
+      "Bash(find D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\\\\GmtTestToolV1:*)"
     ],
     "deny": [],
     "ask": []
