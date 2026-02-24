@@ -77,7 +77,7 @@
                                 Text="Pattern:" />
                             <ComboBox ItemsSource="{Binding AvailablePatterns}" SelectedItem="{Binding PgmPattern}">
                                 <ComboBox.ItemContainerStyle>
-                                    <Style TargetType="ComboBoxItem">
+                                    <Style BasedOn="{StaticResource {x:Type ComboBoxItem}}" TargetType="ComboBoxItem">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding}" Value="cascade">
                                                 <Setter Property="Visibility" Value="Collapsed" />
