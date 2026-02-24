@@ -168,6 +168,17 @@ del "\\?\$(Get-Location)\nul"
 
 用於視覺化和編輯微控制器暫存器的 WPF 桌面應用程式，使用 MVVM 架構。
 
+### 術語定義
+
+| 縮寫 | 定義 |
+|------|------|
+| **PGM** | Programming Mode |
+| **M8322BX** | M8322BA, M8322BB, M8322BC, ... |
+| **M8322CX** | M8322CA, ... |
+| **M8322XX** | M8322BX, M8322CX, ... |
+| **M8314XX** | M8314AA, ... |
+| **M83XX** | M8314XX, M8322XX, ... |
+
 ### 支援的裝置
 
 - 原始設計：STM32F411
@@ -616,6 +627,7 @@ public MyViewModel()
 - **CRC**：FileCrc（檔案基準）僅在載入快照後更新；ChipCrc（即時）在任何數值操作後更新
 - **中繼資料**：必須包含 `ChipTag`、`RegisterCrc`、`AppVersion`、`FirmwareVersion`、`Timestamp`
 - **User Mode 加密**：儲存強制 AES 加密，載入時自動偵測解密
+- **AES 金鑰統一**：所有 AES 加解密（`SnapshotService`、`FileHelper`）必須使用 `PadRight(16).Substring(0, 16)` (AES-128)，禁止使用 `PadRight(32)` (AES-256)
 - **Chip Tag 比對**：User Mode 不相符則終止；Non-User Mode 詢問是否跨系列切換
 
 ### 10. 單一檔案發布注意事項
@@ -831,6 +843,7 @@ _vpos1Lsb.CheckValueChange();         // 更新 UI 變更標記
 | UI 卡頓 2-5秒 | DataTrigger 動態創建 → 預先創建 + Visibility | [Perf Fix](docs/M8322CA_SPEED_CURVE_GUIDE.md) |
 | I2C 位址不同步 | 未使用配置服務 → 注入 I2cConfigService | [OPT-6 Guide](docs/OPT6_CONFIGURATION_ARCHITECTURE.md) |
 | GXXXX 多晶片顯示錯誤 I2C 位址 | `SyncSettingsToHardwareService()` 覆寫地址 → 獨立模式跳過 DeviceAddress 同步 | CHANGELOG.md 2026-02-04 |
+| Decrypt File 無法解密 Save Config 的檔案 | AES 金鑰長度不一致（AES-128 vs AES-256）→ 統一使用 `PadRight(16).Substring(0, 16)` | CHANGELOG.md 2026-02-24 |
 
 ---
 
