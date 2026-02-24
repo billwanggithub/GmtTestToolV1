@@ -58,7 +58,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
     private bool _disableGlobalSync = false; // 禁用全域晶片同步（用於多視窗模式）
     private bool _isRevertingChipSelection = false; // 防止 OnSelectedChipChanged 重入（還原選擇時）
     private bool _isIndependentMode = false; // 獨立模式（不與全域 I2C 配置同步）
-    private bool _suppressProgressWindow = false; // 抑制 ProgressWindow（用於程式化切換晶片時避免 UI 卡頓）
     private bool _suppressGlobalBroadcast = false; // 抑制 ChipStateService 廣播（用於 SelectChipByNameAsync，由 ChipFamilyViewModelBase 統一廣播）
     private readonly Guid _instanceId = Guid.NewGuid(); // 此 ViewModel 的唯一識別碼（用於防止多視窗重複寫入）
     private byte? _i2cAddressOverride7Bit = null; // appsettings.json 的 I2C 地址覆寫（7-bit）
@@ -1381,11 +1380,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             {
                 _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Tag ?? "null"} → {chipName}");
 
-                // 抑制 ProgressWindow：避免 async await 鏈在 UI 執行緒上等待 _loadTcs 時，
-                // progressWindow.Show() 無法 pump 訊息導致 UI 卡頓
                 // 抑制全域廣播：由呼叫端（ChipFamilyViewModelBase.OnSelectedChipChanged）統一廣播，
                 // 避免同步事件觸發其他 RVVM 實例同時載入造成死鎖
-                _suppressProgressWindow = true;
                 _suppressGlobalBroadcast = true;
                 try
                 {
@@ -1406,7 +1402,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 }
                 finally
                 {
-                    _suppressProgressWindow = false;
                     _suppressGlobalBroadcast = false;
                 }
             }
@@ -1457,11 +1452,8 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
             {
                 _logger.Debug($"[Sync] 切換晶片: {SelectedChip?.Tag ?? "null"} → {chipName}");
 
-                // 抑制 ProgressWindow：避免 async await 鏈在 UI 執行緒上等待 _loadTcs 時，
-                // progressWindow.Show() 無法 pump 訊息導致 UI 卡頓
                 // 抑制全域廣播：由呼叫端（ChipFamilyViewModelBase.OnSelectedChipChanged）統一廣播，
                 // 避免同步事件觸發其他 RVVM 實例同時載入造成死鎖
-                _suppressProgressWindow = true;
                 _suppressGlobalBroadcast = true;
                 try
                 {
@@ -1482,7 +1474,6 @@ public partial class RegisterViewViewModel : ObservableObject, IRegisterViewView
                 }
                 finally
                 {
-                    _suppressProgressWindow = false;
                     _suppressGlobalBroadcast = false;
                 }
             }
