@@ -107,7 +107,7 @@ namespace GmtTestTool.Helpers
 
             using (Aes aes = Aes.Create())
             {
-                aes.Key = Encoding.UTF8.GetBytes(key.PadRight(32).Substring(0, 32));
+                aes.Key = Encoding.UTF8.GetBytes(key.PadRight(16).Substring(0, 16));
                 aes.IV = Encoding.UTF8.GetBytes(IV);
 
                 using (MemoryStream msEncrypt = new MemoryStream())
@@ -134,7 +134,7 @@ namespace GmtTestTool.Helpers
 
             using (Aes aes = Aes.Create())
             {
-                aes.Key = Encoding.UTF8.GetBytes(key.PadRight(32).Substring(0, 32));
+                aes.Key = Encoding.UTF8.GetBytes(key.PadRight(16).Substring(0, 16));
                 aes.IV = Encoding.UTF8.GetBytes(IV);
 
                 using (FileStream fsOutput = new FileStream(outputFile, FileMode.Create))
@@ -158,7 +158,7 @@ namespace GmtTestTool.Helpers
 
                 using (Aes aes = Aes.Create())
                 {
-                    aes.Key = Encoding.UTF8.GetBytes(key.PadRight(32).Substring(0, 32));
+                    aes.Key = Encoding.UTF8.GetBytes(key.PadRight(16).Substring(0, 16));
                     aes.IV = Encoding.UTF8.GetBytes(IV);
 
                     using (FileStream fsInput = new FileStream(inputFile, FileMode.Open))
@@ -188,7 +188,7 @@ namespace GmtTestTool.Helpers
             {
                 using (Aes aes = Aes.Create())
                 {
-                    aes.Key = Encoding.UTF8.GetBytes(Key.PadRight(32).Substring(0, 32));
+                    aes.Key = Encoding.UTF8.GetBytes(Key.PadRight(16).Substring(0, 16));
                     aes.IV = Encoding.UTF8.GetBytes(IV);
                     
                     using (FileStream fsInput = new FileStream(filePath, FileMode.Open))
@@ -262,7 +262,7 @@ namespace GmtTestTool.Helpers
                 {
                     using (Aes aes = Aes.Create())
                     {
-                        aes.Key = Encoding.UTF8.GetBytes(Key.PadRight(32).Substring(0, 32));
+                        aes.Key = Encoding.UTF8.GetBytes(Key.PadRight(16).Substring(0, 16));
                         aes.IV = Encoding.UTF8.GetBytes(IV);
 
                         using (MemoryStream ms = new MemoryStream(fileData))
