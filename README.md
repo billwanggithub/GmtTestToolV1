@@ -28,7 +28,7 @@ dotnet run
 | **日誌** | Serilog | 4.3.0 |
 | **序列化** | Newtonsoft.Json | 13.0.4 |
 | **硬體通訊** | HidSharp, System.IO.Ports | 2.1.0, 9.0.0 |
-| **繪圖** | ScottPlot.WPF | 5.1.x |
+| **繪圖** | ScottPlot.WPF | 5.0.53 |
 | **腳本引擎** | Microsoft.CodeAnalysis.CSharp.Scripting | 4.12.0 |
 
 ## 📋 核心功能
@@ -45,6 +45,8 @@ dotnet run
 - **多晶片視圖**：GXXXX 系列支援同時顯示多個晶片，並在切換時保留暫存器數值
 - **智慧視窗管理**：重複開啟暫存器視窗時自動激活現有視窗，防止視窗氾濫
 - **可收合參數區塊**：Pattern Generator 參數區塊使用 Expander 控制項，提供更好的空間利用率
+- **RPM 快照儲存/載入**：M8314 系列支援速度曲線 RPM 快照的儲存與載入功能
+- **響應式工具列**：主視窗工具列使用 Viewbox 包裝，自適應不同視窗大小
 
 ### 2. 智慧啟動流程
 
@@ -73,6 +75,8 @@ dotnet run
   - **游標關閉時**：恢復為傳統的左鍵平移與右鍵框選縮放
 - **數據一致性**：實施 `SyncLock` 保護，確保背景匯出與前端繪圖不會發生線程衝突
 - **速度曲線優化**：採用預先創建 + Visibility 切換策略，切換延遲從 2-5 秒降至 <100ms
+- **速度曲線驗證**：XP/YP 順序驗證警告，防止非遞增數據點導致異常曲線
+- **Online RPM 公式**：依據 M83XX FG Ratio Reference 實作即時 RPM 計算
 - **互動設計文件**：完整的繪圖互動設計指南（參見 `docs/PLOT_MODULE_GUIDE.md`）
 
 ### 5. 硬體通訊架構
@@ -121,7 +125,7 @@ Low-level (HidDeviceInstance, SerialPort)
   - 模式切換時自動關閉舊日誌並創建新日誌
   - 支援加密日誌解密 (File → Security Tools → Decrypt File)
 - **安全工具**:
-  - AES 加密/解密 (用於暫存器配置檔案)
+  - AES 加密/解密 (用於暫存器配置檔案，統一使用 AES-128 金鑰)
   - XOR 加密/解密 (用於日誌和文字檔案)
   - 自動偵測加密方法並解密
 - **I2C 測試視窗**：獨立的 I2C 讀寫測試工具，與暫存器視圖參數同步
@@ -268,16 +272,23 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 - **值變更高亮**：`REGISTER_COLOR_HIGHLIGHTING.md`
 - **設計時預覽**：`DESIGN_TIME_DATA.md`
 - **速度曲線優化**：`docs/M8322CA_SPEED_CURVE_GUIDE.md`
+- **速度曲線後端**：`docs/M8322CA_SPEED_CURVE_BACKEND.md`
 - **繪圖互動設計**：`docs/PLOT_MODULE_GUIDE.md`
 - **新增晶片流程**：`docs/ADD_NEW_CHIP_INSTRUCTION.md`
+- **晶片定義指南**：`docs/CHIP_DEFINITION_GUIDE.md`
 - **日誌自動加密**：`docs/spec_walkthrough/LOG_AUTO_ENCRYPTION_IMPLEMENTATION.md`
 - **主視窗 UI 結構**：`docs/spec_walkthrough/MAINWINDOW_UI_STRUCTURE.md`
+- **MXXXX API 參考**：`docs/MXXXX_API_REFERENCE.md`
+- **GXXXX 開發者指南**：`docs/spec_walkthrough/GXXXX_DEVELOPER_GUIDE.md`
 
 ## 🛠️ 開發工具
 
 ### Claude Code Slash Commands
 
 - `/wpf-plan` - WPF 專案規劃與實作指南
+- `/code-review` - 自動化程式碼稽核（平行多代理）
+- `/add-new-chip` - 自動化新增晶片實作流程
+- `/update-docs` - 更新專案文件（README, PROJECT_STATUS, CLAUDE.md）
 - `/delete-reserved-files` - 自動刪除 Windows 保留名稱檔案（NUL, CON 等）
 - `/handoff` - 更新專案狀態並準備交接
 
@@ -325,7 +336,7 @@ ViewModels 提供範例資料供 XAML Designer 預覽，無需執行程式即可
 
 ---
 
-**最後更新**：2026-02-13 18:00
+**最後更新**：2026-02-24
 **維護團隊**：Motor Test APP Development Team
-**版本**：v3.8.0 (ICaptureService API & RPM Moving Average)
+**版本**：v3.9.0 (Speed Curve Enhancements & RPM Snapshot)
 

@@ -47,7 +47,6 @@
                     </Setter>
                     <Setter Property="Padding" Value="15,10"/>
                     <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                    <Setter Property="MinWidth" Value="150"/>
                 </Style>
             </TabControl.Resources>
 
