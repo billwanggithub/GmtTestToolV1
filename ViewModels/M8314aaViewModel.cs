@@ -96,8 +96,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     /// </summary>
     [ObservableProperty] private int? _driveModeLowDuty;
 
-    partial void OnRpmSettingCloseLoopSelectedIndexChanged(uint? value)
+    protected override void OnCloseLoopRpmSelectionChanged()
     {
+        var value = RpmSettingCloseLoopSelectedIndex;
         if (value == null) return;
         // 在 COO(0)/CCO(1)/CCC(3) 模式下寫入 FG Ratio 暫存器（OOO(2) 除外）
         uint mode = Field0400?.Field?.NumericValue ?? 0;
@@ -116,8 +117,9 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
         ThrottleUpdateSpeedCurvePoints();
     }
 
-    partial void OnRpmSettingOpenLoopSelectedIndexChanged(uint? value)
+    protected override void OnOpenLoopRpmSelectionChanged()
     {
+        var value = RpmSettingOpenLoopSelectedIndex;
         if (value == null) return;
         // 僅在 OOO(2) 模式下寫入 FG Ratio 暫存器
         uint mode = Field0400?.Field?.NumericValue ?? 0;
@@ -289,9 +291,7 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
     /// </summary>
     [ObservableProperty] private string? _ccoSpeedCurveWarning;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingCloseLoop;
-    [ObservableProperty] private uint? _rpmSettingCloseLoopSelectedIndex;
     [ObservableProperty] private List<ComboBoxDataModel>? _rpmSettingOpenLoop;
-    [ObservableProperty] private uint? _rpmSettingOpenLoopSelectedIndex;
 
     public event Action? RequestPlotUpdate;
 
@@ -349,6 +349,13 @@ public partial class M8314aaViewModel : M8314ViewModelBase, ISpeedCurveViewModel
         }
 
         _logger.Information("[M8314AA] ViewModel initialized.");
+    }
+
+    public override async Task OnPostLoadActionAsync()
+    {
+        _logger.Information("[M8314AA] Snapshot loaded, performing post-load actions...");
+        await InitializeDynamicBindingsAsync();
+        _logger.Information("[M8314AA] Post-load actions completed.");
     }
 
     private void OnOperationModeServicePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
