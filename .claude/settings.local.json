@@ -96,7 +96,8 @@
       "WebFetch(domain:claude.ai)",
       "WebFetch(domain:arize.com)",
       "WebFetch(domain:institute.sfeir.com)",
-      "Bash(cd \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\" && dotnet test 2>&1)"
+      "Bash(cd \"D:\\\\github\\\\Motor_Test_APP\\\\GmtTestToolWrokspace\" && dotnet test 2>&1)",
+      "Bash(tail:*)"
     ],
     "deny": [],
     "ask": []

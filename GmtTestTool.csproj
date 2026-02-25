@@ -7,8 +7,8 @@
     <UseWPF>true</UseWPF>
     <HotReloadEnabled>true</HotReloadEnabled>
     <PreserveCompilationContext>true</PreserveCompilationContext>
-    <AssemblyVersion>2.0.9551.989</AssemblyVersion>
-    <FileVersion>2.0.9551.988</FileVersion>
+    <AssemblyVersion>2.0.9552.995</AssemblyVersion>
+    <FileVersion>2.0.9552.994</FileVersion>
     <ApplicationIcon>Assets\GMT_LOGO.ico</ApplicationIcon>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Allow custom configurations (Debug-MXXXX, etc.) without warnings -->
@@ -97,6 +97,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <None Update="firmware\GMT_FW_26022500.bin">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="scripts\calculate_crc_from_csv.py">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </None>
