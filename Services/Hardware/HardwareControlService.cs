@@ -228,9 +228,44 @@ namespace GmtTestTool.Services
             await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 
-        public async Task TriggerPulseAsync(int port, int pin, int durationMs, CancellationToken cancellationToken = default)
+        public async Task SetGpioPortAsync(int port, byte value, CancellationToken cancellationToken = default)
         {
-            string command = $"GPIO:pulse:{port}:{pin}:{durationMs}\n";
+            string command = $"GPIO:setport:{port}:{value:X2}\n";
+            _logger.Debug($"Sending GPIO SetPort: {command.Trim()}");
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+        }
+
+        public async Task SetGpioModeLegacyAsync(int port, int pin, int mode, int initialState, CancellationToken cancellationToken = default)
+        {
+            string command = $"GPIO:mode:{port}:{pin}:{mode}:{initialState}\n";
+            _logger.Debug($"Sending GPIO Mode (legacy): {command.Trim()}");
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+        }
+
+        public async Task ToggleGpioPinAsync(int port, int pin, CancellationToken cancellationToken = default)
+        {
+            string command = $"GPIO:toggle:{port}:{pin}\n";
+            _logger.Debug($"Sending GPIO Toggle: {command.Trim()}");
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+        }
+
+        public async Task TriggerPulseAsync(int port, int pin, int durationMs, int invert = 0, CancellationToken cancellationToken = default)
+        {
+            string command = $"GPIO:pulse:{port}:{pin}:{durationMs}:{invert}\n";
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+        }
+
+        public async Task SetIspHvAsync(int mode, CancellationToken cancellationToken = default)
+        {
+            string command = $"GPIO:hv:{mode}\n";
+            _logger.Debug($"Sending ISP HV: {command.Trim()}");
+            await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
+        }
+
+        public async Task SetIspPwrAsync(int mode, CancellationToken cancellationToken = default)
+        {
+            string command = $"GPIO:pwr:{mode}\n";
+            _logger.Debug($"Sending ISP PWR: {command.Trim()}");
             await _transport.SendCommandAsync(command, cancellationToken: cancellationToken);
         }
 

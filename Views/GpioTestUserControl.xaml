@@ -32,6 +32,7 @@
                         <ColumnDefinition Width="Auto" /> <!-- Index -->
                         <ColumnDefinition Width="Auto" /> <!-- PinName -->
                         <ColumnDefinition Width="Auto" /> <!-- Read Button -->
+                        <ColumnDefinition Width="Auto" /> <!-- Toggle Button -->
                         <ColumnDefinition Width="Auto" /> <!-- Checkbox -->
                         <ColumnDefinition Width="*" />    <!-- Name -->
                         <ColumnDefinition Width="Auto" /> <!-- Mode -->
@@ -42,18 +43,18 @@
 
                     <!-- Port and Pin -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,5,0">
-                        <ComboBox ItemsSource="{x:Static vm:GpioPinViewModel.PortMap}" 
-                                  SelectedIndex="{Binding Port}" 
+                        <ComboBox ItemsSource="{x:Static vm:GpioPinViewModel.PortMap}"
+                                  SelectedIndex="{Binding Port}"
                                   Width="55" VerticalAlignment="Center"
                                   FontFamily="Consolas" FontSize="14"/>
-                        <TextBox Text="{Binding Pin, UpdateSourceTrigger=LostFocus}" 
+                        <TextBox Text="{Binding Pin, UpdateSourceTrigger=LostFocus}"
                                  KeyDown="TextBox_KeyDown"
                                  Width="30" Margin="2,0,0,0" VerticalAlignment="Center"
                                  FontFamily="Consolas" FontSize="14" HorizontalContentAlignment="Center"/>
                     </StackPanel>
 
                     <!-- Read Button (R) -->
-                    <Button Grid.Column="2" Command="{Binding ReadCommand}" Width="24" Height="24" Margin="0,0,10,0"
+                    <Button Grid.Column="2" Command="{Binding ReadCommand}" Width="24" Height="24" Margin="0,0,4,0"
                             Background="#90EE90" BorderThickness="0" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -64,23 +65,36 @@
                         </Button.Template>
                     </Button>
 
+                    <!-- Toggle Button (T) — 僅輸出模式可見 -->
+                    <Button Grid.Column="3" Command="{Binding ToggleCommand}" Width="24" Height="24" Margin="0,0,10,0"
+                            Background="#FFD700" BorderThickness="0" Cursor="Hand"
+                            Visibility="{Binding IsInput, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border CornerRadius="12" Background="{TemplateBinding Background}">
+                                    <TextBlock Text="T" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="12"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
                     <!-- Value Checkbox -->
-                    <CheckBox Grid.Column="3" IsChecked="{Binding Value}" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <CheckBox Grid.Column="4" IsChecked="{Binding Value}" VerticalAlignment="Center" Margin="0,0,10,0">
                         <CheckBox.LayoutTransform>
                             <ScaleTransform ScaleX="1.5" ScaleY="1.5"/>
                         </CheckBox.LayoutTransform>
                     </CheckBox>
 
                     <!-- Name -->
-                    <TextBox Grid.Column="4" Text="{Binding Name, UpdateSourceTrigger=LostFocus}" 
+                    <TextBox Grid.Column="5" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
                              KeyDown="TextBox_KeyDown"
                              VerticalAlignment="Center" FontWeight="SemiBold" FontSize="14"
                              Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="#DDDDDD"
                              Padding="2,0"/>
 
                     <!-- Mode (Optional/Visible only if checked) -->
-                    <ComboBox Grid.Column="5" ItemsSource="{x:Static vm:GpioPinViewModel.ModeMap}" 
-                              SelectedIndex="{Binding Mode}" 
+                    <ComboBox Grid.Column="6" ItemsSource="{x:Static vm:GpioPinViewModel.ModeMap}"
+                              SelectedIndex="{Binding Mode}"
                               Margin="5,0,0,0" VerticalAlignment="Center"
                               Visibility="{Binding DataContext.IsModeVisible, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}"
                               Width="100"/>

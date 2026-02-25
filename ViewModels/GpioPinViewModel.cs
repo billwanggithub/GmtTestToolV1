@@ -103,6 +103,29 @@ namespace GmtTestTool.ViewModels
             }
         }
 
+        [RelayCommand]
+        public async Task ToggleAsync()
+        {
+            if (_mcuService == null || IsInput) return;
+
+            try
+            {
+                await _mcuService.ToggleGpioPinAsync(Port, Pin);
+                _isUpdatingFromRead = true;
+                Value = !(Value ?? false);
+                _isUpdatingFromRead = false;
+                _logger?.Debug($"Toggle GPIO {Name} ({PinName}): {Value}");
+            }
+            catch (Exception ex)
+            {
+                _logger?.Error($"Toggle GPIO failed: {ex.Message}");
+            }
+            finally
+            {
+                _isUpdatingFromRead = false;
+            }
+        }
+
         public async Task WriteAsync()
         {
             if (_mcuService == null || IsInput || Value == null) return;

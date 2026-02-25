@@ -88,6 +88,38 @@ namespace GmtTestTool.Services
         }
 
         /// <summary>
+        /// 切換 GPIO 腳位狀態
+        /// </summary>
+        public async Task ToggleGpioPinAsync(int port, int pin)
+        {
+            try
+            {
+                _logger.Information($"[GPIO Toggle] P{GpioModel.PortMap[port]}{pin}");
+                await _mcuService.ToggleGpioPinAsync(port, pin);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[GPIO Toggle] Failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// 設定整個 GPIO Port 的 LSB 8-bit 值
+        /// </summary>
+        public async Task SetGpioPortAsync(int port, byte value)
+        {
+            try
+            {
+                _logger.Information($"[GPIO SetPort] P{GpioModel.PortMap[port]} = 0x{value:X2}");
+                await _mcuService.SetGpioPortAsync(port, value);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[GPIO SetPort] Failed: {ex.Message}");
+            }
+        }
+
+        /// <summary>
         /// 批次初始化 GPIO 配置
         /// </summary>
         public async Task InitializeAsync(IEnumerable<GpioModel> gpios)

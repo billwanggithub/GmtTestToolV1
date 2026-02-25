@@ -33,9 +33,48 @@ namespace GmtTestTool.Services
         Task SetGpioModeAsync(int port, int pin, int mode, int initialState, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// 設定整個 GPIO Port 的 LSB 8-bit 值
+        /// </summary>
+        /// <param name="port">Port Index (0=PA, 1=PB...)</param>
+        /// <param name="value">8-bit 值</param>
+        Task SetGpioPortAsync(int port, byte value, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 設定 GPIO 模式（舊版命令，mode 0-4）
+        /// </summary>
+        /// <param name="port">Port Index</param>
+        /// <param name="pin">Pin Number</param>
+        /// <param name="mode">Mode (0-4)</param>
+        /// <param name="initialState">Initial State (0/1)</param>
+        Task SetGpioModeLegacyAsync(int port, int pin, int mode, int initialState, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 切換 GPIO 腳位狀態
+        /// </summary>
+        /// <param name="port">Port Index (0=PA, 1=PB...)</param>
+        /// <param name="pin">Pin Number</param>
+        Task ToggleGpioPinAsync(int port, int pin, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 發送脈衝訊號 (射後不理)
         /// </summary>
-        Task TriggerPulseAsync(int port, int pin, int durationMs, CancellationToken cancellationToken = default);
+        /// <param name="port">Port Index</param>
+        /// <param name="pin">Pin Number</param>
+        /// <param name="durationMs">脈衝寬度 (ms)</param>
+        /// <param name="invert">反轉模式 (0=正常, 1=反轉)</param>
+        Task TriggerPulseAsync(int port, int pin, int durationMs, int invert = 0, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// ISP HV 控制
+        /// </summary>
+        /// <param name="mode">HV 模式值</param>
+        Task SetIspHvAsync(int mode, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// ISP PWR 控制
+        /// </summary>
+        /// <param name="mode">PWR 模式值</param>
+        Task SetIspPwrAsync(int mode, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 初始化 PWM (發送 PWM:init 指令 - 完整版)

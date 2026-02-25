@@ -45,6 +45,20 @@ namespace GmtTestTool.Services.Interfaces
         Task SetGpioModeAsync(int port, int pin, int mode, int value);
 
         /// <summary>
+        /// 切換 GPIO 腳位狀態
+        /// </summary>
+        /// <param name="port">Port 編號 (0=PA, 1=PB, ...)</param>
+        /// <param name="pin">Pin 編號 (0-15)</param>
+        Task ToggleGpioPinAsync(int port, int pin);
+
+        /// <summary>
+        /// 設定整個 GPIO Port 的 LSB 8-bit 值
+        /// </summary>
+        /// <param name="port">Port 編號 (0=PA, 1=PB, ...)</param>
+        /// <param name="value">8-bit 值</param>
+        Task SetGpioPortAsync(int port, byte value);
+
+        /// <summary>
         /// 批次初始化 GPIO 配置
         /// </summary>
         /// <param name="gpios">GPIO 集合</param>
