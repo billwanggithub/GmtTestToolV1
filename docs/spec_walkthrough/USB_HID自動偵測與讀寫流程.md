@@ -93,7 +93,6 @@ graph TD
 ```
 
 **關鍵改進**：
-
 - ✅ 使用**全域監控**（500ms 輪詢）持續監測 USB 插拔
 - ✅ **無論裝置是否插入**都會啟動監控
 - ✅ 裝置已插入時**立即連接**，無需等待狀態改變
@@ -242,7 +241,6 @@ public async Task<List<HidDeviceInfo>> ScanDevicesAsync()
 | `useReportHeader` | 是否使用報告頭 | `true` 或 `false` |
 
 **優勢**：
-
 - ✅ **避免系統裝置**：防止掃描鍵盤、滑鼠等受保護的 HID 裝置
 - ✅ **提升效能**：僅掃描指定的裝置，加快掃描速度
 - ✅ **防止錯誤**：避免嘗試開啟系統關鍵裝置導致錯誤
@@ -296,7 +294,6 @@ public void StartGlobalMonitoring(List<Models.UsbDeviceInfo> monitorDevices)
 **位置**：`Services/UsbDeviceManager.cs:389-433`
 
 **重要變更**：
-
 - 🔄 **簽章變更**：從 `(int vid, int pid, ...)` 改為 `(List<UsbDeviceInfo> monitorDevices)`
 - ✨ **多裝置支援**：同時監控多個 VID/PID 組合
 - ✨ **UseReportHeader 標誌**：每個裝置可配置是否使用報告頭
@@ -360,7 +357,6 @@ private void GlobalMonitorCallback(object? state)
 **位置**：`Services/UsbDeviceManager.cs:310-358`
 
 **關鍵特性**：
-
 1. **雙層監控架構**：
    - 全域監控：無論是否連接，持續監測目標裝置（500ms 輪詢）
    - 裝置級監控：連接成功後，監測該裝置的拔除事件
@@ -679,7 +675,6 @@ public enum HidConnectionState
 | **裝置級監控** | 連接成功後 | 監測已連接裝置是否拔除 | `HidDeviceInstance.StartMonitoring()` |
 
 **工作流程**：
-
 1. 應用程式啟動 → 啟動**全域監控**（500ms 輪詢）
 2. 檢測到裝置插入 → 自動連接 → 啟動**裝置級監控**（500ms 輪詢）
 3. 檢測到裝置拔除 → 停止裝置級監控 → 繼續全域監控
@@ -946,7 +941,6 @@ public uint ReadRegister(uint address)
 **位置**：`Services/UartOverHidService.cs:44-86`
 
 **說明**：協定層負責：
-
 1. 建立 UART 協定格式的命令（R:ADDR\n）
 2. 透過傳輸層發送命令並接收回應
 3. 解析回應格式（支援 ADDR:VALUE 或 V:VALUE）
@@ -991,7 +985,6 @@ public async Task<string> ReceiveResponseAsync(CancellationToken cancellationTok
 **位置**：`Services/UsbHidTransport.cs:103-133`
 
 **說明**：傳輸層負責：
-
 1. 從底層 HidDeviceInstance 讀取原始 HID 報告
 2. 解析 HID 報告格式（提取 Data 部分）
 3. 將位元組轉換為 ASCII 字串
@@ -1237,20 +1230,24 @@ var cmdBytes = Encoding.GetEncoding("ISO-8859-1").GetBytes(command);
 
 ### 2. 架構設計
 
-```mermaid
-graph TD
-    A[背景讀取執行緒] --> B[HidDeviceInstance.BackgroundReadLoopAsync]
-    B --> C[讀取 HID 報告]
-    C --> D[HidReportParser.ParseHidReport]
-    D --> E{解析 Header 與 Type}
-    E -- "Header=0xA1, Type=0x00" --> F[Command Queue]
-    E -- "Header=0xA1, Type=0x02" --> G[I2C Data Queue]
-    E -- "Header=0xA1, Type=0x03" --> H[UART Data Queue]
-    E -- "Header=0xA2" --> I[Flash Data Queue]
-    F --> J[SemaphoreSlim 被喚醒]
-    G --> J
-    H --> J
-    I --> J
+```
+背景讀取執行緒
+    ↓
+HidDeviceInstance.BackgroundReadLoopAsync()
+    ↓
+讀取 HID 報告
+    ↓
+HidReportParser.ParseHidReport(data)
+    ↓
+解析 Header 和 Type
+    ↓
+路由到對應佇列
+    ├─ Command Queue (0xA1, Type=0x00 or missing)
+    ├─ I2C Data Queue (0xA1, Type=0x02)
+    ├─ UART Data Queue (0xA1, Type=0x03)
+    └─ Flash Data Queue (0xA2)
+    ↓
+等待執行緒透過 SemaphoreSlim 被喚醒
 ```
 
 ### 3. 報告格式與路由
@@ -1445,13 +1442,11 @@ public async Task SendCommandAsync(string command, CancellationToken cancellatio
 ### 5. 使用場景
 
 **場景 1：韌體更新後裝置處於 Boot Mode**
-
 - 使用者嘗試讀取暫存器 → 被攔截
 - 日誌顯示：「Boot Mode 下不允許執行命令：R:0001」
 - 提示：「請使用 APP:START 啟動應用程式」
 
 **場景 2：Boot Mode 下設定 RTC**
-
 - 命令：`RTC:set:2026-01-30`
 - 檢查：在白名單中 → 允許執行
 - 正常發送命令
@@ -1645,14 +1640,6 @@ await device.SendCommandAsync("GMTboot:0x05\n");
 
 ### 5. 固件更新流程範例
 
-```mermaid
-graph TD
-    S1[1. 進入 Bootloader<br/>發送 GMTboot:0x05] --> S2[2. 等待 Boot Mode<br/>Task.Delay 1000]
-    S2 --> S3[3. 傳送固件資料<br/>SendFlashDataAsync]
-    S3 --> S4[4. 驗證校驗和<br/>CHECKSUM:APP]
-    S4 --> S5[5. 啟動應用程式<br/>APP:START]
-```
-
 ```csharp
 // 1. 進入 Bootloader
 await transport.SendCommandAsync("GMTboot:0x05\n");
@@ -1721,7 +1708,6 @@ public async Task DisconnectAsync()
 **位置**：`Services/UsbDeviceManager.cs:244-269`
 
 **原理**：
-
 - 在 C# 中，賦值運算子會複製**引用**（reference），而非物件本身
 - 局部變數 `device` 保存原始引用，即使另一個執行緒將 `_currentDevice` 設為 `null`，`device` 仍然有效
 - 這種模式稱為 **Snapshot Pattern**，是避免 TOCTOU 錯誤的標準做法
@@ -1790,7 +1776,6 @@ public async Task SendCommandAsync(string command, CancellationToken cancellatio
 **位置**：`Services/HidDeviceInstance.cs:347-390`
 
 **重要警告**：
-
 - `SemaphoreSlim` **不是可重入鎖**（non-recursive lock）
 - 同一個執行緒不能兩次獲取同一個 `SemaphoreSlim`
 - 避免在持有鎖的方法中調用其他也會獲取同一鎖的方法
@@ -1972,16 +1957,6 @@ private void OnDeviceDisconnected(object? sender, EventArgs e)
 | **讀寫超時** | 拋出 TimeoutException |
 | **裝置移除** | 自動清理資源，觸發 DeviceDisconnected 事件 |
 
-```mermaid
-graph TD
-    A["發生錯誤"] --> B{"錯誤類型"}
-    B -- "裝置未找到" --> C["返回 false, 記錄日誌"]
-    B -- "開啟失敗" --> D["關閉資源, 返回 false"]
-    B -- "認證失敗" --> E["保持串流, 狀態 Detected"]
-    B -- "讀寫超時" --> F["拋出 TimeoutException"]
-    B -- "裝置移除" --> G["清理資源, 觸發 DeviceDisconnected"]
-```
-
 ### 2. 自動重連機制
 
 當裝置物理移除後重新插入時，系統會自動重連：
@@ -2078,14 +2053,12 @@ catch (OperationCanceledException)
 本文件完整說明了 USB HID 裝置的自動偵測、連接、監控與讀寫流程。主要特點包括：
 
 ### 核心架構
-
 ✅ **多層分離架構**：應用層 → 協定層 → 傳輸層 → 底層操作，清晰的責任劃分
 ✅ **雙層監控架構**：全域監控（多裝置）+ 裝置級監控，確保無縫插拔處理
 ✅ **事件驅動設計**：HidReportParser + SemaphoreSlim 實現零 CPU 消耗等待
 ✅ **協定與傳輸分離**：支援 UART/I2C 協定透過 USB/HID 或 USB/CDC 傳輸
 
 ### 連接與監控
-
 ✅ **全域自動連接**：無論裝置何時插入都能自動連接（包括應用程式啟動時已插入的情況）
 ✅ **即時響應**：裝置已插入時立即連接，無需等待狀態改變
 ✅ **熱插拔支援**：定時檢查裝置狀態，自動處理插拔事件和重新連接
@@ -2093,7 +2066,6 @@ catch (OperationCanceledException)
 ✅ **裝置過濾**：使用 usbconfig.json 過濾器避免掃描系統保護裝置
 
 ### 安全性與穩定性
-
 ✅ **Boot Mode 保護**：白名單機制限制 Bootloader 模式下可執行的命令
 ✅ **執行緒安全**：Snapshot Pattern + SemaphoreSlim + ConcurrentQueue 多重保護
 ✅ **TOCTOU 防護**：使用局部變數快照避免競爭條件
@@ -2101,7 +2073,6 @@ catch (OperationCanceledException)
 ✅ **認證機制**：支援可選的裝置認證，確保連接正確裝置
 
 ### 高級功能
-
 ✅ **多佇列報告路由**：Command、I2C、UART、Flash 資料獨立佇列
 ✅ **固件更新協定**：支援 Flash Data (0xA2) 和 Mixed Data (0xA1, Type=0x01)
 ✅ **Hex 值解析**：命令中可嵌入十六進位值（如 `GMTboot:0x05`）
@@ -2109,7 +2080,6 @@ catch (OperationCanceledException)
 ✅ **錯誤處理**：完善的錯誤處理和異常恢復機制
 
 ### 開發體驗
-
 ✅ **向後兼容**：UsbHidService 保持原有 API，內部使用新架構
 ✅ **完整事件系統**：ConnectionStateChanged、DeviceConnected、DeviceDisconnected 等
 ✅ **詳細日誌**：關鍵操作均有日誌記錄
@@ -2118,7 +2088,6 @@ catch (OperationCanceledException)
 ### 版本更新說明
 
 **v3.1 (2026-01-30) - 事件驅動架構與安全性增強**
-
 - ✨ 新增 `HidReportParser`：事件驅動的報告解析器（零 CPU 消耗等待）
 - ✨ 新增多佇列支援：Command、I2C Data、UART Data、Flash Data 獨立佇列
 - ✨ 新增 Boot Mode 保護機制：白名單控制 Bootloader 模式下可執行的命令
@@ -2135,7 +2104,6 @@ catch (OperationCanceledException)
 - 🐛 修復背景讀取停止死鎖問題
 
 **v3.0 (2025-12-27) - 分層架構重構**
-
 - 🏗️ 重構為分層架構：應用層 → 協定層 → 傳輸層 → 底層操作
 - ✨ 新增 `ITransportLayer` 介面：統一傳輸層抽象
 - ✨ 新增 `UartOverHidService`：UART 協定實作（R:/W: 命令）
@@ -2146,7 +2114,6 @@ catch (OperationCanceledException)
 - 📝 更新文件，詳細說明新架構和各層職責
 
 **v2.0 (2025-12-27) - 全域監控功能**
-
 - ✨ 新增 `UsbDeviceManager.StartGlobalMonitoring()` 全域監控方法
 - ✨ 支援應用程式啟動時裝置已插入的情況（立即自動連接）
 - ✨ 雙層監控架構：全域監控（500ms）+ 裝置級監控（500ms）
@@ -2156,36 +2123,28 @@ catch (OperationCanceledException)
 ### 相關原始碼檔案
 
 **應用層**
-
 - `Services/UsbHidService.cs` - 向後兼容包裝層（委託給協定層）
 - `ViewModels/UsbConnectionViewModel.cs` - UI 層邏輯
 
 **協定層**
-
 - `Services/UartOverHidService.cs` - UART 協定實作（R:/W: 命令）
 - `Services/I2cOverHidService.cs` - I2C 協定實作（I2C_READ/WRITE 命令）
 
 **傳輸層**
-
 - `Services/ITransportLayer.cs` - 傳輸層介面
 - `Services/UsbHidTransport.cs` - USB/HID 傳輸實作（Boot Mode 保護、事件驅動讀取）
 - `Services/UsbCdcTransport.cs` - USB/CDC 傳輸實作（虛擬串列埠）
 
 **底層操作與管理**
-
 - `Services/HidDeviceInstance.cs` - 底層 HID 操作（使用 HidSharp、固件更新、Hex 解析）
 - `Services/UsbDeviceManager.cs` - 裝置管理器（單例、多裝置監控、執行緒安全）
 - `Services/HidReportParser.cs` - HID 報告解析器（事件驅動、多佇列路由）
 
 **配置與模型**
-
 - `Models/SystemConfig.cs` - 系統配置模型
 - `Helpers/SystemConfigLoader.cs` - 配置載入器
 - `configuration/usbconfig.json` - USB 配置檔案（嵌入式資源）
 
 **相關文件**
-
 - `docs/HID_REPORT_PARSER_實作說明.md` - HidReportParser 詳細說明
 - `CLAUDE.md` - 專案開發指南（包含執行緒安全規範）
-
-![banana](./assets/banana.png)
