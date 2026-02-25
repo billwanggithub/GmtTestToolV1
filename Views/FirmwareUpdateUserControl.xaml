@@ -57,6 +57,7 @@
             <StackPanel Orientation="Horizontal" Visibility="{Binding IsEngineeringMode, Converter={StaticResource BoolToVisibilityConverter}}">
                 <Button Content="進入 Bootloader" Command="{Binding EnterBootloaderCommand}" Padding="10,5" Margin="0,0,5,0"/>
                 <Button Content="重啟 MCU" Command="{Binding ResetMcuonBootloaderCommand}" Padding="10,5"/>
+                <Button Content="編碼韌體" Command="{Binding EncodeFirmwareCommand}" Padding="10,5" Margin="5,0,0,0"/>
             </StackPanel>
             
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">

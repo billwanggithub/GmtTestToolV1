@@ -40,8 +40,7 @@ namespace GmtTestTool.ViewModels
         [ObservableProperty]
         private bool _isEncoded = true;
 
-        public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode || 
-                                       _operationModeService.CurrentMode == OperationMode.BackDoorMode;
+        public bool IsEngineeringMode => _operationModeService.CurrentMode == OperationMode.EngineeringMode;
 
         public FirmwareUpdateViewModel(
             IFirmwareUpdateService firmwareUpdateService, 
@@ -175,6 +174,63 @@ namespace GmtTestTool.ViewModels
             catch (Exception ex)
             {
                 StatusMessage = $"操作失敗: {ex.Message}";
+            }
+        }
+
+        [RelayCommand]
+        private async Task EncodeFirmware()
+        {
+            try
+            {
+                string firmwareFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "firmware");
+                if (!Directory.Exists(firmwareFolder))
+                {
+                    Directory.CreateDirectory(firmwareFolder);
+                }
+
+                var openDialog = new OpenFileDialog
+                {
+                    Filter = "Firmware Files (*.bin)|*.bin|All files (*.*)|*.*",
+                    Title = "選擇要編碼的韌體檔案",
+                    InitialDirectory = firmwareFolder
+                };
+
+                if (openDialog.ShowDialog() != true)
+                    return;
+
+                string sourcePath = openDialog.FileName;
+                string sourceDir = Path.GetDirectoryName(sourcePath) ?? firmwareFolder;
+                string sourceNameWithoutExt = Path.GetFileNameWithoutExtension(sourcePath);
+                string sourceExt = Path.GetExtension(sourcePath);
+
+                var saveDialog = new SaveFileDialog
+                {
+                    Filter = "Firmware Files (*.bin)|*.bin|All files (*.*)|*.*",
+                    Title = "儲存編碼後的韌體檔案",
+                    InitialDirectory = sourceDir,
+                    FileName = $"{sourceNameWithoutExt}_encoded{sourceExt}"
+                };
+
+                if (saveDialog.ShowDialog() != true)
+                    return;
+
+                byte[] data = await Task.Run(() => File.ReadAllBytes(sourcePath));
+
+                // XOR 0xFF 編碼（與 FirmwareUpdateService.ApplyXorEncryption 相同邏輯）
+                for (int i = 0; i < data.Length; i++)
+                {
+                    data[i] ^= 0xFF;
+                }
+
+                await Task.Run(() => File.WriteAllBytes(saveDialog.FileName, data));
+
+                StatusMessage = $"編碼完成: {Path.GetFileName(saveDialog.FileName)}";
+                _logger.Information($"韌體編碼完成: {Path.GetFileName(sourcePath)} → {Path.GetFileName(saveDialog.FileName)}");
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"編碼失敗: {ex.Message}";
+                _logger.Exception("韌體編碼時發生錯誤", ex);
             }
         }
 
